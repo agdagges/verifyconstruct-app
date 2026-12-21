@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
+<meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -134,9 +135,20 @@ body.viewing #home,body.viewing #tabbar{display:none}
 #result b{font:600 22px/1.2 var(--display);letter-spacing:.01em;display:block}
 #result .err{color:var(--accent);font-weight:500}
 #herelist{display:flex;flex-direction:column;gap:8px}
+#matchbox img{width:100%;max-height:220px;object-fit:cover;border-radius:8px;display:block}
+#matchbox .mt{font:600 20px/1.2 var(--display);letter-spacing:.01em}
+#matchbox .ev{font-size:14px;line-height:1.45}
+#matchbox .stg{display:flex;flex-direction:column;gap:6px}
+#matchbox .stg button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;font-size:14.5px;color:inherit;cursor:pointer;min-height:44px}
+#matchbox .stg button.best{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+.pill.hi{border-color:var(--ok);color:var(--ok)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 0.9s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 <section class="tab" id="t-locate" aria-labelledby="h-find">
   <h2 id="h-find">Locate</h2>
+  <div class="row"><label class="btn" for="cam" style="flex:1;justify-content:center">Take a field photo</label><input class="sr" type="file" id="cam" accept="image/*" capture="environment"></div>
+  <div id="matchbox" class="cardx" style="display:none" aria-live="polite"></div>
   <div class="row" id="livegps" style="display:none"><button class="btn" id="here" type="button" style="flex:1;justify-content:center">Use my location now</button></div>
   <div class="row"><label class="btn alt" for="photo" style="flex:1;justify-content:center">Choose a field photo</label><input class="sr" type="file" id="photo" accept="image/jpeg,image/*"></div>
   <div class="row">
@@ -146,7 +158,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
   </div>
   <div id="result" role="status" aria-live="polite"></div>
   <div id="herelist"></div>
-  <p class="hint">A photo is read on your phone and is not uploaded. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p>
+  <p class="hint" id="photonote">A photo's location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p>
 </section>
 
 <section class="tab" id="t-more" aria-labelledby="h-more">
@@ -408,6 +420,8 @@ function locate(lat, lon, src) {
 function fail(msg) { const R = $('result'); R.style.display = 'block'; R.innerHTML = `<span class="err">${msg}</span>`; }
 $('photo').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
+  e.target.value = '';
+  if (MATCH_URL || ITEMS.length) return matchPhoto(f, false);
   try { const g = exifGps(await f.slice(0, 262144).arrayBuffer()); if (g) locate(g.lat, g.lon, 'From the photo'); else fail('This photo has no GPS saved in it. Choose the original from your photo library, or type the coordinates.'); }
   catch (err) { fail('Could not read this photo. Choose a JPEG from your photo library, or type the coordinates.'); }
 });
@@ -425,6 +439,62 @@ $('here').addEventListener('click', () => {
     e => fail(e.code === 1 ? 'Location is turned off for this app. Allow it in Settings, or choose a photo.' : 'Could not get a position here. Try again in the open, or choose a photo.'), {enableHighAccuracy: true, timeout: 20000, maximumAge: 5000});
 });
 
+// ---- field photo -> construction item and stage ----
+// Candidates come from the photo's GPS, or the phone's position when the photo has none. With the stage match service
+// (installed app), the photo goes to it and Claude names the item and stage; the inspector confirms by opening the stage.
+// Without the service, or if it fails, the inspector picks the stage from the list.
+const MATCH_URL = (document.querySelector('meta[name="vc-match"]') || {}).content || '';
+let APPCODE = '';
+function nearItems(r, ft) {      // items whose limits are within ft of any station reading r gives
+  const out = [];
+  for (const i of ITEMS) { const p = parseItem(i); if (!p) continue;
+    let best = Infinity; for (const c of r.all) if (c[0] === p.line) { const lo = Math.min(p.a, p.b), hi = Math.max(p.a, p.b), d = c[1] < lo ? lo - c[1] : c[1] > hi ? c[1] - hi : 0; best = Math.min(best, Math.hypot(d, Math.max(0, Math.abs(c[2]) - 150))); }
+    if (best <= ft) out.push([best, i]); }
+  return out.sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+function position() { return new Promise(res => { if (!('geolocation' in navigator)) return res(null); navigator.geolocation.getCurrentPosition(p => res({lat: p.coords.latitude, lon: p.coords.longitude, src: 'your position'}), () => res(null), {enableHighAccuracy: true, timeout: 15000, maximumAge: 10000}); }); }
+async function shrink(file, edge) {      // JPEG, long side at most edge pixels, turned upright
+  let bmp; try { bmp = await createImageBitmap(file, {imageOrientation: 'from-image'}); } catch (e) { bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+  const w = bmp.width, h = bmp.height, k = Math.min(1, edge / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+function stageList(cands, best) {
+  return cands.map(i => `<div class="grp" style="margin:4px 0 0">${esc(i.title)}</div><div class="stg">` +
+    i.stages.map((n, k) => `<button type="button" data-open="${esc(i.key)}" data-stage="${k}"${best && best.item_key === i.key && best.stage === k + 1 ? ' class="best"' : ''}>Stage ${k + 1} · ${esc(n)}</button>`).join('') + `</div>`).join('');
+}
+async function matchPhoto(file, fromCamera) {
+  const B = $('matchbox'); B.style.display = 'flex'; let url = '';
+  try { url = await shrink(file, 1568); } catch (e) { B.innerHTML = '<span class="hint">This photo could not be read. Try another one.</span>'; return; }
+  B.innerHTML = `<img alt="Field photo" src="${url}"><span class="hint"><span class="spin" aria-hidden="true"></span>Finding where the photo was taken…</span>`;
+  let g = null; if (!fromCamera) { try { const e = exifGps(await file.slice(0, 262144).arrayBuffer()); if (e) g = {...e, src: 'the photo'}; } catch (e) {} }
+  if (!g) g = await position();
+  let cands = [], where = '';
+  if (g && GPS) { const r = GPS.station(g.lat, g.lon); if (r.primary) { locate(g.lat, g.lon, g.src === 'the photo' ? 'From the photo' : 'Your position'); where = `approx. ${GPS.fmtOne(r.primary)} (${g.src})`; cands = nearItems(r, 600); } }
+  const all = !cands.length; if (all) cands = ITEMS.slice();
+  const head = `<img alt="Field photo" src="${url}">` + (where ? `<span class="hint">${esc(where)}</span>` : `<span class="hint">No location for this photo, so every diagram is a candidate.</span>`);
+  if (!MATCH_URL) { B.innerHTML = head + `<b>Which stage does the photo show?</b>` + stageList(cands.slice(0, 6)); return; }
+  B.innerHTML = head + `<span class="hint"><span class="spin" aria-hidden="true"></span>Matching the photo to a stage (${cands.length} ${cands.length > 1 ? 'diagrams' : 'diagram'} nearby)…</span>`;
+  const payload = {image: url.split(',')[1], where, candidates: cands.slice(0, 8).map(i => ({key: i.key, title: i.title, loc: i.loc.join(' · '), look: i.look || '',
+    stages: i.stages.map((n, k) => ({name: n, checks: all ? [] : ((i.checks || [])[k] || []).map(c => c[1])}))}))};
+  let res = null, err = '';
+  try { const r = await fetch(MATCH_URL, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-VC-Code': APPCODE}, body: JSON.stringify(payload)}); res = await r.json().catch(() => ({})); if (!r.ok) err = res.error || `The match service answered ${r.status}.`; }
+  catch (e) { err = navigator.onLine === false ? 'No signal. Pick the stage yourself below, or try again with signal.' : 'The match service could not be reached.'; }
+  const m = res && res.match;
+  if (err || !m) { B.innerHTML = head + `<span class="err" style="color:var(--accent);font-weight:500">${esc(err || 'No answer.')}</span><b>Which stage does the photo show?</b>` + stageList(cands.slice(0, 6)); return; }
+  const it = m.item_key && ITEMS.find(i => i.key === m.item_key);
+  if (!it || !m.stage) { B.innerHTML = head + `<b>No match among the nearby diagrams</b><p class="ev">${esc(m.evidence || '')}</p><span class="hint">If this item has no diagram yet, send the photo in the chat to have one made. Or pick the stage below.</span>` + stageList(cands.slice(0, 6)); return; }
+  const conf = m.confidence || 'low', others = cands.filter(i => i.key !== it.key).slice(0, 3);
+  B.innerHTML = head + `<span class="mt">${esc(it.title)}</span><span class="row"><b>Stage ${m.stage} of ${it.stages.length} · ${esc(it.stages[m.stage - 1] || '')}</b><span class="pill ${conf === 'high' ? 'hi' : 'todo'}">${esc(conf)} confidence</span></span>` +
+    `<p class="ev">${esc(m.evidence || '')}${m.next_stage_not_started ? ' ' + esc(m.next_stage_not_started) : ''}</p>` +
+    ((m.alternatives || []).length ? `<span class="hint">Also possible: ${(m.alternatives || []).map(a => { const x = ITEMS.find(i => i.key === a.item_key); return esc(`${x ? x.title : a.item_key} Stage ${a.stage}: ${a.why}`); }).join(' · ')}</span>` : '') +
+    `<div class="row"><button type="button" class="btn" data-open="${esc(it.key)}" data-stage="${m.stage - 1}">Open Stage ${m.stage}</button></div>` +
+    `<details><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">Not right? Pick the stage</summary>${stageList([it, ...others], m)}</details>` +
+    `<span class="hint">Matched by ${esc(res.model || 'AI')} from what is visible. Check it against the stage before you rely on it.</span>`;
+}
+$('cam').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) matchPhoto(f, true); });
+$('matchbox').addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, +o.dataset.stage); });
+
 let GPS = null;
 // ---- data: plain files on the Claude page; encrypted files on the installed app (meta vc-mode = enc) ----
 const ENC = document.querySelector('meta[name="vc-mode"]').content === 'enc', CODE_AT = 'vc-code';
@@ -439,7 +509,7 @@ async function getJSON(name) { return ENC ? JSON.parse(new TextDecoder().decode(
 async function itemURL(it) { if (!ENC) return it.file; return URLS[it.file] || (URLS[it.file] = URL.createObjectURL(new Blob([await dec(INDEX[it.file])], {type: 'text/html'}))); }
 async function tryCode(code) {      // true when the code opens the file index
   if (clean(code).length < 16) return false;
-  try { const k = await deriveKey(code); INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin', k))); KEY = k; try { localStorage.setItem(CODE_AT, clean(code)); } catch (e) {} return true; }
+  try { const k = await deriveKey(code); INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin', k))); KEY = k; APPCODE = clean(code); try { localStorage.setItem(CODE_AT, clean(code)); } catch (e) {} return true; }
   catch (e) { if (e && e.message === 'net') throw e; return false; }
 }
 function loadAll() {
@@ -452,6 +522,7 @@ function loadAll() {
 }
 async function start() {
   load(); route();
+  if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its stage; it is not stored there. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
   if (!ENC) return loadAll();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   let saved = ''; try { saved = localStorage.getItem(CODE_AT) || ''; } catch (e) {}
