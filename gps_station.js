@@ -1,0 +1,91 @@
+// GPS -> station and offset on a project's stationed lines. GpsStation.init(alignment) takes projects/<project>/alignment.json.
+// Same method and numbers as tools/gps_station/GPS_to_Station_script.py (GPS -> CCS83 Zone 5 -> projected onto the chained lines).
+// tests/gps_station_check.js compares the two. Used by the app in the browser and by node.
+(function (root) {
+ function init(AL) {   // AL = projects/i15/alignment.json (vc-alignment/1): the lines are project data, not code
+  const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+  const az = (q1, d, m, s, q2) => { const a = d + m / 60 + s / 3600; return q1 === 'N' ? (q2 === 'E' ? a : 360 - a) : (q2 === 'E' ? 180 - a : 180 + a); };
+  const EQ = AL.main.equation, EQ_BK = EQ.back, EQ_AHD = EQ.ahead, MAIN = AL.main.name;
+  const sOf = sta => sta < EQ.back_stations_from ? sta : EQ_AHD + (sta - EQ_BK);
+  const aLine = () => { const segs = []; let s = sOf(AL.main.start), cur = null;
+    for (const el of AL.main.elements) { const end = el[1] === EQ_BK ? EQ_AHD : sOf(el[1]);
+      if (el[0] === 'T') { cur = az(...el[2]); segs.push(['T', s, end, cur]); } else { segs.push(['C', s, end, cur, el[2], el[3]]); cur = cur + deg(el[3] * (end - s) / el[2]); }
+      s = end; }
+    return segs; };
+  class Align {
+    constructor(segs, N0, E0, rot) {
+      this.segs = segs; this.rot = rot; this.pts = []; let N = N0, E = E0;
+      for (const g of segs) { this.pts.push([g[1], N, E]); [N, E] = this.adv(g, N, E, g[2]); }
+    }
+    adv(g, N, E, s) {
+      const L = s - g[1], a = rad(g[3] + this.rot);
+      if (g[0] === 'T') return [N + L * Math.cos(a), E + L * Math.sin(a), g[3]];
+      const R = g[4], dr = g[5], dth = dr * L / R;
+      const cN = N + dr * R * Math.cos(a + Math.PI / 2), cE = E + dr * R * Math.sin(a + Math.PI / 2);
+      const vN = N - cN, vE = E - cE, r = Math.hypot(vN, vE), aa = Math.atan2(vE, vN) + dth;
+      return [cN + r * Math.cos(aa), cE + r * Math.sin(aa), g[3] + deg(dth)];
+    }
+    point(s, off = 0) {
+      for (let i = 0; i < this.segs.length; i++) {
+        const g = this.segs[i];
+        if (s <= g[2] || i === this.segs.length - 1) {
+          const [, N, E] = this.pts[i]; const [n, e, a0] = this.adv(g, N, E, s); const a = rad(a0 + this.rot);
+          return [n + off * Math.cos(a + Math.PI / 2), e + off * Math.sin(a + Math.PI / 2)];
+        }
+      }
+    }
+    project(N, E, step = 50) {
+      const s0 = this.segs[0][1], s1 = this.segs[this.segs.length - 1][2]; let best = null;
+      for (let s = s0; s <= s1; s += step) { const [n, e] = this.point(s), d = (n - N) ** 2 + (e - E) ** 2; if (!best || d < best[0]) best = [d, s]; }
+      let lo = Math.max(s0, best[1] - step * 1.2), hi = Math.min(s1, best[1] + step * 1.2);
+      const d2 = s => { const [n, e] = this.point(s); return (n - N) ** 2 + (e - E) ** 2; };
+      for (let i = 0; i < 60; i++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (d2(m1) < d2(m2)) hi = m2; else lo = m1; }
+      const s = (lo + hi) / 2; let [n, e] = this.point(s), n2, e2;
+      if (s + 1 > s1) { [n2, e2] = [n, e]; [n, e] = this.point(s - 1); } else [n2, e2] = this.point(s + 1);
+      let tn = n2 - n, te = e2 - e; const L = Math.hypot(tn, te); tn /= L; te /= L;
+      [n, e] = this.point(s);
+      return [s, (N - n) * (-te) + (E - e) * tn];
+    }
+  }
+  // state plane grid (Lambert conformal conic), US survey feet
+  const a = 6378137.0, f = 1 / 298.257222101, e2 = 2 * f - f * f, ec = Math.sqrt(e2), G = AL.grid;
+  const p1 = rad(G.lat1[0] + G.lat1[1] / 60), p2 = rad(G.lat2[0] + G.lat2[1] / 60), p0 = rad(G.lat0), l0 = rad(G.lon0), E0 = G.E0_m, N0 = G.N0_m, FT = 1200 / 3937;
+  const mm = p => Math.cos(p) / Math.sqrt(1 - e2 * Math.sin(p) ** 2);
+  const tt = p => Math.tan(Math.PI / 4 - p / 2) / ((1 - ec * Math.sin(p)) / (1 + ec * Math.sin(p))) ** (ec / 2);
+  const nn = (Math.log(mm(p1)) - Math.log(mm(p2))) / (Math.log(tt(p1)) - Math.log(tt(p2))), F = mm(p1) / (nn * tt(p1) ** nn), r0 = a * F * tt(p0) ** nn;
+  const ll2ne = (lat, lon) => { const r = a * F * tt(rad(lat)) ** nn, th = nn * (rad(lon) - l0); return [(N0 + r0 - r * Math.cos(th)) / FT, (E0 + r * Math.sin(th)) / FT]; };
+  const FIT = AL.fit;
+  const A = new Align(aLine(), FIT.dN, FIT.dE, FIT.rot);
+  const build = (start, elems) => {
+    const segs = []; let s = start, cur = null;
+    for (const el of elems) {
+      if (el[0] === 'T') { cur = az(...el[2]); segs.push(['T', s, el[1], cur]); }
+      else { const R = el[2], dr = el[3]; segs.push(['C', s, el[1], cur, R, dr]); cur = cur + deg(dr * (el[1] - s) / R); }
+      s = el[1];
+    }
+    return segs;
+  };
+  const LINES = {}, pt = o => (o.line === MAIN ? A : LINES[o.line]).point(o.sta, o.off || 0);
+  for (const l of AL.lines) {   // each line starts at a point on an earlier line; "back" = that far behind the tie along the first tangent
+    const segs = build(l.start, l.elements); let [N, E] = pt(l.origin);
+    if (l.origin.back) { const ar = rad(segs[0][3] + FIT.rot); N -= l.origin.back * Math.cos(ar); E -= l.origin.back * Math.sin(ar); }
+    LINES[l.name] = new Align(segs, N, E, FIT.rot);
+  }
+  const planSta = s => { if (s < EQ_AHD) s = EQ_BK - (EQ_AHD - s); s = Math.round(s); return '"' + MAIN + '" ' + Math.floor(s / 100) + '+' + String(s % 100).padStart(2, '0'); };
+  const label = (line, s) => { if (line === MAIN) return planSta(s); s = Math.round(s); return '"' + line + '" ' + Math.floor(s / 100) + '+' + String(s % 100).padStart(2, '0'); };
+  const fmtOne = x => label(x[0], x[1]) + ', ' + Math.abs(x[2]).toFixed(0) + ' ft ' + (x[2] > 0 ? 'Rt' : 'Lt');
+  function station(lat, lon, rampBand = 60) {
+    const [N, E] = ll2ne(lat, lon), c = [];
+    for (const [k, L] of [[MAIN, A], ...Object.entries(LINES)]) {
+      const [s, o] = L.project(N, E), s0 = L.segs[0][1], s1 = L.segs[L.segs.length - 1][2];
+      if (s0 + 0.5 < s && s < s1 - 0.5 && Math.abs(o) <= 300) c.push([k, s, o]);
+    }
+    const onA = c.filter(x => x[0] === MAIN), r = c.filter(x => x[0] !== MAIN && Math.abs(x[2]) <= rampBand).sort((p, q) => Math.abs(p[2]) - Math.abs(q[2]));
+    const primary = r[0] || onA[0] || c.slice().sort((p, q) => Math.abs(p[2]) - Math.abs(q[2]))[0] || null;
+    return { primary, A: onA[0] || null, all: c };
+  }
+  return { station, label, fmtOne, ll2ne, lines: [MAIN, ...Object.keys(LINES)] };
+ }
+ const api = { init };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GpsStation = api;
+})(typeof self !== 'undefined' ? self : this);
