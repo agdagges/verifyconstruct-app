@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="VerifyConstruct">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="claude:search" content="VerifyConstruct is a phone app for a highway construction inspector. It shows the day's work locations with their diagrams, has a fill-in checklist for each stage that produces text for the daily diary, lists Construction Item Diagrams by type, opens each one as a stage-by-stage viewer with plan, section and 3D views and field checklists, and turns a field photo's GPS or typed coordinates into a station and offset to find the diagram at that spot. Navy header, white cards, orange accent.">
+<meta name="claude:search" content="VerifyConstruct is a phone app for a highway construction inspector. It has four tabs: today's work locations, the library of Construction Item Diagrams with search, a locate tab that turns GPS or a photo into a station, and settings. Each diagram's stage screen has tick boxes and measured-value fields that produce text for the daily diary. It lists Construction Item Diagrams by type, opens each one as a stage-by-stage viewer with plan, section and 3D views and field checklists, and turns a field photo's GPS or typed coordinates into a station and offset to find the diagram at that spot. Navy header, white cards, orange accent.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -34,19 +34,17 @@ button,input{font:inherit;color:inherit}
 <body>
 
 <style>
-#home{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-bottom:32px}
-.bar{background:var(--navy);color:#fff;padding:14px 16px 12px}
-.bar h1{font:600 28px/1 var(--display);letter-spacing:.02em;margin:0}
-.bar p{margin:4px 0 0;font-size:13px;color:#c9d6e3}
-</style>
-<style>
 #lock{display:none;max-width:420px;margin:0 auto;padding:48px 20px;flex-direction:column;gap:14px}
 #lock h1{font:600 30px/1 var(--display);margin:0;color:var(--ink)}
-body.locked #home,body.locked #view{display:none}
+body.locked #home,body.locked #view,body.locked #tabbar{display:none}
 body.locked #lock{display:flex}
 #lockmsg{color:var(--accent);font-weight:500;min-height:1.4em;margin:0}
-.bar{padding-top:calc(14px + env(safe-area-inset-top))!important}
-#view .top{padding-top:calc(8px + env(safe-area-inset-top))!important}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:500;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box;text-decoration:none}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:8px 12px;min-height:40px;font-size:14.5px}
+.txt{flex:1 1 180px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;box-sizing:border-box}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
 <div id="lock">
   <h1>VerifyConstruct</h1>
@@ -56,6 +54,32 @@ body.locked #lock{display:flex}
   <button class="btn" type="button" id="unlock" style="justify-content:center">Open</button>
   <p id="lockmsg" role="status" aria-live="polite"></p>
 </div>
+
+<style>
+#home{max-width:720px;margin:0 auto;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.bar{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+.bar h1{font:600 24px/1 var(--display);letter-spacing:.02em;margin:0}
+.bar p{margin:3px 0 0;font-size:12.5px;color:#c9d6e3}
+.tab{display:none;flex-direction:column;gap:10px;padding:14px 16px 0}
+body[data-tab="today"] #t-today,body[data-tab="diagrams"] #t-diagrams,body[data-tab="locate"] #t-locate,body[data-tab="more"] #t-more{display:flex}
+.tab h2{font:600 22px/1.1 var(--display);letter-spacing:.02em;margin:0}
+.tab h2 span{color:var(--muted);font-family:var(--body);font-size:14px;font-weight:400}
+.grp{font:600 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 0 0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;min-height:36px}
+.chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.rfi,.pill.todo{border-color:var(--accent);color:var(--accent)}
+.pill.at{background:var(--accent);border-color:var(--accent);color:#fff}
+.pill.done{border-color:var(--ok);color:var(--ok)}
+.cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
+#tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#tabbar button{background:none;border:0;padding:8px 0 7px;font-size:12px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px}
+#tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabbar button[aria-current="page"]{color:var(--navy);font-weight:600}
+@media (prefers-color-scheme:dark){#tabbar button[aria-current="page"]{color:var(--accent)}}
+body.viewing #home,body.viewing #tabbar{display:none}
+</style>
 <div id="home">
 <header class="bar">
   <h1>VerifyConstruct</h1>
@@ -63,240 +87,288 @@ body.locked #lock{display:flex}
 </header>
 
 <style>
-.sec{padding:0 16px;display:flex;flex-direction:column;gap:10px}
-.sec h2{font:600 20px/1.1 var(--display);letter-spacing:.02em;margin:0;text-wrap:balance}
-.find{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:500;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box}
-.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.txt{flex:1 1 180px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;box-sizing:border-box}
-.hint{font-size:13px;color:var(--muted);margin:0}
-#result{display:none;border-left:4px solid var(--accent);padding:6px 0 6px 12px}
-#result b{font:600 22px/1.2 var(--display);letter-spacing:.01em;display:block}
-#result .err{color:var(--accent);font-weight:500}
-</style>
-<style>
-#days{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-#work{display:flex;flex-direction:column;gap:8px}
-.wl{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}
-.wl .w{font-weight:600}
+.wl .w{font-weight:600;line-height:1.3}
 .wl .f{font-size:13.5px;color:var(--muted)}
-.wl .a{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;align-items:center}
-.wl .btn{padding:8px 12px;min-height:40px;font-size:14.5px;text-decoration:none}
-.pill.done{border-color:var(--ok);color:var(--ok)}
+.wl details summary{font-size:13px;color:var(--muted);cursor:pointer;min-height:28px;display:flex;align-items:center}
+.wl details div{font-size:13px;color:var(--muted);padding:2px 0}
+#mine{display:none;border-color:var(--ok)}
+#mine .it{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;padding:4px 0}
+#mine .it button{background:none;border:0;padding:6px 0;text-align:left;font:inherit;font-weight:600;color:inherit;cursor:pointer;min-width:0}
+#daydiary{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);font:inherit;font-size:14px;color:inherit;min-height:180px;display:none}
 </style>
-<section class="sec" aria-labelledby="h-work">
-  <h2 id="h-work">Work locations <span id="daynote" style="color:var(--muted);font-family:var(--body);font-size:14px;font-weight:400"></span></h2>
-  <div id="days" role="group" aria-label="Day"></div>
-  <div id="work"></div>
-</section>
-
-<section class="sec" aria-labelledby="h-find">
-  <h2 id="h-find">Where is this photo?</h2>
-  <div class="find">
-    <div class="row">
-      <label class="btn" for="photo">Choose a field photo</label>
-      <input class="sr" type="file" id="photo" accept="image/jpeg,image/*">
-    </div>
-    <div class="row">
-      <label class="sr" for="latlon">Latitude and longitude</label>
-      <input class="txt" id="latlon" inputmode="text" placeholder="or type 34.0712, -117.5489" autocomplete="off">
-      <button class="btn alt" id="go" type="button">Find station</button>
-    </div>
-    <div class="row" id="livegps" style="display:none"><button class="btn alt" id="here" type="button">Use my location now</button></div>
-    <p class="hint">Reads the GPS saved in the photo. The photo stays on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p>
-    <div id="result" role="status" aria-live="polite"></div>
+<section class="tab" id="t-today" aria-labelledby="h-today">
+  <h2 id="h-today">Today <span id="daynote"></span></h2>
+  <div class="chips" id="days" role="group" aria-label="Day"></div>
+  <div class="cardx" id="mine">
+    <div class="grp" style="margin:0">My checks today</div>
+    <div id="minelist"></div>
+    <div class="row"><button class="btn sm" type="button" id="daymk">Diary text for today</button><button class="btn alt sm" type="button" id="daycp" style="display:none">Copy</button><span class="hint" id="daymsg" role="status" aria-live="polite"></span></div>
+    <label class="sr" for="daydiary">Text to paste into the diary chat</label>
+    <textarea id="daydiary" readonly></textarea>
   </div>
+  <div id="work" style="display:flex;flex-direction:column;gap:8px"></div>
 </section>
 
 <style>
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
-.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;min-height:36px}
-.chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
 #list{display:flex;flex-direction:column;gap:8px}
-.grp{font:600 15px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 0 0}
-.item{display:block;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+.item{display:block;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;cursor:pointer}
 .item.here{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
 .item .t{font-weight:600;display:block}
 .item .l{font-size:13.5px;color:var(--muted);display:block;margin-top:2px}
-.item .m{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;font-variant-numeric:tabular-nums}
-.pill{border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted)}
-.pill.rfi{border-color:var(--accent);color:var(--accent)}
-.pill.at{background:var(--accent);border-color:var(--accent);color:#fff}
+.item .m{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.item .hit{font-size:13px;color:var(--accent);display:block;margin-top:4px}
 #empty{display:none;color:var(--muted)}
 </style>
-<section class="sec" aria-labelledby="h-items">
-  <h2 id="h-items">Construction Item Diagrams <span id="count" style="color:var(--muted);font-family:var(--body);font-size:14px;font-weight:400"></span></h2>
-  <label class="sr" for="q">Search items</label>
-  <input class="txt" style="flex:none" id="q" type="search" placeholder="Search item, line or station" autocomplete="off">
+<section class="tab" id="t-diagrams" aria-labelledby="h-items">
+  <h2 id="h-items">Diagrams <span id="count"></span></h2>
+  <label class="sr" for="q">Search diagrams</label>
+  <input class="txt" style="flex:none" id="q" type="search" placeholder="Item, station, sheet (D-23) or bid item" autocomplete="off">
   <div class="chips" id="chips" role="group" aria-label="Item type"></div>
   <div id="list"></div>
-  <p id="empty">No item matches. Clear the search or pick another type.</p>
+  <p id="empty">No diagram matches. Clear the search or pick another type.</p>
 </section>
-<p class="hint" id="built" style="padding:0 16px"></p>
-<div class="sec" id="offline" style="display:none"><div class="row" style="align-items:center"><button class="btn alt" id="saveall" type="button">Save everything for use without signal</button><span class="hint" id="savemsg" role="status" aria-live="polite"></span></div></div>
+
+<style>
+#result{display:none;border-left:4px solid var(--accent);padding:6px 0 6px 12px}
+#result b{font:600 22px/1.2 var(--display);letter-spacing:.01em;display:block}
+#result .err{color:var(--accent);font-weight:500}
+#herelist{display:flex;flex-direction:column;gap:8px}
+</style>
+<section class="tab" id="t-locate" aria-labelledby="h-find">
+  <h2 id="h-find">Locate</h2>
+  <div class="row" id="livegps" style="display:none"><button class="btn" id="here" type="button" style="flex:1;justify-content:center">Use my location now</button></div>
+  <div class="row"><label class="btn alt" for="photo" style="flex:1;justify-content:center">Choose a field photo</label><input class="sr" type="file" id="photo" accept="image/jpeg,image/*"></div>
+  <div class="row">
+    <label class="sr" for="latlon">Latitude and longitude</label>
+    <input class="txt" id="latlon" inputmode="text" placeholder="or type 34.0712, -117.5489" autocomplete="off">
+    <button class="btn alt" id="go" type="button">Find</button>
+  </div>
+  <div id="result" role="status" aria-live="polite"></div>
+  <div id="herelist"></div>
+  <p class="hint">A photo is read on your phone and is not uploaded. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p>
+</section>
+
+<section class="tab" id="t-more" aria-labelledby="h-more">
+  <h2 id="h-more">More</h2>
+  <div class="cardx" id="offline" style="display:none">
+    <b>Use without signal</b>
+    <p class="hint">Saves every diagram on this phone (about 53 MB). Do it once on a good connection, and again after an update.</p>
+    <div class="row"><button class="btn sm" id="saveall" type="button">Save everything</button><span class="hint" id="savemsg" role="status" aria-live="polite"></span></div>
+  </div>
+  <div class="cardx"><b>App data</b><p class="hint" id="built"></p><p class="hint">Checks and measured values are kept on this phone only, for 14 days.</p></div>
+  <div class="cardx" id="lockcard" style="display:none">
+    <b>Access code</b>
+    <p class="hint">Removes the code from this phone. The app will ask for it the next time it opens.</p>
+    <div class="row"><button class="btn alt sm" id="forget" type="button">Remove the code from this phone</button></div>
+  </div>
+</section>
 </div>
+
+<nav id="tabbar" aria-label="Sections">
+  <button type="button" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Today</button>
+  <button type="button" data-tab="diagrams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 8l8 4 8-4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Diagrams</button>
+  <button type="button" data-tab="locate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.700-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Locate</button>
+  <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>More</button>
+</nav>
 
 <style>
 #view{display:none;height:100%;flex-direction:column;background:var(--paper)}
-#view .top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:8px 10px}
+#view .top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
 #view .top button{background:transparent;border:1px solid #6f87a0;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;flex:none}
 #view .top span{font-weight:500;font-size:14px;line-height:1.25;min-width:0;overflow-wrap:anywhere}
 #frame{flex:1;border:0;width:100%;background:#fff}
-#view .seg{display:flex;flex:none;margin-left:auto;border:1px solid #6f87a0;border-radius:8px;overflow:hidden}
-#view .seg button{border:0;border-radius:0;padding:8px 10px;font-size:14px}
-#view .seg button[aria-pressed="true"]{background:#fff;color:var(--navy);font-weight:600}
-#check{display:none;flex:1;overflow:auto;padding:14px 16px 40px}
-#check .in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-body.checking #frame{display:none}
-body.checking #check{display:block}
-#stg{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;font-weight:600}
-.ck{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.ck label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
-.ck input[type=checkbox]{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--ok)}
-.ck .how{font:600 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:3px}
-.ck .how.measure{color:var(--accent)}
-.ck .mv{margin-left:32px;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
-.ck .mv input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--card);min-height:40px;box-sizing:border-box}
-.ck.on{border-color:var(--ok)}
-#note,#diary{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);font:inherit;color:inherit;min-height:72px}
-#diary{min-height:200px;font-size:14px}
-#diarybox{display:none;flex-direction:column;gap:8px}
-body.viewing #home{display:none}
 body.viewing #view{display:flex}
 </style>
 <div id="view">
-  <div class="top"><button type="button" id="back">◀ Items</button><span id="vt"></span>
-    <div class="seg" role="group" aria-label="View"><button type="button" id="seg-d" aria-pressed="true">Diagram</button><button type="button" id="seg-c" aria-pressed="false">Checklist</button></div></div>
-  <iframe id="frame" title="Construction Item Diagram viewer"></iframe>
-  <div id="check"><div class="in">
-    <p class="hint" id="ckday"></p>
-    <label class="sr" for="stg">Stage</label>
-    <select id="stg"></select>
-    <div id="cks" style="display:flex;flex-direction:column;gap:8px"></div>
-    <label class="sr" for="note">Note for this stage</label>
-    <textarea id="note" placeholder="Note for this stage (optional)"></textarea>
-    <div class="row"><button class="btn" type="button" id="mk">Diary text</button><button class="btn alt" type="button" id="clr">Clear this stage</button></div>
-    <div id="diarybox">
-      <label class="sr" for="diary">Text to paste into the diary chat</label>
-      <textarea id="diary" readonly></textarea>
-      <div class="row"><button class="btn" type="button" id="cp">Copy</button><span class="hint" id="cpmsg" role="status" aria-live="polite"></span></div>
-    </div>
-    <p class="hint">Checks and values are kept on this phone only, for 14 days. Paste the diary text into the diary chat to keep a record.</p>
-  </div></div>
+  <div class="top"><button type="button" id="back">◀ Back</button><span id="vt"></span></div>
+  <iframe id="frame" title="Construction Item Diagram, stage by stage"></iframe>
 </div>
 
 <script src="gps_station.js"></script>
 <script>
-let ITEMS = [], TYPE = 'All', HERE = new Set();
+let ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'today';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const TABS = ['today', 'diagrams', 'locate', 'more'];
 
-function draw() {
-  const q = $('q').value.trim().toLowerCase(), groups = {};
-  const show = ITEMS.filter(i => (TYPE === 'All' || i.type === TYPE) && (!q || (i.title + ' ' + i.loc.join(' ') + ' ' + i.type).toLowerCase().includes(q)));
-  show.sort((a, b) => (HERE.has(b.key) - HERE.has(a.key)) || a.type.localeCompare(b.type) || a.title.localeCompare(b.title, undefined, {numeric: true}));
-  let h = '', last = null;
-  for (const i of show) {
-    const g = HERE.has(i.key) ? 'At this location' : i.type;
-    if (g !== last) { h += `<p class="grp">${esc(g)}</p>`; last = g; }
-    h += `<button type="button" class="item${HERE.has(i.key) ? ' here' : ''}" data-key="${esc(i.key)}"><span class="t">${esc(i.title)}</span>` +
-      i.loc.map(l => `<span class="l">${esc(l)}</span>`).join('') +
-      `<span class="m">${HERE.has(i.key) ? '<span class="pill at">photo is here</span>' : ''}<span class="pill">${i.stages.length} stages</span>${i.rfis ? `<span class="pill rfi">${i.rfis} RFI ${i.rfis > 1 ? 'items' : 'item'}</span>` : ''}</span></button>`;
-  }
-  $('list').innerHTML = h; $('empty').style.display = show.length ? 'none' : 'block';
-  $('count').textContent = `${show.length} of ${ITEMS.length}`;
-}
-function chips() {
-  const types = ['All', ...[...new Set(ITEMS.map(i => i.type))].sort()];
-  $('chips').innerHTML = types.map(t => `<button type="button" class="chip" aria-pressed="${t === TYPE}" data-type="${esc(t)}">${esc(t)}</button>`).join('');
-}
-function route() {
-  const m = location.hash.match(/^#item-([^/]+)(\/check)?$/), it = m && ITEMS.find(i => i.key === m[1]);
-  if (it) {
-    $('vt').textContent = it.title; if ($('frame').dataset.key !== it.key) { $('frame').dataset.key = it.key; $('frame').removeAttribute('src'); itemURL(it).then(u => { if ($('frame').dataset.key === it.key) $('frame').src = u; }).catch(() => {}); }
-    document.body.classList.add('viewing'); document.body.classList.toggle('checking', !!m[2]);
-    $('seg-d').setAttribute('aria-pressed', !m[2]); $('seg-c').setAttribute('aria-pressed', !!m[2]);
-    if (m[2]) openCheck(it);
-  } else { document.body.classList.remove('viewing', 'checking'); drawWork(); }
-}
-
-// ---- work locations by day ----
-let DAYS = [], DAY = null;
+// ---- checks kept on this phone: MEM[date] = {t, items: {key: {stage: {c: {check: true}, m: {check: value}, x: {text: {c, m}}, note}}}} ----
+const STORE = 'vc-checks-v1'; let MEM = {};
 const mdy = d => `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`, TODAY = mdy(new Date());
-function drawWork() {
-  if (!DAYS.length) { $('days').innerHTML = ''; $('work').innerHTML = '<p class="hint">No work locations on file yet.</p>'; return; }
-  const day = DAYS.find(d => d.date === DAY) || DAYS[DAYS.length - 1]; DAY = day.date;
-  $('daynote').textContent = DAYS.some(d => d.date === TODAY) ? '' : `latest day on file ${DAYS[DAYS.length - 1].date}`;
-  $('days').innerHTML = DAYS.slice(-7).map(d => `<button type="button" class="chip" aria-pressed="${d.date === DAY}" data-day="${esc(d.date)}">${d.date === TODAY ? 'Today' : esc(d.date.slice(0, 5))}</button>`).join('');
-  let h = '', last = null;
-  for (const r of day.rows) {
-    if (r.area !== last) { h += `<p class="grp">${esc(r.area || 'Other')}</p>`; last = r.area; }
-    const n = r.key ? doneCount(r.key) : 0;
-    h += `<div class="wl"><span class="w">${esc(r.work)}</span><span class="f">${esc(r.feature)}${r.loc ? ' · ' + esc(r.loc) : ''}</span>` +
-      (r.fwy || r.cross ? `<span class="f">${esc([r.fwy, r.cross].filter(Boolean).join(' · '))}${r.sheets ? ' · ' + esc(r.sheets) : ''}</span>` : '') +
-      `<span class="a">` + (r.key ? `<button type="button" class="btn" data-open="${esc(r.key)}">Diagram</button><button type="button" class="btn alt" data-check="${esc(r.key)}">Checklist</button>` +
-        (n ? `<span class="pill done">${n} checked today</span>` : '') : `<span class="pill">no diagram yet</span>`) +
-      (r.ll ? `<a class="btn alt" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') + `</span></div>`;
-  }
-  $('work').innerHTML = h;
-}
-$('days').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { DAY = b.dataset.day; drawWork(); } });
-$('work').addEventListener('click', e => { const o = e.target.closest('[data-open]'), c = e.target.closest('[data-check]'); if (o) location.hash = 'item-' + o.dataset.open; if (c) location.hash = 'item-' + c.dataset.check + '/check'; });
-
-// ---- fill-in stage checklist (kept on this phone; the diary text is the record) ----
-const STORE = 'vc-checks-v1'; let MEM = {}, CUR = null;
 function load() { try { MEM = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) {} const keep = Object.keys(MEM).sort((a, b) => MEM[b].t - MEM[a].t).slice(0, 14); for (const k of Object.keys(MEM)) if (!keep.includes(k)) delete MEM[k]; }
 function save() { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} }
-function st(key, i, make) { const d = MEM[TODAY] || (make ? (MEM[TODAY] = {t: Date.now(), items: {}}) : null); if (!d) return null; const it = d.items[key] || (make ? (d.items[key] = {}) : null); if (!it) return null; return it[i] || (make ? (it[i] = {c: {}, m: {}, note: ''}) : null); }
-function doneCount(key) { const it = MEM[TODAY] && MEM[TODAY].items[key]; return it ? Object.values(it).reduce((n, s) => n + Object.values(s.c).filter(Boolean).length, 0) : 0; }
-function openCheck(it) {
-  if (!CUR || CUR.key !== it.key) { CUR = it; $('stg').dataset.i = ''; }
-  const stages = it.checks || [];
-  $('ckday').textContent = `Field check ${TODAY}`;
-  let i = +($('stg').dataset.i || -1);
-  if (i < 0) { const used = MEM[TODAY] && MEM[TODAY].items[it.key]; i = used ? Math.max(...Object.keys(used).map(Number)) : 0; }
-  $('stg').dataset.i = i;
-  $('stg').innerHTML = it.stages.map((n, k) => { const s = st(it.key, k), c = s ? Object.values(s.c).filter(Boolean).length : 0; return `<option value="${k}"${k === i ? ' selected' : ''}>Stage ${k + 1} of ${it.stages.length} · ${esc(n)}${c ? ` (${c} of ${(stages[k] || []).length} checked)` : ''}</option>`; }).join('');
-  const s = st(it.key, i) || {c: {}, m: {}, note: ''}, ORD = {measure: 0, observe: 1, witness: 2};
-  const rows = (stages[i] || []).map((c, k) => ({k, how: c[0], text: c[1]})).sort((a, b) => (ORD[a.how] ?? 1) - (ORD[b.how] ?? 1) || a.k - b.k);
-  $('cks').innerHTML = rows.length ? rows.map(r => `<div class="ck${s.c[r.k] ? ' on' : ''}"><label><input type="checkbox" data-k="${r.k}"${s.c[r.k] ? ' checked' : ''}><span><span class="how ${esc(r.how)}">${esc(r.how)}</span>${esc(r.text)}</span></label>` +
-    (r.how === 'measure' ? `<div class="mv"><label class="sr" for="mv${r.k}">Measured value</label><input id="mv${r.k}" data-m="${r.k}" value="${esc(s.m[r.k] || '')}" placeholder="measured value" autocomplete="off"></div>` : '') + `</div>`).join('') : '<p class="hint">This stage has no checks listed.</p>';
-  $('note').value = s.note || ''; $('diarybox').style.display = 'none';
+function st(key, i, make) { const d = MEM[TODAY] || (make ? (MEM[TODAY] = {t: Date.now(), items: {}}) : null); if (!d) return null; const it = d.items[key] || (make ? (d.items[key] = {}) : null); if (!it) return null; const s = it[i] || (make ? (it[i] = {c: {}, m: {}, x: {}, note: ''}) : null); if (s && !s.x) s.x = {}; return s; }
+const ticks = s => Object.values(s.c).filter(Boolean).length + Object.values(s.x || {}).filter(v => v.c).length;
+function doneCount(key) { const it = MEM[TODAY] && MEM[TODAY].items[key]; return it ? Object.values(it).reduce((n, s) => n + ticks(s), 0) : 0; }
+function lastStage(key) {      // the stage last worked on (newest day that has ticks for this item), or -1
+  for (const d of Object.keys(MEM).sort((a, b) => MEM[b].t - MEM[a].t)) { const it = MEM[d].items[key]; if (!it) continue; const used = Object.keys(it).map(Number).filter(i => ticks(it[i]) || (it[i].note || '').trim()); if (used.length) return Math.max(...used); }
+  return -1;
 }
-$('stg').addEventListener('change', e => { $('stg').dataset.i = e.target.value; openCheck(CUR); });
-$('cks').addEventListener('change', e => { const b = e.target.closest('[data-k]'); if (!b) return; st(CUR.key, +$('stg').dataset.i, true).c[b.dataset.k] = b.checked; save(); b.closest('.ck').classList.toggle('on', b.checked); });
-$('cks').addEventListener('input', e => { const b = e.target.closest('[data-m]'); if (!b) return; const s = st(CUR.key, +$('stg').dataset.i, true); s.m[b.dataset.m] = b.value; if (b.value.trim() && !s.c[b.dataset.m]) { s.c[b.dataset.m] = true; const c = $('cks').querySelector(`[data-k="${b.dataset.m}"]`); c.checked = true; c.closest('.ck').classList.add('on'); } save(); });
-$('note').addEventListener('input', e => { if (!CUR) return; st(CUR.key, +$('stg').dataset.i, true).note = e.target.value; save(); });
-$('clr').addEventListener('click', () => { const d = MEM[TODAY] && MEM[TODAY].items[CUR.key]; if (d) { delete d[+$('stg').dataset.i]; save(); } openCheck(CUR); });
 function diaryText(it) {
   const d = (MEM[TODAY] && MEM[TODAY].items[it.key]) || {}, out = [`Field check ${TODAY} · ${it.title}`];
   for (const i of Object.keys(d).map(Number).sort((a, b) => a - b)) {
-    const s = d[i], all = (it.checks || [])[i] || [], on = all.map((c, k) => ({how: c[0], text: c[1], k})).filter(r => s.c[r.k]);
-    if (!on.length && !(s.note || '').trim()) continue;
+    const s = d[i], all = (it.checks || [])[i] || [], on = all.map((c, k) => ({how: c[0], text: c[1], k})).filter(r => s.c[r.k]), xs = Object.entries(s.x || {}).filter(e => e[1].c);
+    if (!on.length && !xs.length && !(s.note || '').trim()) continue;
     out.push('', `Stage ${i + 1} of ${it.stages.length} · ${it.stages[i]}`);
     const me = on.filter(r => r.how === 'measure'), ob = on.filter(r => r.how !== 'measure');
-    if (me.length) { out.push('Measured:'); for (const r of me) out.push(`- ${r.text}${(s.m[r.k] || '').trim() ? ' Measured: ' + s.m[r.k].trim() : ''}`); }
+    if (me.length || xs.length) { out.push('Measured:'); for (const [t, v] of xs) out.push(`- ${t}${(v.m || '').trim() ? ' Measured: ' + v.m.trim() : ''}`); for (const r of me) out.push(`- ${r.text}${(s.m[r.k] || '').trim() ? ' Measured: ' + s.m[r.k].trim() : ''}`); }
     if (ob.length) { out.push('Observed and witnessed:'); for (const r of ob) out.push(`- ${r.text}`); }
     if (all.length - on.length) out.push(`Not checked: ${all.length - on.length} of ${all.length}`);
     if ((s.note || '').trim()) out.push(`Note: ${s.note.trim()}`);
   }
   return out.length > 1 ? out.join('\n') : '';
 }
-$('mk').addEventListener('click', () => { const t = diaryText(CUR); $('diarybox').style.display = 'flex'; $('diary').value = t || 'Nothing checked yet today on this item.'; $('cpmsg').textContent = ''; $('diary').scrollIntoView({block: 'nearest'}); });
-$('cp').addEventListener('click', async () => {
-  const el = $('diary'); el.focus(); el.select();
-  try { await navigator.clipboard.writeText(el.value); $('cpmsg').textContent = 'Copied.'; }
-  catch (e) { let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} $('cpmsg').textContent = ok ? 'Copied.' : 'Text is selected: use Copy from the menu.'; }
+async function copyFrom(el, msg) {
+  el.focus(); el.select();
+  try { await navigator.clipboard.writeText(el.value); msg.textContent = 'Copied.'; }
+  catch (e) { let ok = false; try { ok = el.ownerDocument.execCommand('copy'); } catch (x) {} msg.textContent = ok ? 'Copied.' : 'Text is selected: use Copy from the menu.'; }
+}
+
+// ---- Today ----
+let DAYS = [], DAY = null;
+function drawWork() {
+  // my checks today
+  const mine = ITEMS.filter(i => doneCount(i.key));
+  $('mine').style.display = mine.length ? 'flex' : 'none';
+  $('minelist').innerHTML = mine.map(i => `<div class="it"><button type="button" data-open="${esc(i.key)}" data-stage="${lastStage(i.key)}">${esc(i.title)}</button><span class="pill done">${doneCount(i.key)} checked</span></div>`).join('');
+  if (!DAYS.length) { $('days').innerHTML = ''; $('work').innerHTML = '<p class="hint">No work locations on file yet.</p>'; return; }
+  const day = DAYS.find(d => d.date === DAY) || DAYS[DAYS.length - 1]; DAY = day.date;
+  $('daynote').textContent = DAYS.some(d => d.date === TODAY) ? TODAY : `latest work request on file ${DAYS[DAYS.length - 1].date}`;
+  $('days').innerHTML = DAYS.slice(-7).map(d => `<button type="button" class="chip" aria-pressed="${d.date === DAY}" data-day="${esc(d.date)}">${d.date === TODAY ? 'Today' : esc(d.date.slice(0, 5))}</button>`).join('');
+  let h = '', last = null;
+  for (const r of day.rows) {
+    if (r.area !== last) { h += `<p class="grp">${esc(r.area || 'Other')}</p>`; last = r.area; }
+    const it = r.key && ITEMS.find(i => i.key === r.key); let act = `<span class="pill">no diagram yet</span>`;
+    if (it) {
+      const s = lastStage(it.key), all = s >= 0 ? ((it.checks || [])[s] || []).length : 0, cur = s >= 0 ? st(it.key, s) : null, left = s >= 0 ? all - (cur ? Object.values(cur.c).filter(Boolean).length : 0) : 0;
+      act = `<button type="button" class="btn sm" data-open="${esc(it.key)}" data-stage="${s}">Open diagram</button>` +
+        (s < 0 ? `<span class="pill">not started</span>` : left > 0 ? `<span class="pill todo">Stage ${s + 1} · ${left} of ${all} not checked</span>` : `<span class="pill done">Stage ${s + 1} · all checked</span>`);
+    }
+    const more = [r.feature, [r.fwy, r.cross].filter(Boolean).join(' · '), r.side, r.bid].filter(Boolean);
+    h += `<div class="cardx wl"><span class="w">${esc(r.work)}</span><span class="f">${esc([r.loc || r.feature, r.sheets].filter(Boolean).join(' · '))}</span>` +
+      `<span class="row">${act}` + (r.ll ? `<a class="btn alt sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') + `</span>` +
+      (more.length ? `<details><summary>Details</summary>${more.map(m => `<div>${esc(m)}</div>`).join('')}</details>` : '') + `</div>`;
+  }
+  $('work').innerHTML = h;
+}
+function openItem(key, stage) { location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
+$('days').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { DAY = b.dataset.day; drawWork(); } });
+for (const id of ['work', 'minelist', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
+$('daymk').addEventListener('click', () => {
+  const t = ITEMS.map(diaryText).filter(Boolean).join('\n\n'); $('daydiary').style.display = 'block'; $('daycp').style.display = 'inline-flex'; $('daydiary').value = t || 'Nothing checked yet today.'; $('daymsg').textContent = '';
 });
-$('seg-d').addEventListener('click', () => { if (CUR || $('frame').dataset.key) location.hash = 'item-' + $('frame').dataset.key; });
-$('seg-c').addEventListener('click', () => { location.hash = 'item-' + $('frame').dataset.key + '/check'; });
-load();
-$('list').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) location.hash = 'item-' + b.dataset.key; });
+$('daycp').addEventListener('click', () => copyFrom($('daydiary'), $('daymsg')));
+
+// ---- Diagrams: search covers the title, location, type, stage names, references (sheets, Std Plans, spec sections) and bid items ----
+function hit(i, q) {      // null = no match; '' = matches the card itself; otherwise where it matched
+  if (!q) return '';
+  if ((i.title + ' ' + i.loc.join(' ') + ' ' + i.type).toLowerCase().includes(q)) return '';
+  for (let s = 0; s < i.stages.length; s++) {
+    if (i.stages[s].toLowerCase().includes(q)) return {s, t: `Stage ${s + 1} · ${i.stages[s]}`};
+    const r = ((i.refs || [])[s] || []).find(x => x.toLowerCase().includes(q)); if (r) return {s, t: `Stage ${s + 1} · reference ${r}`};
+    const b = ((i.bids || [])[s] || ''); if (b.toLowerCase().includes(q)) { const at = b.toLowerCase().indexOf(q), cut = b.slice(Math.max(0, b.lastIndexOf('·', at) + 1)).split('·')[0].trim(); return {s, t: `Stage ${s + 1} · bid item ${cut.length > 70 ? cut.slice(0, 70) + '…' : cut}`}; }
+  }
+  return null;
+}
+function card(i, h) {
+  return `<button type="button" class="item${HERE.has(i.key) ? ' here' : ''}" data-key="${esc(i.key)}"${h && h.s !== undefined ? ` data-stage="${h.s}"` : ''}><span class="t">${esc(i.title)}</span>` +
+    `<span class="l">${esc(i.loc[0] || '')}</span>` + (h && h.t ? `<span class="hit">${esc(h.t)}</span>` : '') +
+    `<span class="m">${HERE.has(i.key) ? '<span class="pill at">at this location</span>' : ''}<span class="pill">${i.stages.length} stages</span>${i.rfis ? `<span class="pill rfi">${i.rfis} RFI ${i.rfis > 1 ? 'items' : 'item'}</span>` : ''}${doneCount(i.key) ? `<span class="pill done">${doneCount(i.key)} checked today</span>` : ''}</span></button>`;
+}
+function draw() {
+  const q = $('q').value.trim().toLowerCase(), show = [];
+  for (const i of ITEMS) { if (TYPE !== 'All' && i.type !== TYPE) continue; const h = hit(i, q); if (h !== null) show.push([i, h]); }
+  show.sort((a, b) => (HERE.has(b[0].key) - HERE.has(a[0].key)) || a[0].type.localeCompare(b[0].type) || a[0].title.localeCompare(b[0].title, undefined, {numeric: true}));
+  let h = '', last = null;
+  for (const [i, m] of show) { const g = HERE.has(i.key) ? 'At this location' : i.type; if (g !== last) { h += `<p class="grp">${esc(g)}</p>`; last = g; } h += card(i, m); }
+  $('list').innerHTML = h; $('empty').style.display = show.length ? 'none' : 'block'; $('count').textContent = `${show.length} of ${ITEMS.length}`;
+}
+function chips() {
+  const types = ['All', ...[...new Set(ITEMS.map(i => i.type))].sort()];
+  $('chips').innerHTML = types.map(t => `<button type="button" class="chip" aria-pressed="${t === TYPE}" data-type="${esc(t)}">${esc(t)}</button>`).join('');
+}
+$('list').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) openItem(b.dataset.key, b.dataset.stage === undefined ? -1 : +b.dataset.stage); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { TYPE = b.dataset.type; chips(); draw(); } });
 $('q').addEventListener('input', draw);
-$('back').addEventListener('click', () => { location.hash = 'items'; });
-addEventListener('hashchange', route);
 addEventListener('claude:export', e => e.detail.setRows('#list', ITEMS.map(i => ({'Item': i.title, 'Type': i.type, 'Location': i.loc.join(' · '), 'Stages': i.stages.join('; ')}))));
+
+// ---- routing: #today #diagrams #locate #more, #item-<key>[/s<stage>] ----
+function route() {
+  const m = location.hash.match(/^#item-([^/]+)(?:\/s(\d+)|\/check)?$/), it = m && ITEMS.find(i => i.key === m[1]);
+  if (it) {
+    const want = m[2] ? +m[2] - 1 : -1, f = $('frame'); $('vt').textContent = it.title; document.body.classList.add('viewing');
+    if (f.dataset.key !== it.key) { f.dataset.key = it.key; f.removeAttribute('src'); f.onload = () => enhance(it, want); itemURL(it).then(u => { if (f.dataset.key === it.key) f.src = u; }).catch(() => {}); }
+    else if (want >= 0) goStage(want);
+    return;
+  }
+  document.body.classList.remove('viewing');
+  const t = location.hash.slice(1); if (TABS.includes(t)) TAB = t;
+  document.body.dataset.tab = TAB;
+  for (const b of $('tabbar').children) b.toggleAttribute('aria-current', false), b.dataset.tab === TAB && b.setAttribute('aria-current', 'page');
+  drawWork(); if (TAB === 'diagrams') draw(); scrollTo(0, 0);
+}
+$('tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.tab; });
+$('back').addEventListener('click', () => { location.hash = TAB; });
+addEventListener('hashchange', route);
+
+// ---- the stage screen: the diagram's own page, with tick boxes and measured values added to its rows and the long sections folded ----
+function goStage(n) { try { const w = $('frame').contentWindow; if (w.CIDV && n >= 0 && n < w.B.stages.length) { w.CIDV.go(n); w.scrollTo(0, 0); } } catch (e) {} }
+function enhance(it, want) {
+  let w, d; try { w = $('frame').contentWindow; d = $('frame').contentDocument; if (!d || !w.B || !w.CIDV || !d.getElementById('checks')) return; } catch (e) { return; }
+  if (d.getElementById('vc-style')) return;
+  const css = d.createElement('style'); css.id = 'vc-style';
+  css.textContent = `#ttl{display:none}header{padding-top:10px!important}.row{align-items:flex-start}.row>div{flex:1;min-width:0}
+.vc-cb{width:24px;height:24px;flex:none;margin:0 0 0 6px;accent-color:#1f7a4d}.row.vc-on{background:#f1f8f1}
+.vc-mv{display:block;width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #cfd6de;border-radius:8px;padding:8px 10px;font:inherit;min-height:40px;background:#fff;color:inherit}
+.vc-fold{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;border-top:1px solid #eef0f3;padding:12px 0;margin:8px 0 0;font:inherit;font-size:13px;font-weight:700;color:var(--navy);cursor:pointer;text-align:left;min-height:44px;box-sizing:border-box}
+.vc-fold::after{content:"▸";font-size:15px}.vc-open.vc-fold::after{content:"▾"}
+.row.vc-obs{display:none}.vc-obs-open .row.vc-obs{display:flex}
+.vc-ref{display:none!important}.vc-refs-open .lbl.vc-ref,.vc-refs-open #bids.vc-ref{display:block!important}.vc-refs-open #refs.vc-ref{display:flex!important}
+#vc-card textarea{width:100%;box-sizing:border-box;border:1px solid #cfd6de;border-radius:8px;padding:10px;font:inherit;min-height:64px;background:#fff;color:inherit}
+#vc-diary{min-height:180px!important;font-size:14px!important;margin-top:8px}
+.vc-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.vc-btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:500;min-height:44px;cursor:pointer}.vc-btn.alt{background:none;color:inherit;border:1px solid #cfd6de}
+#vc-msg{font-size:13px;color:#5d6b7a}`;
+  d.head.appendChild(css);
+  const box = d.getElementById('checks'), cardEl = box.parentNode, lbls = [...cardEl.querySelectorAll('.lbl')], refs = d.getElementById('refs'), bids = d.getElementById('bids');
+  const rt = d.createElement('button'); rt.type = 'button'; rt.className = 'vc-fold'; rt.textContent = 'References and bid items';
+  if (lbls[0]) cardEl.insertBefore(rt, lbls[0]); for (const el of [...lbls, refs, bids]) if (el) el.classList.add('vc-ref');
+  rt.onclick = () => { cardEl.classList.toggle('vc-refs-open'); rt.classList.toggle('vc-open'); };
+  const extra = d.createElement('div'); extra.className = 'card'; extra.id = 'vc-card';
+  extra.innerHTML = '<label class="lbl" for="vc-note" style="display:block;margin-top:0">NOTE FOR THIS STAGE</label><textarea id="vc-note" placeholder="Optional"></textarea>' +
+    '<div class="vc-row"><button type="button" class="vc-btn" id="vc-mk">Diary text</button><button type="button" class="vc-btn alt" id="vc-clr">Clear this stage</button></div>' +
+    '<div id="vc-out" hidden><textarea id="vc-diary" readonly aria-label="Text to paste into the diary chat"></textarea><div class="vc-row"><button type="button" class="vc-btn" id="vc-cp">Copy</button><span id="vc-msg" role="status" aria-live="polite"></span></div></div>' +
+    '<div class="hint" style="margin-top:8px">Ticks and values are kept on this phone only, for 14 days. Paste the diary text into the diary chat to keep a record.</div>';
+  cardEl.after(extra);
+  const q = id => d.getElementById(id), now = () => w.CIDV.state().st; let obsOpen = false;
+  function apply() {
+    const s = now(), stage = w.B.stages[s], cur = st(it.key, s) || {c: {}, m: {}, x: {}, note: ''}, mIdx = [], oIdx = [], mrows = [], orows = []; let sec = null, obsH = null;
+    stage.checks.forEach((c, k) => ((c.how === 'measure' || !c.how) ? mIdx : oIdx).push(k));
+    for (const el of box.children) { if (el.classList.contains('mh')) { sec = el.textContent.startsWith('Measure') ? 'm' : 'o'; if (sec === 'o') obsH = el; } else if (el.classList.contains('row')) (sec === 'm' ? mrows : orows).push(el); }
+    const nx = Math.max(0, mrows.length - mIdx.length);
+    const deco = (el, id, measure) => {
+      if (el.querySelector('.vc-cb')) return;
+      const txt = el.lastElementChild, get = () => id.x !== undefined ? ((st(it.key, now()) || {x: {}}).x[id.x] || {}) : null;
+      const on = id.x !== undefined ? !!(cur.x[id.x] || {}).c : !!cur.c[id.k], val = id.x !== undefined ? ((cur.x[id.x] || {}).m || '') : (cur.m[id.k] || '');
+      const cb = d.createElement('input'); cb.type = 'checkbox'; cb.className = 'vc-cb'; cb.checked = on; cb.setAttribute('aria-label', 'Checked'); el.appendChild(cb); el.classList.toggle('vc-on', on);
+      const set = (c, m) => { const S = st(it.key, now(), true); if (id.x !== undefined) { const e = S.x[id.x] || (S.x[id.x] = {}); if (c !== undefined) e.c = c; if (m !== undefined) e.m = m; } else { if (c !== undefined) S.c[id.k] = c; if (m !== undefined) S.m[id.k] = m; } save(); };
+      cb.onchange = () => { set(cb.checked); el.classList.toggle('vc-on', cb.checked); head(); };
+      if (measure) { const mv = d.createElement('input'); mv.className = 'vc-mv'; mv.placeholder = 'measured value'; mv.autocomplete = 'off'; mv.value = val; mv.setAttribute('aria-label', 'Measured value'); txt.appendChild(mv);
+        mv.oninput = () => { set(mv.value.trim() && !cb.checked ? true : undefined, mv.value); if (mv.value.trim() && !cb.checked) { cb.checked = true; el.classList.add('vc-on'); head(); } }; }
+    };
+    mrows.forEach((el, i) => i < nx ? deco(el, {x: el.lastElementChild.textContent.trim()}, true) : deco(el, {k: mIdx[i - nx]}, true));
+    orows.forEach((el, i) => { el.classList.add('vc-obs'); deco(el, {k: oIdx[i]}, false); });
+    function head() { if (!obsH) return; const n = orows.filter(r => r.querySelector('.vc-cb').checked).length; obsH.textContent = `Observe and witness · ${n} of ${orows.length} checked`; }
+    if (obsH) { obsH.classList.add('vc-fold'); obsH.classList.toggle('vc-open', obsOpen); obsH.setAttribute('role', 'button'); obsH.tabIndex = 0; head();
+      const tog = () => { obsOpen = !obsOpen; box.classList.toggle('vc-obs-open', obsOpen); obsH.classList.toggle('vc-open', obsOpen); }; obsH.onclick = tog; obsH.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } }; }
+    box.classList.toggle('vc-obs-open', obsOpen);
+    if (q('vc-note').dataset.s !== String(s)) { q('vc-note').value = cur.note || ''; q('vc-note').dataset.s = s; q('vc-out').hidden = true; }
+  }
+  q('vc-note').oninput = e => { st(it.key, now(), true).note = e.target.value; save(); };
+  q('vc-mk').onclick = () => { q('vc-out').hidden = false; q('vc-diary').value = diaryText(it) || 'Nothing checked yet today on this item.'; q('vc-msg').textContent = ''; q('vc-diary').scrollIntoView({block: 'nearest'}); };
+  q('vc-cp').onclick = () => copyFrom(q('vc-diary'), q('vc-msg'));
+  q('vc-clr').onclick = () => { const dd = MEM[TODAY] && MEM[TODAY].items[it.key]; if (dd) { delete dd[now()]; save(); } q('vc-note').dataset.s = ''; w.CIDV.go(now()); };
+  new w.MutationObserver(apply).observe(box, {childList: true});
+  if (want >= 0 && want < w.B.stages.length && want !== now()) w.CIDV.go(want); else apply();
+}
 
 // ---- photo GPS (EXIF) -> station ----
 function exifGps(buf) {
@@ -320,16 +392,17 @@ function exifGps(buf) {
   return null;
 }
 function parseItem(i) { const m = i.title.match(/(\S+) (\d+)\+(\d+) to (\d+)\+(\d+)$/), sd = (i.loc[0] || '').match(/· (Lt|Rt)\b/); return m ? {line: m[1], a: +m[2] * 100 + +m[3], b: +m[4] * 100 + +m[5], side: sd ? sd[1] : null} : null; }
+function parseItem(i) { const m = i.title.match(/(\S+) (\d+)\+(\d+) to (\d+)\+(\d+)$/), sd = (i.loc[0] || '').match(/· (Lt|Rt)\b/); return m ? {line: m[1], a: +m[2] * 100 + +m[3], b: +m[4] * 100 + +m[5], side: sd ? sd[1] : null} : null; }
 function locate(lat, lon, src) {
-  const R = $('result'); R.style.display = 'block'; HERE = new Set();
+  const R = $('result'); R.style.display = 'block'; HERE = new Set(); $('herelist').innerHTML = '';
   if (!GPS) { R.innerHTML = '<span class="err">The stationing data did not load. Close and reopen the app.</span>'; return; }
   const r = GPS.station(lat, lon);
-  if (!r.primary) { R.innerHTML = `<span class="err">Outside the stationed lines.</span> ${lat.toFixed(5)}, ${lon.toFixed(5)} is more than 300 ft from every stationed line (${esc(GPS.lines.join(', '))}).`; draw(); return; }
+  if (!r.primary) { R.innerHTML = `<span class="err">Outside the stationed lines.</span> ${lat.toFixed(5)}, ${lon.toFixed(5)} is more than 300 ft from every stationed line (${esc(GPS.lines.join(', '))}).`; return; }
   for (const i of ITEMS) { const p = parseItem(i); if (p && r.all.some(c => c[0] === p.line && c[1] >= Math.min(p.a, p.b) - 100 && c[1] <= Math.max(p.a, p.b) + 100 && (!p.side || Math.abs(c[2]) < 20 || (c[2] > 0 ? 'Rt' : 'Lt') === p.side))) HERE.add(i.key); }
   const others = r.all.filter(c => c !== r.primary).map(GPS.fmtOne);
   R.innerHTML = `<b>approx. ${esc(GPS.fmtOne(r.primary))}</b>` + (others.length ? `<span class="hint">Also ${esc(others.join(' · '))}</span><br>` : '') +
-    `<span class="hint">${src} · ${lat.toFixed(5)}, ${lon.toFixed(5)} · ${HERE.size ? HERE.size + (HERE.size > 1 ? ' diagrams' : ' diagram') + ' at this location, listed first below' : 'no diagram at this location yet'}</span>`;
-  TYPE = 'All'; chips(); draw();
+    `<span class="hint">${src} · ${lat.toFixed(5)}, ${lon.toFixed(5)} · ${HERE.size ? HERE.size + (HERE.size > 1 ? ' diagrams' : ' diagram') + ' at this location' : 'no diagram at this location yet'}</span>`;
+  $('herelist').innerHTML = ITEMS.filter(i => HERE.has(i.key)).map(i => `<button type="button" class="item here" data-open="${esc(i.key)}"><span class="t">${esc(i.title)}</span><span class="l">${esc(i.loc[0] || '')}</span></button>`).join('');
 }
 function fail(msg) { const R = $('result'); R.style.display = 'block'; R.innerHTML = `<span class="err">${msg}</span>`; }
 $('photo').addEventListener('change', async e => {
@@ -345,6 +418,11 @@ function typed() {
 }
 $('go').addEventListener('click', typed);
 $('latlon').addEventListener('keydown', e => { if (e.key === 'Enter') typed(); });
+$('here').addEventListener('click', () => {
+  const R = $('result'); R.style.display = 'block'; R.innerHTML = '<span class="hint">Getting your position…</span>';
+  navigator.geolocation.getCurrentPosition(p => locate(p.coords.latitude, p.coords.longitude, `Your position (± ${Math.round(p.coords.accuracy * 3.28084)} ft)`),
+    e => fail(e.code === 1 ? 'Location is turned off for this app. Allow it in Settings, or choose a photo.' : 'Could not get a position here. Try again in the open, or choose a photo.'), {enableHighAccuracy: true, timeout: 20000, maximumAge: 5000});
+});
 
 let GPS = null;
 // ---- data: plain files on the Claude page; encrypted files on the installed app (meta vc-mode = enc) ----
@@ -367,11 +445,12 @@ function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); }).catch(() => {});
   getJSON('today.json').then(d => { DAYS = d.days || []; DAY = DAYS.some(x => x.date === TODAY) ? TODAY : null; drawWork(); }).catch(() => { $('work').innerHTML = '<p class="hint">The work locations did not load.</p>'; });
   getJSON('items.json').then(d => {
-    ITEMS = d.items; $('proj').textContent = d.project; $('built').textContent = `${d.items.length} diagrams · data built ${d.built} from engine ${d.commit}`;
-    chips(); draw(); route(); drawWork();
-  }).catch(() => { $('list').innerHTML = '<p class="hint">The item list did not load. Close and reopen the app.</p>'; });
+    ITEMS = d.items; $('proj').textContent = d.project; $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
+    chips(); draw(); route();
+  }).catch(() => { $('list').innerHTML = '<p class="hint">The diagrams did not load. Close and reopen the app.</p>'; });
 }
 async function start() {
+  load(); route();
   if (!ENC) return loadAll();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   let saved = ''; try { saved = localStorage.getItem(CODE_AT) || ''; } catch (e) {}
@@ -381,7 +460,7 @@ async function start() {
   document.body.classList.add('locked'); if (fromLink || saved) $('lockmsg').textContent = 'That access code did not open the app.';
 }
 function opened() {
-  document.body.classList.remove('locked'); $('livegps').style.display = 'geolocation' in navigator ? 'flex' : 'none'; $('offline').style.display = 'caches' in self ? 'flex' : 'none';
+  document.body.classList.remove('locked'); $('livegps').style.display = 'geolocation' in navigator ? 'flex' : 'none'; $('offline').style.display = 'caches' in self ? 'flex' : 'none'; $('lockcard').style.display = 'flex';
   loadAll();
   if ('caches' in self) { const keep = new Set(Object.values(INDEX)); caches.open('vc-data-v1').then(c => c.keys().then(ks => ks.forEach(r => { const p = 'enc/' + r.url.split('/enc/')[1]; if (!keep.has(p)) c.delete(r); }))).catch(() => {}); }
 }
@@ -391,11 +470,7 @@ $('unlock').addEventListener('click', async () => {
   catch (e) { $('lockmsg').textContent = 'No connection. Try again with signal.'; }
 });
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('unlock').click(); });
-$('here').addEventListener('click', () => {
-  const R = $('result'); R.style.display = 'block'; R.innerHTML = '<span class="hint">Getting your position…</span>';
-  navigator.geolocation.getCurrentPosition(p => locate(p.coords.latitude, p.coords.longitude, `Your position (± ${Math.round(p.coords.accuracy * 3.28084)} ft)`),
-    e => fail(e.code === 1 ? 'Location is turned off for this app. Allow it in Settings, or choose a photo.' : 'Could not get a position here. Try again in the open, or choose a photo.'), {enableHighAccuracy: true, timeout: 20000, maximumAge: 5000});
-});
+$('forget').addEventListener('click', () => { try { localStorage.removeItem(CODE_AT); } catch (e) {} KEY = null; INDEX = null; history.replaceState(null, '', location.pathname); document.body.classList.add('locked'); $('lockmsg').textContent = 'The code was removed from this phone.'; });
 $('saveall').addEventListener('click', async () => {
   const files = Object.values(INDEX); let n = 0, bad = 0; $('saveall').disabled = true;
   for (const f of files) { try { const r = await fetch(f); if (!r.ok) bad++; else await r.arrayBuffer(); } catch (e) { bad++; } $('savemsg').textContent = `${++n} of ${files.length}`; }
