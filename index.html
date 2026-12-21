@@ -26,7 +26,7 @@
 :root[data-theme="dark"]{--navy:#0f2338;--ink:#e8edf2;--muted:#9aa8b6;--line:#2c3a48;--paper:#111a23;--card:#19242f;--accent:#f08a3c;--ok:#4cc38a;color-scheme:dark}
 html,body{height:100%;margin:0}
 body{background:var(--paper);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -62,7 +62,7 @@ body.locked #lock{display:flex}
 .bar h1{font:600 24px/1 var(--display);letter-spacing:.02em;margin:0}
 .bar p{margin:3px 0 0;font-size:12.5px;color:#c9d6e3}
 .tab{display:none;flex-direction:column;gap:10px;padding:14px 16px 0}
-body[data-tab="today"] #t-today,body[data-tab="diagrams"] #t-diagrams,body[data-tab="locate"] #t-locate,body[data-tab="more"] #t-more{display:flex}
+body[data-tab="today"] #t-today,body[data-tab="diagrams"] #t-diagrams,body[data-tab="sheets"] #t-sheets,body[data-tab="locate"] #t-locate,body[data-tab="more"] #t-more{display:flex}
 .tab h2{font:600 22px/1.1 var(--display);letter-spacing:.02em;margin:0}
 .tab h2 span{color:var(--muted);font-family:var(--body);font-size:14px;font-weight:400}
 .grp{font:600 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 0 0}
@@ -74,7 +74,7 @@ body[data-tab="today"] #t-today,body[data-tab="diagrams"] #t-diagrams,body[data-
 .pill.at{background:var(--accent);border-color:var(--accent);color:#fff}
 .pill.done{border-color:var(--ok);color:var(--ok)}
 .cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
-#tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 @media (display-mode:standalone){#tabbar{padding-bottom:max(env(safe-area-inset-bottom),22px)}}
 #tabbar button{background:none;border:0;padding:8px 0 7px;font-size:12px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px}
 #tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -105,6 +105,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
     <div class="grp" style="margin:0">My checks today</div>
     <div id="minelist"></div>
     <div class="row"><button class="btn sm" type="button" id="daymk">Diary text for today</button><button class="btn alt sm" type="button" id="daycp" style="display:none">Copy</button><span class="hint" id="daymsg" role="status" aria-live="polite"></span></div>
+    <span class="hint" data-sync></span>
     <label class="sr" for="daydiary">Text to paste into the diary chat</label>
     <textarea id="daydiary" readonly></textarea>
   </div>
@@ -128,6 +129,19 @@ body.viewing #home,body.viewing #tabbar{display:none}
   <div class="chips" id="chips" role="group" aria-label="Item type"></div>
   <div id="list"></div>
   <p id="empty">No diagram matches. Clear the search or pick another type.</p>
+  <button type="button" class="btn alt" id="rqbtn" style="display:none;justify-content:center">Request a diagram</button>
+</section>
+
+<style>
+#shlist{display:flex;flex-direction:column;gap:8px}
+.lnk{background:none;border:0;padding:6px 0;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;text-align:left}.lnk.sm{font-size:13px;padding:8px 2px}
+</style>
+<section class="tab" id="t-sheets" aria-labelledby="h-sheets">
+  <h2 id="h-sheets">Sheets and specs</h2>
+  <label class="sr" for="shq">Search sheets and specs</label>
+  <input class="txt" style="flex:none" id="shq" type="search" placeholder="L-31, DP-58, A20F, 73-1.03 or a title" autocomplete="off" autocapitalize="off">
+  <div class="chips" id="shchips" role="group" aria-label="Document type"></div>
+  <div id="shlist"></div>
 </section>
 
 <style>
@@ -163,12 +177,22 @@ body.viewing #home,body.viewing #tabbar{display:none}
 
 <section class="tab" id="t-more" aria-labelledby="h-more">
   <h2 id="h-more">More</h2>
+  <div class="cardx" id="fccard" style="display:none">
+    <b>Field checks</b>
+    <p class="hint" data-sync></p>
+    <div class="row"><button class="btn sm" id="fcopen" type="button">Open the record</button></div>
+  </div>
+  <div class="cardx" id="rqcard" style="display:none">
+    <b>Diagram requests</b>
+    <p class="hint" id="rqnote"></p>
+    <div class="row"><button class="btn sm" id="rqbtn2" type="button">Requests</button></div>
+  </div>
   <div class="cardx" id="offline" style="display:none">
     <b>Use without signal</b>
     <p class="hint">Saves every diagram on this phone (about 53 MB). Do it once on a good connection, and again after an update.</p>
     <div class="row"><button class="btn sm" id="saveall" type="button">Save everything</button><span class="hint" id="savemsg" role="status" aria-live="polite"></span></div>
   </div>
-  <div class="cardx"><b>App data</b><p class="hint" id="built"></p><p class="hint">Checks and measured values are kept on this phone only, for 14 days.</p></div>
+  <div class="cardx"><b>App data</b><p class="hint" id="built"></p><p class="hint" data-sync></p></div>
   <div class="cardx" id="lockcard" style="display:none">
     <b>Access code</b>
     <p class="hint">Removes the code from this phone. The app will ask for it the next time it opens.</p>
@@ -180,6 +204,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 <nav id="tabbar" aria-label="Sections">
   <button type="button" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Today</button>
   <button type="button" data-tab="diagrams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 8l8 4 8-4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Diagrams</button>
+  <button type="button" data-tab="sheets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg>Sheets</button>
   <button type="button" data-tab="locate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.700-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Locate</button>
   <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>More</button>
 </nav>
@@ -193,21 +218,49 @@ body.viewing #home,body.viewing #tabbar{display:none}
 body.viewing #view{display:flex}
 </style>
 <div id="view">
-  <div class="top"><button type="button" id="back">◀ Back</button><span id="vt"></span></div>
+  <div class="top"><button type="button" id="back">◀ Back</button><span id="vt" style="flex:1"></span><button type="button" id="vhist">History</button></div>
   <iframe id="frame" title="Construction Item Diagram, stage by stage"></iframe>
 </div>
 
+<style>
+#page,#doc{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;z-index:8}#doc{z-index:9}
+#page[hidden],#doc[hidden]{display:none}
+.top2{background:var(--navy);color:#fff;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+.top2 button{background:transparent;border:1px solid #6f87a0;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px;min-width:40px;cursor:pointer;flex:none}.top2 button:disabled{opacity:.35}
+.top2 span{flex:1;font-weight:500;font-size:14px;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+#pbody{flex:1;overflow:auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;width:100%;max-width:720px;margin:0 auto;box-sizing:border-box}
+#pbody>*{flex:none}
+.hs{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.hr{display:flex;flex-direction:column;gap:2px;padding:6px 0;font-size:14.5px}.hr.off{color:var(--muted)}
+.phs{display:flex;gap:8px;flex-wrap:wrap}.phs img{width:104px;height:78px;object-fit:cover;border-radius:6px;background:var(--line)}
+.ev{margin:0;font-size:14px;line-height:1.45}
+#dwarn{background:var(--card);border-bottom:1px solid var(--line);color:var(--accent);font-size:13.5px;font-weight:500;padding:8px 12px}
+#dbox{flex:1;overflow:auto;position:relative;background:#7d8791;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#dwrap{position:relative;background:#fff}#dcan{width:100%;height:100%;display:block}#dhi{position:absolute;pointer-events:none}
+#dmsg{position:absolute;left:0;right:0;top:40%;text-align:center;padding:0 20px;color:#fff;font-weight:500}#dmsg[hidden]{display:none}
+.dz{display:flex;gap:8px;justify-content:space-between;background:var(--navy);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+@media (display-mode:standalone){.dz{padding-bottom:max(env(safe-area-inset-bottom),22px)}}
+.dz button{flex:1;background:transparent;border:1px solid #6f87a0;color:#fff;border-radius:8px;min-height:44px;cursor:pointer}.dz button:disabled{opacity:.35}
+</style>
+<div id="page" role="dialog" aria-labelledby="pt" hidden><div class="top2"><button type="button" id="pclose">◀ Back</button><span id="pt"></span></div><div id="pbody"></div></div>
+<div id="doc" role="dialog" aria-labelledby="dt" hidden>
+  <div class="top2"><button type="button" id="dclose">◀ Back</button><span id="dt"></span></div>
+  <div id="dwarn" hidden></div>
+  <div id="dbox"><div id="dwrap"><canvas id="dcan"></canvas><canvas id="dhi"></canvas></div><div id="dmsg" role="status"></div></div>
+  <div class="dz"><button type="button" id="dprev">Previous</button><button type="button" id="dout" aria-label="Zoom out">−</button><button type="button" id="din" aria-label="Zoom in">+</button><button type="button" id="dnext">Next</button></div>
+</div>
+
 <script src="gps_station.js"></script>
+<script src="field.js"></script>
 <script>
 let ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'today';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const TABS = ['today', 'diagrams', 'locate', 'more'];
+const TABS = ['today', 'diagrams', 'sheets', 'locate', 'more'];
 
-// ---- checks kept on this phone: MEM[date] = {t, items: {key: {stage: {c: {check: true}, m: {check: value}, x: {text: {c, m}}, note}}}} ----
+// ---- the last 60 days on this phone (the permanent record is in field.js): MEM[date] = {t, items: {key: {stage: {c: {check: true}, m: {check: value}, x: {text: {c, m}}, note}}}} ----
 const STORE = 'vc-checks-v1'; let MEM = {};
 const mdy = d => `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`, TODAY = mdy(new Date());
-function load() { try { MEM = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) {} const keep = Object.keys(MEM).sort((a, b) => MEM[b].t - MEM[a].t).slice(0, 14); for (const k of Object.keys(MEM)) if (!keep.includes(k)) delete MEM[k]; }
-function save() { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} }
+function load() { try { MEM = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) {} const keep = Object.keys(MEM).sort((a, b) => MEM[b].t - MEM[a].t).slice(0, 60); for (const k of Object.keys(MEM)) if (!keep.includes(k)) delete MEM[k]; }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} VF.changed(); }
 function st(key, i, make) { const d = MEM[TODAY] || (make ? (MEM[TODAY] = {t: Date.now(), items: {}}) : null); if (!d) return null; const it = d.items[key] || (make ? (d.items[key] = {}) : null); if (!it) return null; const s = it[i] || (make ? (it[i] = {c: {}, m: {}, x: {}, note: ''}) : null); if (s && !s.x) s.x = {}; return s; }
 const ticks = s => Object.values(s.c).filter(Boolean).length + Object.values(s.x || {}).filter(v => v.c).length;
 function doneCount(key) { const it = MEM[TODAY] && MEM[TODAY].items[key]; return it ? Object.values(it).reduce((n, s) => n + ticks(s), 0) : 0; }
@@ -249,7 +302,7 @@ function drawWork() {
   let h = '', last = null;
   for (const r of day.rows) {
     if (r.area !== last) { h += `<p class="grp">${esc(r.area || 'Other')}</p>`; last = r.area; }
-    const it = r.key && ITEMS.find(i => i.key === r.key); let act = `<span class="pill">no diagram yet</span>`;
+    const it = r.key && ITEMS.find(i => i.key === r.key); let act = `<span class="pill">no diagram yet</span>` + (VF.on() ? `<button type="button" class="btn alt sm" data-rq="${esc(r.feature || r.work)}" data-rqs="${esc([r.fwy, r.loc, r.side].filter(Boolean).join(' · '))}">Request one</button>` : '');
     if (it) {
       const s = lastStage(it.key), all = s >= 0 ? ((it.checks || [])[s] || []).length : 0, cur = s >= 0 ? st(it.key, s) : null, left = s >= 0 ? all - (cur ? Object.values(cur.c).filter(Boolean).length : 0) : 0;
       act = `<button type="button" class="btn sm" data-open="${esc(it.key)}" data-stage="${s}">Open diagram</button>` +
@@ -265,6 +318,9 @@ function drawWork() {
 function openItem(key, stage) { location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
 $('days').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { DAY = b.dataset.day; drawWork(); } });
 for (const id of ['work', 'minelist', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
+$('work').addEventListener('click', e => { const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
+$('rqbtn').addEventListener('click', () => VF.request({item: $('q').value.trim()})); $('rqbtn2').addEventListener('click', () => VF.request()); $('fcopen').addEventListener('click', () => VF.history());
+$('vhist').addEventListener('click', () => { const k = $('frame').dataset.key; if (k) VF.history(k); });
 $('daymk').addEventListener('click', () => {
   const t = ITEMS.map(diaryText).filter(Boolean).join('\n\n'); $('daydiary').style.display = 'block'; $('daycp').style.display = 'inline-flex'; $('daydiary').value = t || 'Nothing checked yet today.'; $('daymsg').textContent = '';
 });
@@ -316,7 +372,7 @@ function route() {
   const t = location.hash.slice(1); if (TABS.includes(t)) TAB = t;
   document.body.dataset.tab = TAB;
   for (const b of $('tabbar').children) b.toggleAttribute('aria-current', false), b.dataset.tab === TAB && b.setAttribute('aria-current', 'page');
-  drawWork(); if (TAB === 'diagrams') draw(); scrollTo(0, 0);
+  drawWork(); if (TAB === 'diagrams') draw(); if (TAB === 'sheets') VF.drawSheets(); scrollTo(0, 0);
 }
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.tab; });
 $('back').addEventListener('click', () => { location.hash = TAB; });
@@ -334,12 +390,13 @@ function enhance(it, want) {
 .vc-fold{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;border-top:1px solid #eef0f3;padding:12px 0;margin:8px 0 0;font:inherit;font-size:13px;font-weight:700;color:var(--navy);cursor:pointer;text-align:left;min-height:44px;box-sizing:border-box}
 .vc-fold::after{content:"▸";font-size:15px}.vc-open.vc-fold::after{content:"▾"}
 .row.vc-obs{display:none}.vc-obs-open .row.vc-obs{display:flex}
-.vc-ref{display:none!important}.vc-refs-open .lbl.vc-ref,.vc-refs-open #bids.vc-ref{display:block!important}.vc-refs-open #refs.vc-ref{display:flex!important}
+.vc-ref{display:none!important}.vc-refs-open .lbl.vc-ref,.vc-refs-open #bids.vc-ref,.vc-refs-open #vc-sheets.vc-ref{display:block!important}.vc-refs-open #refs.vc-ref{display:flex!important}
 #vc-card textarea{width:100%;box-sizing:border-box;border:1px solid #cfd6de;border-radius:8px;padding:10px;font:inherit;min-height:64px;background:#fff;color:inherit}
 #vc-diary{min-height:180px!important;font-size:14px!important;margin-top:8px}
 .vc-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 .vc-btn{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:500;min-height:44px;cursor:pointer}.vc-btn.alt{background:none;color:inherit;border:1px solid #cfd6de}
-#vc-msg{font-size:13px;color:#5d6b7a}`;
+#vc-msg{font-size:13px;color:#5d6b7a}
+#vc-sheets{padding:4px 0 10px}.vc-shl{font-size:12px;font-weight:700;color:#5d6b7a;margin:6px 0}.vc-sh{background:#fff;border:1px solid var(--navy);color:var(--navy);border-radius:8px;padding:8px 12px;margin:0 6px 6px 0;font:inherit;font-size:14px;font-weight:500;min-height:40px;cursor:pointer}`;
   d.head.appendChild(css);
   const box = d.getElementById('checks'), cardEl = box.parentNode, lbls = [...cardEl.querySelectorAll('.lbl')], refs = d.getElementById('refs'), bids = d.getElementById('bids');
   const rt = d.createElement('button'); rt.type = 'button'; rt.className = 'vc-fold'; rt.textContent = 'References and bid items';
@@ -349,7 +406,7 @@ function enhance(it, want) {
   extra.innerHTML = '<label class="lbl" for="vc-note" style="display:block;margin-top:0">NOTE FOR THIS STAGE</label><textarea id="vc-note" placeholder="Optional"></textarea>' +
     '<div class="vc-row"><button type="button" class="vc-btn" id="vc-mk">Diary text</button><button type="button" class="vc-btn alt" id="vc-clr">Clear this stage</button></div>' +
     '<div id="vc-out" hidden><textarea id="vc-diary" readonly aria-label="Text to paste into the diary chat"></textarea><div class="vc-row"><button type="button" class="vc-btn" id="vc-cp">Copy</button><span id="vc-msg" role="status" aria-live="polite"></span></div></div>' +
-    '<div class="hint" style="margin-top:8px">Ticks and values are kept on this phone only, for 14 days. Paste the diary text into the diary chat to keep a record.</div>';
+    '<div class="hint" style="margin-top:8px" id="vc-sync"></div>';
   cardEl.after(extra);
   const q = id => d.getElementById(id), now = () => w.CIDV.state().st; let obsOpen = false;
   function apply() {
@@ -373,12 +430,13 @@ function enhance(it, want) {
     if (obsH) { obsH.classList.add('vc-fold'); obsH.classList.toggle('vc-open', obsOpen); obsH.setAttribute('role', 'button'); obsH.tabIndex = 0; head();
       const tog = () => { obsOpen = !obsOpen; box.classList.toggle('vc-obs-open', obsOpen); obsH.classList.toggle('vc-open', obsOpen); }; obsH.onclick = tog; obsH.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } }; }
     box.classList.toggle('vc-obs-open', obsOpen);
+    if (d.body.dataset.vcs !== String(s)) { d.body.dataset.vcs = s; VF.refButtons(d, refs, it, s); } q('vc-sync').textContent = VF.status();
     if (q('vc-note').dataset.s !== String(s)) { q('vc-note').value = cur.note || ''; q('vc-note').dataset.s = s; q('vc-out').hidden = true; }
   }
   q('vc-note').oninput = e => { st(it.key, now(), true).note = e.target.value; save(); };
   q('vc-mk').onclick = () => { q('vc-out').hidden = false; q('vc-diary').value = diaryText(it) || 'Nothing checked yet today on this item.'; q('vc-msg').textContent = ''; q('vc-diary').scrollIntoView({block: 'nearest'}); };
   q('vc-cp').onclick = () => copyFrom(q('vc-diary'), q('vc-msg'));
-  q('vc-clr').onclick = () => { const dd = MEM[TODAY] && MEM[TODAY].items[it.key]; if (dd) { delete dd[now()]; save(); } q('vc-note').dataset.s = ''; w.CIDV.go(now()); };
+  q('vc-clr').onclick = () => { const dd = MEM[TODAY] && MEM[TODAY].items[it.key]; if (dd) { VF.record(); VF.clearStage(it.key, now()); delete dd[now()]; save(); } q('vc-note').dataset.s = ''; w.CIDV.go(now()); };
   new w.MutationObserver(apply).observe(box, {childList: true});
   if (want >= 0 && want < w.B.stages.length && want !== now()) w.CIDV.go(want); else apply();
 }
@@ -463,6 +521,7 @@ function stageList(cands, best) {
   return cands.map(i => `<div class="grp" style="margin:4px 0 0">${esc(i.title)}</div><div class="stg">` +
     i.stages.map((n, k) => `<button type="button" data-open="${esc(i.key)}" data-stage="${k}"${best && best.item_key === i.key && best.stage === k + 1 ? ' class="best"' : ''}>Stage ${k + 1} · ${esc(n)}</button>`).join('') + `</div>`).join('');
 }
+let SHOT = null;      // the photo on screen: saved with the stage the inspector opens from it
 async function matchPhoto(file, fromCamera) {
   const B = $('matchbox'); B.style.display = 'flex'; let url = '';
   try { url = await shrink(file, 1568); } catch (e) { B.innerHTML = '<span class="hint">This photo could not be read. Try another one.</span>'; return; }
@@ -471,6 +530,7 @@ async function matchPhoto(file, fromCamera) {
   if (!g) g = await position();
   let cands = [], where = '';
   if (g && GPS) { const r = GPS.station(g.lat, g.lon); if (r.primary) { locate(g.lat, g.lon, g.src === 'the photo' ? 'From the photo' : 'Your position'); where = `approx. ${GPS.fmtOne(r.primary)} (${g.src})`; cands = nearItems(r, 600); } }
+  SHOT = {url, where, m: null, taken: fromCamera ? new Date().toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}) : '', gps: g ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}${where ? ' · ' + where : ''}` : ''};
   const all = !cands.length; if (all) cands = ITEMS.slice();
   const head = `<img alt="Field photo" src="${url}">` + (where ? `<span class="hint">${esc(where)}</span>` : `<span class="hint">No location for this photo, so every diagram is a candidate.</span>`);
   if (!MATCH_URL) { B.innerHTML = head + `<b>Which stage does the photo show?</b>` + stageList(cands.slice(0, 6)); return; }
@@ -480,20 +540,20 @@ async function matchPhoto(file, fromCamera) {
   let res = null, err = '';
   try { const r = await fetch(MATCH_URL, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-VC-Code': APPCODE}, body: JSON.stringify(payload)}); res = await r.json().catch(() => ({})); if (!r.ok) err = res.error || `The match service answered ${r.status}.`; }
   catch (e) { err = navigator.onLine === false ? 'No signal. Pick the stage yourself below, or try again with signal.' : 'The match service could not be reached.'; }
-  const m = res && res.match;
+  const m = res && res.match; if (SHOT) SHOT.m = m;
   if (err || !m) { B.innerHTML = head + `<span class="err" style="color:var(--accent);font-weight:500">${esc(err || 'No answer.')}</span><b>Which stage does the photo show?</b>` + stageList(cands.slice(0, 6)); return; }
   const it = m.item_key && ITEMS.find(i => i.key === m.item_key);
-  if (!it || !m.stage) { B.innerHTML = head + `<b>No match among the nearby diagrams</b><p class="ev">${esc(m.evidence || '')}</p><span class="hint">If this item has no diagram yet, send the photo in the chat to have one made. Or pick the stage below.</span>` + stageList(cands.slice(0, 6)); return; }
+  if (!it || !m.stage) { B.innerHTML = head + `<b>No match among the nearby diagrams</b><p class="ev">${esc(m.evidence || '')}</p><span class="hint">If this item has no diagram yet, request one. Or pick the stage below.</span><div class="row"><button type="button" class="btn" data-rqphoto="1">Request a diagram</button></div>` + stageList(cands.slice(0, 6)); return; }
   const conf = m.confidence || 'low', others = cands.filter(i => i.key !== it.key).slice(0, 3);
   B.innerHTML = head + `<span class="mt">${esc(it.title)}</span><span class="row"><b>Stage ${m.stage} of ${it.stages.length} · ${esc(it.stages[m.stage - 1] || '')}</b><span class="pill ${conf === 'high' ? 'hi' : 'todo'}">${esc(conf)} confidence</span></span>` +
     `<p class="ev">${esc(m.evidence || '')}${m.next_stage_not_started ? ' ' + esc(m.next_stage_not_started) : ''}</p>` +
     ((m.alternatives || []).length ? `<span class="hint">Also possible: ${(m.alternatives || []).map(a => { const x = ITEMS.find(i => i.key === a.item_key); return esc(`${x ? x.title : a.item_key} Stage ${a.stage}: ${a.why}`); }).join(' · ')}</span>` : '') +
     `<div class="row"><button type="button" class="btn" data-open="${esc(it.key)}" data-stage="${m.stage - 1}">Open Stage ${m.stage}</button></div>` +
     `<details><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">Not right? Pick the stage</summary>${stageList([it, ...others], m)}</details>` +
-    `<span class="hint">Matched by ${esc(res.model || 'AI')} from what is visible. Check it against the stage before you rely on it.</span>`;
+    `<span class="hint">Matched by ${esc(res.model || 'AI')} from what is visible. Check it against the stage. Opening a stage saves the photo with it.</span>`;
 }
 $('cam').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) matchPhoto(f, true); });
-$('matchbox').addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, +o.dataset.stage); });
+$('matchbox').addEventListener('click', e => { if (e.target.closest('[data-rqphoto]')) return VF.request({photo: SHOT && SHOT.url, gps: SHOT && SHOT.gps}); const o = e.target.closest('[data-open]'); if (!o) return; if (SHOT && !SHOT.saved) { SHOT.saved = true; VF.savePhoto(SHOT.url, o.dataset.open, +o.dataset.stage, SHOT.m, SHOT.where, SHOT.taken).catch(() => { SHOT.saved = false; }); } openItem(o.dataset.open, +o.dataset.stage); });
 
 let GPS = null;
 // ---- data: plain files on the Claude page; encrypted files on the installed app (meta vc-mode = enc) ----
@@ -517,12 +577,13 @@ function loadAll() {
   getJSON('today.json').then(d => { DAYS = d.days || []; DAY = DAYS.some(x => x.date === TODAY) ? TODAY : null; drawWork(); }).catch(() => { $('work').innerHTML = '<p class="hint">The work locations did not load.</p>'; });
   getJSON('items.json').then(d => {
     ITEMS = d.items; $('proj').textContent = d.project; $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
-    chips(); draw(); route();
+    chips(); draw(); route(); VF.record();
   }).catch(() => { $('list').innerHTML = '<p class="hint">The diagrams did not load. Close and reopen the app.</p>'; });
 }
+async function refresh() { if (!ENC) return; try { INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))); const d = await getJSON('items.json'); ITEMS = d.items; chips(); draw(); } catch (e) {} }
 async function start() {
-  load(); route();
-  if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its stage; it is not stored there. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
+  VF.wire(); load(); route();
+  if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its stage. When you open a stage from it, the photo is saved with that stage in your record. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
   if (!ENC) return loadAll();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   let saved = ''; try { saved = localStorage.getItem(CODE_AT) || ''; } catch (e) {}
@@ -533,7 +594,7 @@ async function start() {
 }
 function opened() {
   document.body.classList.remove('locked'); $('livegps').style.display = 'geolocation' in navigator ? 'flex' : 'none'; $('offline').style.display = 'caches' in self ? 'flex' : 'none'; $('lockcard').style.display = 'flex';
-  loadAll();
+  loadAll(); VF.init();
   if ('caches' in self) { const keep = new Set(Object.values(INDEX)); caches.open('vc-data-v1').then(c => c.keys().then(ks => ks.forEach(r => { const p = 'enc/' + r.url.split('/enc/')[1]; if (!keep.has(p)) c.delete(r); }))).catch(() => {}); }
 }
 $('unlock').addEventListener('click', async () => {
@@ -542,7 +603,7 @@ $('unlock').addEventListener('click', async () => {
   catch (e) { $('lockmsg').textContent = 'No connection. Try again with signal.'; }
 });
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('unlock').click(); });
-$('forget').addEventListener('click', () => { try { localStorage.removeItem(CODE_AT); } catch (e) {} KEY = null; INDEX = null; history.replaceState(null, '', location.pathname); document.body.classList.add('locked'); $('lockmsg').textContent = 'The code was removed from this phone.'; });
+$('forget').addEventListener('click', () => { try { localStorage.removeItem(CODE_AT); } catch (e) {} VF.forget(); APPCODE = ''; KEY = null; INDEX = null; history.replaceState(null, '', location.pathname); document.body.classList.add('locked'); $('lockmsg').textContent = 'The code was removed from this phone.'; });
 $('saveall').addEventListener('click', async () => {
   const files = Object.values(INDEX); let n = 0, bad = 0; $('saveall').disabled = true;
   for (const f of files) { try { const r = await fetch(f); if (!r.ok) bad++; else await r.arrayBuffer(); } catch (e) { bad++; } $('savemsg').textContent = `${++n} of ${files.length}`; }
