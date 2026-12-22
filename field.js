@@ -143,7 +143,7 @@ const VF = (() => {
           (it ? (STG[x.id] === 1 ? '<span>Finding the stage</span>' : `<span></span><button type="button" class="btn sm" data-attach="${esc(x.id)}">Pick its stage</button>`) : x.status === 'needs info' ? '<span></span><button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' :
             `<span>${x.status === 'phone' ? 'Waiting for signal' : x.status === 'building' ? 'Diagram being built' + (x.msg ? ': ' + esc(x.msg) : '') : x.status === 'ready' ? 'Diagram ready' : 'Sent to the builder'}</span>`) + `</div></div>`; }
       return `<div class="scard${c.done ? ' ok' : ''}"><button type="button" class="scm" data-card="${esc([c.day, c.item, c.stage].join('|'))}">${pic(c.ph[0].id)}${c.ph.length > 1 ? `<span class="nph">${c.ph.length} photos</span>` : ''}<span class="tb"><b>${esc(c.title)}</b><span class="l">Stage ${c.stage + 1}${c.sname ? ' · ' + esc(c.sname) : ''}</span></span></button>` +
-        `<div class="scf"><span${c.done ? ' class="g"' : ''}>${!c.it ? 'Diagram not on this phone yet' : c.done ? `✓ Verified ${c.n} of ${c.all}` : c.all ? `${c.n} of ${c.all} checked` : ''}</span>` + (c.low && !c.pdf.ask ? '<span class="a">Check the stage</span>' : '') +
+        `<div class="scf"><span${c.done ? ' class="g"' : ''}>${!c.it ? (CLD ? 'Diagram not on this phone yet' : 'Loading the diagram…') : c.done ? `✓ Verified ${c.n} of ${c.all}` : c.all ? `${c.n} of ${c.all} checked` : ''}</span>` + (c.low && !c.pdf.ask ? '<span class="a">Check the stage</span>' : '') +
         (c.pdf.ask ? '<button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' : c.pdf.label ? `<span${c.pdf.ok ? ' class="g"' : ''}>${c.pdf.ok ? '✓ ' : ''}${c.pdf.label}</span>` : '') + `</div></div>`; }).join('');
   }
   // ---- the opened card: its photos above the stage's diagram and checks (index.html, enhance), and "Add photo" ----
@@ -247,7 +247,7 @@ const VF = (() => {
   }
   function cardClick(b) {
     const x = b.dataset;
-    if (x.card) { const [day, item, stage] = x.card.split('|'), c = stageCard(day, item, +stage); return c.it ? openCard(day, item, +stage) : c.pdf.open ? openSheet(c.sid) : undefined; }
+    if (x.card) { const [day, item, stage] = x.card.split('|'), c = stageCard(day, item, +stage); if (!c.it && !CLD) { WANT = [day, item, +stage]; return; } return c.it ? openCard(day, item, +stage) : c.pdf.open ? openSheet(c.sid) : undefined; }
     if (x.rqs) return request();
     if (x.sheet) return openSheet(x.sheet);
     if (x.attach) { const q = RQ.find(r => r.id === x.attach), it = q && ITEMS.find(i => i.key === q.item_key); if (!it) return; PICK = {attach: q};
@@ -393,12 +393,12 @@ const VF = (() => {
 
   // ---- diagrams built in the cloud (12/22/26): app-items/<key>.json and its viewer, added to the diagrams of the installed bundle. ----
   // The newer of the two copies is shown; "not reviewed" stays until the record says reviewed.
-  let CL = {};
+  let CL = {}, CLD = false, WANT = null;      // CLD = this visit has asked for the newest diagrams; WANT = a card tapped before its diagram was in
   function merge(d) {
     const out = (d ? d.items : []).map(i => { const c = CL[i.key]; return !c ? i : c.at > (d.at || 0) && c.vsha !== i.vsha ? {...c, nr: !c.reviewed} : {...i, nr: !c.reviewed}; }), have = new Set(out.map(i => i.key));
     return out.concat(Object.values(CL).filter(c => !have.has(c.key)).map(c => ({...c, nr: !c.reviewed})));
   }
-  const show = () => { if (!BUNDLE) return; ITEMS = merge(BUNDLE); $('built').textContent = `${ITEMS.length} diagrams · built ${BUNDLE.built} from engine ${BUNDLE.commit}`; chips(); draw(); drawWork(); autoStage(); };
+  const show = () => { if (!BUNDLE) return; ITEMS = merge(BUNDLE); $('built').textContent = `${ITEMS.length} diagrams · built ${BUNDLE.built} from engine ${BUNDLE.commit}`; chips(); draw(); drawWork(); autoStage(); if (WANT && ITEMS.some(i => i.key === WANT[1])) { const w = WANT; WANT = null; openCard(...w); } };
   async function cloud() {
     if (!on()) return show();
     if (!Object.keys(CL).length) { try { CL = await get('kv', 'cloud') || {}; } catch (e) {} } show();
@@ -406,7 +406,7 @@ const VF = (() => {
       const l = (await call('/docs/app-items/')).objects.filter(o => o.key.endsWith('.json')), next = {};
       for (const o of l) { const k = o.key.slice(10, -5), c = CL[k]; next[k] = c && c.up === o.uploaded ? c : {...await call('/docs/' + o.key + '?t=' + Date.parse(o.uploaded)), up: o.uploaded}; }
       CL = next; await put('kv', 'cloud', CL); show(); if (location.hash.startsWith('#item-')) route();
-    } catch (e) {}
+    } catch (e) {} CLD = true; WANT = null; drawWork();
   }
   async function view(it) { return (await docFetch(it.file, it.vsha)).text(); }
 
