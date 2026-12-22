@@ -97,15 +97,16 @@ const VF = (() => {
     add(w.day, w.item, w.stage, 'photo:' + w.id, ''); add(w.day, item, stage, 'photo:' + w.id, v); sheetRq(w.day, item, stage, old.at); keep(); sync();
     return {id: w.id, day: w.day, item, stage};
   }
-  async function autoRequest(shot) {      // no diagram matched the photo: it goes to the builder as a request
+  function dropPhoto(w) { add(w.day, w.item, w.stage, 'photo:' + w.id, ''); keep(); sync(); }      // taken off its card (the inspector named another item)
+  async function autoRequest(shot, name) {      // no diagram matched the photo: it goes to the builder as a request
     const id = uid('ph'); await put('blobs', id, await (await fetch(shot.url)).blob());
-    const rq = {id: uid('rq'), at: shot.at || Date.now(), item: `Field photo ${shot.taken || ''} (no diagram matched)`.replace('  ', ' '), stations: shot.gps || '', gps: shot.gps || '', photos: [id],
-      note: 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.' + (shot.m && shot.m.evidence ? ' Match service: ' + shot.m.evidence : '')};
+    const rq = {id: uid('rq'), at: shot.at || Date.now(), item: name ? name.slice(0, 120) : `Field photo ${shot.taken || ''} (no diagram matched)`.replace('  ', ' '), stations: shot.gps || '', gps: shot.gps || '', photos: [id],
+      note: (name ? `Sent from Verify: the inspector typed this item for the photo taken ${shot.taken || ''}; no diagram on the phone has it.` : 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.') + (shot.m && shot.m.evidence ? ' Match service: ' + shot.m.evidence : '')};
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
   function dropRequest(id) { if (R.rq.some(q => q.id === id)) { R.rq = R.rq.filter(q => q.id !== id); keep(); return; } call(`/requests/${id}/cancel`, {method: 'POST', json: {}}).then(pullRq).catch(() => {}); }
   const rqPhotos = x => { try { return Array.isArray(x.photos) ? x.photos : JSON.parse(x.photos || '[]'); } catch (e) { return []; } };
-  const photoRqs = () => [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => !x.id.startsWith('ss-') && x.status !== 'cancelled' && rqPhotos(x).length && /^Field photo /.test(x.item) && !(R.att || {})[x.id]);
+  const photoRqs = () => [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => !x.id.startsWith('ss-') && x.status !== 'cancelled' && rqPhotos(x).length && (/^Field photo /.test(x.item) || String(x.note || '').startsWith('Sent from Verify')) && !(R.att || {})[x.id]);
   function photoDays() {
     const d = new Set(); for (const e of Object.values(R.cur)) if (e.f.startsWith('photo:') && e.v) d.add(us(e.day)); for (const x of photoRqs()) d.add(mdy(new Date(x.at))); return [...d];
   }
@@ -126,7 +127,7 @@ const VF = (() => {
         `<button type="button" class="lnk sm" data-move="${esc([c.ph[c.ph.length - 1].id, day, c.item, c.stage].join('|'))}">Not this stage?</button></div></div>`]);
     }
     for (const x of photoRqs()) { if (mdy(new Date(x.at)) !== d) continue; const it = x.status === 'ready' && x.item_key && ITEMS.find(i => i.key === x.item_key);
-      out.push([x.at, `<div class="cardx vcard"><img alt="Field photo" data-ph="${esc(rqPhotos(x)[0])}"><div class="vb"><b>${esc(it ? it.title : 'No diagram for this photo yet')}</b><span class="l">${esc(x.stations || 'no location in the photo')}</span><span class="hint">${time(x.at)}</span>` +
+      out.push([x.at, `<div class="cardx vcard"><img alt="Field photo" data-ph="${esc(rqPhotos(x)[0])}"><div class="vb"><b>${esc(it ? it.title : /^Field photo /.test(x.item) ? 'No diagram for this photo yet' : x.item)}</b><span class="l">${esc(x.stations || 'no location in the photo')}</span><span class="hint">${time(x.at)}</span>` +
         `<span class="row">` + (it ? `<span class="pill todo">diagram ready · not reviewed</span><button type="button" class="btn sm" data-attach="${esc(x.id)}">Pick its stage</button>` :
           x.status === 'needs info' ? `<span class="pill todo">the builder has a question</span><button type="button" class="btn sm" data-rqs="1">Answer</button>` :
           `<span class="pill">${x.status === 'phone' ? 'waiting for signal' : x.status === 'building' ? 'diagram being built' : x.status === 'ready' ? 'ready' : 'sent to the builder'}</span>` + (x.status === 'building' && x.msg ? `<span class="hint">${esc(x.msg)}</span>` : '')) + `</span></div></div>`]); }
@@ -357,5 +358,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq();
   }
   async function forget() { S = null; loading = null; CL = {}; try { await del('kv', 'cloud'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {dropPhoto, photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
