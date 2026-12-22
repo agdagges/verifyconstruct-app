@@ -48,7 +48,7 @@ const VF = (() => {
     const f = e.f, a = f.slice(f.indexOf(':') + 1); if (f === 'note') s.note = e.v; else if (f.startsWith('c:')) s.c[a] = !!e.v; else if (f.startsWith('m:')) s.m[a] = e.v; else { const x = s.x[a] || (s.x[a] = {}); if (f.startsWith('xc:')) x.c = !!e.v; else x.m = e.v; } return true;
   }
   async function sync() {
-    if (!ready || !on() || busy) return; busy = true;
+    if (!ready || !on() || busy) return; busy = true; let sent = false;
     try {
       for (const id of await keys('blobs')) { const b = await get('blobs', id); if (b) await call(`/photos/${id}.jpg`, {method: 'PUT', body: b, headers: {'Content-Type': 'image/jpeg'}}); await del('blobs', id); }
       while (R.q.length) {
@@ -57,7 +57,7 @@ const VF = (() => {
         catch (e) { if (e.status !== 400) throw e; ids = new Set(); for (const x of part) { try { await call('/checks', {method: 'POST', json: {events: [x]}}); } catch (y) { if (y.status !== 400) throw y; R.bad++; } ids.add(x.id); } }
         R.q = R.q.filter(e => !ids.has(e.id)); await keep();
       }
-      while (R.rq.length) { const x = R.rq[0]; await call('/requests', {method: 'POST', json: x}); R.rq.shift(); await keep(); }
+      while (R.rq.length) { const x = R.rq[0]; await call('/requests', {method: 'POST', json: x}); R.rq.shift(); sent = true; await keep(); }
       let more = true, seen = false;
       while (more) { const r = await call('/checks?since=' + R.since); more = r.more;
         for (const e of r.events) { R.since = Math.max(R.since, e.n); const k = K(e), c = R.cur[k]; if (!c || e.at > c.at) { R.cur[k] = {id: e.id, day: e.day, item: e.item, stage: e.stage, f: e.f, v: e.v, at: e.at, dev: e.dev, title: e.title, sname: e.sname, label: e.label, how: e.how}; if (toScreen(e)) seen = true; } } }
@@ -65,7 +65,7 @@ const VF = (() => {
       if (seen) { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} if (!document.body.classList.contains('viewing')) route(); else { const f = $('frame').contentDocument, el = f && f.activeElement; if (!(el && /INPUT|TEXTAREA/.test(el.tagName))) redraw(); } }
       err = ''; synced = true; await keep();
     } catch (e) { err = navigator.onLine === false || !e.status ? 'offline' : e.message; }
-    busy = false; paint(); if (R.q.length && !err) sync(); else autoStage();
+    busy = false; paint(); if (R.q.length && !err) sync(); else autoStage(); if (sent) pullRq();      // a sheet just asked for shows as queued on its card and in Daily Report
   }
   const waiting = () => R.q.length + R.rq.length;
   function status() {
@@ -127,7 +127,7 @@ const VF = (() => {
         sq.status === 'needs info' ? `<button type="button" class="btn alt sm" data-rqs="1">Item Stage: answer needed</button>` : sq.status === 'cancelled' ? '' : `<span class="pill">${sq.status === 'building' ? 'Item Stage being made' : 'Item Stage queued'}</span>`;
       out.push([c.ph[0].at, `<div class="cardx vcard${done ? ' ok' : ''}"><img alt="Field photo" data-ph="${esc(c.ph[0].id)}"><div class="vb"><b>${esc(it ? it.title : c.title)}</b><span class="l">Stage ${c.stage + 1} · ${esc(it ? it.stages[c.stage] || c.sname : c.sname)}</span>` +
         `<span class="hint">${esc(c.ph.map(p => time(p.at)).join(', '))}${c.ph.length > 1 ? ` · ${c.ph.length} photos` : ''}${it && it.nr ? ' · diagram not reviewed' : ''}</span>` +
-        `<span class="row">${done ? `<span class="pill done">✓ Verified ${n} of ${all}</span>` : all ? `<span class="pill ${n ? 'todo' : ''}">${n} of ${all} checked</span>` : ''}${c.ph.some(p => p.by === 'matched' && p.confidence === 'low') ? '<span class="pill todo">check the stage</span>' : ''}` +
+        `<span class="row">${done ? `<span class="pill done">✓ Verified ${n} of ${all}</span>` : all ? `<span class="pill ${n ? 'todo' : ''}">${n} of ${all} checked</span>` : ''}${c.ph.some(p => p.by === 'matched' && p.confidence !== 'high') ? '<span class="pill todo">check the stage</span>' : ''}` +
         (it ? `<button type="button" class="btn sm" data-open="${esc(c.item)}" data-stage="${c.stage}">${done || !today ? 'Open stage' : 'Verify'}</button>` : `<span class="pill">diagram not on this phone yet</span>`) + sheet + `</span>` +
         `<button type="button" class="lnk sm" data-move="${esc([day, c.item, c.stage].join('|'))}">Change stage</button></div></div>`]);
     }
