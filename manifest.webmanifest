@@ -3,7 +3,7 @@
  "short_name": "VerifyConstruct",
  "description": "Construction Item Diagrams and field checklists",
  "display": "standalone",
- "orientation": "portrait",
+ "orientation": "any",
  "background_color": "#16324f",
  "theme_color": "#16324f",
  "icons": [
