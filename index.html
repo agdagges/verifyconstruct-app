@@ -119,7 +119,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 #mapv{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;z-index:9}#mapv[hidden]{display:none}
 .maph{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 16px}.maph b{flex:1;min-width:0;font-size:16px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.maph button{background:none;border:0;color:#fff;font:inherit;font-weight:600;min-height:44px;min-width:64px;cursor:pointer}
 #mapbox{position:relative;flex:1;min-height:0;overflow:hidden;background:#f1efeb}#mapown,#maplive{position:absolute;inset:0}#mapown{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#mapown[hidden]{display:none}#mapown svg{display:block}#maplive{visibility:hidden;color:#202124}#maplive.on{visibility:visible}
-#maplive .maplibregl-ctrl-bottom-left{bottom:env(safe-area-inset-bottom)}#maplive .maplibregl-ctrl-scale{font-size:12px}
+#maplive .maplibregl-ctrl-bottom-left{bottom:env(safe-area-inset-bottom)}#maplive .maplibregl-ctrl-attrib{max-width:calc(100vw - 100px);box-sizing:border-box;font-size:12px}#maplive .maplibregl-ctrl-scale{font-size:12px}
 .mapc{position:absolute;right:12px;bottom:calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:3}.mapc button{width:48px;height:48px;border:0;border-radius:12px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}.mapc svg{width:24px;height:24px;fill:none;stroke:#202124;stroke-width:2.2;stroke-linecap:round}
 #mapnote{position:absolute;top:10px;left:12px;right:44px;width:fit-content;background:#fff;color:#3c4043;border-radius:8px;padding:7px 10px;font-size:13.5px;box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:3}#mapnote[hidden]{display:none}
 .lob details summary{min-height:36px;display:flex;align-items:center;cursor:pointer;list-style:none}.lob details summary::-webkit-details-marker{display:none}.lob details summary::before{content:"▸";margin-right:6px}.lob details[open] summary::before{content:"▾"}.lob details div{padding:3px 0}
@@ -398,14 +398,16 @@ const thumbMap = (r, id) => { const m = workMap(r); return m && `<button type="b
 let MV = null, MLIB = null;
 const llOf = p => [-117.7 + p[1] * 5e-5, 33.9 + p[0] * 5e-5], zOf = k => Math.log2(78271.517 * MC * k / 5.566);
 function mapLib() { return MLIB || (MLIB = (async () => { if (!document.querySelector('link[data-ml]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'maplibre/maplibre-gl.css'; l.dataset.ml = 1; document.head.append(l); } return import(new URL('maplibre/maplibre-gl.mjs', location.href).href); })().catch(e => { MLIB = null; throw e; })); }
+// "Bellegrave Avenue" -> "Bellegrave Ave": shorter names, so more of them fit
+const NAME = (() => { const n = ['coalesce', ['get', 'name'], '']; let e = n; for (const [a, b] of [['Avenue', 'Ave'], ['Street', 'St'], ['Boulevard', 'Blvd'], ['Road', 'Rd'], ['Drive', 'Dr'], ['Parkway', 'Pkwy'], ['Highway', 'Hwy']]) e = ['case', ['==', ['slice', n, ['max', 0, ['-', ['length', n], a.length + 1]]], ' ' + a], ['concat', ['slice', n, 0, ['max', 0, ['-', ['length', n], a.length]]], b], e]; return e; })();
 function calmStyle(s) {      // fewer things, bigger names: freeways blue, streets white, no shops, buildings or paths
   const drop = /^(poi_|building|natural_earth|highway-name-path|road_path|bridge_path|tunnel_path|road_area|road_one_way|landuse_(pitch|track|hospital|school|cemetery)|boundary_|label_country|label_state|highway-shield-non-us|.*_hatching|landcover_(ice|wetland))/;
   s.layers = s.layers.filter(l => !drop.test(l.id)); delete s.sources.ne2_shaded;
   for (const l of s.layers) { const p = l.paint || (l.paint = {}), y = l.layout || (l.layout = {}), i = l.id;
     if (i === 'background') p['background-color'] = '#f1efeb'; if (i === 'landuse_residential') p['fill-color'] = '#ebe8e3'; if (i === 'park') { p['fill-color'] = '#d3e8cd'; delete p['fill-outline-color']; }
     if (/^(road|bridge|tunnel)_/.test(i) && l.type === 'line' && !/rail/.test(i)) { const c = /casing/.test(i), m = /motorway/.test(i); p['line-color'] = m ? (c ? '#6f82aa' : '#9fb2d6') : c ? '#b9c0ca' : '#ffffff'; }
-    if (i === 'highway-name-major') { l.minzoom = 11.3; y['text-font'] = ['Noto Sans Bold']; y['text-size'] = ['interpolate', ['linear'], ['zoom'], 11, 12, 14, 15, 17, 18]; y['symbol-spacing'] = 220; Object.assign(p, {'text-color': '#202124', 'text-halo-color': '#fff', 'text-halo-width': 2, 'text-halo-blur': 0}); }
-    if (i === 'highway-name-minor') { l.minzoom = 14; y['text-size'] = ['interpolate', ['linear'], ['zoom'], 14, 12, 17, 15]; Object.assign(p, {'text-color': '#4a4f57', 'text-halo-color': '#fff', 'text-halo-width': 1.6}); }
+    if (i === 'highway-name-major') { l.minzoom = 11.3; y['text-font'] = ['Noto Sans Bold']; y['text-size'] = ['interpolate', ['linear'], ['zoom'], 11, 11.5, 14, 14, 17, 17]; y['text-field'] = NAME; y['symbol-spacing'] = 160; Object.assign(p, {'text-color': '#202124', 'text-halo-color': '#fff', 'text-halo-width': 2, 'text-halo-blur': 0}); }
+    if (i === 'highway-name-minor') { l.minzoom = 14; y['text-field'] = NAME; y['text-size'] = ['interpolate', ['linear'], ['zoom'], 14, 12, 17, 15]; Object.assign(p, {'text-color': '#4a4f57', 'text-halo-color': '#fff', 'text-halo-width': 1.6}); }
     if (/shield/.test(i)) { y['icon-size'] = 1.35; y['text-size'] = 13; y['text-font'] = ['Noto Sans Bold']; y['symbol-spacing'] = 260; }
     if (/^label_(city|town|village|other)/.test(i)) { p['text-color'] = '#5a6270'; p['text-halo-color'] = '#fff'; p['text-halo-width'] = 1.5; if (y['icon-image']) y['icon-image'] = ''; }
   }
@@ -429,13 +431,16 @@ async function goLive() {
     map.on('error', () => { if (!navigator.onLine && MV === m) { if (m.live) { const c = map.getCenter(); Object.assign(m.v, {cy: (c.lat - 33.9) / 5e-5, cx: (c.lng + 117.7) / 5e-5, k: m.v.k * 2 ** (map.getZoom() - zOf(m.v.k))}); } off(); } });
     map.on('load', () => { if (MV !== m) return;
       map.addSource('work', {type: 'geojson', data: {type: 'FeatureCollection', features: [...(g.z || []).map(z => F('Polygon', [[...z, z[0]].map(llOf)])), ...(g.l || []).map(l => F('LineString', l.map(llOf))), ...(g.d || []).map(p => F('Point', llOf(p)))]}});
+      // the cross streets of the corridor from the app's own list, so they are named at every zoom (the street map itself drops names when zoomed out)
+      map.addSource('cross', {type: 'geojson', data: {type: 'FeatureCollection', features: ROADS.filter(o => o.k === 'a').map(o => ({...F('LineString', o.p.map(llOf)), properties: {name: o.n}}))}});
+      map.addLayer({id: 'cross', type: 'symbol', source: 'cross', minzoom: 10.8, layout: {'symbol-placement': 'line', 'symbol-spacing': 200, 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11.5, 14, 14, 17, 17], 'text-padding': 1}, paint: {'text-color': '#202124', 'text-halo-color': '#fff', 'text-halo-width': 2}});
       map.addLayer({id: 'wz', type: 'fill', source: 'work', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': '#ea4335', 'fill-opacity': 0.45}});
       map.addLayer({id: 'wl', type: 'line', source: 'work', filter: ['!=', ['geometry-type'], 'Point'], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#d93025', 'line-width': 4}});
       map.addLayer({id: 'wd', type: 'circle', source: 'work', filter: ['==', ['geometry-type'], 'Point'], paint: {'circle-color': '#d93025', 'circle-radius': 5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}});
       const e = document.createElement('div'); e.innerHTML = '<svg width="34" height="46" viewBox="-14 -38 28 39" style="display:block"><path d="M0 0c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cy="-24" r="4.5" fill="#fff"/></svg>';
       new L.Marker({element: e, anchor: 'bottom'}).setLngLat(llOf(midOf(g))).addTo(map);
       if (m.v.k !== v.k || m.v.cx !== v.cx || m.v.cy !== v.cy) map.jumpTo({center: llOf([m.v.cy, m.v.cx]), zoom: zOf(m.v.k)});
-      m.live = map; m.busy = false; map.jumpTo({center: llOf([m.v.cy, m.v.cx]), zoom: zOf(m.v.k)}); $('maplive').className = 'on'; $('mapown').hidden = true; note(''); });
+      m.live = map; m.busy = false; map.jumpTo({center: llOf([m.v.cy, m.v.cx]), zoom: zOf(m.v.k)}); $('maplive').className = 'on'; $('mapown').hidden = true; note(''); setTimeout(() => { const a = $('maplive').querySelector('.maplibregl-compact-show'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } }, 4000); });
     setTimeout(() => { if (MV === m && !m.live && m.busy) note('Loading the detailed map…'); }, 1500);
   } catch (e) { if (MV === m) off(); }
 }
