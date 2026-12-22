@@ -316,7 +316,7 @@ const VF = (() => {
     try {
       const doc = await pageOf(d); if (my !== turn) return; pg = await doc.getPage(d.pn || 1); if (my !== turn) return;
       if (d.t === 'doc') { d.np = doc.numPages; $('dprev').disabled = !near(-1); $('dnext').disabled = !near(1); if (d.np > 1) $('dt').textContent = `${d.code} · ${d.no} · page ${d.pn || 1} of ${d.np}`; }
-      const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, d.t === 'spec' ? 9 : B.clientHeight / v.height); z = B.clientWidth > B.clientHeight ? B.clientWidth / v.width : fit; B.scrollLeft = B.scrollTop = 0; size(); mark(d);
+      const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, d.t === 'spec' ? 9 : B.clientHeight / v.height); z = !LIST && B.clientWidth > B.clientHeight ? B.clientWidth / v.width : fit; B.scrollLeft = B.scrollTop = 0; size(); mark(d);
       const k = Math.min(Math.max(B.clientWidth * 2.2, 2200) / v.width, Math.sqrt(12e6 / (v.width * v.height))), c = $('dcan'), vp = pg.getViewport({scale: k}); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
       await pg.render({canvasContext: c.getContext('2d'), canvas: c, viewport: vp}).promise; if (my === turn) $('dmsg').hidden = true;
     } catch (e) { if (my === turn) $('dmsg').textContent = !navigator.onLine || /fetch|load failed|network/i.test(e.message) ? 'No signal, and this sheet is not saved on this phone.' : 'This sheet did not open. ' + e.message; }
