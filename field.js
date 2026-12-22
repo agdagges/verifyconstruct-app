@@ -291,7 +291,7 @@ const VF = (() => {
     } return out;
   }
   const row = d => `<button type="button" class="item" data-doc="${S.D.indexOf(d)}"><span class="t">${esc(d.code || 'Sheet ' + d.no)} <span class="pill">${esc(d.t === 'plan' ? 'sheet ' + d.no : d.no)}</span></span><span class="l">${esc(d.name)}${d.rev ? ' · ' + esc(d.rev) : ''}</span>${d.warn ? `<span class="hit">${esc(d.warn)}</span>` : ''}</button>`;
-  function todays() { const day = DAYS.find(d => d.date === DAY) || DAYS[DAYS.length - 1]; if (!day || !S) return []; const out = []; for (const r of day.rows) for (const d of find(r.sheets || '')) if (d.t !== 'spec' && !out.includes(d)) out.push(d); return out; }
+  function todays() { const day = DAYS.find(d => d.date === DAY) || DAYS[DAYS.length - 1]; if (!day || !S) return []; const out = []; for (const r of day.rows) for (const d of r.docs && r.docs.length ? r.docs.map(t => docOf(t.split(' | ')[0])).filter(Boolean) : find(r.sheets || '')) if (d.t !== 'spec' && !out.includes(d)) out.push(d); return out; }
   async function drawSheets() {
     if (!on()) { $('shlist').innerHTML = '<p class="hint">Plan sheets and specs open in the installed app.</p>'; $('shchips').innerHTML = ''; $('shq').hidden = true; return; }
     if (!S) { $('shlist').innerHTML = '<p class="hint"><span class="spin" aria-hidden="true"></span>Loading the sheet list…</p>'; try { await sheets(); } catch (e) { $('shlist').innerHTML = `<p class="hint">${esc(e.message)}</p>`; return; } }
@@ -304,23 +304,25 @@ const VF = (() => {
   }
 
   // ---- the viewer: one page drawn on a canvas; zoomed in, the part on screen is redrawn sharp ----
+  let LIST = null, MAPG = null;      // the plan sheets of the activity the sheet was opened from (Previous and Next go through them) and its shapes, marked on the plan views
   let PJ = null, D = null, z = 1, fit = 1, pg = null, turn = 0, sharp = 0;
   const pdfjs = () => PJ || (PJ = import('./pdfjs/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('pdfjs/pdf.worker.min.mjs', location.href).href; return m; }).catch(e => { PJ = null; throw e; }));
-  async function openDoc(d) {
-    D = d; const my = ++turn, B = $('dbox'); $('doc').hidden = false; $('dt').textContent = `${d.code || 'Sheet ' + d.no} · ${d.t === 'plan' ? 'sheet ' + d.no : d.no}`; $('dwarn').hidden = !(d.warn || d.rev); $('dwarn').innerHTML = esc(d.warn || 'Revised: ' + d.rev) + (d.by ? ` <button type="button" class="lnk" id="dgov">Open it</button>` : '');
+  const pageOf = async d => { const [P, r] = await Promise.all([pdfjs(), docFetch(d.key, d.v)]), data = await r.arrayBuffer(); return (await P.getDocument({data, standardFontDataUrl: new URL('pdfjs/standard_fonts/', location.href).href, wasmUrl: new URL('pdfjs/wasm/', location.href).href, isEvalSupported: false}).promise); };
+  const mark = d => { for (const x of $('dwrap').querySelectorAll('.smk, .wpin')) x.remove(); if (!MAPG || !pg || !d || d.t !== 'plan') return; const v = pg.getViewport({scale: 1}); $('dwrap').insertAdjacentHTML('beforeend', sheetMark(d.code, d.v, MAPG, v.width, v.height)); };
+  async function openDoc(d, l, g) {
+    LIST = l || null; MAPG = g || null; for (const x of $('dwrap').querySelectorAll('.smk, .wpin')) x.remove(); D = d; const my = ++turn, B = $('dbox'); $('doc').hidden = false; $('dt').textContent = `${d.code || 'Sheet ' + d.no} · ${d.t === 'plan' ? 'sheet ' + d.no : d.no}` + (d.what ? ` · ${d.what}` : ''); $('dwarn').hidden = !(d.warn || d.rev); $('dwarn').innerHTML = esc(d.warn || 'Revised: ' + d.rev) + (d.by ? ` <button type="button" class="lnk" id="dgov">Open it</button>` : '');
     if (d.by) $('dgov').onclick = () => openDoc(S.plans.find(x => x.no === d.by));
     $('dmsg').hidden = false; $('dmsg').textContent = 'Opening…'; $('dcan').width = $('dhi').width = 0; pg = null; $('dprev').disabled = !near(-1); $('dnext').disabled = !near(1);
     try {
-      const [P, r] = await Promise.all([pdfjs(), docFetch(d.key, d.v)]), data = await r.arrayBuffer(); if (my !== turn) return;
-      const doc = await P.getDocument({data, standardFontDataUrl: new URL('pdfjs/standard_fonts/', location.href).href, wasmUrl: new URL('pdfjs/wasm/', location.href).href, isEvalSupported: false}).promise; pg = await doc.getPage(d.pn || 1); if (my !== turn) return;
+      const doc = await pageOf(d); if (my !== turn) return; pg = await doc.getPage(d.pn || 1); if (my !== turn) return;
       if (d.t === 'doc') { d.np = doc.numPages; $('dprev').disabled = !near(-1); $('dnext').disabled = !near(1); if (d.np > 1) $('dt').textContent = `${d.code} · ${d.no} · page ${d.pn || 1} of ${d.np}`; }
-      const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, d.t === 'spec' ? 9 : B.clientHeight / v.height); z = B.clientWidth > B.clientHeight ? B.clientWidth / v.width : fit; B.scrollLeft = B.scrollTop = 0; size();
+      const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, d.t === 'spec' ? 9 : B.clientHeight / v.height); z = B.clientWidth > B.clientHeight ? B.clientWidth / v.width : fit; B.scrollLeft = B.scrollTop = 0; size(); mark(d);
       const k = Math.min(Math.max(B.clientWidth * 2.2, 2200) / v.width, Math.sqrt(12e6 / (v.width * v.height))), c = $('dcan'), vp = pg.getViewport({scale: k}); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
       await pg.render({canvasContext: c.getContext('2d'), canvas: c, viewport: vp}).promise; if (my === turn) $('dmsg').hidden = true;
     } catch (e) { if (my === turn) $('dmsg').textContent = !navigator.onLine || /fetch|load failed|network/i.test(e.message) ? 'No signal, and this sheet is not saved on this phone.' : 'This sheet did not open. ' + e.message; }
   }
-  function near(n) { if (D && D.t === 'doc') { const p = (D.pn || 1) + n; return p < 1 || p > (D.np || 1) ? null : {...D, pn: p}; } if (!D || !S) return null; if (D.t === 'plan') return S.plans[S.plans.indexOf(D) + n] || null; if (D.t === 'spec') { const p = D.pg + n; return p < 1 || p > S.books[D.book].pages ? null : {...D, pg: p, code: S.books[D.book].title, name: '', no: `p. ${p - PRN[D.book]}`, key: `spec-pages/${D.book}/${String(p).padStart(4, '0')}.pdf`}; } const l = S.D.filter(d => d.t === 'std'); return l[l.indexOf(D) + n] || null; }
-  function size() { const v = pg.getViewport({scale: z}), W = $('dwrap'), B = $('dbox'); W.style.width = v.width + 'px'; W.style.height = v.height + 'px'; W.style.marginLeft = Math.max(0, (B.clientWidth - v.width) / 2) + 'px'; W.style.marginTop = Math.max(0, (B.clientHeight - v.height) / 2) + 'px'; $('dhi').width = 0; clearTimeout(sharp); sharp = setTimeout(detail, 260); }
+  function near(n) { if (LIST) return LIST[LIST.indexOf(D) + n] || null; if (D && D.t === 'doc') { const p = (D.pn || 1) + n; return p < 1 || p > (D.np || 1) ? null : {...D, pn: p}; } if (!D || !S) return null; if (D.t === 'plan') return S.plans[S.plans.indexOf(D) + n] || null; if (D.t === 'spec') { const p = D.pg + n; return p < 1 || p > S.books[D.book].pages ? null : {...D, pg: p, code: S.books[D.book].title, name: '', no: `p. ${p - PRN[D.book]}`, key: `spec-pages/${D.book}/${String(p).padStart(4, '0')}.pdf`}; } const l = S.D.filter(d => d.t === 'std'); return l[l.indexOf(D) + n] || null; }
+  function size() { const v = pg.getViewport({scale: z}), W = $('dwrap'), B = $('dbox'); W.style.width = v.width + 'px'; W.style.height = v.height + 'px'; W.classList.toggle('far', z > fit * 3); W.style.marginLeft = Math.max(0, (B.clientWidth - v.width) / 2) + 'px'; W.style.marginTop = Math.max(0, (B.clientHeight - v.height) / 2) + 'px'; $('dhi').width = 0; clearTimeout(sharp); sharp = setTimeout(detail, 260); }
   let task = null;
   async function detail() {
     if (!pg) return; const B = $('dbox'), dpr = Math.min(devicePixelRatio || 1, 3), v = pg.getViewport({scale: 1}); if (z * dpr <= $('dcan').width / v.width * 1.15) return;
@@ -332,12 +334,9 @@ const VF = (() => {
     const W = $('dwrap'), ox = B.scrollLeft + cx - parseFloat(W.style.marginLeft || 0), oy = B.scrollTop + cy - parseFloat(W.style.marginTop || 0), k = nz / z; z = nz; size(); B.scrollLeft = ox * k - cx + parseFloat(W.style.marginLeft); B.scrollTop = oy * k - cy + parseFloat(W.style.marginTop); }
   function closeDoc() { turn++; $('doc').hidden = true; $('dcan').width = $('dhi').width = 0; pg = null; }
 
-  // ---- a plan sheet over the maps (index.html, planGet) and its full sheet ----
-  async function planPicture(key, src, code) {      // a picture made from an older issue of the sheet is not shown
-    if (S) { const d = S.plans.find(x => x.code === code); if (d && d.v !== src) throw new Error('Reissued, not on the map yet'); }
-    return (await docFetch(key, src)).blob();
-  }
-  async function openPlan(code) { try { await sheets(); } catch (e) { return; } const d = S.plans.find(x => x.code === code); if (d) openDoc(d); }
+  // ---- the plan sheets of an activity (tools/work_locations, DOCS): "L-1" or, for a sheet without a code, "#1889" (sheet number) ----
+  const docOf = ref => ref[0] === '#' ? S.plans.find(d => d.no === ref.slice(1)) : (S.by['plan' + ref.toUpperCase()] || [])[0];
+  async function openDocs(r, i) { try { await sheets(); } catch (e) { return; } const L = r.docs.map(t => { const [c, n] = t.split(' | '), d = docOf(c); return d && {...d, what: n}; }); if (L[i]) openDoc(L[i], L.filter(Boolean), r.map); }
 
   // ---- open the full sheet from a stage's references ----
   async function refButtons(d, refsEl, item, stage) {
@@ -406,7 +405,7 @@ const VF = (() => {
   }
 
   function wire() {
-    $('pclose').onclick = closePage; $('dclose').onclick = closeDoc; $('dprev').onclick = () => { const n = near(-1); if (n) openDoc(n); }; $('dnext').onclick = () => { const n = near(1); if (n) openDoc(n); }; $('din').onclick = () => zoom(z * 1.6); $('dout').onclick = () => zoom(z / 1.6);
+    $('pclose').onclick = closePage; $('dclose').onclick = closeDoc; $('dprev').onclick = () => { const n = near(-1); if (n) openDoc(n, LIST, MAPG); }; $('dnext').onclick = () => { const n = near(1); if (n) openDoc(n, LIST, MAPG); }; $('din').onclick = () => zoom(z * 1.6); $('dout').onclick = () => zoom(z / 1.6);
     $('pbody').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
       if (PICK && x.open !== undefined) return picked(x.open, +x.stage); if (x.hist) history(x.hist); else if (x.fix) fix(b); else if (x.ready) { closePage(); await refresh(); openItem(x.ready, -1); }
       else if (x.send) { const t = $('pbody').querySelector(`[data-ans="${x.send}"]`).value.trim(); if (!t) return; b.disabled = true; try { await call(`/requests/${x.send}/answer`, {method: 'POST', json: {answer: t}}); document.activeElement.blur(); await pullRq(); } catch (er) { b.disabled = false; b.after(Object.assign(document.createElement('span'), {className: 'hint', textContent: er.status ? er.message : 'No signal. Try again.'})); } }
@@ -431,5 +430,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets();
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {planPicture, openPlan, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();

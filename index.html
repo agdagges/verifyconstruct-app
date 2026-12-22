@@ -123,14 +123,12 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .mapx{position:absolute;top:6px;left:6px;width:40px;height:40px;padding:0;border:0;background:#fff;border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}.mapx.bk{top:auto;bottom:6px}.mapx[hidden]{display:none}.mapx svg{width:21px;height:21px;fill:none;stroke:#3c4043;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #mapv{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;z-index:9}#mapv[hidden]{display:none}
 .maph{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 16px}.maph b{flex:1;min-width:0;font-size:16px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.maph button{background:none;border:0;color:#fff;font:inherit;font-weight:600;min-height:44px;min-width:64px;cursor:pointer}
-#mapbox{position:relative;flex:1;min-height:0;overflow:hidden;background:#f1efeb}#mapown,#maplive{position:absolute;inset:0}#mapown.pl{position:absolute}#mapown{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#mapown[hidden]{display:none}#mapown svg{display:block}#maplive{visibility:hidden;color:#202124}#maplive.on{visibility:visible}
+#mapbox{position:relative;flex:1;min-height:0;overflow:hidden;background:#f1efeb}#mapown,#maplive{position:absolute;inset:0}#mapown{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#mapown[hidden]{display:none}#mapown svg{display:block}#maplive{visibility:hidden;color:#202124}#maplive.on{visibility:visible}
 #maplive .maplibregl-ctrl-bottom-left{bottom:env(safe-area-inset-bottom)}#maplive .maplibregl-ctrl-attrib{max-width:calc(100vw - 100px);box-sizing:border-box;font-size:12px}#maplive .maplibregl-ctrl-scale{font-size:12px}
 .mapc{position:absolute;right:12px;bottom:calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:3}.mapc button{width:48px;height:48px;border:0;border-radius:12px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}.mapc svg{width:24px;height:24px;fill:none;stroke:#202124;stroke-width:2.2;stroke-linecap:round}
 #mapnote{position:absolute;top:10px;left:12px;right:44px;width:fit-content;background:#fff;color:#3c4043;border-radius:8px;padding:7px 10px;font-size:13.5px;box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:3}#mapnote[hidden]{display:none}
-.pseg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}.pseg button{flex:1 1 auto;background:none;border:0;min-height:44px;padding:0 6px;cursor:pointer;font:inherit;font-size:14px;font-weight:500;color:var(--ink)}.pseg button+button{border-left:1px solid var(--line)}.pseg button[aria-pressed="true"]{background:var(--btn);color:#fff}
-#mapseg:not(:empty){padding:8px 12px;background:var(--card)}
-.pl{position:relative;overflow:hidden;background:#fff}.mapi.pl{border-radius:10px}.pl .mb{opacity:.18}.pl .mp,.pl .mo{position:absolute;inset:0}.pl .mp img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
-.ppl{position:absolute;top:6px;left:54px;right:40px;display:flex;gap:6px;justify-content:center;pointer-events:none;z-index:4}#mappl{top:10px;left:12px}#mappl:not(:empty)~#mapnote{top:60px}.ppl button,.ppl span{pointer-events:auto;background:#fff;color:#1f2937;border:0;border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.35);font:inherit;font-size:13.5px;font-weight:600;min-height:40px;padding:0 12px;display:flex;align-items:center}.ppl button{cursor:pointer}.ppl span{font-weight:500;pointer-events:none}
+.smk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.wpin{position:absolute;width:24px;height:33px;margin:-33px 0 0 -12px;pointer-events:none}.far .wpin{display:none}
+.dch{color:var(--ink);font-weight:600;font-size:14px;padding:4px 0 6px}.dcs button{display:flex;gap:10px;width:100%;align-items:baseline;background:none;border:0;border-top:1px solid var(--line);min-height:44px;padding:11px 2px;font:inherit;font-size:14px;text-align:left;color:var(--muted);cursor:pointer}.dcs button b{flex:0 0 auto;min-width:64px;color:var(--ink);font-weight:600}
 .lob details summary{min-height:36px;display:flex;align-items:center;cursor:pointer;list-style:none}.lob details summary::-webkit-details-marker{display:none}.lob details summary::before{content:"▸";margin-right:6px}.lob details[open] summary::before{content:"▾"}.lob details div{padding:3px 0}
 .rqm summary{cursor:pointer;list-style:none}.rqm summary::-webkit-details-marker{display:none}.rqm[open] summary{display:none}
 .vcard{flex-direction:row!important;gap:10px!important;align-items:flex-start}.vcard img,.vcard .noimg{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:var(--paper);border:1px solid var(--line)}
@@ -291,7 +289,7 @@ body.viewing #view{display:flex}
 <div id="page" role="dialog" aria-labelledby="pt" hidden><div class="top2"><button type="button" id="pclose">◀ Back</button><span id="pt"></span></div><div id="pbody"></div></div>
 <div id="mapv" role="dialog" aria-modal="true" aria-labelledby="mapt" hidden>
   <div class="maph"><b id="mapt"></b><button type="button" id="mapclose">Close</button></div>
-  <div id="mapseg"></div><div id="mapbox"><div id="mappl" class="ppl"></div><div id="mapown"></div><div id="maplive"></div><div id="mapnote" role="status" hidden></div>
+  <div id="mapbox"><div id="mapown"></div><div id="maplive"></div><div id="mapnote" role="status" hidden></div>
     <div class="mapc"><button type="button" id="maphome" aria-label="Back to the activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-2-5-6-7-6-12a6 6 0 0 1 12 0c0 5-4 7-6 12z" stroke="#d93025"/><circle cx="12" cy="9" r="1.6" stroke="#d93025"/></svg></button><button type="button" id="mapin" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="mapout" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div></div>
 </div>
 <div id="doc" role="dialog" aria-labelledby="dt" hidden>
@@ -302,7 +300,7 @@ body.viewing #view{display:flex}
 </div>
 
 <script src="gps_station.js?v=6140d35fa093"></script>
-<script src="field.js?v=87128225e3f1"></script>
+<script src="field.js?v=66eaacdebbbc"></script>
 <script>
 let BUNDLE = null, ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -363,7 +361,7 @@ function itemFor(r) { return r.key ? ITEMS.find(i => i.key === r.key) : r.featur
 // ---- map thumbnail of an activity: real streets (projects/i15/roads.txt), the freeways and the work at its plan station; drawn on the phone, so it needs no signal ----
 function readRoads(l) { return l.map(s => { const [k, n, p] = s.split('|'); let y = 0, x = 0; return {k, n, p: p.split(' ').map(t => { const [a, b] = t.split(','); y += +a; x += +b; return [y, x]; })}; }); }
 const MC = 0.8285, midOf = g => { const z0 = (g.z || [])[0]; return z0 ? [0, 1].map(i => (z0[Math.floor(z0.length / 4)][i] + z0[Math.floor(z0.length * 3 / 4)][i]) / 2) : (g.l || [])[0] ? g.l[0][Math.floor(g.l[0].length / 2)] : g.d[Math.floor(g.d.length / 2)]; };      // MC = cosine of the latitude
-function workMap(r, v) {      // v.plan: two drawings come back, [streets, work and pin], for a plan sheet between them;       // v = {W, H, cx, cy, k}: the full-screen map without signal; none = the map in the open activity
+function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map without signal; none = the map in the open activity
   const g = r.map; if (!g || !ROADS.length) return '';
   const W = v ? v.W : 340, H = v ? v.H : 230, C = MC, FT = 18.26, all = [].concat(...(g.z || []), ...(g.l || []), g.d || []), ys = all.map(p => p[0]), xs = all.map(p => p[1]);
   const cy = v && v.k ? v.cy : (Math.min(...ys) + Math.max(...ys)) / 2, cx = v && v.k ? v.cx : (Math.min(...xs) + Math.max(...xs)) / 2, h = (Math.max(...ys) - Math.min(...ys)) * FT, w = (Math.max(...xs) - Math.min(...xs)) * FT * C;
@@ -377,8 +375,7 @@ function workMap(r, v) {      // v.plan: two drawings come back, [streets, work 
   const line = p => p.map((q, i) => (i ? 'L' : 'M') + X(q).toFixed(1) + ' ' + Y(q).toFixed(1)).join(''), near = o => { const m = 60 / k; return o.p.some((q, i) => { const a = o.p[Math.max(0, i - 1)]; return Math.min(q[0], a[0]) < cy + H / 2 / k + m && Math.max(q[0], a[0]) > cy - H / 2 / k - m && Math.min(q[1], a[1]) < cx + W / 2 / k / C + m && Math.max(q[1], a[1]) > cx - W / 2 / k / C - m; }); };
   const S = {c: [2.6, '#ffffff', '#dcdfe4'], a: [6.5, '#ffffff', '#b9c0ca'], r: [3, '#a9b7d2', '#8d9dbf'], f: [6.5, '#a9b7d2', '#7f90b5']}, seen = ROADS.filter(near); let o = `<rect width="${W}" height="${H}" fill="#f1efeb"/>`;
   for (const t of k < 0.22 ? ['a', 'f'] : ['c', 'a', 'r', 'f']) for (const pass of [1, 0]) for (const q of seen) if (q.k === t) o += `<path d="${line(q.p)}" fill="none" stroke="${pass ? S[t][2] : S[t][1]}" stroke-width="${S[t][0] + (pass ? 2 : 0)}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  const base = v && v.plan ? o : ''; if (base) o = '';
-  for (const z of g.z || []) o += `<path d="${line(z)}Z" fill="#ea4335" fill-opacity="${base ? '.16' : '.45'}" stroke="#d93025" stroke-width="3" stroke-linejoin="round"/>`;
+  for (const z of g.z || []) o += `<path d="${line(z)}Z" fill="#ea4335" fill-opacity=".45" stroke="#d93025" stroke-width="3" stroke-linejoin="round"/>`;
   for (const l of g.l || []) o += `<path d="${line(l)}" fill="none" stroke="#d93025" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`;
   for (const d of g.d || []) o += `<circle cx="${X(d).toFixed(1)}" cy="${Y(d).toFixed(1)}" r="4" fill="#d93025" stroke="#fff" stroke-width="1.5"/>`;
   // the pin points at the middle of the work, on its own side of the freeway
@@ -399,60 +396,33 @@ function workMap(r, v) {      // v.plan: two drawings come back, [streets, work 
   const bar = [26400, 10560, 5280, 2640, 1320, 500, 200, 100, 50, 20].find(f => f / FT * k < 66) || 20, bw = bar / FT * k;
   top += `<path d="M${W - 8 - bw} ${H - 11}v4h${bw}v-4" fill="none" stroke="#3c4043" stroke-width="1.5"/><text x="${W - 8 - bw / 2}" y="${H - 12}" font-size="10" text-anchor="middle" fill="#3c4043" stroke="#fff" stroke-width="3" paint-order="stroke">${{26400: '5 mi', 10560: '2 mi', 500: '500 ft', 200: '200 ft', 100: '100 ft', 50: '50 ft', 20: '20 ft', 5280: '1 mi', 2640: '½ mi', 1320: '¼ mi'}[bar]}</text><path d="M${W - 14} 6l5 12-5-3-5 3z" fill="#3c4043"/><text x="${W - 14}" y="27" font-size="9" font-weight="600" text-anchor="middle" fill="#3c4043">N</text>`;
   top += `<path d="M${px} ${py}c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cx="${px}" cy="${py - 24}" r="4.5" fill="#fff"/>`;
-  if (base) return [base, o + top].map((s, i) => `<svg class="lmap" viewBox="0 0 ${W} ${H}"${i ? ` role="img" aria-label="Map with plan sheet: ${esc(r.feature)}"` : ' aria-hidden="true"'}>${s}</svg>`);
   return `<svg class="lmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map: ${esc([r.fwy, r.cross].filter(Boolean).join(', ') || r.feature)}">${o}${top}</svg>`;
 }
-// ---- project plans over the maps (user 12/22/26: "a filter feature where I can toggle the project plans over the activity location shown on maps"): Layout, Drainage or Delineation sheets,
-// placed by their own station labels (tools/plan_map; projects/i15/plan_map.json in today.json as PLANS). The pictures come from the document service and stay on the phone once seen.
-let PLANS = null, PLAN = (() => { try { return localStorage.getItem('vc-plan') || ''; } catch (e) { return ''; } })();      // PLAN = '' (map only), 'L', 'D' or 'PD'
-const PIMG = new Map();      // sheet -> {url, el state}: pictures in memory, the latest eight
-const planOn = () => PLAN && PLANS && VF.on() ? PLAN : '';
-const planBar = () => PLANS && VF.on() ? `<div class="pseg" role="group" aria-label="Project plans on the map">${[['', 'Map'], ...PLANS.sets].map(([k, n]) => `<button type="button" data-plan="${k || 'none'}" aria-pressed="${k === planOn()}">${esc(n)}</button>`).join('')}</div>` : '';
-function planSheets(v) {      // the sheets in view, nearest first; none when the view is too wide to read a sheet
-  const set = planOn(); if (!set || !v.k || v.W / v.k * 18.26 > 6500) return []; const out = [], hw = v.W / 2 / v.k / MC, hh = v.H / 2 / v.k;
-  for (const c in PLANS.sheets) { if (c.replace(/-\d+(#\d)?$/, '') !== set) continue; const s = PLANS.sheets[c], m = s.m, d = m[0] * m[3] - m[1] * m[2];
-    const E = [0, s.w, s.w, 0].map((x, i) => [m[0] * x + m[2] * (i > 1 ? s.h : 0) + m[4], m[1] * x + m[3] * (i > 1 ? s.h : 0) + m[5]]);
-    if (Math.max(...E.map(q => q[0])) < v.cx - hw || Math.min(...E.map(q => q[0])) > v.cx + hw || Math.max(...E.map(q => q[1])) < v.cy - hh || Math.min(...E.map(q => q[1])) > v.cy + hh) continue;
-    const P = (e, n) => { e -= m[4]; n -= m[5]; return [(m[3] * e - m[2] * n) / d, (m[0] * n - m[1] * e) / d]; }, V = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => P(v.cx + a * hw, v.cy + b * hh));
-    if (Math.max(...V.map(q => q[0])) < 0 || Math.min(...V.map(q => q[0])) > s.w || Math.max(...V.map(q => q[1])) < 0 || Math.min(...V.map(q => q[1])) > s.h) continue;
-    const [x, y] = P(v.cx, v.cy); out.push({c, s, E, far: Math.hypot(Math.max(0, -x, x - s.w), Math.max(0, -y, y - s.h))}); }
-  return out.sort((a, b) => a.far - b.far).slice(0, 4);
-}
-function planGet(c, again) {      // a sheet's picture: '' while it loads or when it cannot; again() when it is there
-  let p = PIMG.get(c); if (p && !(p.err && Date.now() - p.t > 4000)) { PIMG.delete(c); PIMG.set(c, p); if (!p.url && !p.err) p.wait.add(again); return p; }
-  p = {url: '', err: '', wait: new Set([again]), t: 0}; PIMG.set(c, p); const s = PLANS.sheets[c];
-  VF.planPicture(s.key, s.src, c.split('#')[0]).then(b => { p.url = URL.createObjectURL(b); }, e => { p.err = navigator.onLine ? e.message : 'No signal'; p.t = Date.now(); }).then(() => { const w = [...p.wait]; p.wait.clear(); w.forEach(f => f()); });
-  while (PIMG.size > 8) { const [k, o] = PIMG.entries().next().value; if (!o.url) break; URL.revokeObjectURL(o.url); PIMG.delete(k); } return p;
-}
-function planDraw(box, v, scale, again) {      // the pictures between the two drawings; kept in place and only moved, so a drag does not load them again
-  const L = planSheets(v), keep = new Set(); for (const {c, s} of L) { const p = planGet(c, again); if (!p.url) continue; keep.add(c); let im = [...box.children].find(x => x.dataset.c === c); if (!im) { im = new Image(); im.dataset.c = c; im.alt = ''; im.draggable = false; im.src = p.url; box.append(im); }
-      const m = s.m, k = v.k * scale; im.style.transform = `matrix(${m[0] * MC * k},${-m[1] * k},${m[2] * MC * k},${-m[3] * k},${(v.W / 2 + (m[4] - v.cx) * MC * v.k) * scale},${(v.H / 2 - (m[5] - v.cy) * v.k) * scale})`; }
-  for (const x of [...box.children]) if (!keep.has(x.dataset.c)) x.remove(); return L;
-}
-function planPills(el, v) {      // which sheet is under the middle of the map; tapped, it opens the full sheet
-  const L = planSheets(v), h = !planOn() ? '' : !L.length ? (v.k && v.W / v.k * 18.26 > 6500 ? '<span>Zoom in for the plans</span>' : '<span>No sheet here</span>') : L.filter(x => x.far < 1).slice(0, 2).map(({c}) => { const p = PIMG.get(c); return p && p.err ? `<span>${esc(c.split('#')[0])} · ${esc(p.err)}</span>` : `<button type="button" data-psheet="${c.split('#')[0]}">${c.split('#')[0]}${p && p.url ? '' : ' …'}</button>`; }).join('');
-  if (el.innerHTML !== h) el.innerHTML = h;
-}
-const planView = (r, v) => { const g = r.map, a = [].concat(...(g.z || []), ...(g.l || []), g.d || []), mm = i => { const s = a.map(p => p[i]); return Math.max(...s) - Math.min(...s); }, mid = midOf(g), ft = Math.max(450, Math.min(900, Math.max(mm(1) * MC, mm(0) * v.W / v.H) * 18.26 * 1.35)); return {cy: mid[0], cx: mid[1], k: v.W / (ft / 18.26)}; };      // close enough to read the sheet at the work
-function setPlan(k) {
-  PLAN = k === 'none' ? '' : k; try { localStorage.setItem('vc-plan', PLAN); } catch (e) {} if (IV) { const id = IV.id, r = IV.r; IV = null; thumbMap(r, id); drawIn(); }
-  if (MV) { const m = MV, was = m.v.plan; m.v.plan = planOn(); if (!!was !== !!m.v.plan) { if (m.v.plan) Object.assign(m.v, planView(m.r, m.v)); else { delete m.v.k; workMap(m.r, m.v); } m.home = {...m.v}; if (m.live) { m.live.setMaxZoom(m.v.plan ? 22 : 19); m.live.jumpTo({center: llOf([m.v.cy, m.v.cx]), zoom: zOf(m.v.k)}); } } drawBigBar(); if (m.live) livePlan(); else drawOwn(); }
+// ---- the plan sheets of an activity (user 12/22/26: "just put the full layout sheet and any sheet that pertains to the work activity instead" of the plans laid over the map, where the sheets were cut off; then
+// "just link the plan sheets"): links under the map, layout sheet first; a sheet opens whole, full screen, with the activity marked in red where it is a plan view (projects/i15/plan_map.json, in today.json as PLANS).
+// Standard Plans and specs are not linked for now (user 12/22/26: "to reduce complexity"); they stay in the register's DOCS.
+let PLANS = null;
+const docList = r => VF.on() && (r.docs || []).length ? `<div><div class="dch">Plan sheets</div><div class="dcs">${r.docs.map((t, i) => { const [c, n] = t.split(' | '); return `<button type="button" data-dci="${i}"><b>${esc(c.replace(/^#/, 'Sheet '))}</b><span>${esc(n || '')}</span></button>`; }).join('')}</div></div>` : '';
+function sheetMark(code, src, g, W, H) {      // the activity on a full sheet: {svg, pin}; '' on a sheet that is not a plan view, does not show the place, or was reissued after it was placed
+  let o = '', pin = null, clip = ''; const n = v => v.toFixed(1); if (!g || !PLANS) return '';
+  for (const c in PLANS.sheets) { const s = PLANS.sheets[c]; if (c.split('#')[0] !== code || s.src !== src) continue;
+    const p = s.p, b = s.box, P = q => [p[0] * q[1] + p[2] * q[0] + p[4], p[1] * q[1] + p[3] * q[0] + p[5]], on = q => q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3];
+    const fine = (l, shut) => { const r = [], a = shut ? [...l, l[0]] : l; for (let i = 1; i < a.length; i++) for (let j = 0; j < 12; j++) r.push([0, 1].map(k => a[i - 1][k] + (a[i][k] - a[i - 1][k]) * j / 12)); return [...r, a[a.length - 1]]; };
+    const Z = (g.z || []).map(z => fine(z, true).map(P)).filter(z => z.some(on)), L = (g.l || []).map(l => fine(l).map(P)).filter(l => l.some(on)), D = (g.d || []).map(P).filter(on); if (!Z.length && !L.length && !D.length) continue;
+    const id = 'ck' + c.replace(/\W/g, ''), d = l => l.map((q, i) => (i ? 'L' : 'M') + n(q[0]) + ' ' + n(q[1])).join(''); clip += `<clipPath id="${id}"><rect x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}"/></clipPath>`;
+    o += `<g clip-path="url(#${id})" stroke="#d93025" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">` + Z.map(z => `<path d="${d(z)}Z" fill="#ea4335" fill-opacity=".18" vector-effect="non-scaling-stroke"/>`).join('') + L.map(l => `<path d="${d(l)}" fill="none" stroke-width="3.5" vector-effect="non-scaling-stroke"/>`).join('') + D.map(q => `<circle cx="${n(q[0])}" cy="${n(q[1])}" r="11" fill="none" vector-effect="non-scaling-stroke"/>`).join('') + '</g>';
+    if (!pin) { const a = (Z[0] || L[0] || D).filter(on), m = i => (Math.min(...a.map(q => q[i])) + Math.max(...a.map(q => q[i]))) / 2; pin = Z.length ? [m(0), m(1)] : a[Math.floor(a.length / 2)]; } }
+  return o && `<svg class="smk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs>${clip}</defs>${o}</svg><svg class="wpin" style="left:${n(pin[0] / W * 100)}%;top:${n(pin[1] / H * 100)}%" viewBox="-14 -38 28 39" aria-hidden="true"><path d="M0 0c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cy="-24" r="4.5" fill="#fff"/></svg>`;
 }
 // the map in the open activity: drag, pinch and mouse wheel right on it (user 12/22/26: "without having to click on the thumbnail"); the corner button opens it full screen, the pin button goes back to the work
 let IV = null;      // {id, r, v: the view in 340 x 230 units, home, pts: fingers down, wait: a redraw held back while a finger is down}
-const inMap = () => { const m = workMap(IV.r, IV.v); return IV.v.plan ? `<div class="mb">${m[0]}</div><div class="mp"></div><div class="mo">${m[1]}</div>` : m; }, moved = () => ['cx', 'cy', 'k'].some(n => Math.abs(IV.v[n] - IV.home[n]) > 1e-6);
-const thumbMap = (r, id) => { if (!r.map || !ROADS.length) return ''; if (!IV || IV.id !== id) { IV = {id, v: {W: 340, H: 230, icon: true}, pts: new Map()}; IV.v.plan = planOn(); if (IV.v.plan) Object.assign(IV.v, planView(r, IV.v)); } IV.r = r; const m = inMap(); if (!IV.home) IV.home = {...IV.v};
-  setTimeout(drawIn, 0);
-  return `${planBar()}<div class="mapb"><div class="mapi${IV.v.plan ? ' pl' : ''}">${m}</div><div class="ppl"></div><button type="button" class="mapx" data-big="${esc(id)}" aria-label="Open the map full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" class="mapx bk" data-inhome="1" aria-label="Back to the activity"${moved() ? '' : ' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-1.500-4.500-6-7-6-12a6 6 0 1 1 12 0c0 5-4.500 7.500-6 12z"/><circle cx="12" cy="9" r="2"/></svg></button></div>`; };
-function drawIn() {
-  const b = $('work').querySelector('.mapb'); if (!IV || !b) return; const q = b.querySelector('.mapi'), on = !!IV.v.plan; q.classList.toggle('pl', on);
-  if (on && q.querySelector('.mp')) { const m = workMap(IV.r, IV.v); q.querySelector('.mb').innerHTML = m[0]; q.querySelector('.mo').innerHTML = m[1]; } else q.innerHTML = inMap();
-  if (on) planDraw(q.querySelector('.mp'), IV.v, q.clientWidth / IV.v.W, drawIn); planPills(b.querySelector('.ppl'), IV.v); b.querySelector('.bk').hidden = !moved();
-  const s = $('work').querySelector('.pseg'); if (s) for (const x of s.children) x.setAttribute('aria-pressed', x.dataset.plan === (IV.v.plan || 'none'));
-}
-function zoomAt(v, f, x, y) { const k = Math.max(0.045, Math.min(v.k * f, v.plan ? 90 : 9)); x = (x ?? v.W / 2) - v.W / 2; y = (y ?? v.H / 2) - v.H / 2; v.cx += x / MC / v.k - x / MC / k; v.cy -= y / v.k - y / k; v.k = k; }
+const moved = () => ['cx', 'cy', 'k'].some(n => Math.abs(IV.v[n] - IV.home[n]) > 1e-6);
+const thumbMap = (r, id) => { if (!r.map || !ROADS.length) return ''; if (!IV || IV.id !== id) IV = {id, v: {W: 340, H: 230, icon: true}, pts: new Map()}; IV.r = r; const m = workMap(r, IV.v); if (!IV.home) IV.home = {...IV.v};
+  return `<div class="mapb"><div class="mapi">${m}</div><button type="button" class="mapx" data-big="${esc(id)}" aria-label="Open the map full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" class="mapx bk" data-inhome="1" aria-label="Back to the activity"${moved() ? '' : ' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-1.500-4.500-6-7-6-12a6 6 0 1 1 12 0c0 5-4.500 7.500-6 12z"/><circle cx="12" cy="9" r="2"/></svg></button></div>`; };
+function drawIn() { const b = $('work').querySelector('.mapb'); if (!IV || !b) return; b.querySelector('.mapi').innerHTML = workMap(IV.r, IV.v); b.querySelector('.bk').hidden = !moved(); }
+function zoomAt(v, f, x, y) { const k = Math.max(0.045, Math.min(v.k * f, 9)); x = (x ?? v.W / 2) - v.W / 2; y = (y ?? v.H / 2) - v.H / 2; v.cx += x / MC / v.k - x / MC / k; v.cy -= y / v.k - y / k; v.k = k; }
 function wireIn() {
-  const W = $('work'), on = e => e.target.closest && e.target.closest('.mapb') && !e.target.closest('.mapx, .ppl button'), pos = e => { const q = W.querySelector('.mapi').getBoundingClientRect(); return [(e.clientX - q.left) * IV.v.W / q.width, (e.clientY - q.top) * IV.v.H / q.height]; };
+  const W = $('work'), on = e => e.target.closest && e.target.closest('.mapb') && !e.target.closest('.mapx'), pos = e => { const q = W.querySelector('.mapi').getBoundingClientRect(); return [(e.clientX - q.left) * IV.v.W / q.width, (e.clientY - q.top) * IV.v.H / q.height]; };
   const mid = () => { const a = [...IV.pts.values()]; return [a.reduce((s, q) => s + q[0], 0) / a.length, a.reduce((s, q) => s + q[1], 0) / a.length, a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0]; };
   const soon = () => { if (!IV.raf) IV.raf = requestAnimationFrame(() => { if (IV) { IV.raf = 0; drawIn(); } }); }; let last = 0, page = -1e4;
   W.addEventListener('pointerdown', e => { if (!IV || !on(e) || e.button > 0) return; e.preventDefault(); IV.pts.set(e.pointerId, pos(e)); if (IV.pts.size > 1) last = 0; else if (e.timeStamp - last < 300) { zoomAt(IV.v, 1.8, ...pos(e)); soon(); last = 0; } else last = e.timeStamp; });
@@ -482,24 +452,15 @@ function calmStyle(s) {      // fewer things, bigger names: freeways blue, stree
   }
   return s;
 }
+const rowOf = id => { const [d, i] = id.split('|'); return ((DAYS.find(x => x.date === d) || {rows: []}).rows)[+i]; };
 function openBig(id, from) {
-  const [d, i] = id.split('|'), r = ((DAYS.find(x => x.date === d) || {rows: []}).rows)[+i]; if (!r || !r.map) return;
-  $('mapv').hidden = false; $('mapt').textContent = r.feature || r.work; const B = $('mapbox'); MV = {r, from, v: {W: B.clientWidth, H: B.clientHeight}, live: null, pts: new Map()}; MV.v.plan = planOn(); if (MV.v.plan) Object.assign(MV.v, planView(r, MV.v)); drawBigBar();
+  const r = rowOf(id); if (!r || !r.map) return;
+  $('mapv').hidden = false; $('mapt').textContent = r.feature || r.work; const B = $('mapbox'); MV = {r, from, v: {W: B.clientWidth, H: B.clientHeight}, live: null, pts: new Map()};
   drawOwn(); MV.home = {...MV.v}; note(''); $('mapclose').focus(); goLive();
 }
 const note = t => { $('mapnote').textContent = t; $('mapnote').hidden = !t; };
-function drawBigBar() { $('mapseg').innerHTML = planBar(); }
 function drawOwn() {
-  if (!MV || MV.live) return; const v = MV.v, B = $('mapown'), size = s => s.replace('class="lmap"', `width="${v.W}" height="${v.H}"`), m = workMap(MV.r, v); B.classList.toggle('pl', !!v.plan);
-  if (!v.plan) { B.innerHTML = size(m); } else { if (!B.querySelector('.mp')) B.innerHTML = '<div class="mb"></div><div class="mp"></div><div class="mo"></div>'; B.querySelector('.mb').innerHTML = size(m[0]); B.querySelector('.mo').innerHTML = size(m[1]); planDraw(B.querySelector('.mp'), v, 1, drawOwn); }
-  planPills($('mappl'), v);
-}
-function livePlan() {      // the same sheets on the detailed street map, under the work zone and the street names
-  const m = MV, map = m && m.live; if (!map) return; const c = map.getCenter(), v = {W: m.v.W, H: m.v.H, cx: (c.lng + 117.7) / 5e-5, cy: (c.lat - 33.9) / 5e-5, k: 2 ** map.getZoom() * 5.566 / (78271.517 * MC)}, L = planSheets(v), want = new Set();
-  for (const {c, s, E} of L) { const p = planGet(c, livePlan); if (!p.url) continue; const id = 'plan-' + c; want.add(id); if (map.getSource(id)) continue;
-    map.addSource(id, {type: 'image', url: p.url, coordinates: E.map(q => llOf([q[1], q[0]]))}); map.addLayer({id, type: 'raster', source: id, paint: {'raster-fade-duration': 0}}, 'cross'); }
-  for (const l of map.getStyle().layers) if (l.id.startsWith('plan-') && !want.has(l.id)) { map.removeLayer(l.id); map.removeSource(l.id); }
-  map.setPaintProperty('wash', 'background-opacity', planOn() ? 0.72 : 0); map.setPaintProperty('wz', 'fill-opacity', planOn() ? 0.16 : 0.45); planPills($('mappl'), v);
+  if (!MV || MV.live) return; const v = MV.v; $('mapown').innerHTML = workMap(MV.r, v).replace('class="lmap"', `width="${v.W}" height="${v.H}"`);
 }
 async function goLive() {
   const m = MV; if (!m || m.live || m.busy) return; if (!ENC) return;  m.busy = true; let map = null;
@@ -507,12 +468,11 @@ async function goLive() {
   try {
     const [L, st] = await Promise.all([mapLib(), fetch('https://tiles.openfreemap.org/styles/liberty').then(x => { if (!x.ok) throw Error(x.status); return x.json(); })]); if (MV !== m) return;
     const v = m.v, g = m.r.map, F = (t, c) => ({type: 'Feature', properties: {}, geometry: {type: t, coordinates: c}}), at = llOf([v.cy, v.cx]);
-    map = new L.Map({container: 'maplive', style: calmStyle(st), center: at, zoom: zOf(v.k), minZoom: 7, maxZoom: v.plan ? 22 : 19, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false});
+    map = new L.Map({container: 'maplive', style: calmStyle(st), center: at, zoom: zOf(v.k), minZoom: 7, maxZoom: 19, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false});
     map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); map.addControl(new L.AttributionControl({compact: true}), 'bottom-left'); map.addControl(new L.ScaleControl({unit: 'imperial', maxWidth: 90}), 'bottom-left');
     map.on('error', () => { if (!navigator.onLine && MV === m) { if (m.live) { const c = map.getCenter(); Object.assign(m.v, {cy: (c.lat - 33.9) / 5e-5, cx: (c.lng + 117.7) / 5e-5, k: m.v.k * 2 ** (map.getZoom() - zOf(m.v.k))}); } off(); } });
     map.on('load', () => { if (MV !== m) return;
       map.addSource('work', {type: 'geojson', data: {type: 'FeatureCollection', features: [...(g.z || []).map(z => F('Polygon', [[...z, z[0]].map(llOf)])), ...(g.l || []).map(l => F('LineString', l.map(llOf))), ...(g.d || []).map(p => F('Point', llOf(p)))]}});
-      map.addLayer({id: 'wash', type: 'background', paint: {'background-color': '#ffffff', 'background-opacity': 0}});
       // the cross streets of the corridor from the app's own list, so they are named at every zoom (the street map itself drops names when zoomed out)
       map.addSource('cross', {type: 'geojson', data: {type: 'FeatureCollection', features: ROADS.filter(o => o.k === 'a').map(o => ({...F('LineString', o.p.map(llOf)), properties: {name: o.n}}))}});
       map.addLayer({id: 'cross', type: 'symbol', source: 'cross', minzoom: 10.8, layout: {'symbol-placement': 'line', 'symbol-spacing': 200, 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11.5, 14, 14, 17, 17], 'text-padding': 1}, paint: {'text-color': '#202124', 'text-halo-color': '#fff', 'text-halo-width': 2}});
@@ -522,15 +482,15 @@ async function goLive() {
       const e = document.createElement('div'); e.innerHTML = '<svg width="34" height="46" viewBox="-14 -38 28 39" style="display:block"><path d="M0 0c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cy="-24" r="4.5" fill="#fff"/></svg>';
       new L.Marker({element: e, anchor: 'bottom'}).setLngLat(llOf(midOf(g))).addTo(map);
       if (m.v.k !== v.k || m.v.cx !== v.cx || m.v.cy !== v.cy) map.jumpTo({center: llOf([m.v.cy, m.v.cx]), zoom: zOf(m.v.k)});
-      m.live = map; m.busy = false; map.jumpTo({center: llOf([m.v.cy, m.v.cx]), zoom: zOf(m.v.k)}); $('maplive').className = 'on'; $('mapown').hidden = true; note(''); map.setMaxZoom(m.v.plan ? 22 : 19); livePlan(); map.on('moveend', livePlan); setTimeout(() => { const a = $('maplive').querySelector('.maplibregl-compact-show'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } }, 4000); });
+      m.live = map; m.busy = false; map.jumpTo({center: llOf([m.v.cy, m.v.cx]), zoom: zOf(m.v.k)}); $('maplive').className = 'on'; $('mapown').hidden = true; note(''); setTimeout(() => { const a = $('maplive').querySelector('.maplibregl-compact-show'); if (a) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); } }, 4000); });
     setTimeout(() => { if (MV === m && !m.live && m.busy) note('Loading the detailed map…'); }, 1500);
   } catch (e) { if (MV === m) off(); }
 }
-function closeBig() { const m = MV; if (!m) return; MV = null; $('mappl').innerHTML = ''; if (m.live) m.live.remove(); $('maplive').innerHTML = ''; $('maplive').className = ''; $('mapown').innerHTML = ''; $('mapown').hidden = false; $('mapv').hidden = true; const b = $('work').querySelector('.mapx'); if (b) b.focus({preventScroll: true}); }
+function closeBig() { const m = MV; if (!m) return; MV = null; if (m.live) m.live.remove(); $('maplive').innerHTML = ''; $('maplive').className = ''; $('mapown').innerHTML = ''; $('mapown').hidden = false; $('mapv').hidden = true; const b = $('work').querySelector('.mapx'); if (b) b.focus({preventScroll: true}); }
 function zoomOwn(f, x, y) { zoomAt(MV.v, f, x, y); drawOwn(); }
 function wireBig() {
   const B = $('mapown'), pos = e => { const q = B.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; }; let last = 0;
-  $('mapclose').onclick = closeBig; $('mapv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !MV) return; if (b.dataset.plan) setPlan(b.dataset.plan); else if (b.dataset.psheet) VF.openPlan(b.dataset.psheet); });
+  $('mapclose').onclick = closeBig;
   $('mapin').onclick = () => MV.live ? MV.live.zoomIn() : zoomOwn(1.8); $('mapout').onclick = () => MV.live ? MV.live.zoomOut() : zoomOwn(1 / 1.8);
   $('maphome').onclick = () => { const h = MV.home; if (MV.live) MV.live.easeTo({center: llOf([h.cy, h.cx]), zoom: zOf(h.k)}); else { Object.assign(MV.v, {cx: h.cx, cy: h.cy, k: h.k}); drawOwn(); } };
   B.addEventListener('pointerdown', e => { if (!MV) return; B.setPointerCapture(e.pointerId); MV.pts.set(e.pointerId, pos(e)); if (MV.pts.size === 1) { if (e.timeStamp - last < 300) { const q = pos(e); zoomOwn(1.8, ...q); last = 0; } else last = e.timeStamp; } });
@@ -554,7 +514,7 @@ function locTile(r, id, sheets, date) {
       (date !== TODAY || s < 0 ? '' : left > 0 ? `<span class="pill todo">Stage ${s + 1} · ${left} of ${all} not checked</span>` : `<span class="pill done">✓ Stage ${s + 1} · all checked</span>`);
   }
   const more = [r.area, [r.fwy, r.cross].filter(Boolean).join(' · '), r.side, r.sheets, r.bid].filter(Boolean);
-  return `<div class="act open">${head}<div class="lob"><span class="say">${esc(r.work)}</span>${thumbMap(r, id)}<span class="row" style="color:var(--ink)">${act}` + (r.ll ? `<a class="btn alt sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') + `</span><details data-ldet="1"${LDET ? ' open' : ''}><summary>Details</summary>${(r.loc ? [r.loc] : []).concat(more).map(m => `<div>${esc(m)}</div>`).join('')}</details></div></div>`;
+  return `<div class="act open">${head}<div class="lob"><span class="say">${esc(r.work)}</span>${thumbMap(r, id)}<span class="row" style="color:var(--ink)">${act}` + (r.ll ? `<a class="btn alt sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') + `</span>${docList(r)}<details data-ldet="1"${LDET ? ' open' : ''}><summary>Details</summary>${(r.loc ? [r.loc] : []).concat(more).map(m => `<div>${esc(m)}</div>`).join('')}</details></div></div>`;
 }
 const SHEETICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4"/></svg>';
 function sheetTile(s) {
@@ -600,7 +560,7 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (x.part) { PART = x.part; return void again(`[data-part="${x.part}"]`); }
   if (x.lo) { IV = null; LOPEN = LOPEN === x.lo ? '' : x.lo; const o = again(`[data-lo="${CSS.escape(x.lo)}"]`); if (o && LOPEN) o.parentElement.scrollIntoView({block: 'nearest'}); return; }
   if (x.inhome) { Object.assign(IV.v, {cx: IV.home.cx, cy: IV.home.cy, k: IV.home.k}); return drawIn(); }
-  if (x.plan) return setPlan(x.plan); if (x.psheet) return VF.openPlan(x.psheet);
+  if (x.dci) return VF.openDocs(rowOf(LOPEN), +x.dci);
   if (x.big) return openBig(x.big, c);
   if (x.move) return VF.cardClick(c); if (x.sheet) return VF.openSheet(x.sheet); if (x.map) return VF.openMap(x.map);
   if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
