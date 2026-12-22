@@ -118,7 +118,7 @@ const VF = (() => {
       c.ph.sort((a, b) => a.at - b.at); const it = ITEMS.find(i => i.key === c.item), all = it ? ((it.checks || [])[c.stage] || []).length : 0; let n = 0;
       for (const e of Object.values(R.cur)) if (e.day === day && e.item === c.item && e.stage === c.stage && /^c:\d+$/.test(e.f) && e.v) n++;
       const done = all > 0 && n >= all, sid = sheetId(day, c.item, c.stage), sq = R.rq.find(x => x.id === sid) ? {status: 'phone'} : RQ.find(x => x.id === sid), today = d === TODAY;
-      const sheet = !sq ? '' : sq.status === 'ready' ? `<button type="button" class="btn alt sm" data-sheet="${esc(sid)}" data-v="${sq.upd || 0}" data-t="${esc((it ? it.title : c.title) + ' · Stage ' + (c.stage + 1))}">Stage sheet</button>` :
+      const sheet = SH[sid] || (sq && sq.status === 'ready') ? `<button type="button" class="btn alt sm" data-sheet="${esc(sid)}">Stage sheet</button>` : !sq ? '' :
         sq.status === 'needs info' ? `<button type="button" class="btn alt sm" data-rqs="1">Stage sheet: answer needed</button>` : sq.status === 'cancelled' ? '' : `<span class="pill">${sq.status === 'building' ? 'stage sheet being made' : 'stage sheet queued'}</span>`;
       out.push([c.ph[0].at, `<div class="cardx vcard${done ? ' ok' : ''}"><img alt="Field photo" data-ph="${esc(c.ph[0].id)}"><div class="vb"><b>${esc(it ? it.title : c.title)}</b><span class="l">Stage ${c.stage + 1} · ${esc(it ? it.stages[c.stage] || c.sname : c.sname)}</span>` +
         `<span class="hint">${esc(c.ph.map(p => time(p.at)).join(', '))}${c.ph.length > 1 ? ` · ${c.ph.length} photos` : ''}${it && it.nr ? ' · diagram not reviewed' : ''}</span>` +
@@ -133,12 +133,38 @@ const VF = (() => {
           `<span class="pill">${x.status === 'phone' ? 'waiting for signal' : x.status === 'building' ? 'diagram being built' : x.status === 'ready' ? 'ready' : 'sent to the builder'}</span>` + (x.status === 'building' && x.msg ? `<span class="hint">${esc(x.msg)}</span>` : '')) + `</span></div></div>`]); }
     return out.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('');
   }
+
+  // ---- Daily Report (12/22/26): stage sheets and location maps by day. The files are in storage as app-items/sheets/ss-<YYYYMMDD>-<item key>-s<N>.pdf and
+  // app-items/maps/lm-<YYYYMMDD>.pdf, so the name says the day, item and stage; sheets still being made come from the requests. ----
+  let SH = {};
+  const parseSheet = id => { const m = id.match(/^ss-20(\d\d)(\d\d)(\d\d)-(.+)-s(\d+)$/); return m && {id, day: `${m[2]}/${m[3]}/${m[1]}`, item: m[4], stage: +m[5] - 1}; };
+  async function pullSheets() {
+    if (!on()) return;
+    if (!Object.keys(SH).length) { try { SH = await get('kv', 'sheets') || {}; drawWork(); } catch (e) {} }
+    try {
+      const next = {}; for (const pre of ['app-items/sheets/', 'app-items/maps/']) { let c = ''; do { const r = await call(`/docs/${pre}${c ? '?cursor=' + encodeURIComponent(c) : ''}`); for (const o of r.objects) if (o.key.endsWith('.pdf')) next[o.key.slice(pre.length, -4)] = Date.parse(o.uploaded); c = r.cursor; } while (c); }
+      SH = next; await put('kv', 'sheets', SH); drawWork(); drawVerify();
+    } catch (e) {}
+  }
+  function allSheets() {
+    const out = {}, seen = {}; for (const e of Object.values(R.cur)) if (e.f.startsWith('photo:')) { const id = sheetId(e.day, e.item, e.stage); seen[id] = seen[id] || !!e.v; }
+    const put1 = (id, o) => { const p = parseSheet(id); if (p && seen[id] !== false) out[id] = {...p, ...o}; };      // false = every photo was moved off this stage
+    for (const x of [...RQ, ...R.rq.map(x => ({...x, status: 'phone'}))]) if (x.id.startsWith('ss-') && x.status !== 'cancelled') put1(x.id, {ready: x.status === 'ready', ask: x.status === 'needs info', label: x.status === 'building' ? 'Being made' : x.status === 'needs info' ? 'Answer needed' : x.status === 'phone' ? 'Waiting for signal' : 'Queued'});
+    for (const id of Object.keys(SH)) if (id.startsWith('ss-')) put1(id, {ready: true, label: ''});
+    return Object.values(out);
+  }
+  const sheetDays = () => on() ? [...new Set([...allSheets().map(s => s.day), ...Object.keys(SH).map(k => k.match(/^lm-20(\d\d)(\d\d)(\d\d)$/)).filter(Boolean).map(m => `${m[2]}/${m[3]}/${m[1]}`)])] : [];
+  const sheetsOf = d => !on() ? [] : allSheets().filter(s => s.day === d).map(s => { const i = info(s.item, s.stage, 'photo:'); return {...s, title: i.title, sname: i.sname}; }).sort((a, b) => a.title.localeCompare(b.title, undefined, {numeric: true}) || a.stage - b.stage);
+  const mapOf = d => { const id = 'lm-' + iso(d).replace(/-/g, ''); return on() && SH[id] ? id : ''; };
+  function openSheet(id) { const s = parseSheet(id), q = RQ.find(x => x.id === id); openDoc({t: 'doc', code: 'Stage sheet', no: `${info(s.item, s.stage, 'photo:').title} · Stage ${s.stage + 1}`, key: `app-items/sheets/${id}.pdf`, v: SH[id] || (q && q.upd) || 0}); }
+  function openMap(id) { openDoc({t: 'doc', code: 'Location map', no: `${id.slice(7, 9)}/${id.slice(9, 11)}/${id.slice(5, 7)}`, key: `app-items/maps/${id}.pdf`, v: SH[id]}); }
+
   let PICK = null;      // what the open "pick the stage" page is for
   function cardClick(b) {
     const x = b.dataset;
     if (x.open !== undefined) return openItem(x.open, +x.stage);
     if (x.rqs) return request();
-    if (x.sheet) return openDoc({t: 'doc', code: 'Stage sheet', no: x.t, key: `app-items/sheets/${x.sheet}.pdf`, v: x.v});
+    if (x.sheet) return openSheet(x.sheet);
     if (x.move) { const [id, day, item, stage] = x.move.split('|'), it = ITEMS.find(i => i.key === item); PICK = {move: {id, day, item, stage: +stage}};
       return page('Which stage does the photo show?', `<p class="hint">The photo moves to the stage you pick.</p><div id="matchpick">${stageList(it ? [it] : [])}<details><summary class="hint" style="cursor:pointer;min-height:40px;display:flex;align-items:center">It is a different item</summary>${stageList(ITEMS.filter(i => i.key !== item))}</details></div>`, () => { PICK = null; }); }
     if (x.attach) { const q = RQ.find(r => r.id === x.attach), it = q && ITEMS.find(i => i.key === q.item_key); if (!it) return; PICK = {attach: q};
@@ -247,13 +273,14 @@ const VF = (() => {
     $('dmsg').hidden = false; $('dmsg').textContent = 'Opening…'; $('dcan').width = $('dhi').width = 0; pg = null; $('dprev').disabled = !near(-1); $('dnext').disabled = !near(1);
     try {
       const [P, r] = await Promise.all([pdfjs(), docFetch(d.key, d.v)]), data = await r.arrayBuffer(); if (my !== turn) return;
-      const doc = await P.getDocument({data, standardFontDataUrl: new URL('pdfjs/standard_fonts/', location.href).href, wasmUrl: new URL('pdfjs/wasm/', location.href).href, isEvalSupported: false}).promise; pg = await doc.getPage(1); if (my !== turn) return;
+      const doc = await P.getDocument({data, standardFontDataUrl: new URL('pdfjs/standard_fonts/', location.href).href, wasmUrl: new URL('pdfjs/wasm/', location.href).href, isEvalSupported: false}).promise; pg = await doc.getPage(d.pn || 1); if (my !== turn) return;
+      if (d.t === 'doc') { d.np = doc.numPages; $('dprev').disabled = !near(-1); $('dnext').disabled = !near(1); if (d.np > 1) $('dt').textContent = `${d.code} · ${d.no} · page ${d.pn || 1} of ${d.np}`; }
       const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, d.t === 'spec' ? 9 : B.clientHeight / v.height); z = B.clientWidth > B.clientHeight ? B.clientWidth / v.width : fit; B.scrollLeft = B.scrollTop = 0; size();
       const k = Math.min(Math.max(B.clientWidth * 2.2, 2200) / v.width, Math.sqrt(12e6 / (v.width * v.height))), c = $('dcan'), vp = pg.getViewport({scale: k}); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
       await pg.render({canvasContext: c.getContext('2d'), canvas: c, viewport: vp}).promise; if (my === turn) $('dmsg').hidden = true;
     } catch (e) { if (my === turn) $('dmsg').textContent = !navigator.onLine || /fetch|load failed|network/i.test(e.message) ? 'No signal, and this sheet is not saved on this phone.' : 'This sheet did not open. ' + e.message; }
   }
-  function near(n) { if (!D || !S || D.t === 'doc') return null; if (D.t === 'plan') return S.plans[S.plans.indexOf(D) + n] || null; if (D.t === 'spec') { const p = D.pg + n; return p < 1 || p > S.books[D.book].pages ? null : {...D, pg: p, code: S.books[D.book].title, name: '', no: `p. ${p - PRN[D.book]}`, key: `spec-pages/${D.book}/${String(p).padStart(4, '0')}.pdf`}; } const l = S.D.filter(d => d.t === 'std'); return l[l.indexOf(D) + n] || null; }
+  function near(n) { if (D && D.t === 'doc') { const p = (D.pn || 1) + n; return p < 1 || p > (D.np || 1) ? null : {...D, pn: p}; } if (!D || !S) return null; if (D.t === 'plan') return S.plans[S.plans.indexOf(D) + n] || null; if (D.t === 'spec') { const p = D.pg + n; return p < 1 || p > S.books[D.book].pages ? null : {...D, pg: p, code: S.books[D.book].title, name: '', no: `p. ${p - PRN[D.book]}`, key: `spec-pages/${D.book}/${String(p).padStart(4, '0')}.pdf`}; } const l = S.D.filter(d => d.t === 'std'); return l[l.indexOf(D) + n] || null; }
   function size() { const v = pg.getViewport({scale: z}), W = $('dwrap'), B = $('dbox'); W.style.width = v.width + 'px'; W.style.height = v.height + 'px'; W.style.marginLeft = Math.max(0, (B.clientWidth - v.width) / 2) + 'px'; W.style.marginTop = Math.max(0, (B.clientHeight - v.height) / 2) + 'px'; $('dhi').width = 0; clearTimeout(sharp); sharp = setTimeout(detail, 260); }
   let task = null;
   async function detail() {
@@ -311,7 +338,7 @@ const VF = (() => {
     const old = all.filter(x => ['ready', 'cancelled'].includes(x.status) && Date.now() - (x.upd || x.at) > 7 * 864e5), cur = all.filter(x => !old.includes(x));
     return cur.map(rqCard).join('') + (old.length ? `<details><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">Earlier requests (${old.length})</summary><div style="display:flex;flex-direction:column;gap:8px">${old.map(rqCard).join('')}</div></details>` : '');
   }
-  async function pullRq() { if (!on()) return; try { const r = await call('/requests'), n = RQ.filter(x => x.status === 'ready').length; RQ = r.requests; BS = r.builder || BS; if (RQ.filter(x => x.status === 'ready').length !== n) cloud(); } catch (e) {} if ($('rq-b')) $('rq-b').textContent = !BS ? '' : !BS.on ? ' The builder is not switched on yet: a request is kept and waits.' : BS.error ? ' ' + BS.error : ''; const l = $('rqlist'); if (l && !(l.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')) l.innerHTML = rqList(); badge(); try { drawWork(); drawVerify(); } catch (e) {} }
+  async function pullRq() { if (!on()) return; try { const r = await call('/requests'), n = RQ.filter(x => x.status === 'ready').length; RQ = r.requests; BS = r.builder || BS; if (RQ.filter(x => x.status === 'ready').length !== n) { cloud(); pullSheets(); } } catch (e) {} if ($('rq-b')) $('rq-b').textContent = !BS ? '' : !BS.on ? ' The builder is not switched on yet: a request is kept and waits.' : BS.error ? ' ' + BS.error : ''; const l = $('rqlist'); if (l && !(l.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')) l.innerHTML = rqList(); badge(); try { drawWork(); drawVerify(); } catch (e) {} }
   function badge() { const n = RQ.filter(x => x.status === 'needs info').length, b = $('rqcard'); if (!b) return; $('rqnote').textContent = n ? `${n} ${n > 1 ? 'requests need' : 'request needs'} an answer.` : RQ.some(x => !x.id.startsWith('ss-') && ['new', 'building', 'waiting for Mac'].includes(x.status)) ? 'A request is in progress.' : 'Ask for a diagram of an item that has none yet.'; b.style.borderColor = n ? 'var(--accent)' : '';
     const seen = R.seen || (R.seen = {}), fresh = RQ.filter(x => x.status === 'ready' && !seen[x.id]); if (!$('page').hidden && $('rqlist') && fresh.length) { fresh.forEach(x => { seen[x.id] = 1; }); keep(); }
     const t = document.querySelector('#tabbar [data-tab="more"]'); if (t) t.classList.toggle('dot', n > 0 || RQ.some(x => x.status === 'ready' && !seen[x.id])); }
@@ -347,7 +374,7 @@ const VF = (() => {
     B.addEventListener('gesturestart', e => e.preventDefault()); B.addEventListener('scroll', () => { clearTimeout(sharp); sharp = setTimeout(detail, 260); }, {passive: true}); B.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); zoom(z * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); } }, {passive: false});
     addEventListener('resize', () => { if (pg && !$('doc').hidden) { const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, D.t === 'spec' ? 9 : B.clientHeight / v.height); if (z < fit) z = fit; size(); } });
     addEventListener('online', () => { sync(); pullRq(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); record(); } else { if (mdy(new Date()) !== TODAY) { record(); location.reload(); return; } sync(); pullRq(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); record(); } else { if (mdy(new Date()) !== TODAY) { record(); location.reload(); return; } sync(); pullRq(); pullSheets(); } });
     setInterval(() => { if (document.hidden) return; if (R.q.length || R.rq.length || err) sync(); if (RQ.some(x => ['new', 'building', 'waiting for Mac'].includes(x.status))) pullRq(); }, 60000);
   }
   async function init() {      // after the access code has opened the app
@@ -355,8 +382,8 @@ const VF = (() => {
     try { const s = await get('kv', 'rec'); if (s) R = {...R, ...s}; } catch (e) { err = 'This phone does not allow storage for the app, so entries upload only while it is open.'; }
     if (!R.dev) { R.dev = (/iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer') + '-' + Math.random().toString(36).slice(2, 6); keep(); }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    ready = true; record(); sync(); pullRq();
+    ready = true; record(); sync(); pullRq(); pullSheets();
   }
-  async function forget() { S = null; loading = null; CL = {}; try { await del('kv', 'cloud'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {dropPhoto, photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
+  return {sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();

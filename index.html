@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="VerifyConstruct">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="claude:search" content="VerifyConstruct is a phone app for a highway construction inspector. It has four tabs: Verify (a field photo or GPS position gives the station, the construction item and its stage, and today's checks), Diagrams (the library of Construction Item Diagrams with search), Locations (each day's work locations) and More.">
+<meta name="claude:search" content="VerifyConstruct is a phone app for a highway construction inspector. It has four tabs: Verify (a field photo or GPS position gives the station, the construction item and its stage, and today's checks), Diagrams (the library of Construction Item Diagrams with search), Daily Report (each day's work locations from the contractor's request and that day's stage sheets) and More.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@ body.locked #lock{display:flex}
 .bar h1{font:600 24px/1 var(--display);letter-spacing:.02em;margin:0}
 .bar p{margin:3px 0 0;font-size:12.5px;color:#c9d6e3}
 .tab{display:none;flex-direction:column;gap:10px;padding:14px 16px 0}
-body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[data-tab="locations"] #t-locations,body[data-tab="more"] #t-more{display:flex}
+body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[data-tab="daily"] #t-daily,body[data-tab="more"] #t-more{display:flex}
 .tab h2{font:600 22px/1.1 var(--display);letter-spacing:.02em;margin:0}
 .tab h2 span{color:var(--muted);font-family:var(--body);font-size:14px;font-weight:400}
 .grp{font:600 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 0 0}
@@ -93,15 +93,24 @@ body.viewing #home,body.viewing #tabbar{display:none}
 </header>
 
 <style>
-.wl .w{font-weight:600;line-height:1.3}
-.wl .f{font-size:13.5px;color:var(--muted)}
-.wl details summary{font-size:13px;color:var(--muted);cursor:pointer;min-height:28px;display:flex;align-items:center}
-.wl details summary::-webkit-details-marker{display:none}.wl details summary::before{content:"▸";margin-right:6px}.wl details[open] summary::before{content:"▾"}
+#work{display:flex;flex-direction:column;gap:8px}
+.dy{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.dyh{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:12px;min-height:50px;cursor:pointer;text-align:left}
+.dyh b{font-weight:600}.dyh span{margin-left:auto;font-size:13px;color:var(--muted);text-align:right}.dyh::after{content:"▸";color:var(--muted)}.dyh[aria-expanded="true"]::after{content:"▾"}
+.dyb{padding:0 12px 6px}.dyb .sh{display:flex;align-items:center;justify-content:space-between;min-height:40px;border-top:1px solid var(--line)}.dyb .sh .grp{margin:0}
+.lo,.ss{border-top:1px solid var(--line)}
+.lo summary,.ss{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:10px 0;min-height:48px;cursor:pointer;list-style:none;text-align:left}
+.ss{background:none;border-width:1px 0 0;border-style:solid;border-color:var(--line)}.ss[disabled]{cursor:default}
+.lo summary::-webkit-details-marker{display:none}
+.lo .w,.ss .w{display:block;font-weight:500;font-size:15px;line-height:1.3;overflow-wrap:anywhere}.lo .w::first-letter{text-transform:uppercase}.lo .f,.ss .f{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.lo summary>span:first-child,.ss>span:first-of-type{flex:1;min-width:0}
+.st{flex:none;font-size:13px;color:var(--muted);white-space:nowrap}.st.y{color:var(--ok);font-weight:600}.st.a{color:var(--accent);font-weight:600}
+.ss svg{flex:none;width:22px;height:22px;stroke:var(--muted);fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.lob{padding:0 0 12px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}
 .rqm summary{cursor:pointer;list-style:none}.rqm summary::-webkit-details-marker{display:none}.rqm[open] summary{display:none}
 .vcard{flex-direction:row!important;gap:10px!important;align-items:flex-start}.vcard img,.vcard .noimg{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:var(--paper);border:1px solid var(--line)}
 .vcard .vb{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.vcard .vb b{line-height:1.25}.vcard .l{font-size:13.5px;color:var(--muted)}.vcard.ok{border-color:var(--ok)}
 #vfind summary{font-weight:600;font-size:14.5px;cursor:pointer;min-height:40px;display:flex;align-items:center;list-style:none;color:var(--muted)}#vfind summary::-webkit-details-marker{display:none}#vfind summary::before{content:"▸";margin-right:6px}#vfind[open] summary::before{content:"▾"}
-.wl details div{font-size:13px;color:var(--muted);padding:2px 0}
 #mine{display:none;border-color:var(--ok)}
 #mine .it{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;padding:4px 0}
 #mine .it button{background:none;border:0;padding:6px 0;text-align:left;font:inherit;font-weight:600;color:inherit;cursor:pointer;min-width:0}
@@ -134,10 +143,9 @@ body.viewing #home,body.viewing #tabbar{display:none}
     <textarea id="daydiary" readonly></textarea>
   </div>
 </section>
-<section class="tab" id="t-locations" aria-labelledby="h-loc">
-  <h2 id="h-loc">Locations <span id="daynote"></span></h2>
-  <div class="chips" id="days" role="group" aria-label="Day"></div>
-  <div id="work" style="display:flex;flex-direction:column;gap:8px"></div>
+<section class="tab" id="t-daily" aria-labelledby="h-daily">
+  <h2 id="h-daily">Daily Report</h2>
+  <div id="work"></div>
 </section>
 
 <style>
@@ -218,7 +226,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 <nav id="tabbar" aria-label="Sections">
   <button type="button" data-tab="verify"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg>Verify</button>
   <button type="button" data-tab="diagrams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 8l8 4 8-4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Diagrams</button>
-  <button type="button" data-tab="locations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.700-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Locations</button>
+  <button type="button" data-tab="daily"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10A1.5 1.5 0 0 1 18.5 5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM9 8.5h6M9 12h6M9 15.5h3.5"/></svg>Daily Report</button>
   <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>More</button>
 </nav>
 
@@ -264,11 +272,11 @@ body.viewing #view{display:flex}
 </div>
 
 <script src="gps_station.js?v=6140d35fa093"></script>
-<script src="field.js?v=e5b412df52f3"></script>
+<script src="field.js?v=a5af032d6716"></script>
 <script>
 let BUNDLE = null, ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const TABS = ['verify', 'diagrams', 'locations', 'more'];      // user 12/22/26: Verify and Locations are separate tabs; full sheets open from a stage's references
+const TABS = ['verify', 'diagrams', 'daily', 'more'];      // user 12/22/26: Verify on its own; the day's work locations and stage sheets together under Daily Report
 
 // ---- the last 60 days on this phone (the permanent record is in field.js): MEM[date] = {t, items: {key: {stage: {c: {check: true}, m: {check: value}, x: {text: {c, m}}, note}}}} ----
 const STORE = 'vc-checks-v1'; let MEM = {};
@@ -315,38 +323,52 @@ function drawVerify() {
 $('vdays').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { VDAY = b.dataset.day; drawVerify(); } });
 $('vcards').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 
-// ---- Today ----
-let DAYS = [], DAY = null;
+// ---- Daily Report: one card per day, newest first; an open day lists the contractor's work locations, then the day's stage sheets ----
+let DAYS = [], DAY = null, MOREDAYS = 0; const LOPEN = new Set();      // DAY = the open day ('' = all closed); LOPEN = open location rows
+const ymd = d => '20' + d.slice(6) + d.slice(0, 2) + d.slice(3, 5);
+const wkday = d => new Date(+('20' + d.slice(6)), d.slice(0, 2) - 1, +d.slice(3, 5)).toLocaleDateString('en-US', {weekday: 'short'});
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function itemFor(r) { return r.key ? ITEMS.find(i => i.key === r.key) : r.feature && ITEMS.find(i => i.cloud && r.feature.replace(/\//g, ' ').split(/\s+/).every(w => i.title.split(/\s+/).includes(w))); }
+function locRow(r, id, sheets, date) {
+  const it = itemFor(r), rq = !it && VF.on() && VF.rqFor(r.feature), mine = it ? sheets.filter(s => s.item === it.key) : [], got = mine.filter(s => s.ready).length;
+  const mark = !VF.on() || ymd(date) > ymd(TODAY) ? '' : got ? `<span class="st y">✓ ${got > 1 ? got + ' sheets' : 'Sheet'}</span>` : mine.length ? `<span class="st">${esc(mine[0].label)}</span>` : '<span class="st">No sheet</span>';
+  let act = rq ? `<span class="pill ${rq.status === 'needs info' ? 'todo' : ''}">${esc(rq.label)}</span><button type="button" class="btn alt sm" data-rqs1="1">${rq.status === 'needs info' ? 'Answer' : 'Requests'}</button>` : `<span class="pill">no diagram yet</span>` + (VF.on() ? `<button type="button" class="btn alt sm" data-rq="${esc(r.feature || r.work)}" data-rqs="${esc([r.fwy, r.loc, r.side].filter(Boolean).join(' · '))}">Request one</button>` : '');
+  if (it) {
+    const s = lastStage(it.key), all = s >= 0 ? ((it.checks || [])[s] || []).length : 0, cur = s >= 0 ? st(it.key, s) : null, left = s >= 0 ? all - (cur ? Object.values(cur.c).filter(Boolean).length : 0) : 0;
+    act = `<button type="button" class="btn sm" data-open="${esc(it.key)}" data-stage="${s}">Open diagram</button>` + (it.nr ? `<span class="pill todo">not reviewed</span>` : '') +
+      (date !== TODAY || s < 0 ? '' : left > 0 ? `<span class="pill todo">Stage ${s + 1} · ${left} of ${all} not checked</span>` : `<span class="pill done">✓ Stage ${s + 1} · all checked</span>`);
+  }
+  const more = [r.feature, r.area, [r.fwy, r.cross].filter(Boolean).join(' · '), r.side, r.bid].filter(Boolean);
+  return `<details class="lo" data-lo="${esc(id)}"${LOPEN.has(id) ? ' open' : ''}><summary><span><span class="w">${esc(r.work)}</span><span class="f">${esc([r.loc || r.feature, r.sheets].filter(Boolean).join(' · '))}</span></span>${mark}</summary>` +
+    `<div class="lob"><span class="row" style="color:var(--ink)">${act}` + (r.ll ? `<a class="btn alt sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') + `</span>${more.map(m => `<div>${esc(m)}</div>`).join('')}</div></details>`;
+}
+function sheetRow(s) {
+  return `<button type="button" class="ss"${s.ready ? ` data-sheet="${esc(s.id)}"` : s.ask ? ' data-rqs1="1"' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4"/></svg>` +
+    `<span><span class="w">${esc(s.title)}</span><span class="f">Stage ${s.stage + 1}${s.sname ? ' · ' + esc(s.sname) : ''}</span></span>${s.ready ? '' : `<span class="st${s.ask ? ' a' : ''}">${esc(s.label)}</span>`}</button>`;
+}
 function drawWork() {
-  // my checks today
+  // Verify's "Checked today" card
   const mine = ITEMS.filter(i => doneCount(i.key));
   $('mine').style.display = mine.length ? 'flex' : 'none';
   $('minelist').innerHTML = mine.map(i => `<div class="it"><button type="button" data-open="${esc(i.key)}" data-stage="${lastStage(i.key)}">${esc(i.title)}</button><span class="pill done">✓ ${doneCount(i.key)} checked</span></div>`).join('');
-  if (!DAYS.length) { $('days').innerHTML = ''; $('work').innerHTML = '<p class="hint">No work locations on file yet.</p>'; return; }
-  const day = DAYS.find(d => d.date === DAY) || DAYS[DAYS.length - 1]; DAY = day.date;
-  $('daynote').textContent = DAYS.some(d => d.date === TODAY) ? TODAY : `latest work request on file ${DAYS[DAYS.length - 1].date}`;
-  $('days').innerHTML = DAYS.slice(-7).map(d => `<button type="button" class="chip" aria-pressed="${d.date === DAY}" data-day="${esc(d.date)}">${d.date === TODAY ? 'Today' : esc(d.date.slice(0, 5))}</button>`).join('');
-  let h = '', last = null;
-  for (const r of day.rows) {
-    if (r.area !== last) { h += `<p class="grp">${esc(r.area || 'Other')}</p>`; last = r.area; }
-    const it = r.key ? ITEMS.find(i => i.key === r.key) : r.feature && ITEMS.find(i => i.cloud && r.feature.replace(/\//g, ' ').split(/\s+/).every(w => i.title.split(/\s+/).includes(w))); const rq = !it && VF.on() && VF.rqFor(r.feature); let act = rq ? `<span class="pill ${rq.status === 'needs info' ? 'todo' : ''}">${esc(rq.label)}</span><button type="button" class="btn alt sm" data-rqs1="1">${rq.status === 'needs info' ? 'Answer' : 'Requests'}</button>` : `<span class="pill">no diagram yet</span>` + (VF.on() ? `<button type="button" class="btn alt sm" data-rq="${esc(r.feature || r.work)}" data-rqs="${esc([r.fwy, r.loc, r.side].filter(Boolean).join(' · '))}">Request one</button>` : '');
-    if (it) {
-      const s = lastStage(it.key), all = s >= 0 ? ((it.checks || [])[s] || []).length : 0, cur = s >= 0 ? st(it.key, s) : null, left = s >= 0 ? all - (cur ? Object.values(cur.c).filter(Boolean).length : 0) : 0;
-      act = `<button type="button" class="btn sm" data-open="${esc(it.key)}" data-stage="${s}">Open diagram</button>` +
-        (it.nr ? `<span class="pill todo">not reviewed</span>` : '') +
-        (s < 0 ? `<span class="pill">not started</span>` : left > 0 ? `<span class="pill todo">Stage ${s + 1} · ${left} of ${all} not checked</span>` : `<span class="pill done">✓ Stage ${s + 1} · all checked</span>`);
-    }
-    const more = [r.feature, [r.fwy, r.cross].filter(Boolean).join(' · '), r.side, r.bid].filter(Boolean);
-    h += `<div class="cardx wl"><span class="w">${esc(r.work)}</span><span class="f">${esc([r.loc || r.feature, r.sheets].filter(Boolean).join(' · '))}</span>` +
-      `<span class="row">${act}` + (r.ll ? `<a class="btn alt sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') + `</span>` +
-      (more.length ? `<details><summary>Details</summary>${more.map(m => `<div>${esc(m)}</div>`).join('')}</details>` : '') + `</div>`;
-  }
-  $('work').innerHTML = h;
+  const all = [...new Set([...DAYS.map(d => d.date), ...VF.sheetDays()])].sort((a, b) => ymd(b).localeCompare(ymd(a)));
+  if (!all.length) { $('work').innerHTML = '<p class="hint">No work locations or stage sheets on file yet.</p>'; return; }
+  if (DAY === null || (DAY && !all.includes(DAY))) DAY = all.includes(TODAY) ? TODAY : all[0];
+  const n = 14 + MOREDAYS;
+  $('work').innerHTML = all.slice(0, n).map(d => {
+    const rows = (DAYS.find(x => x.date === d) || {rows: []}).rows, sheets = VF.sheetsOf(d), open = d === DAY, map = VF.mapOf(d);
+    return `<div class="dy"><button type="button" class="dyh" data-day="${d}" aria-expanded="${open}"><b>${d === TODAY ? 'Today' : wkday(d)} ${d}</b><span>${[rows.length ? plural(rows.length, 'location') : '', sheets.length ? plural(sheets.length, 'sheet') : ''].filter(Boolean).join(' · ')}</span></button>` +
+      (!open ? '' : `<div class="dyb">` + (rows.length ? `<div class="sh"><p class="grp">Locations</p>${map ? `<button type="button" class="lnk sm" data-map="${esc(map)}">Location map</button>` : ''}</div>` + rows.map((r, i) => locRow(r, d + '|' + i, sheets, d)).join('') : '') +
+        (sheets.length ? `<div class="sh"><p class="grp">Stage sheets</p></div>` + sheets.map(sheetRow).join('') : '') + `</div>`) + `</div>`; }).join('') +
+    (all.length > n ? `<button type="button" class="btn alt" id="moredays" style="justify-content:center">Earlier days</button>` : '');
 }
 function openItem(key, stage) { location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
-$('days').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { DAY = b.dataset.day; drawWork(); } });
+$('work').addEventListener('toggle', e => { const k = e.target.dataset.lo; if (k) LOPEN[e.target.open ? 'add' : 'delete'](k); }, true);
 for (const id of ['work', 'minelist', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
-$('work').addEventListener('click', e => { if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
+$('work').addEventListener('click', e => { const c = e.target.closest('button'), x = c ? c.dataset : {};
+  if (x.day) { DAY = DAY === x.day ? '' : x.day; drawWork(); const o = $('work').querySelector(`[data-day="${x.day}"]`); o.focus({preventScroll: true}); if (DAY) o.scrollIntoView({block: 'nearest'}); return; }
+  if (x.sheet) return VF.openSheet(x.sheet); if (x.map) return VF.openMap(x.map); if (c && c.id === 'moredays') { MOREDAYS += 14; return drawWork(); }
+  if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
 $('rqbtn').addEventListener('click', () => VF.request({item: $('q').value.trim()})); $('rqbtn2').addEventListener('click', () => VF.request()); $('fcopen').addEventListener('click', () => VF.history());
 $('vhist').addEventListener('click', () => { const k = $('frame').dataset.key; if (k) VF.history(k); });
 $('daymk').addEventListener('click', () => {
@@ -387,7 +409,7 @@ $('chips').addEventListener('click', e => { const b = e.target.closest('.chip');
 $('q').addEventListener('input', draw);
 addEventListener('claude:export', e => e.detail.setRows('#list', ITEMS.map(i => ({'Item': i.title, 'Type': i.type, 'Location': i.loc.join(' · '), 'Stages': i.stages.join('; ')}))));
 
-// ---- routing: #verify #diagrams #locations #more (older links #today and #locate open Verify), #item-<key>[/s<stage>] ----
+// ---- routing: #verify #diagrams #daily #more (older links: #today and #locate open Verify, #locations opens Daily Report), #item-<key>[/s<stage>] ----
 function route() {
   const m = location.hash.match(/^#item-([^/]+)(?:\/s(\d+)|\/check)?$/), it = m && ITEMS.find(i => i.key === m[1]);
   if (it) {
@@ -397,7 +419,7 @@ function route() {
     return;
   }
   document.body.classList.remove('viewing');
-  const t = location.hash.slice(1); if (TABS.includes(t)) TAB = t; else if (t === 'today' || t === 'locate') TAB = 'verify';
+  const t = location.hash.slice(1); if (TABS.includes(t)) TAB = t; else if (t === 'today' || t === 'locate') TAB = 'verify'; else if (t === 'locations') TAB = 'daily';
   document.body.dataset.tab = TAB;
   for (const b of $('tabbar').children) b.toggleAttribute('aria-current', false), b.dataset.tab === TAB && b.setAttribute('aria-current', 'page');
   drawWork(); drawVerify(); if (TAB === 'diagrams') draw(); scrollTo(0, 0);
@@ -653,7 +675,7 @@ async function tryCode(code) {      // true when the code opens the file index
 }
 function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); }).catch(() => {});
-  getJSON('today.json').then(d => { DAYS = d.days || []; DAY = DAYS.some(x => x.date === TODAY) ? TODAY : null; drawWork(); }).catch(() => { $('work').innerHTML = '<p class="hint">The work locations did not load.</p>'; });
+  getJSON('today.json').then(d => { DAYS = d.days || []; drawWork(); }).catch(() => { $('work').innerHTML = '<p class="hint">The work locations did not load.</p>'; });
   getJSON('items.json').then(d => {
     BUNDLE = d; ITEMS = VF.merge(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
     chips(); draw(); route(); VF.record(); VF.cloud();
