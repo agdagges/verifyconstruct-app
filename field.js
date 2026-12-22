@@ -332,6 +332,13 @@ const VF = (() => {
     const W = $('dwrap'), ox = B.scrollLeft + cx - parseFloat(W.style.marginLeft || 0), oy = B.scrollTop + cy - parseFloat(W.style.marginTop || 0), k = nz / z; z = nz; size(); B.scrollLeft = ox * k - cx + parseFloat(W.style.marginLeft); B.scrollTop = oy * k - cy + parseFloat(W.style.marginTop); }
   function closeDoc() { turn++; $('doc').hidden = true; $('dcan').width = $('dhi').width = 0; pg = null; }
 
+  // ---- a plan sheet over the maps (index.html, planGet) and its full sheet ----
+  async function planPicture(key, src, code) {      // a picture made from an older issue of the sheet is not shown
+    if (S) { const d = S.plans.find(x => x.code === code); if (d && d.v !== src) throw new Error('Reissued, not on the map yet'); }
+    return (await docFetch(key, src)).blob();
+  }
+  async function openPlan(code) { try { await sheets(); } catch (e) { return; } const d = S.plans.find(x => x.code === code); if (d) openDoc(d); }
+
   // ---- open the full sheet from a stage's references ----
   async function refButtons(d, refsEl, item, stage) {
     if (!on() || !refsEl) return; let box = d.getElementById('vc-sheets'); if (!box) { box = d.createElement('div'); box.id = 'vc-sheets'; box.className = 'vc-ref'; refsEl.after(box); }
@@ -424,5 +431,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets();
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {planPicture, openPlan, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
