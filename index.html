@@ -119,7 +119,8 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .act .lob{padding:0 12px 12px}
 .lob{padding:0 10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}.lob .say{font-size:15px;line-height:1.4;color:var(--ink)}.lob .say::first-letter{text-transform:uppercase}
 .lmap{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
-.mapb{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}.mapx{position:absolute;top:8px;left:8px;width:20px;height:20px;padding:6px;background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.35);fill:none;stroke:#3c4043;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mapb{position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mapb:active{cursor:grabbing}
+.mapx{position:absolute;top:6px;left:6px;width:40px;height:40px;padding:0;border:0;background:#fff;border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}.mapx.bk{top:auto;bottom:6px}.mapx[hidden]{display:none}.mapx svg{width:21px;height:21px;fill:none;stroke:#3c4043;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #mapv{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;z-index:9}#mapv[hidden]{display:none}
 .maph{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 16px}.maph b{flex:1;min-width:0;font-size:16px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.maph button{background:none;border:0;color:#fff;font:inherit;font-weight:600;min-height:44px;min-width:64px;cursor:pointer}
 #mapbox{position:relative;flex:1;min-height:0;overflow:hidden;background:#f1efeb}#mapown,#maplive{position:absolute;inset:0}#mapown{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#mapown[hidden]{display:none}#mapown svg{display:block}#maplive{visibility:hidden;color:#202124}#maplive.on{visibility:visible}
@@ -379,7 +380,7 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
   const mid = midOf(g), px = X(mid), py = Y(mid);
   const box = [[px - 15, py - 38, px + 15, py + 6]], free = b => b[0] > 3 && b[1] > 3 && b[2] < W - 3 && b[3] < H - 3 && !box.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]); let top = '';
   box.push([W - 74, H - 26, W, H], [W - 26, 0, W, 28]);      // scale bar and north mark
-  if (!v) box.push([0, 0, 40, 40]);      // the full-screen icon
+  if (!v || v.icon) box.push([0, 0, 46, 46]);      // the full-screen icon
   for (const n of ['15', '10', '60', '210']) { let c = []; for (const q of seen) if (q.k === 'f' && q.n === n) c = c.concat(walk(q, 8)); c = c.filter(q => inside(q[0], q[1], 16)).sort((a, b) => n === '15' ? b[1] - a[1] : Math.abs(a[0] - W * 0.15) - Math.abs(b[0] - W * 0.15));
     const q = c.find(q => free([q[0] - 14, q[1] - 13, q[0] + 14, q[1] + 13])); if (!q) continue; const [x, y] = q; box.push([x - 14, y - 13, x + 14, y + 13]);
     top += n === '60' || n === '210' ? `<rect x="${x - 14}" y="${y - 9}" width="28" height="18" rx="5" fill="#fff" stroke="#3c4043" stroke-width="1.3"/><text x="${x}" y="${y + 4}" font-size="11" font-weight="600" text-anchor="middle" fill="#202124">${n}</text>` :
@@ -395,7 +396,23 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
   top += `<path d="M${px} ${py}c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cx="${px}" cy="${py - 24}" r="4.5" fill="#fff"/>`;
   return `<svg class="lmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map: ${esc([r.fwy, r.cross].filter(Boolean).join(', ') || r.feature)}">${o}${top}</svg>`;
 }
-const thumbMap = (r, id) => { const m = workMap(r); return m && `<button type="button" class="mapb" data-big="${esc(id)}" aria-label="Open the map full screen">${m}<svg class="mapx" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>`; };
+// the map in the open activity: drag, pinch and mouse wheel right on it (user 12/22/26: "without having to click on the thumbnail"); the corner button opens it full screen, the pin button goes back to the work
+let IV = null;      // {id, r, v: the view in 340 x 230 units, home, pts: fingers down, wait: a redraw held back while a finger is down}
+const inMap = () => workMap(IV.r, IV.v), moved = () => ['cx', 'cy', 'k'].some(n => Math.abs(IV.v[n] - IV.home[n]) > 1e-6);
+const thumbMap = (r, id) => { if (!r.map || !ROADS.length) return ''; if (!IV || IV.id !== id) { IV = {id, v: {W: 340, H: 230, icon: true}, pts: new Map()}; } IV.r = r; const m = inMap(); if (!IV.home) IV.home = {...IV.v};
+  return `<div class="mapb"><div class="mapi">${m}</div><button type="button" class="mapx" data-big="${esc(id)}" aria-label="Open the map full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" class="mapx bk" data-inhome="1" aria-label="Back to the activity"${moved() ? '' : ' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-1.500-4.500-6-7-6-12a6 6 0 1 1 12 0c0 5-4.500 7.500-6 12z"/><circle cx="12" cy="9" r="2"/></svg></button></div>`; };
+function drawIn() { const b = $('work').querySelector('.mapb'); if (!IV || !b) return; b.querySelector('.mapi').innerHTML = inMap(); b.querySelector('.bk').hidden = !moved(); }
+function zoomAt(v, f, x, y) { const k = Math.max(0.045, Math.min(v.k * f, 9)); x = (x ?? v.W / 2) - v.W / 2; y = (y ?? v.H / 2) - v.H / 2; v.cx += x / MC / v.k - x / MC / k; v.cy -= y / v.k - y / k; v.k = k; }
+function wireIn() {
+  const W = $('work'), on = e => e.target.closest && e.target.closest('.mapb') && !e.target.closest('.mapx'), pos = e => { const q = W.querySelector('.mapi').getBoundingClientRect(); return [(e.clientX - q.left) * IV.v.W / q.width, (e.clientY - q.top) * IV.v.H / q.height]; };
+  const mid = () => { const a = [...IV.pts.values()]; return [a.reduce((s, q) => s + q[0], 0) / a.length, a.reduce((s, q) => s + q[1], 0) / a.length, a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0]; };
+  const soon = () => { if (!IV.raf) IV.raf = requestAnimationFrame(() => { if (IV) { IV.raf = 0; drawIn(); } }); }; let last = 0, page = -1e4;
+  W.addEventListener('pointerdown', e => { if (!IV || !on(e) || e.button > 0) return; e.preventDefault(); IV.pts.set(e.pointerId, pos(e)); if (IV.pts.size > 1) last = 0; else if (e.timeStamp - last < 300) { zoomAt(IV.v, 1.8, ...pos(e)); soon(); last = 0; } else last = e.timeStamp; });
+  addEventListener('pointermove', e => { if (!IV || !IV.pts.has(e.pointerId) || !W.querySelector('.mapi')) return; const v = IV.v, a = mid(); IV.pts.set(e.pointerId, pos(e)); const b = mid(); if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 3) last = 0;
+    v.cx -= (b[0] - a[0]) / MC / v.k; v.cy += (b[1] - a[1]) / v.k; if (a[2] && b[2]) zoomAt(v, b[2] / a[2], b[0], b[1]); soon(); });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (IV && IV.pts.delete(e.pointerId) && !IV.pts.size && IV.wait) { IV.wait = false; drawWork(); } });
+  addEventListener('wheel', e => { if (!IV || !on(e) || e.timeStamp - page < 250) { page = e.timeStamp; return; } e.preventDefault(); zoomAt(IV.v, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)), ...pos(e)); soon(); }, {passive: false});      // a page scroll that runs over the map goes on scrolling the page
+}
 // ---- the map full screen (user 12/22/26: "pan and zoom out of the map screen to see reference of other freeways and cross streets"): drag, pinch, + and -.
 // With signal: the detailed street map (OpenFreeMap, OpenStreetMap data) drawn by MapLibre in the app's own colors; areas looked at stay on the phone (sw.js).
 // Without signal, or on the Claude page (which may not load outside maps): the app's own streets, same gestures.
@@ -448,8 +465,8 @@ async function goLive() {
     setTimeout(() => { if (MV === m && !m.live && m.busy) note('Loading the detailed map…'); }, 1500);
   } catch (e) { if (MV === m) off(); }
 }
-function closeBig() { const m = MV; if (!m) return; MV = null; if (m.live) m.live.remove(); $('maplive').innerHTML = ''; $('maplive').className = ''; $('mapown').innerHTML = ''; $('mapown').hidden = false; $('mapv').hidden = true; const b = $('work').querySelector('.mapb'); if (b) b.focus({preventScroll: true}); }
-function zoomOwn(f, x, y) { const v = MV.v, k = Math.max(0.045, Math.min(v.k * f, 9)); x = (x ?? v.W / 2) - v.W / 2; y = (y ?? v.H / 2) - v.H / 2; v.cx += x / MC / v.k - x / MC / k; v.cy -= y / v.k - y / k; v.k = k; drawOwn(); }
+function closeBig() { const m = MV; if (!m) return; MV = null; if (m.live) m.live.remove(); $('maplive').innerHTML = ''; $('maplive').className = ''; $('mapown').innerHTML = ''; $('mapown').hidden = false; $('mapv').hidden = true; const b = $('work').querySelector('.mapx'); if (b) b.focus({preventScroll: true}); }
+function zoomOwn(f, x, y) { zoomAt(MV.v, f, x, y); drawOwn(); }
 function wireBig() {
   const B = $('mapown'), pos = e => { const q = B.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; }; let last = 0;
   $('mapclose').onclick = closeBig;
@@ -494,6 +511,7 @@ function calendar(all, locs, shs) {
     `<div class="calg">${[...'SMTWTFS'].map(c => `<i aria-hidden="true">${c}</i>`).join('')}${h}</div>` + (CFOLD ? '' : `<div class="key dt" style="height:auto"><span><b></b>Activities</span><span><b class="s"></b>Item Stage</span></div>`) + `</div>`;
 }
 function drawWork() {
+  if (IV && IV.pts.size) { IV.wait = true; return; }      // not under a finger that is moving the map
   // Verify's "Checked today" card
   const mine = ITEMS.filter(i => doneCount(i.key));
   $('mine').style.display = mine.length ? 'flex' : 'none';
@@ -511,7 +529,7 @@ function drawWork() {
 }
 function openItem(key, stage) { location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
 for (const id of ['work', 'minelist', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
-wireBig();
+wireBig(); wireIn();
 $('work').addEventListener('toggle', e => { if (e.target.dataset.ldet) LDET = e.target.open; }, true);
 $('work').addEventListener('click', e => { const c = e.target.closest('button'), x = c ? c.dataset : {};
   const again = sel => { drawWork(); const o = $('work').querySelector(sel); if (o) o.focus({preventScroll: true}); return o; };
@@ -519,7 +537,8 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (c && c.id === 'calfold') { CFOLD = !CFOLD; if (CFOLD && CV.getMonth() === dOf(DAY).getMonth() && CV.getFullYear() === dOf(DAY).getFullYear()) CV = dOf(DAY); return void again('#calfold'); }
   if (x.cal) { CV = CFOLD ? new Date(CV.getFullYear(), CV.getMonth(), CV.getDate() + 7 * x.cal) : new Date(CV.getFullYear(), CV.getMonth() + +x.cal, 1); return void again(`[data-cal="${x.cal}"]`); }
   if (x.part) { PART = x.part; return void again(`[data-part="${x.part}"]`); }
-  if (x.lo) { LOPEN = LOPEN === x.lo ? '' : x.lo; const o = again(`[data-lo="${CSS.escape(x.lo)}"]`); if (o && LOPEN) o.parentElement.scrollIntoView({block: 'nearest'}); return; }
+  if (x.lo) { IV = null; LOPEN = LOPEN === x.lo ? '' : x.lo; const o = again(`[data-lo="${CSS.escape(x.lo)}"]`); if (o && LOPEN) o.parentElement.scrollIntoView({block: 'nearest'}); return; }
+  if (x.inhome) { Object.assign(IV.v, {cx: IV.home.cx, cy: IV.home.cy, k: IV.home.k}); return drawIn(); }
   if (x.big) return openBig(x.big, c);
   if (x.move) return VF.cardClick(c); if (x.sheet) return VF.openSheet(x.sheet); if (x.map) return VF.openMap(x.map);
   if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
