@@ -112,7 +112,11 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .tb{padding:10px;display:flex;flex-direction:column;gap:3px;flex:1;width:100%;box-sizing:border-box}
 .tile .w{font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.tile .f{font-size:13px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .st{font-size:13px;color:var(--muted);margin-top:auto;padding-top:5px}.st.y{color:var(--ok);font-weight:600}.st.a{color:var(--accent);font-weight:600}
-.lt{cursor:default}.lt>.tb{background:none;border:0;text-align:left;cursor:pointer;min-height:104px}.lt.open{grid-column:1/-1;border-color:var(--btn)}.lt.open>.tb{min-height:0}.lt.open .f{display:none}
+.lt{cursor:default}.lt>.tb{background:none;border:0;text-align:left;cursor:pointer;min-height:104px}
+.acts{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.act+.act{border-top:1px solid var(--line)}
+.acth{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:12px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.acth .m{flex:1;min-width:0;display:flex;flex-direction:column}
+.acth .w{font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.acth .s{font-size:14px;line-height:1.4;margin-top:3px;font-variant-numeric:tabular-nums}.acth .f{font-size:14px;line-height:1.35;color:var(--muted);margin-top:3px}.acth .st{margin:0;padding:4px 0 0}
+.acth .lmap{width:92px;height:94px;flex:none}.act.open .acth .lmap{display:none}.act .lob{padding:0 12px 12px}
 .lob{padding:0 10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}.lob .say{font-size:15px;line-height:1.4;color:var(--ink)}.lob .say::first-letter{text-transform:uppercase}
 .lmap{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
 .mapb{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}.mapx{position:absolute;top:8px;left:8px;width:20px;height:20px;padding:6px;background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.35);fill:none;stroke:#3c4043;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -344,7 +348,7 @@ function drawVerify() {
 $('vdays').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { VDAY = b.dataset.day; drawVerify(); } });
 $('vcards').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 
-// ---- Daily Report (user 12/22/26: "not in list format"): a calendar picks the day, a switch picks Activities (the contractor's work locations for the day; user's name, 12/22/26) or Item Stage (the day's stage sheets; user's name for them, 12/22/26), each shown as tiles ----
+// ---- Daily Report (user 12/22/26: "not in list format"): a calendar picks the day, a switch picks Activities (the contractor's work locations for the day; user's name, 12/22/26) or Item Stage (the day's stage sheets; user's name for them, 12/22/26), Activities as one list, a row each: title, stationing, description (user 12/22/26, replaces the activity tiles); Item Stage as tiles ----
 let DAYS = [], ROADS = [], LDET = false, DAY = null, PART = 'loc', LOPEN = '', CV = null, CFOLD = false;      // DAY = chosen day; LOPEN = the open location tile; CV = a date in the month or week shown; CFOLD = one week
 const dOf = d => new Date(+('20' + d.slice(6)), d.slice(0, 2) - 1, +d.slice(3, 5));
 const ymd = d => '20' + d.slice(6) + d.slice(0, 2) + d.slice(3, 5);
@@ -354,7 +358,7 @@ function itemFor(r) { return r.key ? ITEMS.find(i => i.key === r.key) : r.featur
 // ---- map thumbnail of an activity: real streets (projects/i15/roads.txt), the freeways and the work at its plan station; drawn on the phone, so it needs no signal ----
 function readRoads(l) { return l.map(s => { const [k, n, p] = s.split('|'); let y = 0, x = 0; return {k, n, p: p.split(' ').map(t => { const [a, b] = t.split(','); y += +a; x += +b; return [y, x]; })}; }); }
 const MC = 0.8285, midOf = g => { const z0 = (g.z || [])[0]; return z0 ? [0, 1].map(i => (z0[Math.floor(z0.length / 4)][i] + z0[Math.floor(z0.length * 3 / 4)][i]) / 2) : (g.l || [])[0] ? g.l[0][Math.floor(g.l[0].length / 2)] : g.d[Math.floor(g.d.length / 2)]; };      // MC = cosine of the latitude
-function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map without signal; none = the thumbnail
+function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map without signal; {W, H, mini}: the small map on an activity's row; none = the map in the open activity
   const g = r.map; if (!g || !ROADS.length) return '';
   const W = v ? v.W : 340, H = v ? v.H : 230, C = MC, FT = 18.26, all = [].concat(...(g.z || []), ...(g.l || []), g.d || []), ys = all.map(p => p[0]), xs = all.map(p => p[1]);
   const cy = v && v.k ? v.cy : (Math.min(...ys) + Math.max(...ys)) / 2, cx = v && v.k ? v.cx : (Math.min(...xs) + Math.max(...xs)) / 2, h = (Math.max(...ys) - Math.min(...ys)) * FT, w = (Math.max(...xs) - Math.min(...xs)) * FT * C;
@@ -362,8 +366,8 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
   const X = p => W / 2 + (p[1] - cx) * C * k, Y = p => H / 2 - (p[0] - cy) * k, inside = (x, y, m) => x > m && x < W - m && y > m && y < H - m;
   const walk = (o, step) => { const out = []; for (let i = 1; i < o.p.length; i++) { const a = o.p[i - 1], b = o.p[i], x1 = X(a), y1 = Y(a), x2 = X(b), y2 = Y(b), L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(L / step)); if (L > 4000) continue; for (let j = 0; j <= n; j++) out.push([x1 + (x2 - x1) * j / n, y1 + (y2 - y1) * j / n, Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI]); } return out; };
   if (v && v.k) { k = v.k; vis = ROADS.filter(o => o.k === 'a' && walk(o, 12).some(q => inside(q[0], q[1], 14))); }
-  else for (const span of [5200, 7000, 9500, 12500, 16500, 22000]) { k = W / (span / FT); vis = ROADS.filter(o => o.k === 'a' && walk(o, 12).some(q => inside(q[0], q[1], 14)));
-    if (w < span * 0.7 && h < span * H / W * 0.72 && new Set(vis.map(o => o.n)).size >= 2) break; }
+  else for (const span of [...(v && v.mini ? [2600, 3800] : []), 5200, 7000, 9500, 12500, 16500, 22000]) { k = W / (span / FT); vis = ROADS.filter(o => o.k === 'a' && walk(o, 12).some(q => inside(q[0], q[1], 14)));
+    if (w < span * 0.7 && h < span * H / W * 0.72 && new Set(vis.map(o => o.n)).size >= (v && v.mini ? 1 : 2)) break; }
   if (v) Object.assign(v, {cx, cy, k});
   const line = p => p.map((q, i) => (i ? 'L' : 'M') + X(q).toFixed(1) + ' ' + Y(q).toFixed(1)).join(''), near = o => { const m = 60 / k; return o.p.some((q, i) => { const a = o.p[Math.max(0, i - 1)]; return Math.min(q[0], a[0]) < cy + H / 2 / k + m && Math.max(q[0], a[0]) > cy - H / 2 / k - m && Math.min(q[1], a[1]) < cx + W / 2 / k / C + m && Math.max(q[1], a[1]) > cx - W / 2 / k / C - m; }); };
   const S = {c: [2.6, '#ffffff', '#dcdfe4'], a: [6.5, '#ffffff', '#b9c0ca'], r: [3, '#a9b7d2', '#8d9dbf'], f: [6.5, '#a9b7d2', '#7f90b5']}, seen = ROADS.filter(near); let o = `<rect width="${W}" height="${H}" fill="#f1efeb"/>`;
@@ -373,8 +377,8 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
   for (const d of g.d || []) o += `<circle cx="${X(d).toFixed(1)}" cy="${Y(d).toFixed(1)}" r="4" fill="#d93025" stroke="#fff" stroke-width="1.5"/>`;
   // the pin points at the middle of the work, on its own side of the freeway
   const mid = midOf(g), px = X(mid), py = Y(mid);
-  const box = [[px - 15, py - 38, px + 15, py + 6]], free = b => b[0] > 3 && b[1] > 3 && b[2] < W - 3 && b[3] < H - 3 && !box.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]); let top = '';
-  box.push([W - 74, H - 26, W, H], [W - 26, 0, W, 28]);      // scale bar and north mark
+  const mini = v && v.mini, ps = mini ? 0.72 : 1, box = [[px - 15 * ps, py - 38 * ps, px + 15 * ps, py + 6 * ps]], free = b => b[0] > 3 && b[1] > 3 && b[2] < W - 3 && b[3] < H - 3 && !box.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]); let top = '';
+  if (!mini) box.push([W - 74, H - 26, W, H], [W - 26, 0, W, 28]);      // scale bar and north mark
   if (!v) box.push([0, 0, 40, 40]);      // the full-screen icon
   for (const n of ['15', '10', '60', '210']) { let c = []; for (const q of seen) if (q.k === 'f' && q.n === n) c = c.concat(walk(q, 8)); c = c.filter(q => inside(q[0], q[1], 16)).sort((a, b) => n === '15' ? b[1] - a[1] : Math.abs(a[0] - W * 0.15) - Math.abs(b[0] - W * 0.15));
     const q = c.find(q => free([q[0] - 14, q[1] - 13, q[0] + 14, q[1] + 13])); if (!q) continue; const [x, y] = q; box.push([x - 14, y - 13, x + 14, y + 13]);
@@ -384,12 +388,17 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
     c = c.filter(q => inside(q[0], q[1], 8)).sort((a, b) => Math.min(Math.abs(a[0] - W * mx), Math.abs(a[0] - W * (1 - mx)) + 20) - Math.min(Math.abs(b[0] - W * mx), Math.abs(b[0] - W * (1 - mx)) + 20));
     for (const q of c) { let a = q[2]; if (a > 90) a -= 180; if (a < -90) a += 180; if (Math.abs(a) < 7) a = 0; const s = Math.abs(Math.sin(a * Math.PI / 180)), u = Math.abs(Math.cos(a * Math.PI / 180)), bx = L * u + 7 * s, by = L * s + 7 * u, b = [q[0] - bx, q[1] - by, q[0] + bx, q[1] + by]; if (!free(b)) continue; box.push(b);
       top += `<text x="${q[0].toFixed(1)}" y="${(q[1] + size * 0.35).toFixed(1)}"${a ? ` transform="rotate(${a.toFixed(0)} ${q[0].toFixed(1)} ${q[1].toFixed(1)})"` : ''} font-size="${size}" font-weight="${kind === 'a' ? 600 : 400}" text-anchor="middle" fill="${kind === 'a' ? '#202124' : '#5f6368'}" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(n)}</text>`; return true; } return false; };
-  for (const n of new Set(vis.map(q => q.n))) name(n, 'a', 12.5);
-  if (k > 0.66) { let m = 0; for (const n of new Set(seen.filter(q => q.k === 'c' && q.n).map(q => q.n))) if (m < 5 && name(n, 'c', 10.5)) m++; }
+  if (!mini) for (const n of new Set(vis.map(q => q.n))) name(n, 'a', 12.5);
+  if (k > 0.66 && !mini) { let m = 0; for (const n of new Set(seen.filter(q => q.k === 'c' && q.n).map(q => q.n))) if (m < 5 && name(n, 'c', 10.5)) m++; }
   const bar = [26400, 10560, 5280, 2640, 1320, 500, 200].find(f => f / FT * k < 66) || 200, bw = bar / FT * k;
-  top += `<path d="M${W - 8 - bw} ${H - 11}v4h${bw}v-4" fill="none" stroke="#3c4043" stroke-width="1.5"/><text x="${W - 8 - bw / 2}" y="${H - 12}" font-size="10" text-anchor="middle" fill="#3c4043" stroke="#fff" stroke-width="3" paint-order="stroke">${{26400: '5 mi', 10560: '2 mi', 500: '500 ft', 200: '200 ft', 5280: '1 mi', 2640: '½ mi', 1320: '¼ mi'}[bar]}</text><path d="M${W - 14} 6l5 12-5-3-5 3z" fill="#3c4043"/><text x="${W - 14}" y="27" font-size="9" font-weight="600" text-anchor="middle" fill="#3c4043">N</text>`;
-  top += `<path d="M${px} ${py}c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cx="${px}" cy="${py - 24}" r="4.5" fill="#fff"/>`;
-  return `<svg class="lmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map: ${esc([r.fwy, r.cross].filter(Boolean).join(', ') || r.feature)}">${o}${top}</svg>`;
+  if (!mini) top += `<path d="M${W - 8 - bw} ${H - 11}v4h${bw}v-4" fill="none" stroke="#3c4043" stroke-width="1.5"/><text x="${W - 8 - bw / 2}" y="${H - 12}" font-size="10" text-anchor="middle" fill="#3c4043" stroke="#fff" stroke-width="3" paint-order="stroke">${{26400: '5 mi', 10560: '2 mi', 500: '500 ft', 200: '200 ft', 5280: '1 mi', 2640: '½ mi', 1320: '¼ mi'}[bar]}</text><path d="M${W - 14} 6l5 12-5-3-5 3z" fill="#3c4043"/><text x="${W - 14}" y="27" font-size="9" font-weight="600" text-anchor="middle" fill="#3c4043">N</text>`;
+  top += `<path transform="translate(${px} ${py}) scale(${ps})" d="M0 0c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cx="${px}" cy="${py - 24 * ps}" r="${4.5 * ps}" fill="#fff"/>`;
+  if (mini) {      // too small for names on the streets: the cross street nearest the work is named under the map (one the register names, when it is in view)
+    const own = seen.filter(q => q.k === 'a' && q.n && (r.cross || '').includes(q.n.split(' ')[0]) && walk(q, 6).some(a => inside(a[0], a[1], 3))); let best = 1e9, nm = ''; for (const q of own.length ? own : vis) for (const a of walk(q, 6)) { const e = Math.hypot(a[0] - px, a[1] - py); if (e < best) { best = e; nm = q.n; } }
+    if (nm.length > 19) nm = nm.split(' ')[0]; const fs = Math.min(11.5, (W - 8) / Math.max(1, nm.length * 0.53));
+    top += `<rect y="${H}" width="${W}" height="18" fill="#fff"/><text x="${W / 2}" y="${H + 12.8}" font-size="${fs.toFixed(1)}" font-weight="600" text-anchor="middle" fill="#202124">${esc(nm)}</text>`;
+  }
+  return `<svg class="lmap" viewBox="0 0 ${W} ${H + (mini ? 18 : 0)}" role="img" aria-label="Map: ${esc([r.fwy, r.cross].filter(Boolean).join(', ') || r.feature)}">${o}${top}</svg>`;
 }
 const thumbMap = (r, id) => { const m = workMap(r); return m && `<button type="button" class="mapb" data-big="${esc(id)}" aria-label="Open the map full screen">${m}<svg class="mapx" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>`; };
 // ---- the map full screen (user 12/22/26: "pan and zoom out of the map screen to see reference of other freeways and cross streets"): drag, pinch, + and -.
@@ -461,9 +470,10 @@ function wireBig() {
 }
 function locTile(r, id, sheets, date) {
   const it = itemFor(r), rq = !it && VF.on() && VF.rqFor(r.feature), mine = it ? sheets.filter(s => s.item === it.key) : [], got = mine.filter(s => s.ready).length, open = LOPEN === id;
-  const mark = !VF.on() || ymd(date) > ymd(TODAY) ? '' : got ? `<span class="st y">✓ ${got > 1 ? got + ' Item Stage' : 'Item Stage'}</span>` : mine.length ? `<span class="st">Item Stage: ${esc(mine[0].label.toLowerCase())}</span>` : '<span class="st">No Item Stage</span>';
-  const head = `<button type="button" class="tb" data-lo="${esc(id)}" aria-expanded="${open}"><span class="w">${esc(r.feature || r.work)}</span><span class="f">${esc(r.loc || r.cross || r.work)}</span>${mark}</button>`;
-  if (!open) return `<div class="tile lt">${head}</div>`;
+  // title, stationing, description, always in this order (user 12/22/26); a mark only when the day has an Item Stage for it
+  const mark = !VF.on() || ymd(date) > ymd(TODAY) || !mine.length ? '' : got ? `<span class="st y">✓ ${got > 1 ? got + ' Item Stage' : 'Item Stage'}</span>` : `<span class="st">Item Stage: ${esc(mine[0].label.toLowerCase())}</span>`;
+  const sta = (r.sta || []).length ? r.sta : [r.loc || r.cross].filter(Boolean), head = `<button type="button" class="acth" data-lo="${esc(id)}" aria-expanded="${open}"><span class="m"><span class="w">${esc(r.feature || r.work)}</span>${sta.map(s => `<span class="s">${esc(s)}</span>`).join('')}${r.short ? `<span class="f">${esc(r.short)}</span>` : ''}${mark}</span>${open ? '' : workMap(r, {W: 92, H: 76, mini: true})}</button>`;
+  if (!open) return `<div class="act">${head}</div>`;
   let act = rq ? `<span class="pill ${rq.status === 'needs info' ? 'todo' : ''}">${esc(rq.label)}</span><button type="button" class="btn alt sm" data-rqs1="1">${rq.status === 'needs info' ? 'Answer' : 'Requests'}</button>` : `<span class="pill">no diagram yet</span>` + (VF.on() ? `<button type="button" class="btn alt sm" data-rq="${esc(r.feature || r.work)}" data-rqs="${esc([r.fwy, r.loc, r.side].filter(Boolean).join(' · '))}">Request one</button>` : '');
   if (it) {
     const s = lastStage(it.key), all = s >= 0 ? ((it.checks || [])[s] || []).length : 0, cur = s >= 0 ? st(it.key, s) : null, left = s >= 0 ? all - (cur ? Object.values(cur.c).filter(Boolean).length : 0) : 0;
@@ -471,7 +481,7 @@ function locTile(r, id, sheets, date) {
       (date !== TODAY || s < 0 ? '' : left > 0 ? `<span class="pill todo">Stage ${s + 1} · ${left} of ${all} not checked</span>` : `<span class="pill done">✓ Stage ${s + 1} · all checked</span>`);
   }
   const more = [r.area, [r.fwy, r.cross].filter(Boolean).join(' · '), r.side, r.sheets, r.bid].filter(Boolean);
-  return `<div class="tile lt open">${head}<div class="lob"><span class="say">${esc(r.work)}</span>${thumbMap(r, id)}<span class="row" style="color:var(--ink)">${act}` + (r.ll ? `<a class="btn alt sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') + `</span><details data-ldet="1"${LDET ? ' open' : ''}><summary>Details</summary>${(r.loc ? [r.loc] : []).concat(more).map(m => `<div>${esc(m)}</div>`).join('')}</details></div></div>`;
+  return `<div class="act open">${head}<div class="lob"><span class="say">${esc(r.work)}</span>${thumbMap(r, id)}<span class="row" style="color:var(--ink)">${act}` + (r.ll ? `<a class="btn alt sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') + `</span><details data-ldet="1"${LDET ? ' open' : ''}><summary>Details</summary>${(r.loc ? [r.loc] : []).concat(more).map(m => `<div>${esc(m)}</div>`).join('')}</details></div></div>`;
 }
 const SHEETICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4"/></svg>';
 function sheetTile(s) {
@@ -501,7 +511,7 @@ function drawWork() {
   const rows = (DAYS.find(x => x.date === DAY) || {rows: []}).rows, sheets = VF.sheetsOf(DAY), map = VF.mapOf(DAY), part = PART === 'loc' ? (rows.length || !sheets.length ? 'loc' : 'sheet') : sheets.length || !rows.length ? 'sheet' : 'loc';
   $('work').innerHTML = calendar(all, locs, shs) + `<div class="dayh"><h3>${DAY === TODAY ? 'Today' : wkday(DAY)} ${DAY}</h3>${map ? `<button type="button" class="lnk sm" data-map="${esc(map)}">Location map</button>` : ''}</div>` +
     `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Activities ${rows.length}</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Stage ${sheets.length}</button></div>` +
-    (part === 'loc' ? (rows.length ? `<div class="tiles">${rows.map((r, i) => locTile(r, DAY + '|' + i, sheets, DAY)).join('')}</div>` : '<p class="hint">No activities for this day.</p>') : sheets.length ? `<div class="tiles">${sheets.map(sheetTile).join('')}</div>` : '<p class="hint">No Item Stage for this day.</p>');
+    (part === 'loc' ? (rows.length ? `<div class="acts">${rows.map((r, i) => locTile(r, DAY + '|' + i, sheets, DAY)).join('')}</div>` : '<p class="hint">No activities for this day.</p>') : sheets.length ? `<div class="tiles">${sheets.map(sheetTile).join('')}</div>` : '<p class="hint">No Item Stage for this day.</p>');
   VF.sheetThumbs($('work'));
 }
 function openItem(key, stage) { location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
