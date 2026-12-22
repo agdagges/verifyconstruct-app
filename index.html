@@ -106,6 +106,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}.seg button{background:none;border:0;min-height:44px;cursor:pointer;font-weight:500;font-size:15px}.seg button[aria-pressed="true"]{background:var(--btn);color:#fff}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;gap:10px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;text-align:left;padding:0;cursor:pointer;display:flex;flex-direction:column;min-width:0}.tile[disabled]{cursor:default}
+.shb{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column;cursor:pointer;width:100%}.shb[disabled]{cursor:default}.mvs{margin-top:auto;padding:4px 10px 10px!important}.mvp{position:relative;display:block}.mvp input{position:absolute;top:4px;right:4px;width:22px;height:22px}
 .tile .im{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
 .tile .im svg{width:34px;height:34px;stroke:var(--muted);fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 .tb{padding:10px;display:flex;flex-direction:column;gap:3px;flex:1;width:100%;box-sizing:border-box}
@@ -219,7 +220,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
     <p class="hint">Saves every diagram on this phone (about 53 MB). Do it once on a good connection, and again after an update.</p>
     <div class="row"><button class="btn sm" id="saveall" type="button">Save everything</button><span class="hint" id="savemsg" role="status" aria-live="polite"></span></div>
   </div>
-  <div class="cardx"><b>Field photos</b><p class="hint" id="photonote">A field photo is matched to its construction item and stage and saved under the day it was taken. The match is made by AI from what is visible: check it, and use "Not this stage?" if it is wrong. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p></div>
+  <div class="cardx"><b>Field photos</b><p class="hint" id="photonote">A field photo is matched to its construction item and stage and saved under the day it was taken. The match is made by AI from what is visible: check it, and use "Change stage" if it is wrong. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p></div>
   <div class="cardx"><b>App data</b><p class="hint" id="built"></p><p class="hint" id="sync2" data-sync></p></div>
   <div class="cardx" id="lockcard" style="display:none">
     <b>Access code</b>
@@ -278,11 +279,11 @@ body.viewing #view{display:flex}
 </div>
 
 <script src="gps_station.js?v=6140d35fa093"></script>
-<script src="field.js?v=1b46472f4bcd"></script>
+<script src="field.js?v=d922a4bc0b06"></script>
 <script>
 let BUNDLE = null, ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const TABS = ['verify', 'diagrams', 'daily', 'more'];      // user 12/22/26: Verify on its own; the day's work locations and stage sheets together under Daily Report
+const TABS = ['verify', 'diagrams', 'daily', 'more'];      // user 12/22/26: Verify on its own; the day's work locations and Item Stages together under Daily Report
 
 // ---- the last 60 days on this phone (the permanent record is in field.js): MEM[date] = {t, items: {key: {stage: {c: {check: true}, m: {check: value}, x: {text: {c, m}}, note}}}} ----
 const STORE = 'vc-checks-v1'; let MEM = {};
@@ -329,7 +330,7 @@ function drawVerify() {
 $('vdays').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { VDAY = b.dataset.day; drawVerify(); } });
 $('vcards').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 
-// ---- Daily Report (user 12/22/26: "not in list format"): a calendar picks the day, a switch picks Locations or Stage sheets, each shown as tiles ----
+// ---- Daily Report (user 12/22/26: "not in list format"): a calendar picks the day, a switch picks Locations or Item Stages (the day's stage sheets; user's name for them, 12/22/26), each shown as tiles ----
 let DAYS = [], DAY = null, PART = 'loc', LOPEN = '', CV = null, CFOLD = false;      // DAY = chosen day; LOPEN = the open location tile; CV = a date in the month or week shown; CFOLD = one week
 const dOf = d => new Date(+('20' + d.slice(6)), d.slice(0, 2) - 1, +d.slice(3, 5));
 const ymd = d => '20' + d.slice(6) + d.slice(0, 2) + d.slice(3, 5);
@@ -338,7 +339,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function itemFor(r) { return r.key ? ITEMS.find(i => i.key === r.key) : r.feature && ITEMS.find(i => i.cloud && r.feature.replace(/\//g, ' ').split(/\s+/).every(w => i.title.split(/\s+/).includes(w))); }
 function locTile(r, id, sheets, date) {
   const it = itemFor(r), rq = !it && VF.on() && VF.rqFor(r.feature), mine = it ? sheets.filter(s => s.item === it.key) : [], got = mine.filter(s => s.ready).length, open = LOPEN === id;
-  const mark = !VF.on() || ymd(date) > ymd(TODAY) ? '' : got ? `<span class="st y">✓ ${got > 1 ? got + ' stage sheets' : 'Stage sheet'}</span>` : mine.length ? `<span class="st">Sheet: ${esc(mine[0].label.toLowerCase())}</span>` : '<span class="st">No sheet</span>';
+  const mark = !VF.on() || ymd(date) > ymd(TODAY) ? '' : got ? `<span class="st y">✓ ${got > 1 ? got + ' Item Stages' : 'Item Stage'}</span>` : mine.length ? `<span class="st">Item Stage: ${esc(mine[0].label.toLowerCase())}</span>` : '<span class="st">No Item Stage</span>';
   const head = `<button type="button" class="tb" data-lo="${esc(id)}" aria-expanded="${open}"><span class="w">${esc(r.feature || r.work)}</span><span class="f">${esc(r.loc || r.cross || r.work)}</span>${mark}</button>`;
   if (!open) return `<div class="tile lt">${head}</div>`;
   let act = rq ? `<span class="pill ${rq.status === 'needs info' ? 'todo' : ''}">${esc(rq.label)}</span><button type="button" class="btn alt sm" data-rqs1="1">${rq.status === 'needs info' ? 'Answer' : 'Requests'}</button>` : `<span class="pill">no diagram yet</span>` + (VF.on() ? `<button type="button" class="btn alt sm" data-rq="${esc(r.feature || r.work)}" data-rqs="${esc([r.fwy, r.loc, r.side].filter(Boolean).join(' · '))}">Request one</button>` : '');
@@ -352,18 +353,18 @@ function locTile(r, id, sheets, date) {
 }
 const SHEETICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4"/></svg>';
 function sheetTile(s) {
-  return `<button type="button" class="tile"${s.ready ? ` data-sheet="${esc(s.id)}"` : s.ask ? ' data-rqs1="1"' : ' disabled'}><span class="im" data-th="${esc(s.id)}">${SHEETICON}</span>` +
-    `<span class="tb"><span class="w">${esc(s.title)}</span><span class="f">Stage ${s.stage + 1}${s.sname ? ' · ' + esc(s.sname) : ''}</span>${s.ready ? '' : `<span class="st${s.ask ? ' a' : ''}">${esc(s.label)}</span>`}</span></button>`;
+  return `<div class="tile lt"><button type="button" class="shb"${s.ready ? ` data-sheet="${esc(s.id)}"` : s.ask ? ' data-rqs1="1"' : ' disabled'}><span class="im" data-th="${esc(s.id)}">${SHEETICON}</span>` +
+    `<span class="tb"><span class="w">${esc(s.title)}</span><span class="f">Stage ${s.stage + 1}${s.sname ? ' · ' + esc(s.sname) : ''}</span>${s.ready ? '' : `<span class="st${s.ask ? ' a' : ''}">${esc(s.label)}</span>`}</span></button>${s.move ? `<button type="button" class="lnk sm mvs" data-move="${esc(s.move)}">Change stage</button>` : ''}</div>`;
 }
 function calendar(all, locs, shs) {
   const y = CV.getFullYear(), m = CV.getMonth(), first = CFOLD ? new Date(y, m, CV.getDate() - CV.getDay()) : new Date(y, m, 1), n = CFOLD ? 7 : new Date(y, m + 1, 0).getDate(), last = new Date(first.getFullYear(), first.getMonth(), first.getDate() + n - 1);
   const lo = ymd(all[all.length - 1]), hi = [ymd(all[0]), ymd(TODAY)].sort()[1]; let h = '';
   if (!CFOLD) h += '<span></span>'.repeat(first.getDay());
   for (let k = 0; k < n; k++) { const x = new Date(first.getFullYear(), first.getMonth(), first.getDate() + k), d = mdy(x), L = locs[d] || 0, S = shs[d] || 0;
-    h += `<button type="button" class="cd${d === TODAY ? ' td' : ''}" data-day="${d}" aria-pressed="${d === DAY}" aria-label="${x.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}, ${plural(L, 'location')}, ${plural(S, 'stage sheet')}"${L || S || d === TODAY ? '' : ' disabled'}>${x.getDate()}<span class="dt">${L ? '<b></b>' : ''}${S ? '<b class="s"></b>' : ''}</span></button>`; }
+    h += `<button type="button" class="cd${d === TODAY ? ' td' : ''}" data-day="${d}" aria-pressed="${d === DAY}" aria-label="${x.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}, ${plural(L, 'location')}, ${plural(S, 'Item Stage')}"${L || S || d === TODAY ? '' : ' disabled'}>${x.getDate()}<span class="dt">${L ? '<b></b>' : ''}${S ? '<b class="s"></b>' : ''}</span></button>`; }
   return `<div class="cal"><div class="calh"><button type="button" class="mo" id="calfold" aria-expanded="${!CFOLD}">${CV.toLocaleDateString('en-US', {month: 'long', year: 'numeric'})}</button>` +
     `<button type="button" data-cal="-1" aria-label="Earlier"${ymd(mdy(first)) <= lo ? ' disabled' : ''}>◀</button><button type="button" data-cal="1" aria-label="Later"${ymd(mdy(last)) >= hi ? ' disabled' : ''}>▶</button></div>` +
-    `<div class="calg">${[...'SMTWTFS'].map(c => `<i aria-hidden="true">${c}</i>`).join('')}${h}</div>` + (CFOLD ? '' : `<div class="key dt" style="height:auto"><span><b></b>Locations</span><span><b class="s"></b>Stage sheets</span></div>`) + `</div>`;
+    `<div class="calg">${[...'SMTWTFS'].map(c => `<i aria-hidden="true">${c}</i>`).join('')}${h}</div>` + (CFOLD ? '' : `<div class="key dt" style="height:auto"><span><b></b>Locations</span><span><b class="s"></b>Item Stages</span></div>`) + `</div>`;
 }
 function drawWork() {
   // Verify's "Checked today" card
@@ -372,13 +373,13 @@ function drawWork() {
   $('minelist').innerHTML = mine.map(i => `<div class="it"><button type="button" data-open="${esc(i.key)}" data-stage="${lastStage(i.key)}">${esc(i.title)}</button><span class="pill done">✓ ${doneCount(i.key)} checked</span></div>`).join('');
   const locs = Object.fromEntries(DAYS.map(d => [d.date, d.rows.length])), shs = {}; for (const d of VF.sheetDays()) shs[d] = VF.sheetsOf(d).length;
   const all = [...new Set([...Object.keys(locs), ...Object.keys(shs)])].sort((a, b) => ymd(b).localeCompare(ymd(a)));
-  if (!all.length) { $('work').innerHTML = '<p class="hint">No work locations or stage sheets on file yet.</p>'; return; }
+  if (!all.length) { $('work').innerHTML = '<p class="hint">No work locations or Item Stages on file yet.</p>'; return; }
   if (!DAY) DAY = all.includes(TODAY) ? TODAY : all[0];
   if (!CV) CV = dOf(DAY);
   const rows = (DAYS.find(x => x.date === DAY) || {rows: []}).rows, sheets = VF.sheetsOf(DAY), map = VF.mapOf(DAY), part = PART === 'loc' ? (rows.length || !sheets.length ? 'loc' : 'sheet') : sheets.length || !rows.length ? 'sheet' : 'loc';
   $('work').innerHTML = calendar(all, locs, shs) + `<div class="dayh"><h3>${DAY === TODAY ? 'Today' : wkday(DAY)} ${DAY}</h3>${map ? `<button type="button" class="lnk sm" data-map="${esc(map)}">Location map</button>` : ''}</div>` +
-    `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Locations ${rows.length}</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Stage sheets ${sheets.length}</button></div>` +
-    (part === 'loc' ? (rows.length ? `<div class="tiles">${rows.map((r, i) => locTile(r, DAY + '|' + i, sheets, DAY)).join('')}</div>` : '<p class="hint">No work locations for this day.</p>') : sheets.length ? `<div class="tiles">${sheets.map(sheetTile).join('')}</div>` : '<p class="hint">No stage sheets for this day.</p>');
+    `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Locations ${rows.length}</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Stages ${sheets.length}</button></div>` +
+    (part === 'loc' ? (rows.length ? `<div class="tiles">${rows.map((r, i) => locTile(r, DAY + '|' + i, sheets, DAY)).join('')}</div>` : '<p class="hint">No work locations for this day.</p>') : sheets.length ? `<div class="tiles">${sheets.map(sheetTile).join('')}</div>` : '<p class="hint">No Item Stages for this day.</p>');
   VF.sheetThumbs($('work'));
 }
 function openItem(key, stage) { location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
@@ -390,7 +391,7 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (x.cal) { CV = CFOLD ? new Date(CV.getFullYear(), CV.getMonth(), CV.getDate() + 7 * x.cal) : new Date(CV.getFullYear(), CV.getMonth() + +x.cal, 1); return void again(`[data-cal="${x.cal}"]`); }
   if (x.part) { PART = x.part; return void again(`[data-part="${x.part}"]`); }
   if (x.lo) { LOPEN = LOPEN === x.lo ? '' : x.lo; const o = again(`[data-lo="${CSS.escape(x.lo)}"]`); if (o && LOPEN) o.parentElement.scrollIntoView({block: 'nearest'}); return; }
-  if (x.sheet) return VF.openSheet(x.sheet); if (x.map) return VF.openMap(x.map);
+  if (x.move) return VF.cardClick(c); if (x.sheet) return VF.openSheet(x.sheet); if (x.map) return VF.openMap(x.map);
   if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
 $('rqbtn').addEventListener('click', () => VF.request({item: $('q').value.trim()})); $('rqbtn2').addEventListener('click', () => VF.request()); $('fcopen').addEventListener('click', () => VF.history());
 $('vhist').addEventListener('click', () => { const k = $('frame').dataset.key; if (k) VF.history(k); });
@@ -707,7 +708,7 @@ function loadAll() {
 async function refresh() { if (!ENC) return; try { INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))); BUNDLE = await getJSON('items.json'); } catch (e) {} await VF.cloud(); }
 async function start() {
   VF.wire(); load(); route();
-  if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its construction item and stage, then saved in your record under the day it was taken. The match is made by AI from what is visible: check it, and use "Not this stage?" if it is wrong. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
+  if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its construction item and stage, then saved in your record under the day it was taken. The match is made by AI from what is visible: check it, and use "Change stage" if it is wrong. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
   if (!ENC) return loadAll();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   let saved = ''; try { saved = localStorage.getItem(CODE_AT) || ''; } catch (e) {}
