@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="VerifyConstruct">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="claude:search" content="VerifyConstruct is a phone app for a highway construction inspector. It has four tabs: today's work locations, the library of Construction Item Diagrams with search, a locate tab that turns GPS or a photo into a station, and settings. Each diagram's stage screen has tick boxes and measured-value fields that produce text for the daily diary. It lists Construction Item Diagrams by type, opens each one as a stage-by-stage viewer with plan, section and 3D views and field checklists, and turns a field photo's GPS or typed coordinates into a station and offset to find the diagram at that spot. Navy header, white cards, orange accent.">
+<meta name="claude:search" content="VerifyConstruct is a phone app for a highway construction inspector. It has four tabs: Verify (a field photo or GPS position gives the station, the construction item and its stage, and today's checks), Diagrams (the library of Construction Item Diagrams with search), Locations (each day's work locations) and More.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -62,10 +62,9 @@ body.locked #lock{display:flex}
 .bar h1{font:600 24px/1 var(--display);letter-spacing:.02em;margin:0}
 .bar p{margin:3px 0 0;font-size:12.5px;color:#c9d6e3}
 .tab{display:none;flex-direction:column;gap:10px;padding:14px 16px 0}
-body[data-tab="today"] #t-today,body[data-tab="diagrams"] #t-diagrams,body[data-tab="sheets"] #t-sheets,body[data-tab="locate"] #t-locate,body[data-tab="more"] #t-more{display:flex}
+body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[data-tab="locations"] #t-locations,body[data-tab="more"] #t-more{display:flex}
 .tab h2{font:600 22px/1.1 var(--display);letter-spacing:.02em;margin:0}
 .tab h2 span{color:var(--muted);font-family:var(--body);font-size:14px;font-weight:400}
-.sec{display:flex;align-items:center;gap:8px;font:600 21px/1 var(--display);margin:14px 0 0;padding-top:14px;border-top:2px solid var(--line);color:var(--ink)}.sec svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}#sec-loc{border-top:0;padding-top:2px;margin-top:6px}
 .grp{font:600 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 0 0}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;min-height:36px}
@@ -76,7 +75,7 @@ body[data-tab="today"] #t-today,body[data-tab="diagrams"] #t-diagrams,body[data-
 .pill.at{background:var(--accent);border-color:var(--accent);color:#fff}
 .pill.done{border-color:var(--ok);color:var(--ok)}
 .cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
-#tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 @media (display-mode:standalone){#tabbar{padding-bottom:max(env(safe-area-inset-bottom),22px)}}
 #tabbar button{background:none;border:0;padding:8px 0 7px;font-size:12px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px}
 #tabbar button{position:relative}#tabbar button.dot::after{content:"";position:absolute;top:7px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--accent)}
@@ -103,12 +102,8 @@ body.viewing #home,body.viewing #tabbar{display:none}
 #mine .it button{background:none;border:0;padding:6px 0;text-align:left;font:inherit;font-weight:600;color:inherit;cursor:pointer;min-width:0}
 #daydiary{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);font:inherit;font-size:14px;color:inherit;min-height:180px;display:none}
 </style>
-<section class="tab" id="t-today" aria-labelledby="h-today">
-  <h2 id="h-today">Verify <span id="daynote"></span></h2>
-  <div class="chips" id="days" role="group" aria-label="Day"></div>
-  <h3 class="sec" id="sec-loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.700-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Location</h3>
-  <div id="work" style="display:flex;flex-direction:column;gap:8px"></div>
-  <h3 class="sec" id="sec-ver"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg>Verify</h3>
+<section class="tab" id="t-verify" aria-labelledby="h-verify">
+  <h2 id="h-verify">Verify</h2>
   <div class="row"><label class="btn" for="cam" style="flex:1;justify-content:center">Take a field photo</label><input class="sr" type="file" id="cam" accept="image/*" capture="environment"></div>
   <div id="matchbox" class="cardx" style="display:none" aria-live="polite"></div>
   <div class="row" id="livegps" style="display:none"><button class="btn" id="here" type="button" style="flex:1;justify-content:center">Use my location now</button></div>
@@ -129,6 +124,11 @@ body.viewing #home,body.viewing #tabbar{display:none}
     <label class="sr" for="daydiary">Text to paste into the diary chat</label>
     <textarea id="daydiary" readonly></textarea>
   </div>
+</section>
+<section class="tab" id="t-locations" aria-labelledby="h-loc">
+  <h2 id="h-loc">Locations <span id="daynote"></span></h2>
+  <div class="chips" id="days" role="group" aria-label="Day"></div>
+  <div id="work" style="display:flex;flex-direction:column;gap:8px"></div>
 </section>
 
 <style>
@@ -206,8 +206,9 @@ body.viewing #home,body.viewing #tabbar{display:none}
 </div>
 
 <nav id="tabbar" aria-label="Sections">
-  <button type="button" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg>Verify</button>
+  <button type="button" data-tab="verify"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg>Verify</button>
   <button type="button" data-tab="diagrams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 8l8 4 8-4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Diagrams</button>
+  <button type="button" data-tab="locations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.700-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Locations</button>
   <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>More</button>
 </nav>
 
@@ -255,9 +256,9 @@ body.viewing #view{display:flex}
 <script src="gps_station.js"></script>
 <script src="field.js"></script>
 <script>
-let BUNDLE = null, ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'today';
+let BUNDLE = null, ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const TABS = ['today', 'diagrams', 'more'];      // 12/22/26 (user): one "Verify" tab ('today') holds each day's Location list and the Verify tools;      // no Sheets tab since 12/22/26 (user): full sheets open from a stage's references; 'locate' is shown as "Verify"
+const TABS = ['verify', 'diagrams', 'locations', 'more'];      // user 12/22/26: Verify and Locations are separate tabs; full sheets open from a stage's references
 
 // ---- the last 60 days on this phone (the permanent record is in field.js): MEM[date] = {t, items: {key: {stage: {c: {check: true}, m: {check: value}, x: {text: {c, m}}, note}}}} ----
 const STORE = 'vc-checks-v1'; let MEM = {};
@@ -363,7 +364,7 @@ $('chips').addEventListener('click', e => { const b = e.target.closest('.chip');
 $('q').addEventListener('input', draw);
 addEventListener('claude:export', e => e.detail.setRows('#list', ITEMS.map(i => ({'Item': i.title, 'Type': i.type, 'Location': i.loc.join(' · '), 'Stages': i.stages.join('; ')}))));
 
-// ---- routing: #today #diagrams #locate #more, #item-<key>[/s<stage>] ----
+// ---- routing: #verify #diagrams #locations #more (older links #today and #locate open Verify), #item-<key>[/s<stage>] ----
 function route() {
   const m = location.hash.match(/^#item-([^/]+)(?:\/s(\d+)|\/check)?$/), it = m && ITEMS.find(i => i.key === m[1]);
   if (it) {
@@ -373,10 +374,10 @@ function route() {
     return;
   }
   document.body.classList.remove('viewing');
-  const t = location.hash.slice(1); if (TABS.includes(t)) TAB = t;
+  const t = location.hash.slice(1); if (TABS.includes(t)) TAB = t; else if (t === 'today' || t === 'locate') TAB = 'verify';
   document.body.dataset.tab = TAB;
   for (const b of $('tabbar').children) b.toggleAttribute('aria-current', false), b.dataset.tab === TAB && b.setAttribute('aria-current', 'page');
-  drawWork(); if (TAB === 'diagrams') draw(); if (TAB === 'sheets') VF.drawSheets(); scrollTo(0, 0);
+  drawWork(); if (TAB === 'diagrams') draw(); scrollTo(0, 0);
 }
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.tab; });
 $('back').addEventListener('click', () => { location.hash = TAB; });
