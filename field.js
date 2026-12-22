@@ -203,8 +203,27 @@ const VF = (() => {
     for (const x of seen) { const b = d.createElement('button'); b.type = 'button'; b.className = 'vc-sh'; b.textContent = (x.t === 'spec' ? (x.book === 'sp' ? 'SP ' : 'Spec ') : x.t === 'std' ? 'Std Plan ' : '') + x.code; b.onclick = () => openDoc(x); box.appendChild(b); }
   }
 
+  // ---- diagrams built in the cloud (12/22/26): app-items/<key>.json and its viewer, added to the diagrams of the installed bundle. ----
+  // The newer of the two copies is shown; "not reviewed" stays until the record says reviewed.
+  let CL = {};
+  function merge(d) {
+    const out = (d ? d.items : []).map(i => { const c = CL[i.key]; return !c ? i : c.at > (d.at || 0) && c.vsha !== i.vsha ? {...c, nr: !c.reviewed} : {...i, nr: !c.reviewed}; }), have = new Set(out.map(i => i.key));
+    return out.concat(Object.values(CL).filter(c => !have.has(c.key)).map(c => ({...c, nr: !c.reviewed})));
+  }
+  const show = () => { if (!BUNDLE) return; ITEMS = merge(BUNDLE); $('built').textContent = `${ITEMS.length} diagrams · built ${BUNDLE.built} from engine ${BUNDLE.commit}`; chips(); draw(); drawWork(); };
+  async function cloud() {
+    if (!on()) return show();
+    if (!Object.keys(CL).length) { try { CL = await get('kv', 'cloud') || {}; } catch (e) {} } show();
+    try {
+      const l = (await call('/docs/app-items/')).objects.filter(o => o.key.endsWith('.json')), next = {};
+      for (const o of l) { const k = o.key.slice(10, -5), c = CL[k]; next[k] = c && c.up === o.uploaded ? c : {...await call('/docs/' + o.key + '?t=' + Date.parse(o.uploaded)), up: o.uploaded}; }
+      CL = next; await put('kv', 'cloud', CL); show(); if (location.hash.startsWith('#item-')) route();
+    } catch (e) {}
+  }
+  async function view(it) { return (await docFetch(it.file, it.vsha)).text(); }
+
   // ---- diagram requests ----
-  let RQ = [], shots = [];
+  let RQ = [], BS = null, shots = [];
   const ST = {new: 'Waiting for the builder', building: 'Being built', 'needs info': 'Needs an answer', 'waiting for Mac': 'Built, waiting for the Mac to file it', ready: 'Ready', cancelled: 'Withdrawn'};
   function rqList() {
     const all = [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ]; if (!all.length) return '<p class="hint">No requests yet.</p>';
@@ -212,14 +231,14 @@ const VF = (() => {
       (x.msg ? `<p class="ev">${esc(x.msg)}</p>` : '') + (x.status === 'needs info' ? `<textarea class="txt" rows="2" aria-label="Your answer" data-ans="${esc(x.id)}" placeholder="Your answer"></textarea><div class="row"><button type="button" class="btn sm" data-send="${esc(x.id)}">Send answer</button></div>` : '') +
       (x.status === 'ready' && x.item_key ? `<div class="row"><button type="button" class="btn sm" data-ready="${esc(x.item_key)}">Open diagram</button></div>` : '') + (['new', 'needs info', 'waiting for Mac'].includes(x.status) ? `<div class="row"><button type="button" class="btn alt sm" data-cancel="${esc(x.id)}">Withdraw</button></div>` : '') + `</div>`).join('');
   }
-  async function pullRq() { if (!on()) return; try { RQ = (await call('/requests')).requests; } catch (e) {} const l = $('rqlist'); if (l && !(l.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')) l.innerHTML = rqList(); badge(); }
+  async function pullRq() { if (!on()) return; try { const r = await call('/requests'), n = RQ.filter(x => x.status === 'ready').length; RQ = r.requests; BS = r.builder || BS; if (RQ.filter(x => x.status === 'ready').length !== n) cloud(); } catch (e) {} if ($('rq-b')) $('rq-b').textContent = !BS ? '' : !BS.on ? ' The builder is not switched on yet: a request is kept and waits.' : BS.error ? ' ' + BS.error : ''; const l = $('rqlist'); if (l && !(l.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')) l.innerHTML = rqList(); badge(); }
   function badge() { const n = RQ.filter(x => x.status === 'needs info').length, b = $('rqcard'); if (!b) return; $('rqnote').textContent = n ? `${n} ${n > 1 ? 'requests need' : 'request needs'} an answer.` : RQ.some(x => ['new', 'building', 'waiting for Mac'].includes(x.status)) ? 'A request is in progress.' : 'Ask for a diagram of an item that has none yet.'; b.style.borderColor = n ? 'var(--accent)' : ''; }
   function request(pre = {}) {
     if (!on()) return; shots = pre.photo ? [pre.photo] : [];
     page('Diagram requests', `<div class="cardx"><b>New request</b><label class="hint" for="rq-i">Construction item</label><input class="txt" style="flex:none" id="rq-i" placeholder="DS 210, MVP 41, HMA dike…" autocomplete="off"><label class="hint" for="rq-s">Stations and side</label><input class="txt" style="flex:none" id="rq-s" placeholder="I-15 SB, A 302+10 to 302+40, Lt" autocomplete="off">
       <div class="row"><button type="button" class="btn alt sm" id="rq-g">Add my location</button><label class="btn alt sm" for="rq-p">Add photos</label><input class="sr" type="file" id="rq-p" accept="image/*" multiple></div><span class="hint" id="rq-gt"></span><div class="phs" id="rq-ph"></div>
       <label class="hint" for="rq-n">Note</label><textarea class="txt" style="flex:none" id="rq-n" rows="3" placeholder="What you see, or what you need from it"></textarea><div class="row"><button type="button" class="btn" id="rq-go">Send request</button><span class="hint" id="rq-m" role="status" aria-live="polite"></span></div>
-      <p class="hint">Claude builds it from the governing sheets and specs and files it. The builder checks for requests every hour on weekdays, 7 am to 5 pm, and needs your Mac on.</p></div><p class="grp">Your requests</p><div id="rqlist" style="display:flex;flex-direction:column;gap:8px">${rqList()}</div>`);
+      <p class="hint">Claude builds it from the governing sheets and specs. It starts when the request arrives and does not need your Mac. It opens here when ready, marked not reviewed; your I-15 Project folder gets its copy the next time the Mac is on.<span id="rq-b"></span></p></div><p class="grp">Your requests</p><div id="rqlist" style="display:flex;flex-direction:column;gap:8px">${rqList()}</div>`);
     let gps = pre.gps || ''; $('rq-i').value = pre.item || ''; $('rq-s').value = pre.stations || ''; $('rq-gt').textContent = gps;
     const ph = () => { $('rq-ph').innerHTML = shots.map((u, i) => `<img alt="Photo ${i + 1} to send" src="${u}">`).join(''); }; ph();
     $('rq-g').onclick = async () => { $('rq-gt').textContent = 'Getting your position…'; const g = await position(); if (!g) { $('rq-gt').textContent = 'No position. Allow location for this app, or type the stations.'; return; } const r = GPS && GPS.station(g.lat, g.lon); gps = `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}` + (r && r.primary ? ` · approx. ${GPS.fmtOne(r.primary)}` : ''); $('rq-gt').textContent = gps; };
@@ -233,7 +252,7 @@ const VF = (() => {
   function wire() {
     $('pclose').onclick = closePage; $('dclose').onclick = closeDoc; $('dprev').onclick = () => { const n = near(-1); if (n) openDoc(n); }; $('dnext').onclick = () => { const n = near(1); if (n) openDoc(n); }; $('din').onclick = () => zoom(z * 1.6); $('dout').onclick = () => zoom(z / 1.6);
     $('pbody').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
-      if (x.hist) history(x.hist); else if (x.fix) fix(b); else if (x.ready) { closePage(); if (!ITEMS.some(i => i.key === x.ready)) await refresh(); openItem(x.ready, -1); }
+      if (x.hist) history(x.hist); else if (x.fix) fix(b); else if (x.ready) { closePage(); await refresh(); openItem(x.ready, -1); }
       else if (x.send) { const t = $('pbody').querySelector(`[data-ans="${x.send}"]`).value.trim(); if (!t) return; b.disabled = true; try { await call(`/requests/${x.send}/answer`, {method: 'POST', json: {answer: t}}); document.activeElement.blur(); await pullRq(); } catch (er) { b.disabled = false; b.after(Object.assign(document.createElement('span'), {className: 'hint', textContent: er.status ? er.message : 'No signal. Try again.'})); } }
       else if (x.cancel) { if (R.rq.some(q => q.id === x.cancel)) { R.rq = R.rq.filter(q => q.id !== x.cancel); keep(); pullRq(); return; } b.disabled = true; try { await call(`/requests/${x.cancel}/cancel`, {method: 'POST', json: {}}); await pullRq(); } catch (er) { b.disabled = false; } } });
     $('shq').addEventListener('input', drawSheets); $('shchips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { FILTER = b.dataset.f; drawSheets(); } });
@@ -255,6 +274,6 @@ const VF = (() => {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     ready = true; record(); sync(); pullRq();
   }
-  async function forget() { S = null; loading = null; try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync};
+  async function forget() { S = null; loading = null; CL = {}; try { await del('kv', 'cloud'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
+  return {wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();

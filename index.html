@@ -70,6 +70,7 @@ body[data-tab="today"] #t-today,body[data-tab="diagrams"] #t-diagrams,body[data-
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;min-height:36px}
 .chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .pill{border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#vnr{background:#fff4e5;color:#7a3e00;font-size:13.5px;padding:8px 14px;border-bottom:1px solid #f0d3a8}#vnr[hidden]{display:none}
 .pill.rfi,.pill.todo{border-color:var(--accent);color:var(--accent)}
 .pill.at{background:var(--accent);border-color:var(--accent);color:#fff}
 .pill.done{border-color:var(--ok);color:var(--ok)}
@@ -219,6 +220,7 @@ body.viewing #view{display:flex}
 </style>
 <div id="view">
   <div class="top"><button type="button" id="back">◀ Back</button><span id="vt" style="flex:1"></span><button type="button" id="vhist">History</button></div>
+  <div id="vnr" hidden>Built automatically. Not reviewed yet: check it against the sheets before relying on it.</div>
   <iframe id="frame" title="Construction Item Diagram, stage by stage"></iframe>
 </div>
 
@@ -252,7 +254,7 @@ body.viewing #view{display:flex}
 <script src="gps_station.js"></script>
 <script src="field.js"></script>
 <script>
-let ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'today';
+let BUNDLE = null, ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'today';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const TABS = ['today', 'diagrams', 'sheets', 'locate', 'more'];
 
@@ -302,7 +304,7 @@ function drawWork() {
   let h = '', last = null;
   for (const r of day.rows) {
     if (r.area !== last) { h += `<p class="grp">${esc(r.area || 'Other')}</p>`; last = r.area; }
-    const it = r.key && ITEMS.find(i => i.key === r.key); let act = `<span class="pill">no diagram yet</span>` + (VF.on() ? `<button type="button" class="btn alt sm" data-rq="${esc(r.feature || r.work)}" data-rqs="${esc([r.fwy, r.loc, r.side].filter(Boolean).join(' · '))}">Request one</button>` : '');
+    const it = r.key ? ITEMS.find(i => i.key === r.key) : r.feature && ITEMS.find(i => i.cloud && r.feature.replace(/\//g, ' ').split(/\s+/).every(w => i.title.split(/\s+/).includes(w))); let act = `<span class="pill">no diagram yet</span>` + (VF.on() ? `<button type="button" class="btn alt sm" data-rq="${esc(r.feature || r.work)}" data-rqs="${esc([r.fwy, r.loc, r.side].filter(Boolean).join(' · '))}">Request one</button>` : '');
     if (it) {
       const s = lastStage(it.key), all = s >= 0 ? ((it.checks || [])[s] || []).length : 0, cur = s >= 0 ? st(it.key, s) : null, left = s >= 0 ? all - (cur ? Object.values(cur.c).filter(Boolean).length : 0) : 0;
       act = `<button type="button" class="btn sm" data-open="${esc(it.key)}" data-stage="${s}">Open diagram</button>` +
@@ -340,7 +342,7 @@ function hit(i, q) {      // null = no match; '' = matches the card itself; othe
 function card(i, h) {
   return `<button type="button" class="item${HERE.has(i.key) ? ' here' : ''}" data-key="${esc(i.key)}"${h && h.s !== undefined ? ` data-stage="${h.s}"` : ''}><span class="t">${esc(i.title)}</span>` +
     `<span class="l">${esc(i.loc[0] || '')}</span>` + (h && h.t ? `<span class="hit">${esc(h.t)}</span>` : '') +
-    `<span class="m">${HERE.has(i.key) ? '<span class="pill at">at this location</span>' : ''}<span class="pill">${i.stages.length} stages</span>${i.rfis ? `<span class="pill rfi">${i.rfis} RFI ${i.rfis > 1 ? 'items' : 'item'}</span>` : ''}${doneCount(i.key) ? `<span class="pill done">${doneCount(i.key)} checked today</span>` : ''}</span></button>`;
+    `<span class="m">${HERE.has(i.key) ? '<span class="pill at">at this location</span>' : ''}${i.nr ? '<span class="pill todo">not reviewed</span>' : ''}<span class="pill">${i.stages.length} stages</span>${i.rfis ? `<span class="pill rfi">${i.rfis} RFI ${i.rfis > 1 ? 'items' : 'item'}</span>` : ''}${doneCount(i.key) ? `<span class="pill done">${doneCount(i.key)} checked today</span>` : ''}</span></button>`;
 }
 function draw() {
   const q = $('q').value.trim().toLowerCase(), show = [];
@@ -363,8 +365,8 @@ addEventListener('claude:export', e => e.detail.setRows('#list', ITEMS.map(i => 
 function route() {
   const m = location.hash.match(/^#item-([^/]+)(?:\/s(\d+)|\/check)?$/), it = m && ITEMS.find(i => i.key === m[1]);
   if (it) {
-    const want = m[2] ? +m[2] - 1 : -1, f = $('frame'); $('vt').textContent = it.title; document.body.classList.add('viewing');
-    if (f.dataset.key !== it.key) { f.dataset.key = it.key; f.removeAttribute('src'); f.onload = () => enhance(it, want); itemURL(it).then(u => { if (f.dataset.key === it.key) f.src = u; }).catch(() => {}); }
+    const want = m[2] ? +m[2] - 1 : -1, f = $('frame'); $('vt').textContent = it.title; $('vnr').hidden = !it.nr; document.body.classList.add('viewing');
+    if (f.dataset.key !== it.key || f.dataset.file !== it.file) { f.dataset.key = it.key; f.dataset.file = it.file; f.removeAttribute('src'); f.onload = () => enhance(it, want); itemURL(it).then(u => { if (f.dataset.key === it.key) f.src = u; }).catch(() => { if (it.cloud) { f.dataset.key = ''; f.srcdoc = '<p style="font:16px system-ui;padding:24px">This diagram is not saved on this phone yet. Open it once with signal.</p>'; f.onload = null; } }); }
     else if (want >= 0) goStage(want);
     return;
   }
@@ -566,7 +568,7 @@ async function deriveKey(code) {
 }
 async function dec(path, key) { const r = await fetch(path); if (!r.ok) throw new Error('net'); const b = await r.arrayBuffer(); return crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, key || KEY, b.slice(12)); }
 async function getJSON(name) { return ENC ? JSON.parse(new TextDecoder().decode(await dec(INDEX[name]))) : (await fetch(name)).json(); }
-async function itemURL(it) { if (!ENC) return it.file; return URLS[it.file] || (URLS[it.file] = URL.createObjectURL(new Blob([await dec(INDEX[it.file])], {type: 'text/html'}))); }
+async function itemURL(it) { if (it.cloud) return URLS[it.file] || (URLS[it.file] = URL.createObjectURL(new Blob([await VF.view(it)], {type: 'text/html'}))); if (!ENC) return it.file; return URLS[it.file] || (URLS[it.file] = URL.createObjectURL(new Blob([await dec(INDEX[it.file])], {type: 'text/html'}))); }
 async function tryCode(code) {      // true when the code opens the file index
   if (clean(code).length < 16) return false;
   try { const k = await deriveKey(code); INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin', k))); KEY = k; APPCODE = clean(code); try { localStorage.setItem(CODE_AT, clean(code)); } catch (e) {} return true; }
@@ -576,11 +578,11 @@ function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); }).catch(() => {});
   getJSON('today.json').then(d => { DAYS = d.days || []; DAY = DAYS.some(x => x.date === TODAY) ? TODAY : null; drawWork(); }).catch(() => { $('work').innerHTML = '<p class="hint">The work locations did not load.</p>'; });
   getJSON('items.json').then(d => {
-    ITEMS = d.items; $('proj').textContent = d.project; $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
-    chips(); draw(); route(); VF.record();
+    BUNDLE = d; ITEMS = VF.merge(d); $('proj').textContent = d.project; $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
+    chips(); draw(); route(); VF.record(); VF.cloud();
   }).catch(() => { $('list').innerHTML = '<p class="hint">The diagrams did not load. Close and reopen the app.</p>'; });
 }
-async function refresh() { if (!ENC) return; try { INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))); const d = await getJSON('items.json'); ITEMS = d.items; chips(); draw(); } catch (e) {} }
+async function refresh() { if (!ENC) return; try { INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))); BUNDLE = await getJSON('items.json'); } catch (e) {} await VF.cloud(); }
 async function start() {
   VF.wire(); load(); route();
   if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its stage. When you open a stage from it, the photo is saved with that stage in your record. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
@@ -607,6 +609,7 @@ $('forget').addEventListener('click', () => { try { localStorage.removeItem(CODE
 $('saveall').addEventListener('click', async () => {
   const files = Object.values(INDEX); let n = 0, bad = 0; $('saveall').disabled = true;
   for (const f of files) { try { const r = await fetch(f); if (!r.ok) bad++; else await r.arrayBuffer(); } catch (e) { bad++; } $('savemsg').textContent = `${++n} of ${files.length}`; }
+  for (const i of ITEMS) if (i.cloud) { try { await VF.view(i); } catch (e) { bad++; } }
   $('savemsg').textContent = bad ? `${bad} of ${files.length} files did not save. Try again with a good connection.` : 'Saved on this phone. The app now opens without signal.'; $('saveall').disabled = false;
 });
 start();
