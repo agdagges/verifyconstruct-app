@@ -260,8 +260,8 @@ body.viewing #view{display:flex}
   <div class="dz"><button type="button" id="dprev">Previous</button><button type="button" id="dout" aria-label="Zoom out">−</button><button type="button" id="din" aria-label="Zoom in">+</button><button type="button" id="dnext">Next</button></div>
 </div>
 
-<script src="gps_station.js"></script>
-<script src="field.js"></script>
+<script src="gps_station.js?v=6140d35fa093"></script>
+<script src="field.js?v=e6956388516e"></script>
 <script>
 let BUNDLE = null, ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -646,7 +646,7 @@ function loadAll() {
 async function refresh() { if (!ENC) return; try { INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))); BUNDLE = await getJSON('items.json'); } catch (e) {} await VF.cloud(); }
 async function start() {
   VF.wire(); load(); route();
-  if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its stage. When you open a stage from it, the photo is saved with that stage in your record. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
+  if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its construction item and stage, then saved in your record under the day it was taken. The match is made by AI from what is visible: check it, and use "Not this stage?" if it is wrong. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
   if (!ENC) return loadAll();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   let saved = ''; try { saved = localStorage.getItem(CODE_AT) || ''; } catch (e) {}
