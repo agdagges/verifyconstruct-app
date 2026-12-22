@@ -135,14 +135,14 @@ const VF = (() => {
   }
 
   // ---- Daily Report (12/22/26): stage sheets and location maps by day. The files are in storage as app-items/sheets/ss-<YYYYMMDD>-<item key>-s<N>.pdf and
-  // app-items/maps/lm-<YYYYMMDD>.pdf, so the name says the day, item and stage; sheets still being made come from the requests. ----
+  // app-items/maps/lm-<YYYYMMDD>.pdf, with a small picture of the sheet's first photo as app-items/thumbs/<sheet id>.jpg, so the name says the day, item and stage; sheets still being made come from the requests. ----
   let SH = {};
   const parseSheet = id => { const m = id.match(/^ss-20(\d\d)(\d\d)(\d\d)-(.+)-s(\d+)$/); return m && {id, day: `${m[2]}/${m[3]}/${m[1]}`, item: m[4], stage: +m[5] - 1}; };
   async function pullSheets() {
     if (!on()) return;
     if (!Object.keys(SH).length) { try { SH = await get('kv', 'sheets') || {}; drawWork(); } catch (e) {} }
     try {
-      const next = {}; for (const pre of ['app-items/sheets/', 'app-items/maps/']) { let c = ''; do { const r = await call(`/docs/${pre}${c ? '?cursor=' + encodeURIComponent(c) : ''}`); for (const o of r.objects) if (o.key.endsWith('.pdf')) next[o.key.slice(pre.length, -4)] = Date.parse(o.uploaded); c = r.cursor; } while (c); }
+      const next = {}; for (const pre of ['app-items/sheets/', 'app-items/maps/', 'app-items/thumbs/']) { let c = ''; do { const r = await call(`/docs/${pre}${c ? '?cursor=' + encodeURIComponent(c) : ''}`); for (const o of r.objects) if (/\.(pdf|jpg)$/.test(o.key)) next[(o.key.endsWith('.jpg') ? 'th-' : '') + o.key.slice(pre.length, -4)] = Date.parse(o.uploaded); c = r.cursor; } while (c); }
       SH = next; await put('kv', 'sheets', SH); drawWork(); drawVerify();
     } catch (e) {}
   }
@@ -157,6 +157,14 @@ const VF = (() => {
   const sheetsOf = d => !on() ? [] : allSheets().filter(s => s.day === d).map(s => { const i = info(s.item, s.stage, 'photo:'); return {...s, title: i.title, sname: i.sname}; }).sort((a, b) => a.title.localeCompare(b.title, undefined, {numeric: true}) || a.stage - b.stage);
   const mapOf = d => { const id = 'lm-' + iso(d).replace(/-/g, ''); return on() && SH[id] ? id : ''; };
   function openSheet(id) { const s = parseSheet(id), q = RQ.find(x => x.id === id); openDoc({t: 'doc', code: 'Stage sheet', no: `${info(s.item, s.stage, 'photo:').title} · Stage ${s.stage + 1}`, key: `app-items/sheets/${id}.pdf`, v: SH[id] || (q && q.upd) || 0}); }
+  const TH = {};      // pictures already on screen: a redraw does not load them again
+  async function sheetThumbs(root) {      // the sheet's own picture; before it exists, the field photo in the record; else the sheet icon stays
+    for (const el of root.querySelectorAll('[data-th]')) { const id = el.dataset.th, v = SH['th-' + id], k = id + '|' + (v || 0), put = u => { const im = new Image(); im.className = 'im'; im.alt = ''; im.src = u; el.replaceWith(im); };
+      if (TH[k]) { put(TH[k]); continue; }
+      (async () => { try { let b; if (v) b = await (await docFetch(`app-items/thumbs/${id}.jpg`, v)).blob();
+        else { const e = Object.values(R.cur).find(e => e.v && e.f.startsWith('photo:') && sheetId(e.day, e.item, e.stage) === id); if (!e) return; const ph = e.f.slice(6); b = await get('blobs', ph) || await (await docFetch(`field-photos/${ph}.jpg`, '1')).blob(); }
+        TH[k] = URL.createObjectURL(b); const now = el.isConnected ? el : document.querySelector(`[data-th="${CSS.escape(id)}"]`); if (now) { const im = new Image(); im.className = 'im'; im.alt = ''; im.src = TH[k]; now.replaceWith(im); } } catch (e) {} })(); }
+  }
   function openMap(id) { openDoc({t: 'doc', code: 'Location map', no: `${id.slice(7, 9)}/${id.slice(9, 11)}/${id.slice(5, 7)}`, key: `app-items/maps/${id}.pdf`, v: SH[id]}); }
 
   let PICK = null;      // what the open "pick the stage" page is for
@@ -385,5 +393,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets();
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
