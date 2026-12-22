@@ -115,6 +115,13 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .lt{cursor:default}.lt>.tb{background:none;border:0;text-align:left;cursor:pointer;min-height:104px}.lt.open{grid-column:1/-1;border-color:var(--btn)}.lt.open>.tb{min-height:0}.lt.open .f{display:none}
 .lob{padding:0 10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}.lob .say{font-size:15px;line-height:1.4;color:var(--ink)}.lob .say::first-letter{text-transform:uppercase}
 .lmap{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
+.mapb{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}.mapx{position:absolute;top:8px;left:8px;width:20px;height:20px;padding:6px;background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.35);fill:none;stroke:#3c4043;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#mapv{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;z-index:9}#mapv[hidden]{display:none}
+.maph{background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 16px}.maph b{flex:1;min-width:0;font-size:16px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.maph button{background:none;border:0;color:#fff;font:inherit;font-weight:600;min-height:44px;min-width:64px;cursor:pointer}
+#mapbox{position:relative;flex:1;min-height:0;overflow:hidden;background:#f1efeb}#mapown,#maplive{position:absolute;inset:0}#mapown{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#mapown[hidden]{display:none}#mapown svg{display:block}#maplive{visibility:hidden;color:#202124}#maplive.on{visibility:visible}
+#maplive .maplibregl-ctrl-bottom-left{bottom:env(safe-area-inset-bottom)}#maplive .maplibregl-ctrl-scale{font-size:12px}
+.mapc{position:absolute;right:12px;bottom:calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:3}.mapc button{width:48px;height:48px;border:0;border-radius:12px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}.mapc svg{width:24px;height:24px;fill:none;stroke:#202124;stroke-width:2.2;stroke-linecap:round}
+#mapnote{position:absolute;top:10px;left:12px;right:44px;width:fit-content;background:#fff;color:#3c4043;border-radius:8px;padding:7px 10px;font-size:13.5px;box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:3}#mapnote[hidden]{display:none}
 .lob details summary{min-height:36px;display:flex;align-items:center;cursor:pointer;list-style:none}.lob details summary::-webkit-details-marker{display:none}.lob details summary::before{content:"▸";margin-right:6px}.lob details[open] summary::before{content:"▾"}.lob details div{padding:3px 0}
 .rqm summary{cursor:pointer;list-style:none}.rqm summary::-webkit-details-marker{display:none}.rqm[open] summary{display:none}
 .vcard{flex-direction:row!important;gap:10px!important;align-items:flex-start}.vcard img,.vcard .noimg{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:var(--paper);border:1px solid var(--line)}
@@ -273,6 +280,11 @@ body.viewing #view{display:flex}
 .dz button{flex:1;background:transparent;border:1px solid #6f87a0;color:#fff;border-radius:8px;min-height:44px;cursor:pointer}.dz button:disabled{opacity:.35}
 </style>
 <div id="page" role="dialog" aria-labelledby="pt" hidden><div class="top2"><button type="button" id="pclose">◀ Back</button><span id="pt"></span></div><div id="pbody"></div></div>
+<div id="mapv" role="dialog" aria-modal="true" aria-labelledby="mapt" hidden>
+  <div class="maph"><b id="mapt"></b><button type="button" id="mapclose">Close</button></div>
+  <div id="mapbox"><div id="mapown"></div><div id="maplive"></div><div id="mapnote" role="status" hidden></div>
+    <div class="mapc"><button type="button" id="maphome" aria-label="Back to the activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-2-5-6-7-6-12a6 6 0 0 1 12 0c0 5-4 7-6 12z" stroke="#d93025"/><circle cx="12" cy="9" r="1.6" stroke="#d93025"/></svg></button><button type="button" id="mapin" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="mapout" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div></div>
+</div>
 <div id="doc" role="dialog" aria-labelledby="dt" hidden>
   <div class="top2"><button type="button" id="dclose">◀ Back</button><span id="dt"></span></div>
   <div id="dwarn" hidden></div>
@@ -341,25 +353,29 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function itemFor(r) { return r.key ? ITEMS.find(i => i.key === r.key) : r.feature && ITEMS.find(i => i.cloud && r.feature.replace(/\//g, ' ').split(/\s+/).every(w => i.title.split(/\s+/).includes(w))); }
 // ---- map thumbnail of an activity: real streets (projects/i15/roads.txt), the freeways and the work at its plan station; drawn on the phone, so it needs no signal ----
 function readRoads(l) { return l.map(s => { const [k, n, p] = s.split('|'); let y = 0, x = 0; return {k, n, p: p.split(' ').map(t => { const [a, b] = t.split(','); y += +a; x += +b; return [y, x]; })}; }); }
-function workMap(r) {
+const MC = 0.8285, midOf = g => { const z0 = (g.z || [])[0]; return z0 ? [0, 1].map(i => (z0[Math.floor(z0.length / 4)][i] + z0[Math.floor(z0.length * 3 / 4)][i]) / 2) : (g.l || [])[0] ? g.l[0][Math.floor(g.l[0].length / 2)] : g.d[Math.floor(g.d.length / 2)]; };      // MC = cosine of the latitude
+function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map without signal; none = the thumbnail
   const g = r.map; if (!g || !ROADS.length) return '';
-  const W = 340, H = 230, C = 0.8285, FT = 18.26, all = [].concat(...(g.z || []), ...(g.l || []), g.d || []), ys = all.map(p => p[0]), xs = all.map(p => p[1]);
-  const cy = (Math.min(...ys) + Math.max(...ys)) / 2, cx = (Math.min(...xs) + Math.max(...xs)) / 2, h = (Math.max(...ys) - Math.min(...ys)) * FT, w = (Math.max(...xs) - Math.min(...xs)) * FT * C;
+  const W = v ? v.W : 340, H = v ? v.H : 230, C = MC, FT = 18.26, all = [].concat(...(g.z || []), ...(g.l || []), g.d || []), ys = all.map(p => p[0]), xs = all.map(p => p[1]);
+  const cy = v && v.k ? v.cy : (Math.min(...ys) + Math.max(...ys)) / 2, cx = v && v.k ? v.cx : (Math.min(...xs) + Math.max(...xs)) / 2, h = (Math.max(...ys) - Math.min(...ys)) * FT, w = (Math.max(...xs) - Math.min(...xs)) * FT * C;
   let k = 1, vis = [];      // the closest view that holds the work and at least two named cross streets
   const X = p => W / 2 + (p[1] - cx) * C * k, Y = p => H / 2 - (p[0] - cy) * k, inside = (x, y, m) => x > m && x < W - m && y > m && y < H - m;
   const walk = (o, step) => { const out = []; for (let i = 1; i < o.p.length; i++) { const a = o.p[i - 1], b = o.p[i], x1 = X(a), y1 = Y(a), x2 = X(b), y2 = Y(b), L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(L / step)); if (L > 4000) continue; for (let j = 0; j <= n; j++) out.push([x1 + (x2 - x1) * j / n, y1 + (y2 - y1) * j / n, Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI]); } return out; };
-  for (const span of [5200, 7000, 9500, 12500, 16500, 22000]) { k = W / (span / FT); vis = ROADS.filter(o => o.k === 'a' && walk(o, 12).some(q => inside(q[0], q[1], 14)));
+  if (v && v.k) { k = v.k; vis = ROADS.filter(o => o.k === 'a' && walk(o, 12).some(q => inside(q[0], q[1], 14))); }
+  else for (const span of [5200, 7000, 9500, 12500, 16500, 22000]) { k = W / (span / FT); vis = ROADS.filter(o => o.k === 'a' && walk(o, 12).some(q => inside(q[0], q[1], 14)));
     if (w < span * 0.7 && h < span * H / W * 0.72 && new Set(vis.map(o => o.n)).size >= 2) break; }
+  if (v) Object.assign(v, {cx, cy, k});
   const line = p => p.map((q, i) => (i ? 'L' : 'M') + X(q).toFixed(1) + ' ' + Y(q).toFixed(1)).join(''), near = o => { const m = 60 / k; return o.p.some((q, i) => { const a = o.p[Math.max(0, i - 1)]; return Math.min(q[0], a[0]) < cy + H / 2 / k + m && Math.max(q[0], a[0]) > cy - H / 2 / k - m && Math.min(q[1], a[1]) < cx + W / 2 / k / C + m && Math.max(q[1], a[1]) > cx - W / 2 / k / C - m; }); };
   const S = {c: [2.6, '#ffffff', '#dcdfe4'], a: [6.5, '#ffffff', '#b9c0ca'], r: [3, '#a9b7d2', '#8d9dbf'], f: [6.5, '#a9b7d2', '#7f90b5']}, seen = ROADS.filter(near); let o = `<rect width="${W}" height="${H}" fill="#f1efeb"/>`;
-  for (const t of ['c', 'a', 'r', 'f']) for (const pass of [1, 0]) for (const q of seen) if (q.k === t) o += `<path d="${line(q.p)}" fill="none" stroke="${pass ? S[t][2] : S[t][1]}" stroke-width="${S[t][0] + (pass ? 2 : 0)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  for (const t of k < 0.22 ? ['a', 'f'] : ['c', 'a', 'r', 'f']) for (const pass of [1, 0]) for (const q of seen) if (q.k === t) o += `<path d="${line(q.p)}" fill="none" stroke="${pass ? S[t][2] : S[t][1]}" stroke-width="${S[t][0] + (pass ? 2 : 0)}" stroke-linejoin="round" stroke-linecap="round"/>`;
   for (const z of g.z || []) o += `<path d="${line(z)}Z" fill="#ea4335" fill-opacity=".45" stroke="#d93025" stroke-width="3" stroke-linejoin="round"/>`;
   for (const l of g.l || []) o += `<path d="${line(l)}" fill="none" stroke="#d93025" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`;
   for (const d of g.d || []) o += `<circle cx="${X(d).toFixed(1)}" cy="${Y(d).toFixed(1)}" r="4" fill="#d93025" stroke="#fff" stroke-width="1.5"/>`;
   // the pin points at the middle of the work, on its own side of the freeway
-  const z0 = (g.z || [])[0], mid = z0 ? [0, 1].map(i => (z0[Math.floor(z0.length / 4)][i] + z0[Math.floor(z0.length * 3 / 4)][i]) / 2) : (g.l || [])[0] ? g.l[0][Math.floor(g.l[0].length / 2)] : g.d[Math.floor(g.d.length / 2)], px = X(mid), py = Y(mid);
+  const mid = midOf(g), px = X(mid), py = Y(mid);
   const box = [[px - 15, py - 38, px + 15, py + 6]], free = b => b[0] > 3 && b[1] > 3 && b[2] < W - 3 && b[3] < H - 3 && !box.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]); let top = '';
   box.push([W - 74, H - 26, W, H], [W - 26, 0, W, 28]);      // scale bar and north mark
+  if (!v) box.push([0, 0, 40, 40]);      // the full-screen icon
   for (const n of ['15', '10', '60', '210']) { let c = []; for (const q of seen) if (q.k === 'f' && q.n === n) c = c.concat(walk(q, 8)); c = c.filter(q => inside(q[0], q[1], 16)).sort((a, b) => n === '15' ? b[1] - a[1] : Math.abs(a[0] - W * 0.15) - Math.abs(b[0] - W * 0.15));
     const q = c.find(q => free([q[0] - 14, q[1] - 13, q[0] + 14, q[1] + 13])); if (!q) continue; const [x, y] = q; box.push([x - 14, y - 13, x + 14, y + 13]);
     top += n === '60' || n === '210' ? `<rect x="${x - 14}" y="${y - 9}" width="28" height="18" rx="5" fill="#fff" stroke="#3c4043" stroke-width="1.3"/><text x="${x}" y="${y + 4}" font-size="11" font-weight="600" text-anchor="middle" fill="#202124">${n}</text>` :
@@ -370,10 +386,73 @@ function workMap(r) {
       top += `<text x="${q[0].toFixed(1)}" y="${(q[1] + size * 0.35).toFixed(1)}"${a ? ` transform="rotate(${a.toFixed(0)} ${q[0].toFixed(1)} ${q[1].toFixed(1)})"` : ''} font-size="${size}" font-weight="${kind === 'a' ? 600 : 400}" text-anchor="middle" fill="${kind === 'a' ? '#202124' : '#5f6368'}" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(n)}</text>`; return true; } return false; };
   for (const n of new Set(vis.map(q => q.n))) name(n, 'a', 12.5);
   if (k > 0.66) { let m = 0; for (const n of new Set(seen.filter(q => q.k === 'c' && q.n).map(q => q.n))) if (m < 5 && name(n, 'c', 10.5)) m++; }
-  const bar = [5280, 2640, 1320].find(f => f / FT * k < 66) || 1320, bw = bar / FT * k;
-  top += `<path d="M${W - 8 - bw} ${H - 11}v4h${bw}v-4" fill="none" stroke="#3c4043" stroke-width="1.5"/><text x="${W - 8 - bw / 2}" y="${H - 12}" font-size="10" text-anchor="middle" fill="#3c4043" stroke="#fff" stroke-width="3" paint-order="stroke">${{5280: '1 mi', 2640: '½ mi', 1320: '¼ mi'}[bar]}</text><path d="M${W - 14} 6l5 12-5-3-5 3z" fill="#3c4043"/><text x="${W - 14}" y="27" font-size="9" font-weight="600" text-anchor="middle" fill="#3c4043">N</text>`;
+  const bar = [26400, 10560, 5280, 2640, 1320, 500, 200].find(f => f / FT * k < 66) || 200, bw = bar / FT * k;
+  top += `<path d="M${W - 8 - bw} ${H - 11}v4h${bw}v-4" fill="none" stroke="#3c4043" stroke-width="1.5"/><text x="${W - 8 - bw / 2}" y="${H - 12}" font-size="10" text-anchor="middle" fill="#3c4043" stroke="#fff" stroke-width="3" paint-order="stroke">${{26400: '5 mi', 10560: '2 mi', 500: '500 ft', 200: '200 ft', 5280: '1 mi', 2640: '½ mi', 1320: '¼ mi'}[bar]}</text><path d="M${W - 14} 6l5 12-5-3-5 3z" fill="#3c4043"/><text x="${W - 14}" y="27" font-size="9" font-weight="600" text-anchor="middle" fill="#3c4043">N</text>`;
   top += `<path d="M${px} ${py}c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cx="${px}" cy="${py - 24}" r="4.5" fill="#fff"/>`;
   return `<svg class="lmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map: ${esc([r.fwy, r.cross].filter(Boolean).join(', ') || r.feature)}">${o}${top}</svg>`;
+}
+const thumbMap = (r, id) => { const m = workMap(r); return m && `<button type="button" class="mapb" data-big="${esc(id)}" aria-label="Open the map full screen">${m}<svg class="mapx" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>`; };
+// ---- the map full screen (user 12/22/26: "pan and zoom out of the map screen to see reference of other freeways and cross streets"): drag, pinch, + and -.
+// With signal: the detailed street map (OpenFreeMap, OpenStreetMap data) drawn by MapLibre in the app's own colors; areas looked at stay on the phone (sw.js).
+// Without signal, or on the Claude page (which may not load outside maps): the app's own streets, same gestures.
+let MV = null, MLIB = null;
+const llOf = p => [-117.7 + p[1] * 5e-5, 33.9 + p[0] * 5e-5], zOf = k => Math.log2(78271.517 * MC * k / 5.566);
+function mapLib() { return MLIB || (MLIB = (async () => { if (!document.querySelector('link[data-ml]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'maplibre/maplibre-gl.css'; l.dataset.ml = 1; document.head.append(l); } return import(new URL('maplibre/maplibre-gl.mjs', location.href).href); })().catch(e => { MLIB = null; throw e; })); }
+function calmStyle(s) {      // fewer things, bigger names: freeways blue, streets white, no shops, buildings or paths
+  const drop = /^(poi_|building|natural_earth|highway-name-path|road_path|bridge_path|tunnel_path|road_area|road_one_way|landuse_(pitch|track|hospital|school|cemetery)|boundary_|label_country|label_state|highway-shield-non-us|.*_hatching|landcover_(ice|wetland))/;
+  s.layers = s.layers.filter(l => !drop.test(l.id)); delete s.sources.ne2_shaded;
+  for (const l of s.layers) { const p = l.paint || (l.paint = {}), y = l.layout || (l.layout = {}), i = l.id;
+    if (i === 'background') p['background-color'] = '#f1efeb'; if (i === 'landuse_residential') p['fill-color'] = '#ebe8e3'; if (i === 'park') { p['fill-color'] = '#d3e8cd'; delete p['fill-outline-color']; }
+    if (/^(road|bridge|tunnel)_/.test(i) && l.type === 'line' && !/rail/.test(i)) { const c = /casing/.test(i), m = /motorway/.test(i); p['line-color'] = m ? (c ? '#6f82aa' : '#9fb2d6') : c ? '#b9c0ca' : '#ffffff'; }
+    if (i === 'highway-name-major') { l.minzoom = 11.3; y['text-font'] = ['Noto Sans Bold']; y['text-size'] = ['interpolate', ['linear'], ['zoom'], 11, 12, 14, 15, 17, 18]; y['symbol-spacing'] = 220; Object.assign(p, {'text-color': '#202124', 'text-halo-color': '#fff', 'text-halo-width': 2, 'text-halo-blur': 0}); }
+    if (i === 'highway-name-minor') { l.minzoom = 14; y['text-size'] = ['interpolate', ['linear'], ['zoom'], 14, 12, 17, 15]; Object.assign(p, {'text-color': '#4a4f57', 'text-halo-color': '#fff', 'text-halo-width': 1.6}); }
+    if (/shield/.test(i)) { y['icon-size'] = 1.35; y['text-size'] = 13; y['text-font'] = ['Noto Sans Bold']; y['symbol-spacing'] = 260; }
+    if (/^label_(city|town|village|other)/.test(i)) { p['text-color'] = '#5a6270'; p['text-halo-color'] = '#fff'; p['text-halo-width'] = 1.5; if (y['icon-image']) y['icon-image'] = ''; }
+  }
+  return s;
+}
+function openBig(id, from) {
+  const [d, i] = id.split('|'), r = ((DAYS.find(x => x.date === d) || {rows: []}).rows)[+i]; if (!r || !r.map) return;
+  $('mapv').hidden = false; $('mapt').textContent = r.feature || r.work; const B = $('mapbox'); MV = {r, from, v: {W: B.clientWidth, H: B.clientHeight}, live: null, pts: new Map()};
+  drawOwn(); MV.home = {...MV.v}; note(''); $('mapclose').focus(); goLive();
+}
+const note = t => { $('mapnote').textContent = t; $('mapnote').hidden = !t; };
+function drawOwn() { if (MV && !MV.live) $('mapown').innerHTML = workMap(MV.r, MV.v).replace('class="lmap"', `width="${MV.v.W}" height="${MV.v.H}"`); }
+async function goLive() {
+  const m = MV; if (!m || m.live || m.busy) return; if (!ENC) return;  m.busy = true; let map = null;
+  const off = () => { m.busy = false; if (map) { try { map.remove(); } catch (e) {} } $('maplive').innerHTML = ''; $('maplive').className = ''; if (MV === m) { m.live = null; $('mapown').hidden = false; drawOwn(); note(navigator.onLine ? 'The detailed map did not load: main streets only' : 'No signal: main streets only'); } };
+  try {
+    const [L, st] = await Promise.all([mapLib(), fetch('https://tiles.openfreemap.org/styles/liberty').then(x => { if (!x.ok) throw Error(x.status); return x.json(); })]); if (MV !== m) return;
+    const v = m.v, g = m.r.map, F = (t, c) => ({type: 'Feature', properties: {}, geometry: {type: t, coordinates: c}}), at = llOf([v.cy, v.cx]);
+    map = new L.Map({container: 'maplive', style: calmStyle(st), center: at, zoom: zOf(v.k), minZoom: 7, maxZoom: 19, attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false});
+    map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); map.addControl(new L.AttributionControl({compact: true}), 'bottom-left'); map.addControl(new L.ScaleControl({unit: 'imperial', maxWidth: 90}), 'bottom-left');
+    map.on('error', () => { if (!navigator.onLine && MV === m) { if (m.live) { const c = map.getCenter(); Object.assign(m.v, {cy: (c.lat - 33.9) / 5e-5, cx: (c.lng + 117.7) / 5e-5, k: m.v.k * 2 ** (map.getZoom() - zOf(m.v.k))}); } off(); } });
+    map.on('load', () => { if (MV !== m) return;
+      map.addSource('work', {type: 'geojson', data: {type: 'FeatureCollection', features: [...(g.z || []).map(z => F('Polygon', [[...z, z[0]].map(llOf)])), ...(g.l || []).map(l => F('LineString', l.map(llOf))), ...(g.d || []).map(p => F('Point', llOf(p)))]}});
+      map.addLayer({id: 'wz', type: 'fill', source: 'work', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': '#ea4335', 'fill-opacity': 0.45}});
+      map.addLayer({id: 'wl', type: 'line', source: 'work', filter: ['!=', ['geometry-type'], 'Point'], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#d93025', 'line-width': 4}});
+      map.addLayer({id: 'wd', type: 'circle', source: 'work', filter: ['==', ['geometry-type'], 'Point'], paint: {'circle-color': '#d93025', 'circle-radius': 5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}});
+      const e = document.createElement('div'); e.innerHTML = '<svg width="34" height="46" viewBox="-14 -38 28 39" style="display:block"><path d="M0 0c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cy="-24" r="4.5" fill="#fff"/></svg>';
+      new L.Marker({element: e, anchor: 'bottom'}).setLngLat(llOf(midOf(g))).addTo(map);
+      if (m.v.k !== v.k || m.v.cx !== v.cx || m.v.cy !== v.cy) map.jumpTo({center: llOf([m.v.cy, m.v.cx]), zoom: zOf(m.v.k)});
+      m.live = map; m.busy = false; map.jumpTo({center: llOf([m.v.cy, m.v.cx]), zoom: zOf(m.v.k)}); $('maplive').className = 'on'; $('mapown').hidden = true; note(''); });
+    setTimeout(() => { if (MV === m && !m.live && m.busy) note('Loading the detailed map…'); }, 1500);
+  } catch (e) { if (MV === m) off(); }
+}
+function closeBig() { const m = MV; if (!m) return; MV = null; if (m.live) m.live.remove(); $('maplive').innerHTML = ''; $('maplive').className = ''; $('mapown').innerHTML = ''; $('mapown').hidden = false; $('mapv').hidden = true; const b = $('work').querySelector('.mapb'); if (b) b.focus({preventScroll: true}); }
+function zoomOwn(f, x, y) { const v = MV.v, k = Math.max(0.045, Math.min(v.k * f, 9)); x = (x ?? v.W / 2) - v.W / 2; y = (y ?? v.H / 2) - v.H / 2; v.cx += x / MC / v.k - x / MC / k; v.cy -= y / v.k - y / k; v.k = k; drawOwn(); }
+function wireBig() {
+  const B = $('mapown'), pos = e => { const q = B.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top]; }; let last = 0;
+  $('mapclose').onclick = closeBig;
+  $('mapin').onclick = () => MV.live ? MV.live.zoomIn() : zoomOwn(1.8); $('mapout').onclick = () => MV.live ? MV.live.zoomOut() : zoomOwn(1 / 1.8);
+  $('maphome').onclick = () => { const h = MV.home; if (MV.live) MV.live.easeTo({center: llOf([h.cy, h.cx]), zoom: zOf(h.k)}); else { Object.assign(MV.v, {cx: h.cx, cy: h.cy, k: h.k}); drawOwn(); } };
+  B.addEventListener('pointerdown', e => { if (!MV) return; B.setPointerCapture(e.pointerId); MV.pts.set(e.pointerId, pos(e)); if (MV.pts.size === 1) { if (e.timeStamp - last < 300) { const q = pos(e); zoomOwn(1.8, ...q); last = 0; } else last = e.timeStamp; } });
+  B.addEventListener('pointermove', e => { if (!MV || !MV.pts.has(e.pointerId)) return; const P = MV.pts, v = MV.v, mid = () => { const a = [...P.values()]; return [a.reduce((s, q) => s + q[0], 0) / a.length, a.reduce((s, q) => s + q[1], 0) / a.length, a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0]; };
+    const a = mid(); P.set(e.pointerId, pos(e)); const b = mid(); if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 3) last = 0; v.cx -= (b[0] - a[0]) / MC / v.k; v.cy += (b[1] - a[1]) / v.k; if (a[2] && b[2]) zoomOwn(b[2] / a[2], b[0], b[1]); else if (!MV.raf) MV.raf = requestAnimationFrame(() => { if (MV) { MV.raf = 0; drawOwn(); } }); });
+  for (const t of ['pointerup', 'pointercancel']) B.addEventListener(t, e => MV && MV.pts.delete(e.pointerId));
+  B.addEventListener('wheel', e => { e.preventDefault(); if (MV) zoomOwn(Math.exp(-e.deltaY * 0.002), ...pos(e)); }, {passive: false});
+  addEventListener('resize', () => { if (MV) { const b = $('mapbox'); MV.v.W = b.clientWidth; MV.v.H = b.clientHeight; drawOwn(); } }); addEventListener('online', () => goLive());
+  $('mapv').addEventListener('keydown', e => { if (e.key === 'Escape') closeBig(); });
 }
 function locTile(r, id, sheets, date) {
   const it = itemFor(r), rq = !it && VF.on() && VF.rqFor(r.feature), mine = it ? sheets.filter(s => s.item === it.key) : [], got = mine.filter(s => s.ready).length, open = LOPEN === id;
@@ -387,7 +466,7 @@ function locTile(r, id, sheets, date) {
       (date !== TODAY || s < 0 ? '' : left > 0 ? `<span class="pill todo">Stage ${s + 1} · ${left} of ${all} not checked</span>` : `<span class="pill done">✓ Stage ${s + 1} · all checked</span>`);
   }
   const more = [r.area, [r.fwy, r.cross].filter(Boolean).join(' · '), r.side, r.sheets, r.bid].filter(Boolean);
-  return `<div class="tile lt open">${head}<div class="lob"><span class="say">${esc(r.work)}</span>${workMap(r)}<span class="row" style="color:var(--ink)">${act}` + (r.ll ? `<a class="btn alt sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') + `</span><details data-ldet="1"${LDET ? ' open' : ''}><summary>Details</summary>${(r.loc ? [r.loc] : []).concat(more).map(m => `<div>${esc(m)}</div>`).join('')}</details></div></div>`;
+  return `<div class="tile lt open">${head}<div class="lob"><span class="say">${esc(r.work)}</span>${thumbMap(r, id)}<span class="row" style="color:var(--ink)">${act}` + (r.ll ? `<a class="btn alt sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') + `</span><details data-ldet="1"${LDET ? ' open' : ''}><summary>Details</summary>${(r.loc ? [r.loc] : []).concat(more).map(m => `<div>${esc(m)}</div>`).join('')}</details></div></div>`;
 }
 const SHEETICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4"/></svg>';
 function sheetTile(s) {
@@ -422,6 +501,7 @@ function drawWork() {
 }
 function openItem(key, stage) { location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
 for (const id of ['work', 'minelist', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
+wireBig();
 $('work').addEventListener('toggle', e => { if (e.target.dataset.ldet) LDET = e.target.open; }, true);
 $('work').addEventListener('click', e => { const c = e.target.closest('button'), x = c ? c.dataset : {};
   const again = sel => { drawWork(); const o = $('work').querySelector(sel); if (o) o.focus({preventScroll: true}); return o; };
@@ -430,6 +510,7 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (x.cal) { CV = CFOLD ? new Date(CV.getFullYear(), CV.getMonth(), CV.getDate() + 7 * x.cal) : new Date(CV.getFullYear(), CV.getMonth() + +x.cal, 1); return void again(`[data-cal="${x.cal}"]`); }
   if (x.part) { PART = x.part; return void again(`[data-part="${x.part}"]`); }
   if (x.lo) { LOPEN = LOPEN === x.lo ? '' : x.lo; const o = again(`[data-lo="${CSS.escape(x.lo)}"]`); if (o && LOPEN) o.parentElement.scrollIntoView({block: 'nearest'}); return; }
+  if (x.big) return openBig(x.big, c);
   if (x.move) return VF.cardClick(c); if (x.sheet) return VF.openSheet(x.sheet); if (x.map) return VF.openMap(x.map);
   if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
 $('rqbtn').addEventListener('click', () => VF.request({item: $('q').value.trim()})); $('rqbtn2').addEventListener('click', () => VF.request()); $('fcopen').addEventListener('click', () => VF.history());
