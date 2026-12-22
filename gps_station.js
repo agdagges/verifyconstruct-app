@@ -84,7 +84,23 @@
     const primary = r[0] || onA[0] || c.slice().sort((p, q) => Math.abs(p[2]) - Math.abs(q[2]))[0] || null;
     return { primary, A: onA[0] || null, all: c };
   }
-  return { station, label, fmtOne, ll2ne, lines: [MAIN, ...Object.keys(LINES)] };
+  // where a reading is: direction side, cross streets and layout sheet, from the main-line reading (AL.places; null when the project has none)
+  const PL = AL.places || null, XS = PL ? PL.crossings.map(c => [sOf(c[1]), c[0]]).sort((p, q) => p[0] - q[0]) : [], SH = PL ? PL.sheets.map(h => [h[0], sOf(h[1]), sOf(h[2]), h[3] || null]) : [];
+  function where(r) {
+    const m = r && r.A; if (!PL || !m) return null;
+    const s = m[1], side = m[2] > 0 ? 'Rt' : 'Lt', dir = m[2] > 0 ? PL.right : PL.left;
+    let near = null, lo = null, hi = null;
+    for (const x of XS) { if (Math.abs(x[0] - s) <= PL.at && (!near || Math.abs(x[0] - s) < Math.abs(near[0] - s))) near = x; if (x[0] <= s) lo = x; else if (!hi) hi = x; }
+    const streets = near ? 'at ' + near[1] : lo && hi ? 'between ' + lo[1] + ' and ' + hi[1] : lo ? 'north of ' + lo[1] : hi ? 'south of ' + hi[1] : '';
+    const sh = SH.find(h => s >= h[1] && s < h[2] && (!h[3] || h[3] === side));
+    return { route: PL.route, dir, streets, sheet: sh ? sh[0] : '' };
+  }
+  const offOne = x => Math.abs(x[2]).toFixed(0) + "' " + (x[2] > 0 ? 'Rt' : 'Lt'), one = x => label(x[0], x[1]) + ', ' + offOne(x);
+  function written(r) {      // approx. "A" 198+84, 95' Rt, I-15 NB between 4th St and 6th St (L-24)
+    if (!r || !r.primary) return ''; const w = where(r);
+    return 'approx. ' + one(r.primary) + (r.A && r.A !== r.primary ? ' (' + one(r.A) + ')' : '') + (w ? ', ' + w.route + ' ' + w.dir + (w.streets ? ' ' + w.streets : '') + (w.sheet ? ' (' + w.sheet + ')' : '') : '');
+  }
+  return { station, label, fmtOne, offOne, where, written, ll2ne, lines: [MAIN, ...Object.keys(LINES)] };
  }
  const api = { init };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GpsStation = api;
