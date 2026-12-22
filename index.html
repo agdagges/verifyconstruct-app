@@ -65,6 +65,7 @@ body.locked #lock{display:flex}
 body[data-tab="today"] #t-today,body[data-tab="diagrams"] #t-diagrams,body[data-tab="sheets"] #t-sheets,body[data-tab="locate"] #t-locate,body[data-tab="more"] #t-more{display:flex}
 .tab h2{font:600 22px/1.1 var(--display);letter-spacing:.02em;margin:0}
 .tab h2 span{color:var(--muted);font-family:var(--body);font-size:14px;font-weight:400}
+.sec{display:flex;align-items:center;gap:8px;font:600 21px/1 var(--display);margin:14px 0 0;padding-top:14px;border-top:2px solid var(--line);color:var(--ink)}.sec svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}#sec-loc{border-top:0;padding-top:2px;margin-top:6px}
 .grp{font:600 14px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 0 0}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;min-height:36px}
@@ -75,7 +76,7 @@ body[data-tab="today"] #t-today,body[data-tab="diagrams"] #t-diagrams,body[data-
 .pill.at{background:var(--accent);border-color:var(--accent);color:#fff}
 .pill.done{border-color:var(--ok);color:var(--ok)}
 .cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
-#tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 @media (display-mode:standalone){#tabbar{padding-bottom:max(env(safe-area-inset-bottom),22px)}}
 #tabbar button{background:none;border:0;padding:8px 0 7px;font-size:12px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px}
 #tabbar button{position:relative}#tabbar button.dot::after{content:"";position:absolute;top:7px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--accent)}
@@ -103,17 +104,31 @@ body.viewing #home,body.viewing #tabbar{display:none}
 #daydiary{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);font:inherit;font-size:14px;color:inherit;min-height:180px;display:none}
 </style>
 <section class="tab" id="t-today" aria-labelledby="h-today">
-  <h2 id="h-today">Today <span id="daynote"></span></h2>
+  <h2 id="h-today">Verify <span id="daynote"></span></h2>
   <div class="chips" id="days" role="group" aria-label="Day"></div>
+  <h3 class="sec" id="sec-loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.700-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Location</h3>
+  <div id="work" style="display:flex;flex-direction:column;gap:8px"></div>
+  <h3 class="sec" id="sec-ver"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg>Verify</h3>
+  <div class="row"><label class="btn" for="cam" style="flex:1;justify-content:center">Take a field photo</label><input class="sr" type="file" id="cam" accept="image/*" capture="environment"></div>
+  <div id="matchbox" class="cardx" style="display:none" aria-live="polite"></div>
+  <div class="row" id="livegps" style="display:none"><button class="btn" id="here" type="button" style="flex:1;justify-content:center">Use my location now</button></div>
+  <div class="row"><label class="btn alt" for="photo" style="flex:1;justify-content:center">Choose a field photo</label><input class="sr" type="file" id="photo" accept="image/jpeg,image/*"></div>
+  <div class="row">
+    <label class="sr" for="latlon">Latitude and longitude</label>
+    <input class="txt" id="latlon" inputmode="text" placeholder="or type 34.0712, -117.5489" autocomplete="off">
+    <button class="btn alt" id="go" type="button">Find</button>
+  </div>
+  <div id="result" role="status" aria-live="polite"></div>
+  <div id="herelist"></div>
+  <p class="hint" id="photonote">A photo's location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p>
   <div class="cardx" id="mine">
-    <div class="grp" style="margin:0">My checks today</div>
+    <div class="grp" style="margin:0">Checked today</div>
     <div id="minelist"></div>
     <div class="row"><button class="btn sm" type="button" id="daymk">Diary text for today</button><button class="btn alt sm" type="button" id="daycp" style="display:none">Copy</button><span class="hint" id="daymsg" role="status" aria-live="polite"></span></div>
     <span class="hint" data-sync></span>
     <label class="sr" for="daydiary">Text to paste into the diary chat</label>
     <textarea id="daydiary" readonly></textarea>
   </div>
-  <div id="work" style="display:flex;flex-direction:column;gap:8px"></div>
 </section>
 
 <style>
@@ -163,21 +178,6 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 0.9s linear infinite;vertical-align:-3px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
-<section class="tab" id="t-locate" aria-labelledby="h-find">
-  <h2 id="h-find">Verify</h2>
-  <div class="row"><label class="btn" for="cam" style="flex:1;justify-content:center">Take a field photo</label><input class="sr" type="file" id="cam" accept="image/*" capture="environment"></div>
-  <div id="matchbox" class="cardx" style="display:none" aria-live="polite"></div>
-  <div class="row" id="livegps" style="display:none"><button class="btn" id="here" type="button" style="flex:1;justify-content:center">Use my location now</button></div>
-  <div class="row"><label class="btn alt" for="photo" style="flex:1;justify-content:center">Choose a field photo</label><input class="sr" type="file" id="photo" accept="image/jpeg,image/*"></div>
-  <div class="row">
-    <label class="sr" for="latlon">Latitude and longitude</label>
-    <input class="txt" id="latlon" inputmode="text" placeholder="or type 34.0712, -117.5489" autocomplete="off">
-    <button class="btn alt" id="go" type="button">Find</button>
-  </div>
-  <div id="result" role="status" aria-live="polite"></div>
-  <div id="herelist"></div>
-  <p class="hint" id="photonote">A photo's location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p>
-</section>
 
 <section class="tab" id="t-more" aria-labelledby="h-more">
   <h2 id="h-more">More</h2>
@@ -206,9 +206,8 @@ body.viewing #home,body.viewing #tabbar{display:none}
 </div>
 
 <nav id="tabbar" aria-label="Sections">
-  <button type="button" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Today</button>
+  <button type="button" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg>Verify</button>
   <button type="button" data-tab="diagrams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 8l8 4 8-4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Diagrams</button>
-  <button type="button" data-tab="locate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.700-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Verify</button>
   <button type="button" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>More</button>
 </nav>
 
@@ -258,7 +257,7 @@ body.viewing #view{display:flex}
 <script>
 let BUNDLE = null, ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'today';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const TABS = ['today', 'diagrams', 'locate', 'more'];      // no Sheets tab since 12/22/26 (user): full sheets open from a stage's references; 'locate' is shown as "Verify"
+const TABS = ['today', 'diagrams', 'more'];      // 12/22/26 (user): one "Verify" tab ('today') holds each day's Location list and the Verify tools;      // no Sheets tab since 12/22/26 (user): full sheets open from a stage's references; 'locate' is shown as "Verify"
 
 // ---- the last 60 days on this phone (the permanent record is in field.js): MEM[date] = {t, items: {key: {stage: {c: {check: true}, m: {check: value}, x: {text: {c, m}}, note}}}} ----
 const STORE = 'vc-checks-v1'; let MEM = {};
@@ -298,7 +297,7 @@ function drawWork() {
   // my checks today
   const mine = ITEMS.filter(i => doneCount(i.key));
   $('mine').style.display = mine.length ? 'flex' : 'none';
-  $('minelist').innerHTML = mine.map(i => `<div class="it"><button type="button" data-open="${esc(i.key)}" data-stage="${lastStage(i.key)}">${esc(i.title)}</button><span class="pill done">${doneCount(i.key)} checked</span></div>`).join('');
+  $('minelist').innerHTML = mine.map(i => `<div class="it"><button type="button" data-open="${esc(i.key)}" data-stage="${lastStage(i.key)}">${esc(i.title)}</button><span class="pill done">✓ ${doneCount(i.key)} checked</span></div>`).join('');
   if (!DAYS.length) { $('days').innerHTML = ''; $('work').innerHTML = '<p class="hint">No work locations on file yet.</p>'; return; }
   const day = DAYS.find(d => d.date === DAY) || DAYS[DAYS.length - 1]; DAY = day.date;
   $('daynote').textContent = DAYS.some(d => d.date === TODAY) ? TODAY : `latest work request on file ${DAYS[DAYS.length - 1].date}`;
@@ -311,7 +310,7 @@ function drawWork() {
       const s = lastStage(it.key), all = s >= 0 ? ((it.checks || [])[s] || []).length : 0, cur = s >= 0 ? st(it.key, s) : null, left = s >= 0 ? all - (cur ? Object.values(cur.c).filter(Boolean).length : 0) : 0;
       act = `<button type="button" class="btn sm" data-open="${esc(it.key)}" data-stage="${s}">Open diagram</button>` +
         (it.nr ? `<span class="pill todo">not reviewed</span>` : '') +
-        (s < 0 ? `<span class="pill">not started</span>` : left > 0 ? `<span class="pill todo">Stage ${s + 1} · ${left} of ${all} not checked</span>` : `<span class="pill done">Stage ${s + 1} · all checked</span>`);
+        (s < 0 ? `<span class="pill">not started</span>` : left > 0 ? `<span class="pill todo">Stage ${s + 1} · ${left} of ${all} not checked</span>` : `<span class="pill done">✓ Stage ${s + 1} · all checked</span>`);
     }
     const more = [r.feature, [r.fwy, r.cross].filter(Boolean).join(' · '), r.side, r.bid].filter(Boolean);
     h += `<div class="cardx wl"><span class="w">${esc(r.work)}</span><span class="f">${esc([r.loc || r.feature, r.sheets].filter(Boolean).join(' · '))}</span>` +
