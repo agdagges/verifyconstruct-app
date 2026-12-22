@@ -61,6 +61,7 @@ const VF = (() => {
       let more = true, seen = false;
       while (more) { const r = await call('/checks?since=' + R.since); more = r.more;
         for (const e of r.events) { R.since = Math.max(R.since, e.n); const k = K(e), c = R.cur[k]; if (!c || e.at > c.at) { R.cur[k] = {id: e.id, day: e.day, item: e.item, stage: e.stage, f: e.f, v: e.v, at: e.at, dev: e.dev, title: e.title, sname: e.sname, label: e.label, how: e.how}; if (toScreen(e)) seen = true; } } }
+      try { if (!document.body.classList.contains('viewing')) drawVerify(); } catch (e) {}
       if (seen) { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} if (!document.body.classList.contains('viewing')) route(); else { const f = $('frame').contentDocument, el = f && f.activeElement; if (!(el && /INPUT|TEXTAREA/.test(el.tagName))) redraw(); } }
       err = ''; await keep();
     } catch (e) { err = navigator.onLine === false || !e.status ? 'offline' : e.message; }
@@ -75,10 +76,81 @@ const VF = (() => {
   }
   function paint() { document.querySelectorAll('[data-sync]').forEach(e => { e.textContent = status(); }); try { const e = $('frame').contentDocument.getElementById('vc-sync'); if (e) e.textContent = status(); } catch (x) {} }
 
-  async function savePhoto(url, item, stage, m, where, taken) {      // the inspector opened this stage from the photo: the photo goes with it
-    if (!on()) return; const id = uid('ph'); await put('blobs', id, await (await fetch(url)).blob());
-    add(iso(TODAY), item, stage, 'photo:' + id, JSON.stringify({id, where: where || '', taken: taken || '', by: m && m.item_key === item && m.stage === stage + 1 ? 'matched' : 'picked', confidence: (m && m.confidence) || '', evidence: (m && m.evidence) || ''})); keep(); sync();
+  // ---- field photos: saved under the day they were taken, with the item and stage they show; each day + item + stage is one card on Verify ----
+  const dayOf = t => iso(mdy(new Date(t)));
+  const sheetId = (day, item, stage) => `ss-${day.replace(/-/g, '')}-${item}-s${+stage + 1}`;
+  function sheetRq(day, item, stage, t) {      // one stage sheet request per card; the service starts the builder for these in batches
+    const id = sheetId(day, item, stage); if (!/^[A-Za-z0-9_-]{8,64}$/.test(id) || R.rq.some(x => x.id === id) || RQ.some(x => x.id === id)) return;
+    const i = info(item, stage, 'photo:');
+    R.rq.push({id, at: t || Date.now(), item: `Stage sheet · ${i.title} · Stage ${+stage + 1} · ${us(day)}`, stations: '', gps: '', photos: [],
+      note: `Diary stage sheet for ${us(day)}, Stage ${+stage + 1} (${i.sname}) of item ${item}. Use every field photo the record holds for this day, item and stage.`});
   }
+  async function savePhoto(url, item, stage, m, where, taken, at) {      // returns where it was saved
+    if (!on()) return null; const id = uid('ph'); await put('blobs', id, await (await fetch(url)).blob());
+    const t = at || Date.now(), day = dayOf(t);
+    add(day, item, stage, 'photo:' + id, JSON.stringify({id, at: t, where: where || '', taken: taken || '', by: m && m.item_key === item && m.stage === stage + 1 ? 'matched' : 'picked', confidence: (m && m.confidence) || '', evidence: (m && m.evidence) || ''}), t);
+    sheetRq(day, item, stage, t); keep(); sync(); return {id, day, item, stage};
+  }
+  function movePhoto(w, item, stage) {      // the inspector says the photo shows another stage: taken off the old card, put on the new one
+    const k = `${w.day}|${w.item}|${w.stage}|photo:${w.id}`, old = R.cur[k]; if (!old || !old.v) return w;
+    let v = old.v; try { v = JSON.stringify({...JSON.parse(old.v), by: 'picked'}); } catch (e) {}
+    add(w.day, w.item, w.stage, 'photo:' + w.id, ''); add(w.day, item, stage, 'photo:' + w.id, v); sheetRq(w.day, item, stage, old.at); keep(); sync();
+    return {id: w.id, day: w.day, item, stage};
+  }
+  async function autoRequest(shot) {      // no diagram matched the photo: it goes to the builder as a request
+    const id = uid('ph'); await put('blobs', id, await (await fetch(shot.url)).blob());
+    const rq = {id: uid('rq'), at: shot.at || Date.now(), item: `Field photo ${shot.taken || ''} (no diagram matched)`.replace('  ', ' '), stations: shot.gps || '', gps: shot.gps || '', photos: [id],
+      note: 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.' + (shot.m && shot.m.evidence ? ' Match service: ' + shot.m.evidence : '')};
+    R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
+  }
+  function dropRequest(id) { if (R.rq.some(q => q.id === id)) { R.rq = R.rq.filter(q => q.id !== id); keep(); return; } call(`/requests/${id}/cancel`, {method: 'POST', json: {}}).then(pullRq).catch(() => {}); }
+  const rqPhotos = x => { try { return Array.isArray(x.photos) ? x.photos : JSON.parse(x.photos || '[]'); } catch (e) { return []; } };
+  const photoRqs = () => [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => !x.id.startsWith('ss-') && x.status !== 'cancelled' && rqPhotos(x).length && /^Field photo /.test(x.item) && !(R.att || {})[x.id]);
+  function photoDays() {
+    const d = new Set(); for (const e of Object.values(R.cur)) if (e.f.startsWith('photo:') && e.v) d.add(us(e.day)); for (const x of photoRqs()) d.add(mdy(new Date(x.at))); return [...d];
+  }
+  function cards(d) {
+    const day = iso(d), g = {}, out = [], time = t => clock(t);
+    for (const e of Object.values(R.cur)) if (e.day === day && e.f.startsWith('photo:') && e.v) { let p; try { p = JSON.parse(e.v); } catch (x) { continue; }
+      const k = e.item + '|' + e.stage; (g[k] = g[k] || {item: e.item, stage: e.stage, title: e.title, sname: e.sname, ph: []}).ph.push({...p, at: p.at || e.at}); }
+    for (const c of Object.values(g)) {
+      c.ph.sort((a, b) => a.at - b.at); const it = ITEMS.find(i => i.key === c.item), all = it ? ((it.checks || [])[c.stage] || []).length : 0; let n = 0;
+      for (const e of Object.values(R.cur)) if (e.day === day && e.item === c.item && e.stage === c.stage && /^c:\d+$/.test(e.f) && e.v) n++;
+      const done = all > 0 && n >= all, sid = sheetId(day, c.item, c.stage), sq = R.rq.find(x => x.id === sid) ? {status: 'phone'} : RQ.find(x => x.id === sid), today = d === TODAY;
+      const sheet = !sq ? '' : sq.status === 'ready' ? `<button type="button" class="btn alt sm" data-sheet="${esc(sid)}" data-v="${sq.upd || 0}" data-t="${esc((it ? it.title : c.title) + ' · Stage ' + (c.stage + 1))}">Stage sheet</button>` :
+        sq.status === 'needs info' ? `<button type="button" class="btn alt sm" data-rqs="1">Stage sheet: answer needed</button>` : sq.status === 'cancelled' ? '' : `<span class="pill">${sq.status === 'building' ? 'stage sheet being made' : 'stage sheet queued'}</span>`;
+      out.push([c.ph[0].at, `<div class="cardx vcard${done ? ' ok' : ''}"><img alt="Field photo" data-ph="${esc(c.ph[0].id)}"><div class="vb"><b>${esc(it ? it.title : c.title)}</b><span class="l">Stage ${c.stage + 1} · ${esc(it ? it.stages[c.stage] || c.sname : c.sname)}</span>` +
+        `<span class="hint">${esc(c.ph.map(p => time(p.at)).join(', '))}${c.ph.length > 1 ? ` · ${c.ph.length} photos` : ''}${it && it.nr ? ' · diagram not reviewed' : ''}</span>` +
+        `<span class="row">${done ? `<span class="pill done">✓ Verified ${n} of ${all}</span>` : all ? `<span class="pill ${n ? 'todo' : ''}">${n} of ${all} checked</span>` : ''}` +
+        (it ? `<button type="button" class="btn sm" data-open="${esc(c.item)}" data-stage="${c.stage}">${done || !today ? 'Open stage' : 'Verify'}</button>` : `<span class="pill">diagram not on this phone yet</span>`) + sheet + `</span>` +
+        `<button type="button" class="lnk sm" data-move="${esc([c.ph[c.ph.length - 1].id, day, c.item, c.stage].join('|'))}">Not this stage?</button></div></div>`]);
+    }
+    for (const x of photoRqs()) { if (mdy(new Date(x.at)) !== d) continue; const it = x.status === 'ready' && x.item_key && ITEMS.find(i => i.key === x.item_key);
+      out.push([x.at, `<div class="cardx vcard"><img alt="Field photo" data-ph="${esc(rqPhotos(x)[0])}"><div class="vb"><b>${esc(it ? it.title : 'No diagram for this photo yet')}</b><span class="l">${esc(x.stations || 'no location in the photo')}</span><span class="hint">${time(x.at)}</span>` +
+        `<span class="row">` + (it ? `<span class="pill todo">diagram ready · not reviewed</span><button type="button" class="btn sm" data-attach="${esc(x.id)}">Pick its stage</button>` :
+          x.status === 'needs info' ? `<span class="pill todo">the builder has a question</span><button type="button" class="btn sm" data-rqs="1">Answer</button>` :
+          `<span class="pill">${x.status === 'phone' ? 'waiting for signal' : x.status === 'building' ? 'diagram being built' : x.status === 'ready' ? 'ready' : 'sent to the builder'}</span>` + (x.status === 'building' && x.msg ? `<span class="hint">${esc(x.msg)}</span>` : '')) + `</span></div></div>`]); }
+    return out.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('');
+  }
+  let PICK = null;      // what the open "pick the stage" page is for
+  function cardClick(b) {
+    const x = b.dataset;
+    if (x.open !== undefined) return openItem(x.open, +x.stage);
+    if (x.rqs) return request();
+    if (x.sheet) return openDoc({t: 'doc', code: 'Stage sheet', no: x.t, key: `app-items/sheets/${x.sheet}.pdf`, v: x.v});
+    if (x.move) { const [id, day, item, stage] = x.move.split('|'), it = ITEMS.find(i => i.key === item); PICK = {move: {id, day, item, stage: +stage}};
+      return page('Which stage does the photo show?', `<p class="hint">The photo moves to the stage you pick.</p><div id="matchpick">${stageList(it ? [it] : [])}<details><summary class="hint" style="cursor:pointer;min-height:40px;display:flex;align-items:center">It is a different item</summary>${stageList(ITEMS.filter(i => i.key !== item))}</details></div>`, () => { PICK = null; }); }
+    if (x.attach) { const q = RQ.find(r => r.id === x.attach), it = q && ITEMS.find(i => i.key === q.item_key); if (!it) return; PICK = {attach: q};
+      return page('Which stage does the photo show?', `<p class="hint">${esc(it.title)} was built from this photo. Pick the stage it shows.</p><div id="matchpick">${stageList([it])}</div>`, () => { PICK = null; }); }
+  }
+  function picked(key, stage) {      // a stage button on the "pick the stage" page
+    const p = PICK; PICK = null; if (!p) return;
+    if (p.move) movePhoto(p.move, key, stage);
+    else { const q = p.attach, id = rqPhotos(q)[0], t = q.at, day = dayOf(t);
+      add(day, key, stage, 'photo:' + id, JSON.stringify({id, at: t, where: q.stations || '', taken: '', by: 'picked', confidence: '', evidence: ''}), t); sheetRq(day, key, stage, t); (R.att = R.att || {})[q.id] = 1; keep(); sync(); }
+    closePage(); drawVerify();
+  }
+  async function thumbs(root) { for (const im of (root || $('pbody')).querySelectorAll('img[data-ph]:not([src])')) { const id = im.dataset.ph; try { const b = await get('blobs', id) || await (await docFetch(`field-photos/${id}.jpg`, '1')).blob(); im.src = URL.createObjectURL(b); } catch (e) { if (root) { im.removeAttribute('data-ph'); im.alt = 'Photo needs signal'; } else im.replaceWith(Object.assign(document.createElement('span'), {className: 'hint', textContent: 'photo needs signal'})); } } }
 
   // ---- full-screen page over the tabs ----
   let onClose = null;
@@ -109,7 +181,6 @@ const VF = (() => {
           (s.note && s.note.v ? `<div class="hr"><span>Note: ${esc(s.note.v)}</span></div>` : '') +
           (s.photos.length ? `<div class="phs">${s.photos.map(p => `<img alt="Field photo, Stage ${+n + 1}" data-ph="${esc(p.id)}">`).join('')}</div>` : '') + `</div>`; }).join('') + `</div>`).join('')).join('');
   }
-  async function thumbs() { for (const im of $('pbody').querySelectorAll('img[data-ph]')) { const id = im.dataset.ph; try { const b = await get('blobs', id) || await (await docFetch(`field-photos/${id}.jpg`, '1')).blob(); im.src = URL.createObjectURL(b); } catch (e) { im.replaceWith(Object.assign(document.createElement('span'), {className: 'hint', textContent: 'photo needs signal'})); } } }
   async function history(key) {      // key = one item, or nothing for every item
     record(); const it = ITEMS.find(i => i.key === key), local = Object.values(R.cur).filter(e => !key || e.item === key);
     const show = evs => { $('pbody').innerHTML = `<p class="hint" data-sync>${esc(status())}</p>` + histHTML(groups(evs), !!key); thumbs(); };
@@ -181,7 +252,7 @@ const VF = (() => {
       await pg.render({canvasContext: c.getContext('2d'), canvas: c, viewport: vp}).promise; if (my === turn) $('dmsg').hidden = true;
     } catch (e) { if (my === turn) $('dmsg').textContent = !navigator.onLine || /fetch|load failed|network/i.test(e.message) ? 'No signal, and this sheet is not saved on this phone.' : 'This sheet did not open. ' + e.message; }
   }
-  function near(n) { if (!D || !S) return null; if (D.t === 'plan') return S.plans[S.plans.indexOf(D) + n] || null; if (D.t === 'spec') { const p = D.pg + n; return p < 1 || p > S.books[D.book].pages ? null : {...D, pg: p, code: S.books[D.book].title, name: '', no: `p. ${p - PRN[D.book]}`, key: `spec-pages/${D.book}/${String(p).padStart(4, '0')}.pdf`}; } const l = S.D.filter(d => d.t === 'std'); return l[l.indexOf(D) + n] || null; }
+  function near(n) { if (!D || !S || D.t === 'doc') return null; if (D.t === 'plan') return S.plans[S.plans.indexOf(D) + n] || null; if (D.t === 'spec') { const p = D.pg + n; return p < 1 || p > S.books[D.book].pages ? null : {...D, pg: p, code: S.books[D.book].title, name: '', no: `p. ${p - PRN[D.book]}`, key: `spec-pages/${D.book}/${String(p).padStart(4, '0')}.pdf`}; } const l = S.D.filter(d => d.t === 'std'); return l[l.indexOf(D) + n] || null; }
   function size() { const v = pg.getViewport({scale: z}), W = $('dwrap'), B = $('dbox'); W.style.width = v.width + 'px'; W.style.height = v.height + 'px'; W.style.marginLeft = Math.max(0, (B.clientWidth - v.width) / 2) + 'px'; W.style.marginTop = Math.max(0, (B.clientHeight - v.height) / 2) + 'px'; $('dhi').width = 0; clearTimeout(sharp); sharp = setTimeout(detail, 260); }
   let task = null;
   async function detail() {
@@ -235,12 +306,12 @@ const VF = (() => {
       (x.msg ? (x.msg.length > 220 ? `<details class="rqm"><summary class="ev">${esc(x.msg.slice(0, (x.msg.slice(0, 180).lastIndexOf('. ') + 1) || 150))} <span class="lnk">more</span></summary><p class="ev">${esc(x.msg)}</p></details>` : `<p class="ev">${esc(x.msg)}</p>`) : '') + (x.status === 'needs info' ? `<textarea class="txt" rows="2" aria-label="Your answer" data-ans="${esc(x.id)}" placeholder="Your answer"></textarea><div class="row"><button type="button" class="btn sm" data-send="${esc(x.id)}">Send answer</button></div>` : '') +
       (x.status === 'ready' && x.item_key ? `<div class="row"><button type="button" class="btn sm" data-ready="${esc(x.item_key)}">Open diagram</button></div>` : '') + (['new', 'needs info', 'waiting for Mac'].includes(x.status) ? `<div class="row"><button type="button" class="btn alt sm" data-cancel="${esc(x.id)}">Withdraw</button></div>` : '') + `</div>`;
   function rqList() {
-    const all = [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ]; if (!all.length) return '<p class="hint">No requests yet.</p>';
+    const all = [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => !x.id.startsWith('ss-') || x.status === 'needs info'); if (!all.length) return '<p class="hint">No requests yet.</p>';
     const old = all.filter(x => ['ready', 'cancelled'].includes(x.status) && Date.now() - (x.upd || x.at) > 7 * 864e5), cur = all.filter(x => !old.includes(x));
     return cur.map(rqCard).join('') + (old.length ? `<details><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">Earlier requests (${old.length})</summary><div style="display:flex;flex-direction:column;gap:8px">${old.map(rqCard).join('')}</div></details>` : '');
   }
-  async function pullRq() { if (!on()) return; try { const r = await call('/requests'), n = RQ.filter(x => x.status === 'ready').length; RQ = r.requests; BS = r.builder || BS; if (RQ.filter(x => x.status === 'ready').length !== n) cloud(); } catch (e) {} if ($('rq-b')) $('rq-b').textContent = !BS ? '' : !BS.on ? ' The builder is not switched on yet: a request is kept and waits.' : BS.error ? ' ' + BS.error : ''; const l = $('rqlist'); if (l && !(l.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')) l.innerHTML = rqList(); badge(); try { drawWork(); } catch (e) {} }
-  function badge() { const n = RQ.filter(x => x.status === 'needs info').length, b = $('rqcard'); if (!b) return; $('rqnote').textContent = n ? `${n} ${n > 1 ? 'requests need' : 'request needs'} an answer.` : RQ.some(x => ['new', 'building', 'waiting for Mac'].includes(x.status)) ? 'A request is in progress.' : 'Ask for a diagram of an item that has none yet.'; b.style.borderColor = n ? 'var(--accent)' : '';
+  async function pullRq() { if (!on()) return; try { const r = await call('/requests'), n = RQ.filter(x => x.status === 'ready').length; RQ = r.requests; BS = r.builder || BS; if (RQ.filter(x => x.status === 'ready').length !== n) cloud(); } catch (e) {} if ($('rq-b')) $('rq-b').textContent = !BS ? '' : !BS.on ? ' The builder is not switched on yet: a request is kept and waits.' : BS.error ? ' ' + BS.error : ''; const l = $('rqlist'); if (l && !(l.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')) l.innerHTML = rqList(); badge(); try { drawWork(); drawVerify(); } catch (e) {} }
+  function badge() { const n = RQ.filter(x => x.status === 'needs info').length, b = $('rqcard'); if (!b) return; $('rqnote').textContent = n ? `${n} ${n > 1 ? 'requests need' : 'request needs'} an answer.` : RQ.some(x => !x.id.startsWith('ss-') && ['new', 'building', 'waiting for Mac'].includes(x.status)) ? 'A request is in progress.' : 'Ask for a diagram of an item that has none yet.'; b.style.borderColor = n ? 'var(--accent)' : '';
     const seen = R.seen || (R.seen = {}), fresh = RQ.filter(x => x.status === 'ready' && !seen[x.id]); if (!$('page').hidden && $('rqlist') && fresh.length) { fresh.forEach(x => { seen[x.id] = 1; }); keep(); }
     const t = document.querySelector('#tabbar [data-tab="more"]'); if (t) t.classList.toggle('dot', n > 0 || RQ.some(x => x.status === 'ready' && !seen[x.id])); }
   function request(pre = {}) {
@@ -263,7 +334,7 @@ const VF = (() => {
   function wire() {
     $('pclose').onclick = closePage; $('dclose').onclick = closeDoc; $('dprev').onclick = () => { const n = near(-1); if (n) openDoc(n); }; $('dnext').onclick = () => { const n = near(1); if (n) openDoc(n); }; $('din').onclick = () => zoom(z * 1.6); $('dout').onclick = () => zoom(z / 1.6);
     $('pbody').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
-      if (x.hist) history(x.hist); else if (x.fix) fix(b); else if (x.ready) { closePage(); await refresh(); openItem(x.ready, -1); }
+      if (PICK && x.open !== undefined) return picked(x.open, +x.stage); if (x.hist) history(x.hist); else if (x.fix) fix(b); else if (x.ready) { closePage(); await refresh(); openItem(x.ready, -1); }
       else if (x.send) { const t = $('pbody').querySelector(`[data-ans="${x.send}"]`).value.trim(); if (!t) return; b.disabled = true; try { await call(`/requests/${x.send}/answer`, {method: 'POST', json: {answer: t}}); document.activeElement.blur(); await pullRq(); } catch (er) { b.disabled = false; b.after(Object.assign(document.createElement('span'), {className: 'hint', textContent: er.status ? er.message : 'No signal. Try again.'})); } }
       else if (x.cancel) { if (R.rq.some(q => q.id === x.cancel)) { R.rq = R.rq.filter(q => q.id !== x.cancel); keep(); pullRq(); return; } b.disabled = true; try { await call(`/requests/${x.cancel}/cancel`, {method: 'POST', json: {}}); await pullRq(); } catch (er) { b.disabled = false; } } });
     $('shq').addEventListener('input', drawSheets); $('shchips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { FILTER = b.dataset.f; drawSheets(); } });
@@ -286,5 +357,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq();
   }
   async function forget() { S = null; loading = null; CL = {}; try { await del('kv', 'cloud'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {photoDays, cards, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();

@@ -87,7 +87,6 @@ body.viewing #home,body.viewing #tabbar{display:none}
 <div id="home">
 <header class="bar">
   <h1>VerifyConstruct</h1>
-  <p id="proj">I-15 Corridor Freight &amp; Express Lanes · Contract 1</p>
 </header>
 
 <style>
@@ -96,6 +95,9 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .wl details summary{font-size:13px;color:var(--muted);cursor:pointer;min-height:28px;display:flex;align-items:center}
 .wl details summary::-webkit-details-marker{display:none}.wl details summary::before{content:"▸";margin-right:6px}.wl details[open] summary::before{content:"▾"}
 .rqm summary{cursor:pointer;list-style:none}.rqm summary::-webkit-details-marker{display:none}.rqm[open] summary{display:none}
+.vcard{flex-direction:row!important;gap:10px!important;align-items:flex-start}.vcard img,.vcard .noimg{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:var(--paper);border:1px solid var(--line)}
+.vcard .vb{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.vcard .vb b{line-height:1.25}.vcard .l{font-size:13.5px;color:var(--muted)}.vcard.ok{border-color:var(--ok)}
+#vfind summary{font-weight:600;font-size:14.5px;cursor:pointer;min-height:40px;display:flex;align-items:center;list-style:none;color:var(--muted)}#vfind summary::-webkit-details-marker{display:none}#vfind summary::before{content:"▸";margin-right:6px}#vfind[open] summary::before{content:"▾"}
 .wl details div{font-size:13px;color:var(--muted);padding:2px 0}
 #mine{display:none;border-color:var(--ok)}
 #mine .it{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;padding:4px 0}
@@ -104,10 +106,14 @@ body.viewing #home,body.viewing #tabbar{display:none}
 </style>
 <section class="tab" id="t-verify" aria-labelledby="h-verify">
   <h2 id="h-verify">Verify</h2>
+  <div class="chips" id="vdays" role="group" aria-label="Day the photos were taken"></div>
   <div class="row"><label class="btn" for="cam" style="flex:1;justify-content:center">Take a field photo</label><input class="sr" type="file" id="cam" accept="image/*" capture="environment"></div>
-  <div id="matchbox" class="cardx" style="display:none" aria-live="polite"></div>
-  <div class="row" id="livegps" style="display:none"><button class="btn" id="here" type="button" style="flex:1;justify-content:center">Use my location now</button></div>
   <div class="row"><label class="btn alt" for="photo" style="flex:1;justify-content:center">Choose a field photo</label><input class="sr" type="file" id="photo" accept="image/jpeg,image/*"></div>
+  <div id="matchbox" class="cardx" style="display:none" aria-live="polite"></div>
+  <div id="vcards" style="display:flex;flex-direction:column;gap:8px"></div>
+  <details id="vfind"><summary>Find my station</summary>
+  <div style="display:flex;flex-direction:column;gap:10px;padding-top:8px">
+  <div class="row" id="livegps" style="display:none"><button class="btn alt" id="here" type="button" style="flex:1;justify-content:center">Use my location now</button></div>
   <div class="row">
     <label class="sr" for="latlon">Latitude and longitude</label>
     <input class="txt" id="latlon" inputmode="text" placeholder="or type 34.0712, -117.5489" autocomplete="off">
@@ -115,7 +121,8 @@ body.viewing #home,body.viewing #tabbar{display:none}
   </div>
   <div id="result" role="status" aria-live="polite"></div>
   <div id="herelist"></div>
-  <p class="hint" id="photonote">A photo's location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p>
+  </div></details>
+  <p class="hint" id="photonote">A field photo is matched to its construction item and stage and saved under the day it was taken. The match is made by AI from what is visible: check it, and use "Not this stage?" if it is wrong. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p>
   <div class="cardx" id="mine">
     <div class="grp" style="margin:0">Checked today</div>
     <div id="minelist"></div>
@@ -168,12 +175,12 @@ body.viewing #home,body.viewing #tabbar{display:none}
 #result b{font:600 22px/1.2 var(--display);letter-spacing:.01em;display:block}
 #result .err{color:var(--accent);font-weight:500}
 #herelist{display:flex;flex-direction:column;gap:8px}
-#matchbox img{width:100%;max-height:220px;object-fit:cover;border-radius:8px;display:block}
+#matchbox img{width:100%;max-height:150px;object-fit:cover;border-radius:8px;display:block}
 #matchbox .mt{font:600 20px/1.2 var(--display);letter-spacing:.01em}
 #matchbox .ev{font-size:14px;line-height:1.45}
-#matchbox .stg{display:flex;flex-direction:column;gap:6px}
-#matchbox .stg button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;font-size:14.5px;color:inherit;cursor:pointer;min-height:44px}
-#matchbox .stg button.best{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+.stg{display:flex;flex-direction:column;gap:6px}
+.stg button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;font-size:14.5px;color:inherit;cursor:pointer;min-height:44px}
+.stg button.best{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
 .pill.hi{border-color:var(--ok);color:var(--ok)}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 0.9s linear infinite;vertical-align:-3px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -292,6 +299,19 @@ async function copyFrom(el, msg) {
   catch (e) { let ok = false; try { ok = el.ownerDocument.execCommand('copy'); } catch (x) {} msg.textContent = ok ? 'Copied.' : 'Text is selected: use Copy from the menu.'; }
 }
 
+// ---- Verify: one card per item and stage photographed on the chosen day (the cards are built in field.js from the record) ----
+let VDAY = null;
+function drawVerify() {
+  if (!VF.on()) { $('vdays').innerHTML = ''; $('vcards').innerHTML = ''; return; }
+  const iso = d => `20${d.slice(6)}-${d.slice(0, 2)}-${d.slice(3, 5)}`, days = [...new Set([...VF.photoDays(), TODAY])].sort((a, b) => iso(a).localeCompare(iso(b))).slice(-7);
+  if (!days.includes(VDAY)) VDAY = TODAY;
+  $('vdays').innerHTML = days.map(d => `<button type="button" class="chip" aria-pressed="${d === VDAY}" data-day="${d}">${d === TODAY ? 'Today' : d.slice(0, 5)}</button>`).join('');
+  $('vcards').innerHTML = VF.cards(VDAY) || `<p class="hint">${VDAY === TODAY ? 'No field photos today yet. Take one and its construction item and stage appear here to verify.' : 'No field photos on this day.'}</p>`;
+  VF.thumbs($('vcards'));
+}
+$('vdays').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { VDAY = b.dataset.day; drawVerify(); } });
+$('vcards').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
+
 // ---- Today ----
 let DAYS = [], DAY = null;
 function drawWork() {
@@ -377,7 +397,7 @@ function route() {
   const t = location.hash.slice(1); if (TABS.includes(t)) TAB = t; else if (t === 'today' || t === 'locate') TAB = 'verify';
   document.body.dataset.tab = TAB;
   for (const b of $('tabbar').children) b.toggleAttribute('aria-current', false), b.dataset.tab === TAB && b.setAttribute('aria-current', 'page');
-  drawWork(); if (TAB === 'diagrams') draw(); scrollTo(0, 0);
+  drawWork(); drawVerify(); if (TAB === 'diagrams') draw(); scrollTo(0, 0);
 }
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.tab; });
 $('back').addEventListener('click', () => { location.hash = TAB; });
@@ -457,6 +477,22 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
 }
 
 // ---- photo GPS (EXIF) -> station ----
+function exifDate(buf) {      // when the photo was taken (DateTimeOriginal), in the phone's own time
+  try {
+    const v = new DataView(buf); if (v.getUint16(0) !== 0xFFD8) return null; let o = 2;
+    while (o + 4 < v.byteLength) {
+      const m = v.getUint16(o), len = v.getUint16(o + 2);
+      if (m === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
+        const t = o + 10, le = v.getUint16(t) === 0x4949, u16 = p => v.getUint16(p, le), u32 = p => v.getUint32(p, le);
+        const ifd = p => { const n = u16(p), r = {}; for (let i = 0; i < n; i++) { const e = p + 2 + i * 12; r[u16(e)] = {at: e + 8}; } return r; };
+        const i0 = ifd(t + u32(t + 4)), ex = i0[0x8769] ? ifd(t + u32(i0[0x8769].at)) : {}, e = ex[0x9003] || ex[0x9004] || i0[0x0132]; if (!e) return null;
+        let x = ''; const p = t + u32(e.at); for (let i = 0; i < 19; i++) x += String.fromCharCode(v.getUint8(p + i));
+        const k = x.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)$/); if (!k) return null; const d = new Date(+k[1], k[2] - 1, +k[3], +k[4], +k[5], +k[6]); return isNaN(d) ? null : d;
+      }
+      if ((m & 0xFF00) !== 0xFF00) break; o += 2 + len;
+    }
+  } catch (e) {} return null;
+}
 function exifGps(buf) {
   const v = new DataView(buf); if (v.getUint16(0) !== 0xFFD8) return null;
   let o = 2;
@@ -537,16 +573,18 @@ function stageList(cands, best) {
   return cands.map(i => `<div class="grp" style="margin:4px 0 0">${esc(i.title)}</div><div class="stg">` +
     i.stages.map((n, k) => `<button type="button" data-open="${esc(i.key)}" data-stage="${k}"${best && best.item_key === i.key && best.stage === k + 1 ? ' class="best"' : ''}>Stage ${k + 1} · ${esc(n)}</button>`).join('') + `</div>`).join('');
 }
-let SHOT = null;      // the photo on screen: saved with the stage the inspector opens from it
+let SHOT = null;      // the photo on screen
+new MutationObserver(() => { const B = $('matchbox'); if (B.innerHTML && !B.querySelector('.spin') && !$('mbclose')) B.insertAdjacentHTML('beforeend', '<div class="row"><button type="button" class="btn alt sm" id="mbclose">Close</button></div>'); }).observe($('matchbox'), {childList: true});
 async function matchPhoto(file, fromCamera) {
   const B = $('matchbox'); B.style.display = 'flex'; let url = '';
   try { url = await shrink(file, 1568); } catch (e) { B.innerHTML = '<span class="hint">This photo could not be read. Try another one.</span>'; return; }
   B.innerHTML = `<img alt="Field photo" src="${url}"><span class="hint"><span class="spin" aria-hidden="true"></span>Finding where the photo was taken…</span>`;
-  let g = null; if (!fromCamera) { try { const e = exifGps(await file.slice(0, 262144).arrayBuffer()); if (e) g = {...e, src: 'the photo'}; } catch (e) {} }
+  let g = null, when = new Date(); if (!fromCamera) { try { const hd = await file.slice(0, 262144).arrayBuffer(), e = exifGps(hd); if (e) g = {...e, src: 'the photo'}; when = exifDate(hd) || (file.lastModified ? new Date(file.lastModified) : when); } catch (e) {} }
+  if (when > new Date()) when = new Date();
   if (!g) g = await position();
   let cands = [], where = '';
   if (g && GPS) { const r = GPS.station(g.lat, g.lon); if (r.primary) { locate(g.lat, g.lon, g.src === 'the photo' ? 'From the photo' : 'Your position'); where = `approx. ${GPS.fmtOne(r.primary)} (${g.src})`; cands = nearItems(r, 600); } }
-  SHOT = {url, where, m: null, taken: fromCamera ? new Date().toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}) : '', gps: g ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}${where ? ' · ' + where : ''}` : ''};
+  SHOT = {url, where, m: null, at: when.getTime(), day: mdy(when), taken: when.toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}), gps: g ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}${where ? ' · ' + where : ''}` : ''};
   const all = !cands.length; if (all) cands = ITEMS.slice();
   const head = `<img alt="Field photo" src="${url}">` + (where ? `<span class="hint">${esc(where)}</span>` : `<span class="hint">No location for this photo, so every diagram is a candidate.</span>`);
   if (!MATCH_URL) { B.innerHTML = head + `<b>Which stage does the photo show?</b>` + stageList(cands.slice(0, 6)); return; }
@@ -559,17 +597,26 @@ async function matchPhoto(file, fromCamera) {
   const m = res && res.match; if (SHOT) SHOT.m = m;
   if (err || !m) { B.innerHTML = head + `<span class="err" style="color:var(--accent);font-weight:500">${esc(err || 'No answer.')}</span><b>Which stage does the photo show?</b>` + stageList(cands.slice(0, 6)); return; }
   const it = m.item_key && ITEMS.find(i => i.key === m.item_key);
-  if (!it || !m.stage) { B.innerHTML = head + `<b>No match among the nearby diagrams</b><p class="ev">${esc(m.evidence || '')}</p><span class="hint">If this item has no diagram yet, request one. Or pick the stage below.</span><div class="row"><button type="button" class="btn" data-rqphoto="1">Request a diagram</button></div>` + stageList(cands.slice(0, 6)); return; }
+  if (!it || !m.stage) { B.innerHTML = head + `<b>No match among the nearby diagrams</b><p class="ev">${esc(m.evidence || '')}</p>` + (VF.on() ? `<span class="hint" id="autorq"></span>` : `<span class="hint">Pick the stage below if one of these is the item.</span>`) + `<details><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">It is one of these: pick the stage</summary>${stageList(cands.slice(0, 6))}</details>`;
+    if (VF.on()) { const my = SHOT; try { my.rq = await VF.autoRequest(my); if ($('autorq') && SHOT === my) $('autorq').textContent = `No diagram matches, so this photo was sent to the builder. Its card is under ${my.day === TODAY ? 'today' : my.day} and shows when the diagram is ready.`; } catch (e) { if ($('autorq')) $('autorq').textContent = 'The photo could not be stored on this phone. Free some space and try again.'; } drawVerify(); } return; }
   const conf = m.confidence || 'low', others = cands.filter(i => i.key !== it.key).slice(0, 3);
   B.innerHTML = head + `<span class="mt">${esc(it.title)}</span><span class="row"><b>Stage ${m.stage} of ${it.stages.length} · ${esc(it.stages[m.stage - 1] || '')}</b><span class="pill ${conf === 'high' ? 'hi' : 'todo'}">${esc(conf)} confidence</span></span>` +
     `<p class="ev">${esc(m.evidence || '')}${m.next_stage_not_started ? ' ' + esc(m.next_stage_not_started) : ''}</p>` +
     ((m.alternatives || []).length ? `<span class="hint">Also possible: ${(m.alternatives || []).map(a => { const x = ITEMS.find(i => i.key === a.item_key); return esc(`${x ? x.title : a.item_key} Stage ${a.stage}: ${a.why}`); }).join(' · ')}</span>` : '') +
-    `<div class="row"><button type="button" class="btn" data-open="${esc(it.key)}" data-stage="${m.stage - 1}">Open Stage ${m.stage}</button></div>` +
+    `<span class="hint" id="savednote"></span><div class="row"><button type="button" class="btn" data-open="${esc(it.key)}" data-stage="${m.stage - 1}">Verify Stage ${m.stage}</button></div>` +
     `<details><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">Not right? Pick the stage</summary>${stageList([it, ...others], m)}</details>` +
-    `<span class="hint">Matched by ${esc(res.model || 'AI')} from what is visible. Check it against the stage. Opening a stage saves the photo with it.</span>`;
+    `<span class="hint">Matched by ${esc(res.model || 'AI')} from what is visible. Check it against the stage.</span>`;
+  if (VF.on()) { const my = SHOT; try { my.saved = await VF.savePhoto(url, it.key, m.stage - 1, m, where, my.taken, my.at); if ($('savednote') && SHOT === my) $('savednote').textContent = `Saved under ${my.day === TODAY ? 'today' : my.day}.`; VDAY = my.day; } catch (e) {} drawVerify(); }
 }
 $('cam').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) matchPhoto(f, true); });
-$('matchbox').addEventListener('click', e => { if (e.target.closest('[data-rqphoto]')) return VF.request({photo: SHOT && SHOT.url, gps: SHOT && SHOT.gps}); const o = e.target.closest('[data-open]'); if (!o) return; if (SHOT && !SHOT.saved) { SHOT.saved = true; VF.savePhoto(SHOT.url, o.dataset.open, +o.dataset.stage, SHOT.m, SHOT.where, SHOT.taken).catch(() => { SHOT.saved = false; }); } openItem(o.dataset.open, +o.dataset.stage); });
+$('matchbox').addEventListener('click', async e => {      // picking a stage saves the photo with it, or moves it there if the match had put it elsewhere
+  if (e.target.closest('#mbclose')) { $('matchbox').style.display = 'none'; $('matchbox').innerHTML = ''; SHOT = null; return; }
+  const o = e.target.closest('[data-open]'); if (!o) return; const key = o.dataset.open, stg = +o.dataset.stage, my = SHOT;
+  if (my && VF.on()) { try {
+    if (my.saved && (my.saved.item !== key || my.saved.stage !== stg)) my.saved = VF.movePhoto(my.saved, key, stg);
+    else if (!my.saved) { my.saved = await VF.savePhoto(my.url, key, stg, my.m, my.where, my.taken, my.at); if (my.rq) { VF.dropRequest(my.rq); my.rq = null; } }
+  } catch (x) {} }
+  openItem(key, stg); });
 
 let GPS = null;
 // ---- data: plain files on the Claude page; encrypted files on the installed app (meta vc-mode = enc) ----
@@ -592,7 +639,7 @@ function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); }).catch(() => {});
   getJSON('today.json').then(d => { DAYS = d.days || []; DAY = DAYS.some(x => x.date === TODAY) ? TODAY : null; drawWork(); }).catch(() => { $('work').innerHTML = '<p class="hint">The work locations did not load.</p>'; });
   getJSON('items.json').then(d => {
-    BUNDLE = d; ITEMS = VF.merge(d); $('proj').textContent = d.project; $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
+    BUNDLE = d; ITEMS = VF.merge(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
     chips(); draw(); route(); VF.record(); VF.cloud();
   }).catch(() => { $('list').innerHTML = '<p class="hint">The diagrams did not load. Close and reopen the app.</p>'; });
 }
