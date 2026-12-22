@@ -330,7 +330,7 @@ function drawVerify() {
 $('vdays').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { VDAY = b.dataset.day; drawVerify(); } });
 $('vcards').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 
-// ---- Daily Report (user 12/22/26: "not in list format"): a calendar picks the day, a switch picks Locations or Item Stage (the day's stage sheets; user's name for them, 12/22/26), each shown as tiles ----
+// ---- Daily Report (user 12/22/26: "not in list format"): a calendar picks the day, a switch picks Activities (the contractor's work locations for the day; user's name, 12/22/26) or Item Stage (the day's stage sheets; user's name for them, 12/22/26), each shown as tiles ----
 let DAYS = [], DAY = null, PART = 'loc', LOPEN = '', CV = null, CFOLD = false;      // DAY = chosen day; LOPEN = the open location tile; CV = a date in the month or week shown; CFOLD = one week
 const dOf = d => new Date(+('20' + d.slice(6)), d.slice(0, 2) - 1, +d.slice(3, 5));
 const ymd = d => '20' + d.slice(6) + d.slice(0, 2) + d.slice(3, 5);
@@ -361,10 +361,10 @@ function calendar(all, locs, shs) {
   const lo = ymd(all[all.length - 1]), hi = [ymd(all[0]), ymd(TODAY)].sort()[1]; let h = '';
   if (!CFOLD) h += '<span></span>'.repeat(first.getDay());
   for (let k = 0; k < n; k++) { const x = new Date(first.getFullYear(), first.getMonth(), first.getDate() + k), d = mdy(x), L = locs[d] || 0, S = shs[d] || 0;
-    h += `<button type="button" class="cd${d === TODAY ? ' td' : ''}" data-day="${d}" aria-pressed="${d === DAY}" aria-label="${x.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}, ${plural(L, 'location')}, ${S + ' Item Stage'}"${L || S || d === TODAY ? '' : ' disabled'}>${x.getDate()}<span class="dt">${L ? '<b></b>' : ''}${S ? '<b class="s"></b>' : ''}</span></button>`; }
+    h += `<button type="button" class="cd${d === TODAY ? ' td' : ''}" data-day="${d}" aria-pressed="${d === DAY}" aria-label="${x.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}, ${L} ${L === 1 ? 'activity' : 'activities'}, ${S + ' Item Stage'}"${L || S || d === TODAY ? '' : ' disabled'}>${x.getDate()}<span class="dt">${L ? '<b></b>' : ''}${S ? '<b class="s"></b>' : ''}</span></button>`; }
   return `<div class="cal"><div class="calh"><button type="button" class="mo" id="calfold" aria-expanded="${!CFOLD}">${CV.toLocaleDateString('en-US', {month: 'long', year: 'numeric'})}</button>` +
     `<button type="button" data-cal="-1" aria-label="Earlier"${ymd(mdy(first)) <= lo ? ' disabled' : ''}>◀</button><button type="button" data-cal="1" aria-label="Later"${ymd(mdy(last)) >= hi ? ' disabled' : ''}>▶</button></div>` +
-    `<div class="calg">${[...'SMTWTFS'].map(c => `<i aria-hidden="true">${c}</i>`).join('')}${h}</div>` + (CFOLD ? '' : `<div class="key dt" style="height:auto"><span><b></b>Locations</span><span><b class="s"></b>Item Stage</span></div>`) + `</div>`;
+    `<div class="calg">${[...'SMTWTFS'].map(c => `<i aria-hidden="true">${c}</i>`).join('')}${h}</div>` + (CFOLD ? '' : `<div class="key dt" style="height:auto"><span><b></b>Activities</span><span><b class="s"></b>Item Stage</span></div>`) + `</div>`;
 }
 function drawWork() {
   // Verify's "Checked today" card
@@ -373,13 +373,13 @@ function drawWork() {
   $('minelist').innerHTML = mine.map(i => `<div class="it"><button type="button" data-open="${esc(i.key)}" data-stage="${lastStage(i.key)}">${esc(i.title)}</button><span class="pill done">✓ ${doneCount(i.key)} checked</span></div>`).join('');
   const locs = Object.fromEntries(DAYS.map(d => [d.date, d.rows.length])), shs = {}; for (const d of VF.sheetDays()) shs[d] = VF.sheetsOf(d).length;
   const all = [...new Set([...Object.keys(locs), ...Object.keys(shs)])].sort((a, b) => ymd(b).localeCompare(ymd(a)));
-  if (!all.length) { $('work').innerHTML = '<p class="hint">No work locations or Item Stage on file yet.</p>'; return; }
+  if (!all.length) { $('work').innerHTML = '<p class="hint">No activities or Item Stage on file yet.</p>'; return; }
   if (!DAY) DAY = all.includes(TODAY) ? TODAY : all[0];
   if (!CV) CV = dOf(DAY);
   const rows = (DAYS.find(x => x.date === DAY) || {rows: []}).rows, sheets = VF.sheetsOf(DAY), map = VF.mapOf(DAY), part = PART === 'loc' ? (rows.length || !sheets.length ? 'loc' : 'sheet') : sheets.length || !rows.length ? 'sheet' : 'loc';
   $('work').innerHTML = calendar(all, locs, shs) + `<div class="dayh"><h3>${DAY === TODAY ? 'Today' : wkday(DAY)} ${DAY}</h3>${map ? `<button type="button" class="lnk sm" data-map="${esc(map)}">Location map</button>` : ''}</div>` +
-    `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Locations ${rows.length}</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Stage ${sheets.length}</button></div>` +
-    (part === 'loc' ? (rows.length ? `<div class="tiles">${rows.map((r, i) => locTile(r, DAY + '|' + i, sheets, DAY)).join('')}</div>` : '<p class="hint">No work locations for this day.</p>') : sheets.length ? `<div class="tiles">${sheets.map(sheetTile).join('')}</div>` : '<p class="hint">No Item Stage for this day.</p>');
+    `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Activities ${rows.length}</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Stage ${sheets.length}</button></div>` +
+    (part === 'loc' ? (rows.length ? `<div class="tiles">${rows.map((r, i) => locTile(r, DAY + '|' + i, sheets, DAY)).join('')}</div>` : '<p class="hint">No activities for this day.</p>') : sheets.length ? `<div class="tiles">${sheets.map(sheetTile).join('')}</div>` : '<p class="hint">No Item Stage for this day.</p>');
   VF.sheetThumbs($('work'));
 }
 function openItem(key, stage) { location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
@@ -699,7 +699,7 @@ async function tryCode(code) {      // true when the code opens the file index
 }
 function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); }).catch(() => {});
-  getJSON('today.json').then(d => { DAYS = d.days || []; drawWork(); }).catch(() => { $('work').innerHTML = '<p class="hint">The work locations did not load.</p>'; });
+  getJSON('today.json').then(d => { DAYS = d.days || []; drawWork(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
     BUNDLE = d; ITEMS = VF.merge(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
     chips(); draw(); route(); VF.record(); VF.cloud();
