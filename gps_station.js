@@ -74,8 +74,9 @@
   const planSta = s => { if (s < EQ_AHD) s = EQ_BK - (EQ_AHD - s); s = Math.round(s); return '"' + MAIN + '" ' + Math.floor(s / 100) + '+' + String(s % 100).padStart(2, '0'); };
   const label = (line, s) => { if (line === MAIN) return planSta(s); s = Math.round(s); return '"' + line + '" ' + Math.floor(s / 100) + '+' + String(s % 100).padStart(2, '0'); };
   const fmtOne = x => label(x[0], x[1]) + ', ' + Math.abs(x[2]).toFixed(0) + ' ft ' + (x[2] > 0 ? 'Rt' : 'Lt');
-  function station(lat, lon, rampBand = 60) {
-    const [N, E] = ll2ne(lat, lon), c = [];
+  const station = (lat, lon, rampBand = 60) => stationNE(...ll2ne(lat, lon), rampBand);
+  function stationNE(N, E, rampBand = 60) {      // the same reading from grid coordinates (the live station steadies and corrects the position first)
+    const c = [];
     for (const [k, L] of [[MAIN, A], ...Object.entries(LINES)]) {
       const [s, o] = L.project(N, E), s0 = L.segs[0][1], s1 = L.segs[L.segs.length - 1][2];
       if (s0 + 0.5 < s && s < s1 - 0.5 && Math.abs(o) <= 300) c.push([k, s, o]);
@@ -100,8 +101,35 @@
     if (!r || !r.primary) return ''; const w = where(r);
     return 'approx. ' + one(r.primary) + (r.A && r.A !== r.primary ? ' (' + one(r.A) + ')' : '') + (w ? ', ' + w.route + ' ' + w.dir + (w.streets ? ' ' + w.streets : '') + (w.sheet ? ' (' + w.sheet + ')' : '') : '');
   }
-  return { station, label, fmtOne, offOne, where, written, ll2ne, lines: [MAIN, ...Object.keys(LINES)] };
+  // grid coordinates of a plan station and offset (Rt +) on a line; null when the line or station is not in the project
+  function point(line, sta, off = 0) {
+    const L = line === MAIN ? A : LINES[line]; if (!L) return null;
+    const s = line === MAIN ? sOf(sta) : sta; if (!(s >= L.segs[0][1] && s <= L.segs[L.segs.length - 1][2])) return null;
+    return L.point(s, off);
+  }
+  return { station, stationNE, point, label, fmtOne, offOne, where, written, ll2ne, lines: [MAIN, ...Object.keys(LINES)] };
  }
- const api = { init };
+ // Steadies a stream of position fixes (12/22/26). Each fix: grid N, E (ft), the phone's accuracy (ft), the time (ms), and the phone's speed (ft/s)
+ // and course (degrees from north) when it gives them. The position is carried forward with the speed and course, then pulled toward the new fix by
+ // how good the fix is. It is carried forward two seconds at most, so after a gap the new fix decides. A fix worse than maxAcc is not used (null);
+ // a fix far outside what the last ones allow is left out, up to three in a row.
+ function tracker(o = {}) {
+  const maxAcc = o.maxAcc || 165, num = v => typeof v === 'number' && isFinite(v); let N = 0, E = 0, vN = 0, vE = 0, P = -1, t = 0, skip = 0;
+  return { add(n, e, acc, ms, speed, course) {
+    acc = Math.max(acc || 0, 3); if (acc > maxAcc) return null;
+    if (P < 0 || ms < t || ms - t > 15000) { N = n; E = e; vN = vE = 0; P = acc * acc; t = ms; skip = 0; return { N, E, sd: acc, used: true }; }
+    const dt = (ms - t) / 1000, known = num(speed), told = known && speed > 1.5 && num(course), still = known && speed <= 1.5;
+    if (told) { const h = course * Math.PI / 180; vN = speed * Math.cos(h); vE = speed * Math.sin(h); } else if (still || dt > 3) vN = vE = 0;      // otherwise a speed worked out from the fixes themselves (below), which fades so that the reading settles within a few seconds of stopping
+    const dp = Math.min(dt, 2), pN = N + vN * dp, pE = E + vE * dp, q = still ? 0.8 : told ? 2.5 : 3, Pp = P + q * q * dt, rN = n - pN, rE = e - pE;      // how far it may have moved unseen
+    if (Math.hypot(rN, rE) > 3 * Math.sqrt(Pp + acc * acc) + 15) {
+      if (skip < 3) { skip++; t = ms; N = pN; E = pE; P = Pp; return { N, E, sd: Math.sqrt(P), used: false }; }
+      N = n; E = e; vN = vE = 0; P = acc * acc; t = ms; skip = 0; return { N, E, sd: acc, used: true };      // it really moved: start again from the fix
+    }
+    const K = Pp / (Pp + acc * acc); N = pN + K * rN; E = pE + K * rE; P = (1 - K) * Pp; t = ms; skip = 0;
+    if (!told && !still && dt > 0) { const b = (o.beta || 0.05) / dt, d = Math.pow(o.decay || 0.85, dt); vN = (vN + b * rN) * d; vE = (vE + b * rE) * d; const v = Math.hypot(vN, vE); if (v > 15) { vN *= 15 / v; vE *= 15 / v; } }
+    return { N, E, sd: Math.sqrt(P), used: true };
+  } };
+ }
+ const api = { init, tracker };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GpsStation = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,6 +1,6 @@
 // VerifyConstruct: field-check record, sheet viewer and diagram requests (12/21/26). Used by the installed app only: it needs the
 // vc-stage-match service (meta vc-match) and the access code. index.html calls VF.* and works without them on the Claude page.
-// Shares index.html's globals: ITEMS, MEM, TODAY, DAYS, GPS, APPCODE, MATCH_URL, $, esc, copyFrom, shrink, position, exifGps, openItem.
+// Shares index.html's globals: ITEMS, MEM, TODAY, DAYS, GPS, APPCODE, MATCH_URL, $, esc, copyFrom, shrink, position, exifGps, openItem, pendRun.
 const VF = (() => {
   const on = () => !!(MATCH_URL && APPCODE), base = () => MATCH_URL.replace(/\/+$/, '');
   const call = async (path, opt = {}) => {
@@ -110,6 +110,11 @@ const VF = (() => {
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
   function dropRequest(id) { if (R.rq.some(q => q.id === id)) { R.rq = R.rq.filter(q => q.id !== id); keep(); return; } call(`/requests/${id}/cancel`, {method: 'POST', json: {}}).then(pullRq).catch(() => {}); }
+  // ---- photos taken without signal (12/22/26): kept on the phone until the match service can name their item and stage (pendRun in index.html) ----
+  let PEND = null;
+  const pendAll = async () => PEND || (PEND = (await get('kv', 'pend').catch(() => null)) || []);
+  const pendAdd = async p => { const l = await pendAll(); if (!l.some(x => x.id === p.id)) { l.push(p); await put('kv', 'pend', l); } return l.length; };
+  const pendDel = async id => { const l = await pendAll(), i = l.findIndex(x => x.id === id); if (i >= 0) { l.splice(i, 1); await put('kv', 'pend', l); } return l.length; };
   const rqPhotos = x => { try { return Array.isArray(x.photos) ? x.photos : JSON.parse(x.photos || '[]'); } catch (e) { return []; } };
   const inRecord = id => Object.values(R.cur).some(e => e.f === 'photo:' + id);      // the photo has (or had) a card, on this device or another
   const photoRqs = () => [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => !x.id.startsWith('ss-') && x.status !== 'cancelled' && rqPhotos(x).length && (/^Field photo /.test(x.item) || String(x.note || '').startsWith('Sent from Verify')) && !inRecord(rqPhotos(x)[0]));
@@ -471,8 +476,8 @@ const VF = (() => {
     try { const s = await get('kv', 'rec'); if (s) R = {...R, ...s}; } catch (e) { err = 'This phone does not allow storage for the app, so entries upload only while it is open.'; }
     if (!R.dev) { R.dev = (/iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer') + '-' + Math.random().toString(36).slice(2, 6); keep(); }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    ready = true; record(); sync(); pullRq(); pullSheets();
+    ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
