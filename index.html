@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="f7cc3c0a8c19">
+<meta name="vc-build" content="dce98c9b5bce">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -244,6 +244,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 #tabbar button{min-height:58px;padding:8px 2px 6px;gap:3px;color:var(--ink);line-height:1.1;white-space:nowrap;-webkit-tap-highlight-color:transparent}#tabbar svg{width:25px;height:25px}
 #tabbar button[aria-current="page"]{box-shadow:inset 0 3px 0 currentColor}
+.qf{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600;min-width:0}.qi{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;font-weight:600}.qi input{width:24px;height:24px;margin:0;accent-color:#1f7a4d}#qwd[hidden]{display:none}
 .vcorr{display:flex;align-items:center;gap:10px;background:#e1f3e8;color:#12563a;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:600;line-height:1.3}.vcorr[hidden]{display:none}.vcorr span{flex:1;min-width:0}
 .vcorr button{flex:none;min-height:40px;border-radius:8px;border:1.5px solid currentColor;background:none;color:inherit;font-weight:600;font-size:14.5px;padding:0 12px;cursor:pointer}
 .vres{margin:0;font-size:15.5px;font-weight:600;line-height:1.35}.vres:empty{display:none}
@@ -486,6 +487,15 @@ body.viewing #view{display:flex}
   </div>
   <div class="cvbar"><button type="button" class="lim" id="cvb">Set begin</button><button type="button" id="cvshot" aria-label="Take the photo"><span></span></button><button type="button" class="lim" id="cve">Set end</button></div>
 </div>
+<div id="qsheet" class="veil top" style="z-index:13" hidden><div class="vsh" role="dialog" aria-modal="true" aria-labelledby="qsht">
+  <div class="vshh"><b id="qsht">Quantity for this range</b><button type="button" id="qshx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="vtwo"><label class="qf">Begin<input class="vin" id="qb" autocomplete="off" aria-describedby="qerr"></label><label class="qf">End<input class="vin" id="qe" autocomplete="off" aria-describedby="qerr"></label></div>
+  <div class="vtwo" id="qwd"><label class="qf"><span id="qwl"></span><input class="vin" id="qw" inputmode="decimal" autocomplete="off" aria-describedby="qerr"></label><label class="qf"><span id="qdl"></span><input class="vin" id="qd" inputmode="decimal" autocomplete="off" aria-describedby="qerr"></label></div>
+  <p class="verr" id="qerr" aria-live="polite"></p>
+  <p class="vres" id="qres" role="status" aria-live="polite"></p>
+  <label class="qi"><input type="checkbox" id="qin">Include in diary text</label>
+  <button type="button" class="vact" id="qgo">Save</button>
+</div></div>
 <div id="lsheet" class="veil top" style="z-index:13" hidden><div class="vsh" role="dialog" aria-modal="true" aria-labelledby="lsht">
   <div class="vshh"><b id="lsht">Begin station</b><button type="button" id="lshx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <span class="vst" id="lnm"></span>
@@ -504,7 +514,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=1ef89bc75581"></script>
+<script src="field.js?v=afc6368bcf42"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -987,6 +997,7 @@ function enhance(it, want) {
 .vph{display:flex;justify-content:space-between;align-items:center;gap:8px}.vpl{background:none;border:0;padding:8px 2px;margin-left:12px;min-height:40px;font:inherit;font-size:14px;font-weight:600;color:#b8480f;cursor:pointer}.vpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;margin-top:4px}
 .vpw{position:relative}.vpw .vpi{width:100%;display:block}.vpx{position:absolute;top:0;right:0;width:46px;height:46px;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}.vpx svg{width:18px;height:18px;padding:7px;border-radius:50%;background:rgba(15,25,38,.82);stroke:#fff;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .vpi{position:relative;height:160px;padding:0;border:0;border-radius:9px;overflow:hidden;background:#dde3ea;cursor:pointer;font:inherit;color:inherit}.vpi img{width:100%;height:100%;object-fit:contain;display:block}.vpi span{position:absolute;left:6px;bottom:6px;background:rgba(15,25,38,.82);color:#fff;border-radius:6px;padding:2px 7px;font-size:12.5px}
+#vc-qty b{font-weight:700}#vc-qty .qn{font-size:27px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}#vc-qty .qs{font-size:13.5px;color:#5d6b7a}#vc-qty .qr{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;padding:4px 0}#vc-qty .qr span:first-child{color:#5d6b7a;flex:none}#vc-qty .qr span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}#vc-qty .qb{height:6px;border-radius:3px;background:#dde3ea;margin:6px 0 2px;overflow:hidden}#vc-qty .qb i{display:block;height:6px;background:#2a6ab5}#vc-qty .qe+.qe{border-top:1px solid #dde3ea;margin-top:10px;padding-top:10px}
 .vpa{border:2px solid var(--navy);background:none;color:var(--navy);font-weight:600;font-size:14.5px;display:flex;flex-direction:column;align-items:center;justify-content:center}.vpa b{font-size:25px;line-height:1;font-weight:500}.vpo{width:100%;margin-top:10px}.vps{font-size:14px;color:#5d6b7a;margin-top:8px}
 #vc-rfi details{border:1px solid #e0b4b0;background:#fdf3f2;color:#8c1d18;border-radius:9px;padding:0 12px;margin:8px 0;font-size:14.5px;line-height:1.45}#vc-rfi summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}#vc-rfi details>div{padding:0 0 12px;color:#3a2422}
 #vc-sheets{padding:4px 0 10px}.vc-shl{font-size:12px;font-weight:700;color:#5d6b7a;margin:6px 0}.vc-sh{background:#fff;border:1px solid var(--navy);color:var(--navy);border-radius:8px;padding:8px 12px;margin:0 6px 6px 0;font:inherit;font-size:14px;font-weight:500;min-height:40px;cursor:pointer}
@@ -997,7 +1008,7 @@ function enhance(it, want) {
 .photo{background:#3a2a14;border-color:#6b4a1c;color:#f3c58a}ul.ck li,.row,details,.leg,.vc-fold{border-top-color:var(--line)}
 ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d3524;color:var(--grn)}ul.ck li i.witness{background:#2f2440;color:var(--pur)}
 .chips button{border-color:#2f5a3a;background:#1d3524;color:#a5e3b3}.leg{color:var(--mut)}.row .sy{color:var(--red)}.row.vc-on{background:#1d3524}
-#sheet .p{background:var(--card)}.vc-mv,#vc-card textarea{background:var(--bg);border-color:var(--line)}.vc-btn.alt{background:none;border-color:var(--line);color:var(--ink)}#vc-msg,.vc-shl{color:var(--mut)}
+#sheet .p{background:var(--card)}.vc-mv,#vc-card textarea{background:var(--bg);border-color:var(--line)}.vc-btn.alt{background:none;border-color:var(--line);color:var(--ink)}#vc-msg,.vc-shl,#vc-qty .qs,#vc-qty .qr span:first-child{color:var(--mut)}#vc-qty .qb{background:#23364a}#vc-qty .qe+.qe{border-color:var(--line)}
 [style*="color:#555"],[style*="color:#666"],[style*="color:#888"]{color:var(--mut)!important}[style*="color:#c62828"]{color:var(--red)!important}[style*="color:#2e7d32"]{color:var(--grn)!important}}`;
   css.textContent += '@media (prefers-color-scheme:dark){#vc-rfi details{background:#33201f;border-color:#6d3b37;color:#ffb0a8}#vc-rfi details>div{color:var(--ink)}}';
   d.head.appendChild(css);
@@ -1025,8 +1036,9 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
       const cb = d.createElement('input'); cb.type = 'checkbox'; cb.className = 'vc-cb'; cb.checked = on; cb.setAttribute('aria-label', 'Checked'); el.appendChild(cb); el.classList.toggle('vc-on', on);
       const set = (c, m) => { const S = st(it.key, now(), true); if (id.x !== undefined) { const e = S.x[id.x] || (S.x[id.x] = {}); if (c !== undefined) e.c = c; if (m !== undefined) e.m = m; } else { if (c !== undefined) S.c[id.k] = c; if (m !== undefined) S.m[id.k] = m; } save(); };
       cb.onchange = () => { set(cb.checked); el.classList.toggle('vc-on', cb.checked); head(); };
+      const again = () => { if (qSync(it.key, now())) { save(); const N = q('vc-note'); if (d.activeElement !== N) N.value = (st(it.key, now()) || {}).note || ''; } qBox(d, it, now()); };
       if (measure) { const mv = d.createElement('input'); mv.className = 'vc-mv'; mv.placeholder = 'measured value'; mv.autocomplete = 'off'; mv.value = val; mv.setAttribute('aria-label', 'Measured value'); txt.appendChild(mv);
-        mv.oninput = () => { set(mv.value.trim() && !cb.checked ? true : undefined, mv.value); if (mv.value.trim() && !cb.checked) { cb.checked = true; el.classList.add('vc-on'); head(); } }; }
+        mv.oninput = () => { set(mv.value.trim() && !cb.checked ? true : undefined, mv.value); if (mv.value.trim() && !cb.checked) { cb.checked = true; el.classList.add('vc-on'); head(); } again(); }; }
     };
     mrows.forEach((el, i) => i < nx ? deco(el, {x: el.lastElementChild.textContent.trim()}, true) : deco(el, {k: mIdx[i - nx]}, true));
     orows.forEach((el, i) => { el.classList.add('vc-obs'); deco(el, {k: oIdx[i]}, false); });
@@ -1034,17 +1046,72 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
     if (obsH) { obsH.classList.add('vc-fold'); obsH.classList.toggle('vc-open', obsOpen); obsH.setAttribute('role', 'button'); obsH.tabIndex = 0; head();
       const tog = () => { obsOpen = !obsOpen; box.classList.toggle('vc-obs-open', obsOpen); obsH.classList.toggle('vc-open', obsOpen); }; obsH.onclick = tog; obsH.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } }; }
     box.classList.toggle('vc-obs-open', obsOpen);
-    VF.photoCard(d, s, it.key, CARD); if (d.body.dataset.rfs !== String(s)) { d.body.dataset.rfs = s; rfiStage(d, w, s); }
+    qBox(d, it, s); VF.photoCard(d, s, it.key, CARD); if (d.body.dataset.rfs !== String(s)) { d.body.dataset.rfs = s; rfiStage(d, w, s); }
     if (d.body.dataset.vcs !== String(s)) { d.body.dataset.vcs = s; VF.refButtons(d, refs, it, s); } q('vc-sync').textContent = VF.status();
     if (q('vc-note').dataset.s !== String(s)) { q('vc-note').value = cur.note || ''; q('vc-note').dataset.s = s; q('vc-out').hidden = true; }
   }
-  q('vc-note').oninput = e => { st(it.key, now(), true).note = e.target.value; save(); };
+  q('vc-note').oninput = e => { st(it.key, now(), true).note = e.target.value; save(); qBox(d, it, now()); };
   q('vc-mk').onclick = () => { q('vc-out').hidden = false; q('vc-diary').value = diaryText(it) || 'Nothing checked yet today on this item.'; q('vc-msg').textContent = ''; q('vc-diary').scrollIntoView({block: 'nearest'}); };
   q('vc-cp').onclick = () => copyFrom(q('vc-diary'), q('vc-msg'));
   q('vc-clr').onclick = () => { const dd = MEM[TODAY] && MEM[TODAY].items[it.key]; if (dd) { VF.record(); VF.clearStage(it.key, now()); delete dd[now()]; save(); } q('vc-note').dataset.s = ''; w.CIDV.go(now()); };
   new w.MutationObserver(apply).observe(box, {childList: true});
   if (want >= 0 && want < w.B.stages.length && want !== now()) w.CIDV.go(want); else apply();
 }
+
+// ---- "Quantity for this range" on an opened Item Stage (user, 12/23/26: "Proceed with the this design implementation"): what the plan dimensions give between the stage's Begin and End,
+// under the plan quantity, never in its place, and never a pay quantity. The range is the "Limits" line of the stage's note, so it comes from the camera (Plan, Here, Type) or from Adjust.
+// Dimensions: Adjust, else a measured value typed on the stage's own width or thickness row, else the plan. The result is one more line of that note ("Range quantity: ..."), so it goes where
+// the note goes: diary text, record, other devices, Field Checks PDF; taken out with the tick in Adjust. It never enters the quantity logs. Definitions: it.qty or QTY (app/stage_qty.py). ----
+let QTY = {}, QED = null;
+const qDef = (it, s) => { const q = it.qty || QTY[it.key]; return q && q.s && q.s[s] ? {line: q.line, e: q.s[s]} : null; }, qN = (x, n) => x.toLocaleString('en-US', {minimumFractionDigits: n, maximumFractionDigits: n}), qV = (x, u) => qN(x, u === 'LF' || x >= 1000 ? 0 : 1) + ' ' + u;
+function qLimits(note) {      // {b, e} of the note's Limits line, or null
+  const m = String(note || '').split('\n').map(l => l.match(/^Limits: (.+) to (.+)$/)).find(Boolean); if (!m) return null; const P = t => { const p = t.match(/^"([^"]+)" ((\d+)\+(\d\d(?:\.\d+)?))/), a = t.match(/± (\d+) ft/); return p && {line: p[1], t: p[2], s: +p[3] * 100 + +p[4], acc: a ? +a[1] : 0}; }, b = P(m[1]), e = P(m[2]); return b && e ? {b, e} : null;
+}
+function qOwn(it, s, note) {      // the inspector's own width and thickness: {i: entry, w, d, how}
+  const q = qDef(it, s), e = q && q.e[0]; if (!e || e.k !== 'v') return {}; const S = st(it.key, s) || {}, o = {...(S.q || {})}, l = String(note || '').match(/^Range quantity: .*$/m), W = l && l[0].match(/× ([\d.]+) ft \(as built\) ×/), D = l && l[0].match(/× ([\d.]+) ft \(as built\) =/); if (!S.q) { if (W) o.w = +W[1]; if (D) o.d = +D[1]; } return o;
+}
+function qMeas(it, s, e, w) {      // a measured value on the row that states this width or thickness
+  const S = st(it.key, s), o = {}; if (!S) return o; ((it.checks || [])[s] || []).forEach((c, k) => { const v = String((S.m || {})[k] || ''); if (c[0] !== 'measure' || !v.trim()) return; const n = [...v.matchAll(/(\d+(?:\.\d+)?)\s*(″|"|in\b|inch)?/g)].map(m => m[2] ? +m[1] / 12 : +m[1]);
+    const pick = p => n.filter(x => Math.abs(x - p) <= p * 0.4).sort((a, b) => Math.abs(a - p) - Math.abs(b - p))[0]; if (/thick/i.test(c[1]) && c[1].includes(e.d.toFixed(2) + '′')) o.d = pick(e.d) || o.d; if (/wide|width/i.test(c[1]) && c[1].includes(w.toFixed(1) + '′')) o.w = pick(w) || o.w; }); return o;
+}
+function qCalc(line, e, L, own, meas) {      // {len, w, d, v, alt, err, out, a, z} or {bad}
+  if (!GPS) return {bad: ''}; if (L.b.line !== line || L.e.line !== line) return {bad: `Begin and End must be on "${line}"`}; const c = s => line === GPS.lines[0] ? GPS.order(s) : s, rev = c(L.b.s) > c(L.e.s), a = c(rev ? L.e.s : L.b.s), z = c(rev ? L.b.s : L.e.s); let len = 0, area = 0;
+  const W = (e.w || []).map(p => [c(p[0]), p[1]]), at = s => { if (s <= W[0][0]) return W[0][1]; for (let i = 1; i < W.length; i++) if (s <= W[i][0]) { const [p, q] = [W[i - 1], W[i]]; return q[0] === p[0] ? q[1] : p[1] + (q[1] - p[1]) * (s - p[0]) / (q[0] - p[0]); } return W[W.length - 1][1]; };
+  for (const r of e.r) { const x0 = Math.max(a, c(r[0])), x1 = Math.min(z, c(r[1])); if (x1 <= x0) continue; len += x1 - x0; if (e.k === 'v') { const K = [x0, ...W.map(p => p[0]).filter(s => s > x0 && s < x1), x1]; for (let i = 1; i < K.length; i++) area += (at(K[i - 1]) + at(K[i])) / 2 * (K[i] - K[i - 1]); } }
+  if (len < 0.5) return {bad: 'Outside the plan limits: ' + e.r.map(r => `${staText(r[0])} to ${staText(r[1])}`).join(', ')};
+  const o = {len, out: Math.round(z - a - len), from: rev ? L.e.t : L.b.t, to: rev ? L.b.t : L.e.t}; if (e.k === 'v') { const pw = area / len, m = meas ? meas(pw) : {}; o.pw = pw; o.w = own.w || m.w || pw; o.d = own.d || m.d || e.d; o.wh = Math.abs(o.w - pw) >= 0.05; o.dh = Math.abs(o.d - e.d) >= 0.005; o.avg = Math.max(...e.w.map(p => p[1])) - Math.min(...e.w.map(p => p[1])) > 0.5; o.v = len * o.w * o.d / 27; } else { o.v = len * e.f; }
+  o.alt = e.alt ? o.v * e.alt.x : 0; o.err = (L.b.acc + L.e.acc) * o.v / len; return o;
+}
+function qRun(it, s, note, L) { const q = qDef(it, s); L = L || qLimits(note); if (!q || !L) return []; const own = qOwn(it, s, note), all = q.e.map(e => [e, qCalc(q.line, e, L, own, w => qMeas(it, s, e, w))]), good = all.filter(x => !x[1].bad); return good.length ? good : all.slice(0, 1); }
+const qMath = (e, r) => e.k === 'v' ? `${qN(r.len, 0)} ft × ${qN(r.w, 1)} ft${r.wh ? ' (as built)' : r.avg ? ' average' : ''} × ${qN(r.d, 2)} ft${r.dh ? ' (as built)' : ''}` : `${qN(r.len, 0)} ft of stations${Math.abs(e.f - 1) > 0.002 ? ` × ${e.f.toFixed(3)}` : ''}`;
+function qSync(key, stage) {      // the note's "Range quantity" lines follow its Limits; true when the note changed
+  const it = ITEMS.find(i => i.key === key), S = st(key, stage); if (!GPS || !it || !S || !qDef(it, stage)) return false; const was = S.note || '', q = qDef(it, stage), rows = S.q && S.q.off ? [] : qRun(it, stage, was).filter(x => !x[1].bad), keep = was.split('\n').filter(l => !/^Range quantity: /.test(l));
+  const now = [...keep, ...rows.map(([e, r]) => `Range quantity: ${e.n}, "${q.line}" ${r.from} to ${r.to}, ${qMath(e, r)} = ${qV(r.v, e.u)}${r.alt ? `, about ${qV(r.alt, e.alt.u)} (${e.alt.t})` : ''}${r.err >= 0.5 ? `, ± ${qV(r.err, e.u)} from GPS` : ''}. Calculated, not a pay quantity.`)].join('\n').replace(/^\n+/, ''); if (now === was) return false; S.note = now; return true;
+}
+function qBox(d, it, s) {
+  const q = qDef(it, s), old = d.getElementById('vc-qty'), day = CARD && CARD.item === it.key && CARD.stage === s ? CARD.day : '', past = !!day && day !== `20${TODAY.slice(6)}-${TODAY.slice(0, 2)}-${TODAY.slice(3, 5)}`, note = past ? VF.noteOf(day, it.key, s) : (st(it.key, s) || {}).note || '', L = qLimits(note); if (!q || !GPS || past && !L) { if (old) old.remove(); return; }
+  const rows = qRun(it, s, note, L), ok1 = rows.filter(x => !x[1].bad), off = ok1.length ? Math.round(ok1[0][1].len + ok1[0][1].out - ok1.reduce((n, x) => n + x[1].len, 0)) : 0, P0 = (x, u) => Number.isInteger(x) ? qN(x, 0) + ' ' + u : qV(x, u), plan = e => [e.p ? P0(e.p, e.u) : '', e.alt && e.alt.p ? P0(e.alt.p, e.alt.u) : ''].filter(Boolean).join(', ');
+  const h = '<div class="vph"><b>Quantity for this range</b></div>' + (rows.length ? rows : q.e.slice(0, 1).map(e => [e, null])).map(([e, r]) => { const pc = r && !r.bad && (e.p ? r.v / e.p : e.alt && e.alt.p ? r.alt / e.alt.p : 0) * 100; return `<div class="qe"><div class="qr"><span>${e.b} ${esc(e.n)}</span><span></span></div>` + (r && !r.bad ? `<div class="qn">${qV(r.v, e.u)}</div><div class="qs">${r.alt ? `About ${qV(r.alt, e.alt.u)} (${esc(e.alt.t)}). ` : ''}Calculated, not a pay quantity</div><div class="qr"><span>Stations</span><span>"${esc(q.line)}" ${r.from} to ${r.to}</span></div><div class="qr"><span>Math</span><span>${qMath(e, r)}${e.k === 'v' ? ' ÷ 27' : ''}</span></div>${r.err >= 0.5 ? `<div class="qr"><span>GPS</span><span>± ${qV(r.err, e.u)}</span></div>` : ''}` : r && r.bad ? `<div class="qs">${esc(r.bad)}</div>` : '') +
+    (plan(e) ? `<div class="qr"><span>Plan, whole diagram</span><span>${plan(e)}${e.ps ? ` (${esc(e.ps)})` : ''}</span></div>` : '') + (pc ? `<div class="qb" role="img" aria-label="${Math.round(pc)} percent of the plan quantity"><i style="width:${Math.min(100, pc).toFixed(1)}%"></i></div><div class="qs">${Math.round(pc)}% of plan</div>` : '') + '</div>'; }).join('') + (off > 0 ? `<div class="qr"><span>Left out</span><span>${qN(off, 0)} ft outside the plan runs</span></div>` : '') + (past ? '' : `<button type="button" class="vc-btn alt" style="width:100%;margin-top:10px">${L ? 'Adjust' : 'Set Begin and End'}</button>`);
+  let B = old; if (!B) { const n = d.getElementById('vc-card'); if (!n) return; B = d.createElement('div'); B.id = 'vc-qty'; B.className = 'card'; n.before(B); } if (B._h !== h) { B._h = h; B.innerHTML = h; const b = B.querySelector('button'); if (b) b.onclick = () => qOpen(d, it, s); }
+}
+function qOpen(d, it, s) {
+  const q = qDef(it, s), S = st(it.key, s) || {}, L = qLimits(S.note), r = qRun(it, s, S.note).find(x => x[0].k === 'v' && !x[1].bad), e = q.e[0], w = r ? r[1].pw : e.k === 'v' ? e.w[0][1] : 0; QED = {d, it, s, q, L, w};
+  $('qb').value = L ? L.b.t : ''; $('qe').value = L ? L.e.t : ''; $('qb').placeholder = staText(e.r[0][0]); $('qe').placeholder = staText(e.r[e.r.length - 1][1]); $('qwd').hidden = e.k !== 'v'; if (e.k === 'v') { $('qwl').textContent = `Width, ft (plan ${qN(w, 1)})`; $('qdl').textContent = `Depth, ft (plan ${qN(e.d, 2)})`; $('qw').value = qN(r ? r[1].w : w, 1); $('qd').value = qN(r ? r[1].d : e.d, 2); }
+  $('qin').checked = !(S.q && S.q.off); $('qsheet').hidden = false; qTry();
+}
+function qRead() {      // what the sheet holds: {L, own} or {err}
+  const {q, s, it, L, w} = QED, P = (id, old) => { const v = $(id).value.trim(); if (old && v === old.t) return old; const t = staTyped(v, q.line), m = t && t.match(/^"([^"]+)" ((\d+)\+(\d\d(?:\.\d+)?))$/); return m ? {line: m[1], t: m[2], s: +m[3] * 100 + +m[4], acc: 0, typed: t} : null; }, b = P('qb', L && L.b), e = P('qe', L && L.e), own = {}; if (!b || !e) return {err: $('qb').value.trim() && $('qe').value.trim() ? 'Enter a station like 243+00' : ''};
+  const E = q.e[0]; if (E.k === 'v') { const W = parseFloat($('qw').value), D = parseFloat($('qd').value); if (!(W > 0 && D > 0)) return {err: 'Enter a width and depth'}; own.wi = W; own.di = D; }
+  const pr = q.e.map(x => [x, qCalc(q.line, x, {b, e}, {})]), g = pr.filter(x => !x[1].bad); if (!g.length) return {err: pr[0][1].bad}; const o = {}, now = {}; if (E.k === 'v') { const m = qMeas(it, s, E, g[0][1].pw), pw = g[0][1].pw; if (qN(own.wi, 1) !== qN(pw, 1)) now.w = own.wi; if (Math.abs(own.di - E.d) >= 0.005) now.d = own.di; if (qN(own.wi, 1) !== qN(m.w || pw, 1)) o.w = own.wi; if (Math.abs(own.di - (m.d || E.d)) >= 0.005) o.d = own.di; } return {b, e, o, now};      // o = kept: what differs from what the stage would take by itself
+}
+function qTry() { const r = qRead(); $('qerr').textContent = r.err || ''; $('qres').textContent = r.b ? QED.q.e.map(x => [x, qCalc(QED.q.line, x, r, r.now)]).filter(x => !x[1].bad).map(([x, c]) => `${qN(c.len, 0)} ft = ${qV(c.v, x.u)}${QED.q.e.length > 1 ? ' ' + x.n : ''}`).join(' · ') : ''; return r; }
+$('qshx').addEventListener('click', () => { $('qsheet').hidden = true; QED = null; }); for (const i of ['qb', 'qe', 'qw', 'qd']) $(i).addEventListener('input', qTry);
+$('qb').addEventListener('change', () => { if (!QED || QED.q.e[0].k !== 'v') return; const r = qRead(); if (r.b && $('qw').value === qN(QED.w, 1)) { QED.w = qCalc(QED.q.line, QED.q.e[0], r, {}).pw; $('qw').value = qN(QED.w, 1); $('qwl').textContent = `Width, ft (plan ${qN(QED.w, 1)})`; qTry(); } }); $('qe').addEventListener('change', () => $('qb').dispatchEvent(new Event('change')));
+$('qgo').addEventListener('click', () => {
+  if (!QED) return; const r = qTry(); if (!r.b) { if (!r.err) $('qerr').textContent = 'Enter the begin and end station'; return; } const {d, it, s} = QED, S = st(it.key, s, true); S.q = {...r.o, ...($('qin').checked ? {} : {off: 1})}; const T = x => x.typed ? {t: x.typed, typed: 1} : null;
+  if (r.b.typed || r.e.typed) noteLimits(it.key, s, T(r.b), T(r.e)); else { qSync(it.key, s); save(); } $('qsheet').hidden = true; QED = null; const N = d.getElementById('vc-note'); if (N) N.value = S.note; qBox(d, it, s);
+});
 
 // ---- photo GPS (EXIF) -> station ----
 function exifDate(buf) {      // when the photo was taken (DateTimeOriginal), in the phone's own time
@@ -1516,7 +1583,7 @@ function limText(b, e) { return b && e ? `Limits: ${limPart(b)} to ${limPart(e)}
 function noteLimits(key, stage, b, e) {      // a new begin or end joins the end the note already has
   if (!b && !e) return; const s = st(key, stage, true), lines = (s.note || '').split('\n').filter(l => l.trim()), at = lines.findIndex(l => /^(Limits|Station|End station): /.test(l)); let ob = '', oe = '';
   if (at >= 0) { const l = lines[at], m = l.match(/^Limits: (.+) to (.+)$/); if (m) { ob = m[1]; oe = m[2]; } else if (l.startsWith('Station: ')) ob = l.slice(9); else oe = l.slice(13); lines.splice(at, 1); }
-  const nb = b ? limPart(b) : ob, ne = e ? limPart(e) : oe; lines.push(nb && ne ? `Limits: ${nb} to ${ne}` : nb ? `Station: ${nb}` : `End station: ${ne}`); s.note = lines.join('\n'); save();
+  const nb = b ? limPart(b) : ob, ne = e ? limPart(e) : oe; lines.push(nb && ne ? `Limits: ${nb} to ${ne}` : nb ? `Station: ${nb}` : `End station: ${ne}`); s.note = lines.join('\n'); qSync(key, stage); save();
 }
 const noteLim = (key, stage, lim) => { if (lim && typeof lim === 'object') noteLimits(key, stage, lim.b, lim.e); };
 // A plan begin or end close to where the inspector stands (within the phone's ±, 25 ft at least) is offered in place of the GPS station (12/22/26: the plan
@@ -1938,7 +2005,7 @@ async function tryCode(code) {      // true when the code opens the file index
 }
 function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); liveBoot(); draw(); }).catch(() => {});
-  getJSON('today.json').then(d => { DAYS = d.days || []; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; drawWork(); draw(); rfiNote(); nearCard(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
+  getJSON('today.json').then(d => { DAYS = d.days || []; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; QTY = d.qty || {}; drawWork(); draw(); rfiNote(); nearCard(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
     BUNDLE = d; ITEMS = VF.merge(d); upAt(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
     draw(); route(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendHeal().then(pendRun);
@@ -1952,7 +2019,7 @@ const upBuild = h => ((h.match(/<meta name="vc-build" content="([^"]*)">/) || []
 function upAt(d) { const a = d.stamp && d.stamp.at; $('upat').textContent = 'Last update: ' + (a ? new Date(a).toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}) : d.built); }
 function upFree() {      // nothing on the screen would be lost by loading the app again
   if (UPICK || SHOT || MB || (TRAY || []).some(p => p.busy) || LV.id !== null || document.body.classList.contains('viewing') || document.querySelector('.spin')) return false;
-  if (['undobar', 'page', 'mapv', 'doc', 'live', 'vsheet', 'tsheet', 'camv', 'ksheet', 'lsheet'].some(i => !$(i).hidden) || $('saveall').disabled) return false;
+  if (['undobar', 'page', 'mapv', 'doc', 'live', 'vsheet', 'tsheet', 'camv', 'ksheet', 'lsheet', 'qsheet'].some(i => !$(i).hidden) || $('saveall').disabled) return false;
   return ![...document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]), textarea')].some(e => e.id !== 'code' && e.value.trim() && e.offsetParent);
 }
 async function upFind() {      // true: the site has a newer page or newer data than the ones running here
