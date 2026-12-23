@@ -189,7 +189,13 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #tabbar{grid-template-columns:repeat(4,minmax(0,1fr))}
 #tabbar button{min-height:58px;padding:8px 2px 6px;gap:3px;color:var(--ink);line-height:1.1;white-space:nowrap;-webkit-tap-highlight-color:transparent}#tabbar svg{width:25px;height:25px}
 #tabbar button[aria-current="page"]{box-shadow:inset 0 3px 0 currentColor}
-@media (prefers-color-scheme:dark){#vmsg,.verr{color:#ff8a80}}
+.vcorr{display:flex;align-items:center;gap:10px;background:#e1f3e8;color:#12563a;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:600;line-height:1.3}.vcorr[hidden]{display:none}.vcorr span{flex:1;min-width:0}
+.vcorr button{flex:none;min-height:40px;border-radius:8px;border:1.5px solid currentColor;background:none;color:inherit;font-weight:600;font-size:14.5px;padding:0 12px;cursor:pointer}
+.vres{margin:0;font-size:15.5px;font-weight:600;line-height:1.35}.vres:empty{display:none}
+.vstk{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:600}.vstk span{flex:1;min-width:0}.vstk button[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
+#toffer{display:flex;flex-direction:column;gap:8px;border:1.5px solid var(--ink);border-radius:10px;padding:10px;background:var(--card)}#toffer[hidden]{display:none}#toft,#cvoft{font-size:15px;font-weight:600;line-height:1.3;margin:0}
+.cvoffer{bottom:136px;display:flex;flex-direction:column;gap:8px}.cvw{min-height:48px;border-radius:10px;border:1.5px solid #fff;background:none;color:#fff;font-weight:600;font-size:15.5px;cursor:pointer;font-variant-numeric:tabular-nums}.cvw.on{background:#fff;color:#000}
+@media (prefers-color-scheme:dark){#vmsg,.verr{color:#ff8a80}.vcorr{background:#1d3524;color:#a5e3b3}}
 </style>
 <section class="tab" id="t-verify" aria-labelledby="h-verify">
   <h2 id="h-verify" class="sr">Verify</h2>
@@ -374,6 +380,7 @@ body.viewing #view{display:flex}
   <div id="lvbody">
     <div id="lvsta" role="status" aria-live="off"></div><div id="lvoff"></div>
     <div id="lvwhere"></div><div id="lvacc"></div><div id="lvalso"></div>
+    <div class="vcorr" id="lvcorr" hidden><span></span><button type="button" data-undo>Undo</button></div>
     <div class="row"><button class="btn alt sm" id="lvcopy" type="button">Copy</button><button class="btn alt sm" id="lvstake" type="button">At a stake</button><span class="hint" id="lvmsg" role="status" aria-live="polite"></span></div>
     <div id="lvlist"></div>
   </div>
@@ -390,6 +397,7 @@ body.viewing #view{display:flex}
   <select class="vin" id="tstage" aria-label="Stage" hidden></select>
   <div class="vtwo"><input class="vin" id="tb" placeholder="Begin station" autocomplete="off" aria-label="Begin station" aria-describedby="terr"><input class="vin" id="te" placeholder="End (optional)" autocomplete="off" aria-label="End station, optional" aria-describedby="terr"></div>
   <div class="vtwo" id="there" hidden><button type="button" class="vbtn sm" id="tbh">Begin here</button><button type="button" class="vbtn sm" id="teh">End here</button></div>
+  <div id="toffer" hidden><p id="toft" role="status"></p><div class="vtwo"><button type="button" class="vact sm" id="topl"></button><button type="button" class="vbtn sm" id="tohr"></button></div></div>
   <p class="verr" id="terr" aria-live="polite"></p>
   <button type="button" class="vact" id="tgo">Verify</button>
 </div></div>
@@ -397,6 +405,7 @@ body.viewing #view{display:flex}
   <div class="cvv">
     <video id="camvid" playsinline autoplay muted></video>
     <div class="cvo cvtop"><div id="cvsta" role="status" aria-live="off"></div><div id="cvsub"></div></div>
+    <div class="cvo cvoffer" id="cvoffer" hidden><p id="cvoft" role="status"></p><div class="vtwo"><button type="button" class="cvw on" id="cvopl"></button><button type="button" class="cvw" id="cvohr"></button></div></div>
     <div class="cvo cvitem" id="cvitem" hidden><small>Nearest item</small><b id="cvname"></b></div>
     <button type="button" class="cvpill" id="cvstake">At a stake</button>
     <button type="button" class="cvpill" id="cvclose">Close</button>
@@ -406,14 +415,16 @@ body.viewing #view{display:flex}
 </div>
 <div id="ksheet" class="veil top" style="z-index:13" hidden><div class="vsh" role="dialog" aria-modal="true" aria-labelledby="ksht">
   <div class="vshh"><b id="ksht">At a stake</b><button type="button" id="kshx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="vcorr" id="kcorr" hidden><span></span><button type="button" data-undo>Undo</button></div>
   <input class="vin" id="kq" placeholder="Stake station, 198+50" autocomplete="off" aria-label="Stake station" aria-describedby="kerr">
   <input class="vin" id="ko" placeholder="Offset (optional), 45 Rt" autocomplete="off" aria-label="Offset, optional" aria-describedby="kerr">
   <p class="verr" id="kerr" aria-live="polite"></p>
-  <button type="button" class="vact" id="kgo">Correct to this stake</button>
+  <p class="vres" id="kres" role="status" aria-live="polite"></p>
+  <div class="vtwo"><button type="button" class="vbtn" id="kck">Check only</button><button type="button" class="vact" id="kgo">Correct</button></div>
 </div></div>
 
 <script src="gps_station.js?v=5bf867486bb8"></script>
-<script src="field.js?v=7c5e6878d658"></script>
+<script src="field.js?v=29e904585841"></script>
 <script>
 let BUNDLE = null, ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -869,7 +880,8 @@ $('latlon').addEventListener('keydown', e => { if (e.key === 'Enter') typed(); }
 // It runs only while the app is open in front: the phone stops giving a web app positions when it is locked or behind another app.
 // Accuracy (12/22/26): the fixes are steadied first (GpsStation.tracker: carried forward with the phone's speed and course, weighted by each fix's
 // accuracy, a fix worse than 165 ft not used), then corrected from stake checks (STK), then read on the lines. A reading worse than 30 ft shows in red.
-const LV = {id: null, at: 0, tick: null, lock: null, text: '', keys: '', n: 0, r: null, acc: 0, poor: 0, how: '', pos: null, ne: null};
+const LV = {id: null, at: 0, tick: null, lock: null, text: '', keys: '', n: 0, r: null, acc: 0, poor: 0, how: '', stk: null, pos: null, ne: null};
+const staText = s => `${Math.floor(s / 100)}+${String(Math.floor(s % 100)).padStart(2, '0')}`;
 let TRK = null;
 const liveOK = () => 'geolocation' in navigator && (ENC || /[?&]live\b/.test(location.search));      // the Claude page is not given positions
 const lvStrips = f => document.querySelectorAll('.lvstrip').forEach(f);
@@ -882,7 +894,7 @@ function lvFix(p) {
   const [n0, e0] = GPS.ll2ne(lat, lon), f = TRK.add(n0, e0, ft, Date.now(), num(sp) && sp >= 0 ? sp * 3.28084 : null, num(hd) ? hd : null);
   LV.n++; if (!f) { LV.poor = ft; return lvPaint(); }      // too poor to use: the last good reading stays and ages
   const c = STK.apply(f.N, f.E, Date.now());
-  Object.assign(LV, {at: Date.now(), acc: ft, poor: 0, how: c.how, pos: {lat, lon}, ne: [f.N, f.E], r: GPS.stationNE(c.N, c.E)}); vsay(''); lvPaint();
+  Object.assign(LV, {at: Date.now(), acc: ft, poor: 0, how: c.how, stk: c, pos: {lat, lon}, ne: [f.N, f.E], r: GPS.stationNE(c.N, c.E)}); vsay(''); lvPaint();
 }
 function lvPaint() {      // the one reading, shown on the Verify bar, the large view, the strips and over the camera
   const on = LV.id !== null, r = LV.r, got = !!(on && LV.at && r), age = got ? Math.floor((Date.now() - LV.at) / 1000) : 0, stale = age >= 6;
@@ -899,7 +911,9 @@ function lvPaint() {      // the one reading, shown on the Verify bar, the large
   lvShow(sta, off, where, acc, also); $('live').classList.toggle('stale', stale); $('lvacc').classList.toggle('poor', bad || (on && !got && !!LV.poor));
   lvStrips(b => { b.textContent = got ? `${one} · ± ${LV.acc} ft` : one; b.classList.toggle('stale', stale); });
   $('v1').textContent = one; $('v2').innerHTML = two; $('vbar').classList.toggle('stale', stale);
-  $('cvsta').textContent = one; $('cvsub').innerHTML = two || esc(acc);
+  const hd = headNow(); $('cvsta').textContent = one; $('cvsub').innerHTML = (two || esc(acc)) + (hd ? ' · facing ' + hd.pt : '');
+  const k = got && LV.how === 'stake' && LV.stk && LV.stk.by ? LV.stk : null, kage = k ? (Date.now() - k.by.t) / 60000 : 0, kt = k ? `Corrected ${Math.round(k.ft)} ft at ${staText(k.by.sta)} · ` + (kage < 10 ? `${Math.max(1, Math.ceil(10 - kage))} min left` : `fading, ${Math.max(1, Math.ceil(15 - kage))} min left`) : '';      // which stake check moves the reading, and for how long: in full for 10 minutes, then fading out by 15
+  for (const id of ['lvcorr', 'kcorr']) { $(id).hidden = !k; $(id).firstElementChild.textContent = kt; }
   const near = got && r.primary && !stale ? nearItems(r, 600)[0] : null; $('cvitem').hidden = !near; if (near) $('cvname').textContent = near.title;
   lvItems(got && r.primary ? r : null);
 }
@@ -947,39 +961,52 @@ document.addEventListener('visibilitychange', lvWake);      // the phone drops t
 // from the reading, or taken on a reading worse than 50 ft, is refused. ----
 const STK = (() => {
   const AT = 'vc-stakes'; let L = []; try { L = JSON.parse(localStorage.getItem(AT) || '[]') || []; } catch (e) {}
-  const keep = () => { try { localStorage.setItem(AT, JSON.stringify(L.slice(-300))); } catch (e) {} }, fade = (x, a, b) => Math.max(0, Math.min(1, (b - x) / (b - a)));
-  function apply(N, E, now) {
-    const near = L.filter(c => Math.hypot(N - c.N, E - c.E) <= 800); let v = [0, 0], how = '';
+  for (const c of L) if (!c.id) c.id = 'sk-' + Math.round(c.t).toString(36) + 'local';
+  const keep = () => { L.sort((a, b) => a.t - b.t); try { localStorage.setItem(AT, JSON.stringify(L.slice(-300))); } catch (e) {} }, fade = (x, a, b) => Math.max(0, Math.min(1, (b - x) / (b - a)));
+  function apply(N, E, now) {      // "only" checks measured the reading and correct nothing
+    const use = L.filter(c => !c.only), near = use.filter(c => Math.hypot(N - c.N, E - c.E) <= 800); let v = [0, 0], how = '', by = null, w = 0;
     if (near.length >= 3) { v = [near.reduce((s, c) => s + c.dN, 0) / near.length, near.reduce((s, c) => s + c.dE, 0) / near.length]; how = 'area'; }
-    for (let i = L.length - 1; i >= 0; i--) { const c = L[i], w = Math.min(fade((now - c.t) / 60000, 10, 15), fade(Math.hypot(N - c.N, E - c.E), 400, 600)); if (w > 0) { v = [v[0] + w * (c.dN - v[0]), v[1] + w * (c.dE - v[1])]; how = 'stake'; break; } }
-    return {N: N + v[0], E: E + v[1], how};
+    for (let i = use.length - 1; i >= 0; i--) { const c = use[i], k = Math.min(fade((now - c.t) / 60000, 10, 15), fade(Math.hypot(N - c.N, E - c.E), 400, 600)); if (k > 0) { v = [v[0] + k * (c.dN - v[0]), v[1] + k * (c.dE - v[1])]; how = 'stake'; by = c; w = k; break; } }
+    return {N: N + v[0], E: E + v[1], how, by, w, ft: Math.hypot(v[0], v[1])};
   }
-  return {apply, all: () => L, add(c) { L.push(c); keep(); }, clear() { L = []; keep(); }};
+  return {apply, all: () => L, has: id => L.some(c => c.id === id), add(c) { L.push(c); keep(); }, drop(id) { const n = L.length; L = L.filter(c => c.id !== id); if (L.length !== n) keep(); return L.length !== n; }, clear() { L = []; keep(); }};
 })();
-function stakeOpen() { $('kq').value = ''; $('ko').value = ''; $('kerr').textContent = ''; $('ksheet').hidden = false; $('kq').focus(); }
-function stakeSave() {
+function stakeAgain() { if (LV.ne && LV.r) { const c = STK.apply(LV.ne[0], LV.ne[1], Date.now()); LV.how = c.how; LV.stk = c; LV.r = GPS.stationNE(c.N, c.E); } lvPaint(); stakeCard(); }      // the reading on screen with the checks as they are now
+function stakeOpen() { $('kq').value = ''; $('ko').value = ''; $('kerr').textContent = ''; $('kres').textContent = ''; $('ksheet').hidden = false; $('kq').focus(); }
+function stakeSave(only) {      // only = "Check only": says how far the reading is from the stake and changes nothing
   const say = t => { $('kerr').textContent = t; }, m = $('kq').value.trim().match(/^(?:"?([A-Za-z][A-Za-z0-9]*)"?\s+)?(\d{1,4})\+(\d{2}(?:\.\d+)?)$/), o = $('ko').value.trim(), om = o.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft)?\s*(lt|rt|left|right)$/i);
+  say(''); $('kres').textContent = '';
   if (!m) { say('Enter the stake station, for example 198+50'); return $('kq').focus(); }
   if (o && !om) { say('Enter the offset like 45 Rt, or leave it empty'); return $('ko').focus(); }
   if (!lvFresh() || !LV.ne) return say('No current position. Wait for the station to show.');
-  if (LV.acc > 50) return say(`GPS is too poor here to correct from (± ${LV.acc} ft).`);
+  if (LV.acc > 50) return say(`GPS is too poor here to ${only ? 'check' : 'correct'} from (± ${LV.acc} ft).`);
   const line = m[1] ? GPS.lines.find(l => l.toLowerCase() === m[1].toLowerCase()) : LV.r.primary[0]; if (!line) return say(`Line ${m[1]} is not in the app. Lines: ${GPS.lines.join(', ')}.`);
   const sta = +m[2] * 100 + +m[3], raw = GPS.stationNE(LV.ne[0], LV.ne[1]).all.find(c => c[0] === line); if (!raw) return say(`You are not within 300 ft of the "${line}" line.`);
   const off = om ? (/^l/i.test(om[2]) ? -1 : 1) * +om[1] : raw[2], pt = GPS.point(line, sta, off); if (!pt) return say('That station is not on the line.');
   const dN = pt[0] - LV.ne[0], dE = pt[1] - LV.ne[1], d = Math.hypot(dN, dE); if (d > 100) return say(`That stake is ${Math.round(d)} ft from your reading. Check the station.`);
-  STK.add({t: Date.now(), N: LV.ne[0], E: LV.ne[1], dN, dE, line, sta, off, typedOff: !!om, acc: LV.acc, lat: LV.pos.lat, lon: LV.pos.lon});
-  const c = STK.apply(LV.ne[0], LV.ne[1], Date.now()); LV.how = c.how; LV.r = GPS.stationNE(c.N, c.E); $('ksheet').hidden = true; lvPaint(); stakeCard();
+  const c = {id: 'sk-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t: Date.now(), N: LV.ne[0], E: LV.ne[1], dN, dE, line, sta, off, typedOff: !!om, acc: LV.acc, lat: LV.pos.lat, lon: LV.pos.lon};
+  if (only) {
+    const at = GPS.stationNE(pt[0], pt[1]).all.find(x => x[0] === line), now = LV.r.all.find(x => x[0] === line); if (!at || !now) return say(`You are not within 300 ft of the "${line}" line.`);
+    const ds = Math.round(now[1] - at[1]), dx = om ? Math.round(now[2] - at[2]) : null; c.only = true; c.read = [ds, dx]; c.was = LV.how; STK.add(c); VF.stakePut(c); stakeCard();
+    $('kres').textContent = 'Reads ' + (ds ? `${Math.abs(ds)} ft ${ds > 0 ? 'ahead of' : 'behind'} the stake` : 'on the stake') + (dx === null ? '' : dx ? `, ${Math.abs(dx)} ft ${dx > 0 ? 'right' : 'left'} of it` : ', on its offset') + '. Nothing changed.'; return;
+  }
+  STK.add(c); VF.stakePut(c); $('ksheet').hidden = true; stakeAgain();
 }
-function stakeCard() { const n = STK.all().length; $('stkcard').style.display = n ? 'flex' : 'none'; $('stknote').textContent = `${n} stake ${n === 1 ? 'check' : 'checks'} on this phone. Each one corrects the live station nearby.`; $('stkclr').textContent = 'Remove all'; }
-$('kgo').addEventListener('click', stakeSave); $('kshx').addEventListener('click', () => { $('ksheet').hidden = true; });
-for (const id of ['kq', 'ko']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') stakeSave(); });
-for (const id of ['kq', 'ko']) $(id).addEventListener('input', () => { $('kerr').textContent = ''; });
+function stakeUndo() { const c = LV.stk && LV.stk.by; if (!c) return; STK.drop(c.id); VF.stakeDrop(c); $('kres').textContent = 'Correction removed.'; stakeAgain(); }
+function stakeMerge() {      // stake checks made on another device come in with the shared record; one taken back there is taken back here
+  let n = 0; for (const x of VF.stakes()) { if (x.gone) { if (STK.drop(x.id)) n++; } else if (x.c && !STK.has(x.id) && isFinite(x.c.dN) && isFinite(x.c.dE)) { STK.add({...x.c, id: x.id}); n++; } } if (n) stakeAgain();
+}
+function stakeCard() { const all = STK.all(), n = all.filter(c => !c.only).length, k = all.length - n; $('stkcard').style.display = all.length ? 'flex' : 'none'; $('stknote').textContent = `${plural(n, 'stake correction')} and ${plural(k, 'check')} on this phone. A correction moves the live station nearby; a check only measured it.`; $('stkclr').textContent = 'Remove all'; }
+$('kgo').addEventListener('click', () => stakeSave(false)); $('kck').addEventListener('click', () => stakeSave(true)); $('kshx').addEventListener('click', () => { $('ksheet').hidden = true; });
+for (const b of document.querySelectorAll('[data-undo]')) b.addEventListener('click', stakeUndo);
+for (const id of ['kq', 'ko']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+for (const id of ['kq', 'ko']) $(id).addEventListener('input', () => { $('kerr').textContent = ''; $('kres').textContent = ''; });
 $('lvstake').addEventListener('click', stakeOpen); $('cvstake').addEventListener('click', stakeOpen);
 $('stkcopy').addEventListener('click', async () => {      // in the form of tools/gps_station/GPS_Station_Checks.json, for the chat converter
-  const t = JSON.stringify(STK.all().map(c => ({lat: +c.lat.toFixed(7), lon: +c.lon.toFixed(7), line: c.line, sta: c.sta, off: +c.off.toFixed(1), src: `stake check in the app ${new Date(c.t).toLocaleString()}, ± ${c.acc} ft${c.typedOff ? '' : ', offset as read'}`})), null, 1);
+  const t = JSON.stringify(STK.all().map(c => ({lat: +c.lat.toFixed(7), lon: +c.lon.toFixed(7), line: c.line, sta: c.sta, off: +c.off.toFixed(1), src: `stake ${c.only ? 'check' : 'correction'} in the app ${new Date(c.t).toLocaleString()}, ± ${c.acc} ft${c.typedOff ? '' : ', offset as read'}` + (c.read ? `, read ${c.read[0]} ft along${c.read[1] === null ? '' : ' and ' + c.read[1] + ' ft across'}${c.was ? ' (corrected reading)' : ''}` : '')})), null, 1);
   let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {} $('stkmsg').textContent = ok ? 'Copied.' : 'Could not copy on this device.';
 });
-$('stkclr').addEventListener('click', e => { if (e.target.textContent !== 'Tap again to remove') { e.target.textContent = 'Tap again to remove'; return; } STK.clear(); $('stkmsg').textContent = ''; stakeCard(); });
+$('stkclr').addEventListener('click', e => { if (e.target.textContent !== 'Tap again to remove') { e.target.textContent = 'Tap again to remove'; return; } for (const c of STK.all().slice()) VF.stakeDrop(c); STK.clear(); $('stkmsg').textContent = ''; stakeAgain(); });
 
 // ---- Verify fills the screen between the title and the tabs; sheets stay above the keyboard ----
 function fitVerify() {
@@ -1032,14 +1059,16 @@ $('matchbox').addEventListener('input', e => { if (e.target.id !== 'chzq') retur
 // the signal is back (pendRun), or the inspector chooses the item at once.
 let SHOT = null;      // the photo on screen
 const mbShow = html => { $('matchbox').innerHTML = html; $('vsheet').hidden = false; };
-function mbClose() { const s = SHOT; if (s && s.lim && s.saved) noteLimits(s.saved.item, s.saved.stage, s.lim); $('vsheet').hidden = true; $('matchbox').innerHTML = ''; SHOT = null; }
+function mbClose() { const s = SHOT; if (s && s.saved) noteLim(s.saved.item, s.saved.stage, s.lim); $('vsheet').hidden = true; $('matchbox').innerHTML = ''; SHOT = null; }
 const shotTop = s => `<img alt="Field photo" src="${s.url}">`, shotAt = s => s.where ? `<span class="vwh">${esc(s.where)}</span>` : '';
 function candsOf(ll) { let c = []; if (ll && GPS) { const r = GPS.station(ll[0], ll[1]); if (r.primary) c = nearItems(r, 600); } return c.length ? {cands: c, all: false} : {cands: ITEMS.slice(), all: true}; }
 function mbChoose(s, msg) { const c = candsOf(s.ll); mbShow(shotTop(s) + (msg ? `<span class="vst">${esc(msg)}</span>` : '') + shotAt(s) + chooser(c.cands, null, !c.all)); }
 function mbWait(s) { mbShow(shotTop(s) + `<span class="mt">Waiting for signal</span>` + shotAt(s) + `<div class="vtwo"><button type="button" class="vbtn" id="mbnow">Choose the item</button><button type="button" class="vact" id="mbdone">Done</button></div>`); }
+const stakeOf = m => { const k = m && m.stake; return k && typeof k.station === 'string' && /^\d{1,4}\+\d{2}(\.\d+)?$/.test(k.station.trim()) ? (k.line && /^[A-Za-z][A-Za-z0-9]{0,5}$/.test(k.line) ? `"${k.line}" ` : '') + k.station.trim() : ''; };      // a station the match service read off a stake in the photo
 function mbMatch(s, it, m) {
-  const c = candsOf(s.ll), sure = (m.confidence || 'low') === 'high';
+  const c = candsOf(s.ll), sure = (m.confidence || 'low') === 'high', sk = stakeOf(m);
   mbShow(shotTop(s) + `<span class="mt">${esc(it.title)}</span><span class="vstg">Stage ${m.stage} of ${it.stages.length} · ${esc(it.stages[m.stage - 1] || '')}${sure ? '' : ' <span class="pill todo">check</span>'}</span>` + shotAt(s) +
+    (sk ? `<div class="vstk"><span>Stake reads ${esc(sk)}</span><button type="button" class="btn alt sm" data-stk="b" aria-pressed="false">Begin</button><button type="button" class="btn alt sm" data-stk="e" aria-pressed="false">End</button></div>` : '') +
     `<div class="vtwo"><button type="button" class="vbtn" id="mbchg" aria-expanded="false" aria-controls="mbalt">Change</button><button type="button" class="vact" data-open="${esc(it.key)}" data-stage="${m.stage - 1}">Correct</button></div>` +
     `<div id="mbalt" hidden>${m.evidence ? `<p class="ev">${esc(m.evidence)}</p>` : ''}${chooser([it, ...c.cands.filter(i => i.key !== it.key)], m, !c.all)}</div>`);
 }
@@ -1051,7 +1080,7 @@ async function askMatch(s, cands, all) {      // {m, model} from the stage match
     return r.ok ? {m: j.match, model: j.model} : {err: j.error || `The match service answered ${r.status}.`}; }
   catch (e) { return {off: true}; }
 }
-async function matchPhoto(file, fromCamera) {
+async function matchPhoto(file, fromCamera, head) {      // head = the compass reading when the photo was taken in the app
   let url = ''; try { url = await shrink(file, 1568); } catch (e) { return vsay('This photo could not be read. Try another one.'); }
   vsay(''); mbShow(`<img alt="Field photo" src="${url}"><span class="vst"><span class="spin" aria-hidden="true"></span>Finding the item</span>`);
   let g = null, when = new Date(); if (!fromCamera) { try { const hd = await file.slice(0, 262144).arrayBuffer(), e = exifGps(hd); if (e) g = {...e, src: 'the photo'}; when = exifDate(hd) || (file.lastModified ? new Date(file.lastModified) : when); } catch (e) {} }
@@ -1059,9 +1088,9 @@ async function matchPhoto(file, fromCamera) {
   const live = fromCamera && lvFresh() ? {r: LV.r, acc: LV.acc, how: LV.how} : null;      // a photo taken with the live station on carries that reading and its accuracy
   if (!g && live) g = {lat: LV.pos.lat, lon: LV.pos.lon, src: 'live station'};
   if (!g) g = await position();
-  let where = ''; if (g && GPS) { const r = live ? live.r : GPS.station(g.lat, g.lon); if (r.primary) where = `approx. ${GPS.fmtOne(r.primary)}` + (live ? `, ± ${live.acc} ft${live.how ? ', corrected' : ''}` : '') + ` (${g.src})`; }
+  let where = ''; if (g && GPS) { const r = live ? live.r : GPS.station(g.lat, g.lon); if (r.primary) where = `approx. ${GPS.fmtOne(r.primary)}` + (live ? `, ± ${live.acc} ft${live.how ? ', corrected' : ''}` : '') + (head ? `, facing ${head.pt}` : '') + ` (${g.src})`; }
   const s = SHOT = {url, where, m: null, at: when.getTime(), day: mdy(when), taken: when.toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}),
-    gps: g ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}${where ? ' · ' + where : ''}` : '', ll: g ? [g.lat, g.lon] : null, lim: fromCamera ? takeLim() : ''}, shown = () => SHOT === s;
+    gps: g ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}${where ? ' · ' + where : ''}` : '', ll: g ? [g.lat, g.lon] : null, lim: fromCamera ? takeLim() : null, head: head ? {heading: head.deg, hacc: head.acc} : null}, shown = () => SHOT === s;
   if (!MATCH_URL) return mbChoose(s, '');
   const c = candsOf(s.ll), a = await askMatch(s, c.cands, c.all);
   if (a.off) { try { await VF.pendAdd(pendOf(s)); } catch (e) {} pendPaint(); if (shown()) mbWait(s); return; }
@@ -1070,32 +1099,34 @@ async function matchPhoto(file, fromCamera) {
   if (!it || !m.stage) {      // no diagram matched: the photo goes to the builder by itself
     if (VF.on()) { try { s.rq = await VF.autoRequest(s); } catch (e) {} drawWork(); }
     if (shown()) mbChoose(s, 'No match among the diagrams here'); return; }
-  if (VF.on()) { try { s.saved = await VF.savePhoto(url, it.key, m.stage - 1, m, where, s.taken, s.at); } catch (e) {} drawWork(); }
-  if (shown()) mbMatch(s, it, m); else if (s.lim && s.saved) noteLimits(it.key, m.stage - 1, s.lim);
+  if (VF.on()) { try { s.saved = await VF.savePhoto(url, it.key, m.stage - 1, m, where, s.taken, s.at, s.head); } catch (e) {} drawWork(); }
+  if (shown()) mbMatch(s, it, m); else if (s.saved) noteLim(it.key, m.stage - 1, s.lim);
 }
 $('cam').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) { camClose(true); matchPhoto(f, true); } });
 $('vshx').addEventListener('click', mbClose);
 $('matchbox').addEventListener('click', async e => {      // picking a stage saves the photo with it, or moves it there if the match had put it elsewhere
   const chg = e.target.closest('#mbchg'); if (chg) { const a = $('mbalt'); a.hidden = !a.hidden; chg.setAttribute('aria-expanded', !a.hidden); if (!a.hidden) a.scrollIntoView({block: 'nearest'}); return; }
   if (e.target.closest('#mbdone')) return mbClose();
+  const sk = e.target.closest('[data-stk]'); if (sk) { const my = SHOT, t = my && stakeOf(my.m); if (!t) return; const k = sk.dataset.stk, on = sk.getAttribute('aria-pressed') !== 'true'; my.lim = my.lim && typeof my.lim === 'object' ? my.lim : {b: null, e: null};      // the stake in the photo as the item's begin or end: only when the inspector says so
+    my.lim[k] = on ? {t, stake: 1} : null; sk.setAttribute('aria-pressed', on); return; }
   if (e.target.closest('#mbnow')) return SHOT && mbChoose(SHOT, '');
   if (e.target.closest('#chzrq')) { const my = SHOT, name = $('chzq').value.trim(); if (!my || !name) return;      // the inspector typed an item no diagram covers: the photo goes to the builder under that name
-    try { if (my.saved) { VF.dropPhoto(my.saved); my.saved = null; } if (my.rq) VF.dropRequest(my.rq); my.rq = await VF.autoRequest(my, name); if (my.pend) VF.pendDel(my.pend).then(pendPaint); my.lim = ''; mbClose(); showDay(my.day); } catch (x) { $('chzres').insertAdjacentHTML('beforeend', '<span class="hint">The photo could not be stored on this phone.</span>'); }
+    try { if (my.saved) { VF.dropPhoto(my.saved); my.saved = null; } if (my.rq) VF.dropRequest(my.rq); my.rq = await VF.autoRequest(my, name); if (my.pend) VF.pendDel(my.pend).then(pendPaint); my.lim = null; mbClose(); showDay(my.day); } catch (x) { $('chzres').insertAdjacentHTML('beforeend', '<span class="hint">The photo could not be stored on this phone.</span>'); }
     drawWork(); return; }
   const o = e.target.closest('[data-open]'); if (!o) return; const key = o.dataset.open, stg = +o.dataset.stage, my = SHOT;
   if (my && VF.on()) { try {
     if (my.saved && (my.saved.item !== key || my.saved.stage !== stg)) my.saved = VF.movePhoto(my.saved, key, stg);
-    else if (!my.saved) { my.saved = await VF.savePhoto(my.url, key, stg, my.m, my.where, my.taken, my.at); if (my.rq) { VF.dropRequest(my.rq); my.rq = null; } }
+    else if (!my.saved) { my.saved = await VF.savePhoto(my.url, key, stg, my.m, my.where, my.taken, my.at, my.head); if (my.rq) { VF.dropRequest(my.rq); my.rq = null; } }
   } catch (x) {} }
   if (my && my.pend) VF.pendDel(my.pend).then(pendPaint);
-  if (my && my.lim) { noteLimits(key, stg, my.lim); my.lim = ''; }
+  if (my && my.lim) { noteLim(key, stg, my.lim); my.lim = null; }
   const s = my && my.saved; mbClose();
   if (s) return openCard(s.day, s.item, s.stage);      // the photo is on its card now
   openItem(key, stg); });
 
 // ---- photos waiting for signal (12/22/26): kept on the phone (VF.pend*), matched one by one when the service answers again; a match puts the photo
 // on its card as it does with signal, no match sends it to the builder. The line on Verify opens the first one so the inspector can choose the item. ----
-const pendOf = s => ({id: s.pend || (s.pend = 'pd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), url: s.url, where: s.where, at: s.at, day: s.day, taken: s.taken, gps: s.gps, ll: s.ll, lim: s.lim || ''});
+const pendOf = s => ({id: s.pend || (s.pend = 'pd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), url: s.url, where: s.where, at: s.at, day: s.day, taken: s.taken, gps: s.gps, ll: s.ll, lim: s.lim || null, head: s.head || null});
 let PBUSY = false;
 async function pendPaint() { let n = 0; try { n = (await VF.pendAll()).length; } catch (e) {} const b = $('vpend'); b.hidden = !n; b.textContent = n ? `${plural(n, 'photo')} waiting for signal` : ''; fitVerify(); }
 async function pendRun() {
@@ -1105,7 +1136,7 @@ async function pendRun() {
     const c = candsOf(p.ll), a = await askMatch(p, c.cands, c.all); if (a.off || a.err || !a.m) break;      // not now: try again later
     if (!(await VF.pendAll()).some(x => x.id === p.id) || (SHOT && SHOT.pend === p.id)) continue;      // chosen by hand meanwhile
     const m = a.m, it = m.item_key && ITEMS.find(i => i.key === m.item_key);
-    if (it && m.stage) { await VF.savePhoto(p.url, it.key, m.stage - 1, m, p.where, p.taken, p.at); if (p.lim) noteLimits(it.key, m.stage - 1, p.lim); } else await VF.autoRequest({...p, m});
+    if (it && m.stage) { await VF.savePhoto(p.url, it.key, m.stage - 1, m, p.where, p.taken, p.at, p.head); noteLim(it.key, m.stage - 1, p.lim); } else await VF.autoRequest({...p, m});
     await VF.pendDel(p.id);
   } } catch (e) {}
   PBUSY = false; pendPaint(); try { drawWork(); } catch (e) {}
@@ -1117,11 +1148,29 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) pend
 // ---- station limits of an item (12/22/26): typed, or taken from the live station ("Set begin", "Set end" in the camera; "Begin here", "End here"
 // when typing). They go into that stage's note for today, which the diary text and the record carry. From the live station they are written
 // "approx." with the phone's accuracy; a stake or the plan callout governs. ----
-function limText(b, e) {
-  if (!b && !e) return ''; const g = [b, e].filter(x => x && x.gps);
-  return (b && e ? `Limits: ${b.t} to ${e.t}` : `Station: ${(b || e).t}`) + (g.length ? ` (approx., ± ${Math.max(...g.map(x => x.acc))} ft${g.some(x => x.how === 'stake') ? ', corrected at a stake' : ''})` : '');
+const limPart = x => x.t + (x.plan ? ' (plan)' : x.stake ? ' (stake)' : x.gps ? ` (approx., ± ${x.acc} ft${x.how === 'stake' ? ', corrected at a stake' : ''})` : '');
+function limText(b, e) { return b && e ? `Limits: ${limPart(b)} to ${limPart(e)}` : b ? `Station: ${limPart(b)}` : e ? `End station: ${limPart(e)}` : ''; }
+function noteLimits(key, stage, b, e) {      // a new begin or end joins the end the note already has
+  if (!b && !e) return; const s = st(key, stage, true), lines = (s.note || '').split('\n').filter(l => l.trim()), at = lines.findIndex(l => /^(Limits|Station|End station): /.test(l)); let ob = '', oe = '';
+  if (at >= 0) { const l = lines[at], m = l.match(/^Limits: (.+) to (.+)$/); if (m) { ob = m[1]; oe = m[2]; } else if (l.startsWith('Station: ')) ob = l.slice(9); else oe = l.slice(13); lines.splice(at, 1); }
+  const nb = b ? limPart(b) : ob, ne = e ? limPart(e) : oe; lines.push(nb && ne ? `Limits: ${nb} to ${ne}` : nb ? `Station: ${nb}` : `End station: ${ne}`); s.note = lines.join('\n'); save();
 }
-function noteLimits(key, stage, text) { const s = st(key, stage, true); s.note = [...(s.note || '').split('\n').filter(l => l.trim() && !/^(Limits|Station): /.test(l)), text].join('\n'); save(); }
+const noteLim = (key, stage, lim) => { if (lim && typeof lim === 'object') noteLimits(key, stage, lim.b, lim.e); };
+// A plan begin or end close to where the inspector stands (within the phone's ±, 25 ft at least) is offered in place of the GPS station (12/22/26: the plan
+// callout governs). only = the diagram chosen in "Type"; otherwise any diagram on that line.
+function planNear(only) {
+  if (!lvFresh()) return null; const tol = Math.max(25, LV.acc); let best = null;
+  for (const i of only ? [only] : ITEMS) { const p = parseItem(i), c = p && LV.r.all.find(x => x[0] === p.line); if (!c) continue;
+    for (const sta of [p.a, p.b]) { const d = c[1] - sta; if (Math.abs(d) <= tol && (!best || Math.abs(d) < Math.abs(best.d))) best = {it: i, line: p.line, sta, d, end: sta === Math.max(p.a, p.b) && p.a !== p.b}; } }
+  return best;
+}
+function limPick(only, ui, done) {      // false when there is no reading to take
+  const h = hereLim(); if (!h) return false; const p = planNear(only); $(ui.b).hidden = true; if (!p) { done(h); return true; }
+  const d = Math.round(p.d); $(ui.t).textContent = `${p.it.title}: plan ${p.end ? 'end' : 'begin'} ` + (d ? `is ${Math.abs(d)} ft ${d > 0 ? 'back' : 'ahead'}` : 'is here');
+  $(ui.p).textContent = 'Plan ' + staText(p.sta); $(ui.h).textContent = 'Here ' + h.t.replace(/^"[^"]*" /, '');
+  $(ui.p).onclick = () => { $(ui.b).hidden = true; done({t: `"${p.line}" ${staText(p.sta)}`, plan: 1}); }; $(ui.h).onclick = () => { $(ui.b).hidden = true; done(h); };
+  $(ui.b).hidden = false; return true;
+}
 const hereLim = () => lvFresh() ? {t: GPS.label(LV.r.primary[0], LV.r.primary[1]), acc: LV.acc, how: LV.how, gps: 1} : null;
 
 // ---- the camera with the live station over the picture (user, 12/22/26: the stationing "updated in real time while the camera is showing the
@@ -1130,23 +1179,32 @@ const hereLim = () => lvFresh() ? {t: GPS.label(LV.r.primary[0], LV.r.primary[1]
 // where the phone is, not what the camera points at. If the phone does not give the app its camera, the button opens the phone's own camera. ----
 let CAM = null, CAMBAD = false, LIM = {b: null, e: null};
 const camCan = () => LV.id !== null && !CAMBAD && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-function camLim() { for (const k of ['b', 'e']) { const x = LIM[k], B = $('cv' + k); B.textContent = x ? (k === 'b' ? 'Begin ' : 'End ') + x.t.replace(/^"[^"]*" /, '') : k === 'b' ? 'Set begin' : 'Set end'; B.classList.toggle('set', !!x); } }
-function takeLim() { const t = limText(LIM.b, LIM.e); LIM = {b: null, e: null}; camLim(); return t; }
+function camLim() { for (const k of ['b', 'e']) { const x = LIM[k], B = $('cv' + k); B.textContent = x ? (k === 'b' ? 'Begin ' : 'End ') + x.t.replace(/^"[^"]*" /, '') + (x.plan ? ' plan' : '') : k === 'b' ? 'Set begin' : 'Set end'; B.classList.toggle('set', !!x); } }
+function takeLim() { const l = LIM.b || LIM.e ? {b: LIM.b, e: LIM.e} : null; LIM = {b: null, e: null}; camLim(); return l; }
+// The direction the phone faces, from its compass (12/22/26): asked for once, from the tap that opens the camera, and saved with a photo taken in the app.
+// It is the phone's own magnetic reading; steel and equipment nearby pull it off.
+const HEAD = {on: false, deg: null, acc: null, at: 0};
+function headStart() {
+  if (HEAD.on || typeof DeviceOrientationEvent === 'undefined') return;
+  const go = () => { HEAD.on = true; const f = e => { const d = typeof e.webkitCompassHeading === 'number' ? e.webkitCompassHeading : e.absolute && typeof e.alpha === 'number' ? (360 - e.alpha) % 360 : null; if (d === null || !isFinite(d)) return; HEAD.deg = d; HEAD.acc = typeof e.webkitCompassAccuracy === 'number' && e.webkitCompassAccuracy >= 0 ? e.webkitCompassAccuracy : null; HEAD.at = Date.now(); }; addEventListener('deviceorientationabsolute', f); addEventListener('deviceorientation', f); };
+  if (typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(a => { if (a === 'granted') go(); }).catch(() => {}); else go();
+}
+function headNow() { return HEAD.deg !== null && Date.now() - HEAD.at < 3000 ? {deg: Math.round(HEAD.deg) % 360, acc: HEAD.acc === null ? null : Math.round(HEAD.acc), pt: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(HEAD.deg / 45) % 8]} : null; }
 async function camStart() {
   try { const c = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 3840}, height: {ideal: 2160}}});
     if ($('camv').hidden || CAM) { c.getTracks().forEach(t => t.stop()); return; } CAM = c; const v = $('camvid'); v.srcObject = c; await v.play().catch(() => {}); }
   catch (e) { CAMBAD = true; $('cvfail').hidden = false; }
 }
 function camStop() { if (CAM) CAM.getTracks().forEach(t => t.stop()); CAM = null; $('camvid').srcObject = null; }
-function camOpen() { LIM = {b: null, e: null}; camLim(); $('cvfail').hidden = true; $('camv').hidden = false; lvPaint(); camStart(); }
+function camOpen() { LIM = {b: null, e: null}; camLim(); $('cvfail').hidden = true; $('cvoffer').hidden = true; $('camv').hidden = false; headStart(); lvPaint(); camStart(); }
 function camClose(quiet) { if ($('camv').hidden) return; camStop(); $('camv').hidden = true; if (!quiet && (LIM.b || LIM.e)) typeOpen(LIM); }      // limits set but no photo: they go to the typed item
 async function camShot() {
   const v = $('camvid'); if (!v.videoWidth) return; const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
-  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); camClose(true); if (b) matchPhoto(b, true);
+  const hd = headNow(), b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); camClose(true); if (b) matchPhoto(b, true, hd);
 }
 $('vcam').addEventListener('click', e => { if (camCan()) { e.preventDefault(); camOpen(); } });
 $('cvshot').addEventListener('click', camShot); $('cvclose').addEventListener('click', () => camClose()); $('cvfx').addEventListener('click', () => camClose(true));
-$('cvb').addEventListener('click', () => { const h = hereLim(); if (h) { LIM.b = h; camLim(); } }); $('cve').addEventListener('click', () => { const h = hereLim(); if (h) { LIM.e = h; camLim(); } });
+for (const k of ['b', 'e']) $('cv' + k).addEventListener('click', () => limPick(null, {b: 'cvoffer', t: 'cvoft', p: 'cvopl', h: 'cvohr'}, x => { LIM[k] = x; camLim(); }));
 document.addEventListener('visibilitychange', () => { if ($('camv').hidden || !$('cvfail').hidden) return; if (document.hidden) camStop(); else camStart(); });      // the camera is let go while the app is behind
 
 // ---- "Type": a construction item by name, with its station limits if needed (user, 12/22/26). Diagrams that match show while typing, the nearest
@@ -1165,7 +1223,7 @@ function typeDraw() {
   $('tgo').textContent = TSEL || !q || hits.length || !VF.on() ? 'Verify' : 'Request a diagram'; $('there').hidden = LV.id === null;
 }
 function typeOpen(lim) {
-  TSEL = null; TLIM = lim && (lim.b || lim.e) ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = '';
+  TSEL = null; TLIM = lim && (lim.b || lim.e) ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true;
   $('tsheet').hidden = false; typeDraw(); if (!TLIM.b && !TLIM.e) $('tq').focus();
 }
 const typeClose = () => { $('tsheet').hidden = true; };
@@ -1176,14 +1234,14 @@ function typeGo() {
   if (lim.e && !lim.b) { say('Enter the begin station'); return $('tb').focus(); }
   let it = TSEL; if (!it) { const h = typeHits(); if (h.length === 1) it = h[0]; else if (h.length) return say('Pick one of the items'); }
   const text = limText(lim.b, lim.e);
-  if (it) { const stg = TSEL ? +$('tstage').value : Math.max(0, lastStage(it.key)); if (text) noteLimits(it.key, stg, text); typeClose(); return openItem(it.key, stg); }
+  if (it) { const stg = TSEL ? +$('tstage').value : Math.max(0, lastStage(it.key)); noteLimits(it.key, stg, lim.b, lim.e); typeClose(); return openItem(it.key, stg); }
   if (!VF.on()) return say('No diagram with that name');
-  typeClose(); VF.request({item: q, stations: text.replace(/^(Limits|Station): /, ''), gps: lvFresh() ? `${LV.pos.lat.toFixed(6)}, ${LV.pos.lon.toFixed(6)} · ${LV.text}` : '', form: 1});
+  typeClose(); VF.request({item: q, stations: text.replace(/^(Limits|Station|End station): /, ''), gps: lvFresh() ? `${LV.pos.lat.toFixed(6)}, ${LV.pos.lon.toFixed(6)} · ${LV.text}` : '', form: 1});
 }
 $('vtype').addEventListener('click', () => typeOpen()); $('tshx').addEventListener('click', typeClose); $('tgo').addEventListener('click', typeGo);
 $('tq').addEventListener('input', () => { TSEL = null; $('terr').textContent = ''; typeDraw(); });
 $('tq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('tq').blur(); } });
-for (const k of ['b', 'e']) { $('t' + k).addEventListener('input', () => { $('terr').textContent = ''; }); $('t' + k + 'h').addEventListener('click', () => { const h = hereLim(); if (!h) { $('terr').textContent = 'No current position. Wait for the station to show.'; return; } TLIM[k] = h; $('t' + k).value = h.t; $('terr').textContent = ''; }); }
+for (const k of ['b', 'e']) { $('t' + k).addEventListener('input', () => { $('terr').textContent = ''; }); $('t' + k + 'h').addEventListener('click', () => { $('terr').textContent = limPick(TSEL, {b: 'toffer', t: 'toft', p: 'topl', h: 'tohr'}, x => { TLIM[k] = x; $('t' + k).value = x.t; }) ? '' : 'No current position. Wait for the station to show.'; }); }
 $('tsug').addEventListener('click', e => { const b = e.target.closest('[data-k]'), it = b && ITEMS.find(i => i.key === b.dataset.k); if (!it) return; TSEL = it; $('tq').value = it.title; $('terr').textContent = ''; typeDraw(); });
 
 let GPS = null;

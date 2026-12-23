@@ -1,6 +1,6 @@
 // VerifyConstruct: field-check record, sheet viewer and diagram requests (12/21/26). Used by the installed app only: it needs the
 // vc-stage-match service (meta vc-match) and the access code. index.html calls VF.* and works without them on the Claude page.
-// Shares index.html's globals: ITEMS, MEM, TODAY, DAYS, GPS, APPCODE, MATCH_URL, $, esc, copyFrom, shrink, position, exifGps, openItem, pendRun.
+// Shares index.html's globals: ITEMS, MEM, TODAY, DAYS, GPS, APPCODE, MATCH_URL, $, esc, copyFrom, shrink, position, exifGps, openItem, pendRun, stakeMerge.
 const VF = (() => {
   const on = () => !!(MATCH_URL && APPCODE), base = () => MATCH_URL.replace(/\/+$/, '');
   const call = async (path, opt = {}) => {
@@ -21,7 +21,7 @@ const VF = (() => {
   // fields: c:<check no.> and xc:<text> = checked; m:<check no.> and xm:<text> = measured value; note; photo:<id>
   let SH = {}; const PU = {};      // SH = stored Item Stage PDFs, location maps and their pictures; PU = field photos already loaded
   let R = {dev: '', since: 0, cur: {}, q: [], rq: [], bad: 0}, ready = false, err = '', busy = false, timer = 0;
-  const K = e => `${e.day}|${e.item}|${e.stage}|${e.f}`;
+  const K = e => `${e.day}|${e.item}|${e.stage}|${e.f}`, STAKE = '_stake';
   const keep = () => put('kv', 'rec', R).catch(() => { err = 'This phone could not store the record. Free some space.'; });
   function info(item, stage, f) {
     const it = ITEMS.find(i => i.key === item) || {}, k = f.match(/^[cm]:(\d+)$/), c = k && ((it.checks || [])[stage] || [])[+k[1]];
@@ -44,7 +44,7 @@ const VF = (() => {
   function changed() { clearTimeout(timer); timer = setTimeout(record, 1200); }
   function clearStage(item, stage) { clearTimeout(timer); const pre = `${iso(TODAY)}|${item}|${stage}|`; let n = 0; for (const k of Object.keys(R.cur)) if (k.startsWith(pre) && !k.slice(pre.length).startsWith('photo:') && R.cur[k].v) { add(iso(TODAY), item, stage, k.slice(pre.length), ''); n++; } if (n) { keep(); sync(); } }
   function toScreen(e) {      // an entry from another device goes into the day's screen copy
-    if (e.f.startsWith('photo:') || iso(TODAY) !== e.day) return false;
+    if (e.f.startsWith('photo:') || e.item === STAKE || iso(TODAY) !== e.day) return false;
     const d = MEM[TODAY] || (MEM[TODAY] = {t: Date.now(), items: {}}), it = d.items[e.item] || (d.items[e.item] = {}), s = it[e.stage] || (it[e.stage] = {c: {}, m: {}, x: {}, note: ''}); if (!s.x) s.x = {};
     const f = e.f, a = f.slice(f.indexOf(':') + 1); if (f === 'note') s.note = e.v; else if (f.startsWith('c:')) s.c[a] = !!e.v; else if (f.startsWith('m:')) s.m[a] = e.v; else { const x = s.x[a] || (s.x[a] = {}); if (f.startsWith('xc:')) x.c = !!e.v; else x.m = e.v; } return true;
   }
@@ -64,7 +64,7 @@ const VF = (() => {
         for (const e of r.events) { R.since = Math.max(R.since, e.n); const k = K(e), c = R.cur[k]; if (!c || e.at > c.at) { R.cur[k] = {id: e.id, day: e.day, item: e.item, stage: e.stage, f: e.f, v: e.v, at: e.at, dev: e.dev, title: e.title, sname: e.sname, label: e.label, how: e.how}; if (toScreen(e)) seen = true; } } }
       try { if (!document.body.classList.contains('viewing')) drawWork(); } catch (e) {}
       if (seen) { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} if (!document.body.classList.contains('viewing')) route(); else { const f = $('frame').contentDocument, el = f && f.activeElement; if (!(el && /INPUT|TEXTAREA/.test(el.tagName))) redraw(); } }
-      err = ''; synced = true; await keep();
+      err = ''; synced = true; await keep(); try { stakeMerge(); } catch (e) {}
     } catch (e) { err = navigator.onLine === false || !e.status ? 'offline' : e.message; }
     busy = false; paint(); if (R.q.length && !err) sync(); else autoStage(); if (sent) pullRq();      // a sheet just asked for shows as queued on its card and in Daily Report
   }
@@ -90,10 +90,10 @@ const VF = (() => {
     R.rq.push({id, at: t || Date.now(), item: `Item Stage · ${i.title} · Stage ${+stage + 1} · ${us(day)}`, stations: '', gps: '', photos: [],
       note: `Diary stage sheet for ${us(day)}, Stage ${+stage + 1} (${i.sname}) of item ${item}. Use every field photo the record holds for this day, item and stage.`});
   }
-  async function savePhoto(url, item, stage, m, where, taken, at) {      // returns where it was saved
+  async function savePhoto(url, item, stage, m, where, taken, at, more) {      // returns where it was saved; more = {heading, hacc}: the compass reading of a photo taken in the app
     if (!on()) return null; const id = uid('ph'); await put('blobs', id, await (await fetch(url)).blob());
     const t = at || Date.now(), day = dayOf(t);
-    add(day, item, stage, 'photo:' + id, JSON.stringify({id, at: t, where: where || '', taken: taken || '', by: m && m.item_key === item && m.stage === stage + 1 ? 'matched' : 'picked', confidence: (m && m.confidence) || '', evidence: (m && m.evidence) || ''}), t);
+    add(day, item, stage, 'photo:' + id, JSON.stringify({id, at: t, where: where || '', taken: taken || '', by: m && m.item_key === item && m.stage === stage + 1 ? 'matched' : 'picked', confidence: (m && m.confidence) || '', evidence: (m && m.evidence) || '', ...(more || {})}), t);
     sheetRq(day, item, stage, t); keep(); sync(); return {id, day, item, stage};
   }
   function movePhoto(w, item, stage) {      // the inspector says the photo shows another stage: taken off the old card, put on the new one
@@ -115,6 +115,11 @@ const VF = (() => {
   const pendAll = async () => PEND || (PEND = (await get('kv', 'pend').catch(() => null)) || []);
   const pendAdd = async p => { const l = await pendAll(); if (!l.some(x => x.id === p.id)) { l.push(p); await put('kv', 'pend', l); } return l.length; };
   const pendDel = async id => { const l = await pendAll(), i = l.findIndex(x => x.id === id); if (i >= 0) { l.splice(i, 1); await put('kv', 'pend', l); } return l.length; };
+  // ---- stake checks in the shared record (12/22/26): item "_stake", field stake:<id>, value = the check; an empty value takes it back. They reach the
+  // other devices with the record and Claude through the connector (get_field_checks, item _stake); the daily Field Checks PDF leaves them out. ----
+  function stakePut(c) { if (!on() || !ready) return; const e = add(dayOf(c.t), STAKE, 0, 'stake:' + c.id, JSON.stringify(c), c.t); e.title = c.only ? 'Stake check' : 'Stake correction'; e.label = `${c.line} ${Math.floor(c.sta / 100)}+${String(Math.floor(c.sta % 100)).padStart(2, '0')}`; keep(); sync(); }
+  function stakeDrop(c) { const k = `${dayOf(c.t)}|${STAKE}|0|stake:${c.id}`; if (!on() || !ready || !R.cur[k] || !R.cur[k].v) return; add(dayOf(c.t), STAKE, 0, 'stake:' + c.id, ''); keep(); sync(); }
+  const stakes = () => Object.values(R.cur).filter(e => e.item === STAKE && e.f.startsWith('stake:')).map(e => { let c = null; try { c = e.v ? JSON.parse(e.v) : null; } catch (x) {} return {id: e.f.slice(6), gone: !c, c}; });
   const rqPhotos = x => { try { return Array.isArray(x.photos) ? x.photos : JSON.parse(x.photos || '[]'); } catch (e) { return []; } };
   const inRecord = id => Object.values(R.cur).some(e => e.f === 'photo:' + id);      // the photo has (or had) a card, on this device or another
   const photoRqs = () => [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => !x.id.startsWith('ss-') && x.status !== 'cancelled' && rqPhotos(x).length && (/^Field photo /.test(x.item) || String(x.note || '').startsWith('Sent from Verify')) && !inRecord(rqPhotos(x)[0]));
@@ -297,7 +302,7 @@ const VF = (() => {
           (s.photos.length ? `<div class="phs">${s.photos.map(p => `<img alt="Field photo, Stage ${+n + 1}" data-ph="${esc(p.id)}">`).join('')}</div>` : '') + `</div>`; }).join('') + `</div>`).join('')).join('');
   }
   async function history(key) {      // key = one item, or nothing for every item
-    record(); const it = ITEMS.find(i => i.key === key), local = Object.values(R.cur).filter(e => !key || e.item === key);
+    record(); const it = ITEMS.find(i => i.key === key), local = Object.values(R.cur).filter(e => e.item !== STAKE && (!key || e.item === key));
     const show = evs => { $('pbody').innerHTML = `<p class="hint" data-sync>${esc(status())}</p>` + histHTML(groups(evs), !!key); thumbs(); };
     page(key ? (it ? it.title : key) + ' · field checks' : 'Field checks', ''); show(local);
     if (key && on()) { try { let all = [], since = 0, more = true; while (more) { const r = await call(`/checks?item=${encodeURIComponent(key)}&since=${since}`); all = all.concat(r.events); more = r.more; since = r.events.length ? r.events[r.events.length - 1].n : since; }
@@ -479,5 +484,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
