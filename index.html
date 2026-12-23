@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="1e2f753c3a35">
+<meta name="vc-build" content="bb8250d98c00">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -149,10 +149,11 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .dch{color:var(--ink);font-weight:600;font-size:14px;padding:4px 0 6px}.dcs button{display:flex;gap:10px;width:100%;align-items:baseline;background:none;border:0;border-top:1px solid var(--line);min-height:44px;padding:11px 2px;font:inherit;font-size:14px;text-align:left;color:var(--muted);cursor:pointer}.dcs button b{flex:0 0 auto;min-width:64px;color:var(--ink);font-weight:600}
 .lob details summary{min-height:36px;display:flex;align-items:center;cursor:pointer;list-style:none}.lob details summary::-webkit-details-marker{display:none}.lob details summary::before{content:"▸";margin-right:6px}.lob details[open] summary::before{content:"▾"}.lob details div{padding:3px 0}
 .rqm summary{cursor:pointer;list-style:none}.rqm summary::-webkit-details-marker{display:none}.rqm[open] summary{display:none}
-.swx{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}.swx .scard{position:relative;z-index:1;transition:transform .18s ease-out;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.swx.drag .scard{transition:none}.swx.open .scard{transform:translateX(-104px)}
+.swx{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}.swx>.scard,.swx>.isr{position:relative;z-index:1;transition:transform .18s ease-out;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.swx.drag>:first-child{transition:none}.swx.open>:first-child{transform:translateX(-104px)}
+.isg .swx{border-radius:0;border-top:1px solid var(--line)}.isg .swx:first-child,.swx>.isr{border-top:0}.swx>.isr{background:var(--card)}
 .swr{position:absolute;top:0;right:0;bottom:0;width:116px;padding:0 0 0 12px;border:0;background:#b3261e;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;visibility:hidden}.swx.drag .swr,.swx.open .swr{visibility:visible}
 #undobar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],body.viewing #undobar,body.locked #undobar{display:none}#undobar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
-@media (prefers-reduced-motion:reduce){.swx .scard{transition:none}}
+@media (prefers-reduced-motion:reduce){.swx>:first-child{transition:none}}
 .scards{display:flex;flex-direction:column;gap:12px}.scard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.scard.ok{border-color:var(--ok)}
 .scm{position:relative;display:block;width:100%;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left}button.scm{cursor:pointer}.scm[disabled]{cursor:default}.scm .im{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(150px,34vw,230px);object-fit:cover;background:var(--line);font-size:13px;color:var(--muted)}.scm .im svg{width:34px;height:34px;stroke:var(--muted);fill:none;stroke-width:1.5}
 .scm .nph{position:absolute;top:8px;right:8px;background:rgba(15,25,38,.82);color:#fff;border-radius:8px;padding:3px 9px;font-size:13px;font-weight:500}.scm .tb{display:block;padding:11px 12px 4px}.scm b{display:block;font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.scm .l{display:block;font-size:14px;line-height:1.35;color:var(--muted);margin-top:3px}
@@ -490,7 +491,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=aeb47276f36f"></script>
+<script src="field.js?v=dbe6abafcce3"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -727,18 +728,19 @@ function drawWork() {
 }
 // Swipe an Item Stage card left: "Remove" shows behind it; a tap on it removes the card (VF.cardClick, data-rm), with Undo. A swipe alone removes nothing. A tap on the open
 // card, a swipe back or a swipe on another card closes it. With the keyboard, Delete on a card shows the button.
+const SWL = ['runs', 'work', 'list'];      // Daily Report (running builds, Item Stage cards) and Item status: a diagram being built or waiting is removed by the same swipe (user, 12/23/26: "swipe to remove the diagram instead of putting stop right next to building")
 const SW = {el: null, x: 0, y: 0, dx: 0, on: false, open: '', wait: false, ate: 0};
-function swShow() { for (const e of $('work').querySelectorAll('.swx')) e.classList.toggle('open', e.dataset.sw === SW.open); }
-$('work').addEventListener('pointerdown', e => { const c = e.target.closest('.swx'); if (!c || e.button || !e.isPrimary || e.target.closest('.swr')) return; Object.assign(SW, {el: c, x: e.clientX, y: e.clientY, dx: 0, on: false}); });
+function swShow() { for (const e of document.querySelectorAll('.swx')) e.classList.toggle('open', e.dataset.sw === SW.open); }
+for (const id of SWL) $(id).addEventListener('pointerdown', e => { const c = e.target.closest('.swx'); if (!c || e.button || !e.isPrimary || e.target.closest('.swr')) return; Object.assign(SW, {el: c, x: e.clientX, y: e.clientY, dx: 0, on: false}); });
 addEventListener('pointermove', e => { const c = SW.el; if (!c || !e.isPrimary) return; const dx = e.clientX - SW.x, dy = e.clientY - SW.y;
   if (!SW.on) { if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { SW.el = null; return; } if (Math.abs(dx) < 10) return; if (dx > 0 && SW.open !== c.dataset.sw) { SW.el = null; return; }
     SW.on = true; c.classList.add('drag'); try { c.setPointerCapture(e.pointerId); } catch (x) {} if (SW.open !== c.dataset.sw) { SW.open = ''; swShow(); } }
-  SW.dx = Math.max(-116, Math.min(0, dx + (SW.open === c.dataset.sw ? -104 : 0))); c.querySelector('.scard').style.transform = `translateX(${SW.dx}px)`; });
-function swEnd(e) { const c = SW.el; if (!c || !e.isPrimary) return; SW.el = null; if (!SW.on) return; SW.on = false; SW.ate = Date.now(); if (e.type === 'pointerup') SW.open = SW.dx < -48 ? c.dataset.sw : ''; c.classList.remove('drag'); c.querySelector('.scard').style.transform = ''; swShow(); if (SW.wait) { SW.wait = false; drawWork(); } }
+  SW.dx = Math.max(-116, Math.min(0, dx + (SW.open === c.dataset.sw ? -104 : 0))); c.firstElementChild.style.transform = `translateX(${SW.dx}px)`; });
+function swEnd(e) { const c = SW.el; if (!c || !e.isPrimary) return; SW.el = null; if (!SW.on) return; SW.on = false; SW.ate = Date.now(); if (e.type === 'pointerup') SW.open = SW.dx < -48 ? c.dataset.sw : ''; c.classList.remove('drag'); c.firstElementChild.style.transform = ''; swShow(); if (SW.wait) { SW.wait = false; drawWork(); draw(); } }
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, swEnd);
-$('work').addEventListener('dragstart', e => { if (e.target.closest('.swx')) e.preventDefault(); });
-$('work').addEventListener('click', e => { const c = e.target.closest('.swx'); if (e.target.closest('.swr')) { SW.open = ''; return; } if (c && Date.now() - SW.ate < 350) { e.stopImmediatePropagation(); e.preventDefault(); return; } if (SW.open) { const same = c && c.dataset.sw === SW.open; SW.open = ''; swShow(); if (same) { e.stopImmediatePropagation(); e.preventDefault(); } } }, true);
-$('work').addEventListener('keydown', e => { const c = e.target.closest('.swx'); if (c && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); SW.open = c.dataset.sw; swShow(); c.querySelector('.swr').focus(); } });
+for (const id of SWL) $(id).addEventListener('dragstart', e => { if (e.target.closest('.swx')) e.preventDefault(); });
+for (const id of SWL) $(id).addEventListener('click', e => { const c = e.target.closest('.swx'); if (e.target.closest('.swr')) { SW.open = ''; swShow(); return; } if (c && Date.now() - SW.ate < 350) { e.stopImmediatePropagation(); e.preventDefault(); return; } if (SW.open) { const same = c && c.dataset.sw === SW.open; SW.open = ''; swShow(); if (same) { e.stopImmediatePropagation(); e.preventDefault(); } } }, true);
+for (const id of SWL) $(id).addEventListener('keydown', e => { const c = e.target.closest('.swx'); if (c && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); SW.open = c.dataset.sw; swShow(); c.querySelector('.swr').focus(); } });
 $('undogo').addEventListener('click', () => VF.unremove());
 let CARD = null;      // {day, item, stage}: the Item Stage card the diagram was opened from; its photos show above that stage
 function openCard(day, item, stage) { CARD = {day, item, stage}; TAB = 'daily'; PART = 'sheet'; DAY = `${day.slice(5, 7)}/${day.slice(8)}/${day.slice(2, 4)}`; CV = dOf(DAY); CFOLD = true; LOPEN = ''; openItem(item, stage, true); }
@@ -818,10 +820,11 @@ function isRows() {      // every item: the diagrams the app holds, the stored i
 function isRow(r, h) {
   const s = r.it ? lastStage(r.it.key) : -1, w = r.state === 'building' ? isWait(r) : '';
   const body = `<span class="t">${esc(r.title)}</span>${r.sub ? `<span class="l">${esc(r.sub)}</span>` : ''}${r.why && r.state === 'not' ? `<span class="l">${esc(r.why)}</span>` : ''}${h && h.t ? `<span class="hit">${esc(h.t)}</span>` : ''}${r.it && s >= 0 ? `<span class="l">Stage ${s + 1} of ${r.it.stages.length}</span>` : ''}`;
-  const main = r.it ? `<button type="button" class="isw" data-key="${esc(r.key)}"${h && h.s !== undefined ? ` data-stage="${h.s}"` : s >= 0 ? ` data-stage="${s}"` : ''}>${body}</button>` : `<div class="isw">${body}</div>`;
+  const main = r.it ? `<button type="button" class="isw" data-key="${esc(r.key)}"${h && h.s !== undefined ? ` data-stage="${h.s}"` : s >= 0 ? ` data-stage="${s}"` : ''}>${body}</button>` : `<div class="isw"${r.state === 'building' ? ' tabindex="0" aria-keyshortcuts="Delete"' : ''}>${body}</div>`;
   const pill = `<span class="pill ${PILL[r.state][0]}">${PILL[r.state][1]}</span>`;
   const act = r.state === 'not' && VF.on() ? `<button type="button" class="btn alt sm bld" data-ask="${esc(r.ask[0])}" data-asks="${esc(r.ask[1])}">Build<small>about ${VF.est(r.st && r.st.state === 'ready')} min</small></button>` : r.rq ? `<button type="button" class="wt" data-rqs1="1">${esc(w)}</button>` : w ? `<span class="wt">${esc(w)}</span>` : '', stop = r.state !== 'building' || !VF.on() ? '' : r.rq ? (r.rq.status === 'waiting for Mac' ? '' : r.rq.id) : r.st ? 'auto:' + r.st.id : '';
-  return `<div class="isr"><div class="isc">${main}${r.rf.length ? `<button type="button" class="rfb" data-rfi="${esc(r.key)}">${pts(r.rf.length)}</button>` : ''}</div><span class="isa">${r.state === 'not' && act ? (r.stopped ? '<span class="wt">Stopped</span>' : '') : pill}${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}${stop ? `<button type="button" class="btn sm stp" data-stop="${esc(stop)}" data-stopt="${esc(r.title)}">${!r.rq || VF.isQ(r.rq) ? 'Remove' : 'Stop'}</button>` : ''}</span></div>`;
+  const row = `<div class="isr"><div class="isc">${main}${r.rf.length ? `<button type="button" class="rfb" data-rfi="${esc(r.key)}">${pts(r.rf.length)}</button>` : ''}</div><span class="isa">${r.state === 'not' && act ? (r.stopped ? '<span class="wt">Stopped</span>' : '') : pill}${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}</span></div>`;
+  return stop ? `<div class="swx" data-sw="is:${esc(stop)}">${row}<button type="button" class="swr" data-stop="${esc(stop)}" data-stopt="${esc(r.title)}">Remove</button></div>` : row;
 }
 const isGrp = l => `<div class="isg">${l.join('')}</div>`;
 function isDay() { const d = DAYS.filter(x => ymd(x.date) <= ymd(TODAY)).sort((a, b) => ymd(a.date) < ymd(b.date) ? 1 : -1); return d[0] || null; }      // today's activities, or the latest day that has any
@@ -839,6 +842,8 @@ function isTick() { isAuto(); if (TAB === 'diagrams') draw(); }      // called w
 setInterval(() => { if (TAB === 'diagrams' && document.visibilityState === 'visible' && $('list').querySelector('.wt')) draw(); }, 60000);
 function autoQ() { if (!VF.on() || !STATUS || !ITEMS.length) return []; const have = new Set(ITEMS.map(i => i.key)); return stAll().filter(s => s.state === 'ready' && !have.has(s.id) && !VF.fastHas(s.id)); }      // items that would start by themselves (isAuto) and have not yet
 function draw() {
+  if (SW.on) { SW.wait = true; return; }      // not under a finger that is swiping a row
+  queueMicrotask(swShow);      // a row swiped open stays open
   $('isq').innerHTML = VF.qLine(); $('isq').hidden = !$('isq').innerHTML;
   const all = ISV === 'all', q = all ? $('q').value.trim().toLowerCase() : '', fam = all && FAM && !q;
   for (const b of $('isseg').children) b.setAttribute('aria-pressed', b.dataset.is === ISV);
