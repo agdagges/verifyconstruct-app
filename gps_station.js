@@ -96,6 +96,9 @@
     const sh = SH.find(h => s >= h[1] && s < h[2] && (!h[3] || h[3] === side));
     return { route: PL.route, dir, streets, sheet: sh ? sh[0] : '' };
   }
+  // for lists along the freeway: a plan station's place in order (south to north), the cross streets it lies between, the middle of a layout sheet
+  const order = sta => sOf(sta), sheetAt = n => { const h = SH.find(h => h[0] === n); return h ? (h[1] + h[2]) / 2 : null; };
+  function areaOf(s) { let lo = null, hi = null; for (const x of XS) if (x[0] <= s) lo = x; else if (!hi) hi = x; return lo && hi ? lo[1] + ' to ' + hi[1] : lo ? 'North of ' + lo[1] : hi ? 'South of ' + hi[1] : 'Along the freeway'; }
   const offOne = x => Math.abs(x[2]).toFixed(0) + "' " + (x[2] > 0 ? 'Rt' : 'Lt'), one = x => label(x[0], x[1]) + ', ' + offOne(x);
   function written(r) {      // approx. "A" 198+84, 95' Rt, I-15 NB between 4th St and 6th St (L-24)
     if (!r || !r.primary) return ''; const w = where(r);
@@ -107,7 +110,7 @@
     const s = line === MAIN ? sOf(sta) : sta; if (!(s >= L.segs[0][1] && s <= L.segs[L.segs.length - 1][2])) return null;
     return L.point(s, off);
   }
-  return { station, stationNE, point, label, fmtOne, offOne, where, written, ll2ne, lines: [MAIN, ...Object.keys(LINES)] };
+  return { station, stationNE, point, label, fmtOne, offOne, where, written, order, sheetAt, areaOf, ll2ne, lines: [MAIN, ...Object.keys(LINES)] };
  }
  // Steadies a stream of position fixes (12/22/26). Each fix: grid N, E (ft), the phone's accuracy (ft), the time (ms), and the phone's speed (ft/s)
  // and course (degrees from north) when it gives them. The position is carried forward with the speed and course, then pulled toward the new fix by

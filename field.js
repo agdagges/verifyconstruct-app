@@ -21,7 +21,7 @@ const VF = (() => {
   // fields: c:<check no.> and xc:<text> = checked; m:<check no.> and xm:<text> = measured value; note; photo:<id>
   let SH = {}; const PU = {};      // SH = stored Item Stage PDFs, location maps and their pictures; PU = field photos already loaded
   let R = {dev: '', since: 0, cur: {}, q: [], rq: [], bad: 0}, ready = false, err = '', busy = false, timer = 0;
-  const K = e => `${e.day}|${e.item}|${e.stage}|${e.f}`, STAKE = '_stake';
+  const K = e => `${e.day}|${e.item}|${e.stage}|${e.f}`, STAKE = '_stake', RFI = '_rfi';
   const keep = () => put('kv', 'rec', R).catch(() => { err = 'This phone could not store the record. Free some space.'; });
   function info(item, stage, f) {
     const it = ITEMS.find(i => i.key === item) || {}, k = f.match(/^[cm]:(\d+)$/), c = k && ((it.checks || [])[stage] || [])[+k[1]];
@@ -44,7 +44,7 @@ const VF = (() => {
   function changed() { clearTimeout(timer); timer = setTimeout(record, 1200); }
   function clearStage(item, stage) { clearTimeout(timer); const pre = `${iso(TODAY)}|${item}|${stage}|`; let n = 0; for (const k of Object.keys(R.cur)) if (k.startsWith(pre) && !k.slice(pre.length).startsWith('photo:') && R.cur[k].v) { add(iso(TODAY), item, stage, k.slice(pre.length), ''); n++; } if (n) { keep(); sync(); } }
   function toScreen(e) {      // an entry from another device goes into the day's screen copy
-    if (e.f.startsWith('photo:') || e.item === STAKE || iso(TODAY) !== e.day) return false;
+    if (e.f.startsWith('photo:') || e.item[0] === '_' || iso(TODAY) !== e.day) return false;
     const d = MEM[TODAY] || (MEM[TODAY] = {t: Date.now(), items: {}}), it = d.items[e.item] || (d.items[e.item] = {}), s = it[e.stage] || (it[e.stage] = {c: {}, m: {}, x: {}, note: ''}); if (!s.x) s.x = {};
     const f = e.f, a = f.slice(f.indexOf(':') + 1); if (f === 'note') s.note = e.v; else if (f.startsWith('c:')) s.c[a] = !!e.v; else if (f.startsWith('m:')) s.m[a] = e.v; else { const x = s.x[a] || (s.x[a] = {}); if (f.startsWith('xc:')) x.c = !!e.v; else x.m = e.v; } return true;
   }
@@ -128,6 +128,9 @@ const VF = (() => {
   const pendDel = async id => { const l = await pendAll(), i = l.findIndex(x => x.id === id); if (i >= 0) { l.splice(i, 1); await put('kv', 'pend', l); } return l.length; };
   // ---- stake checks in the shared record (12/22/26): item "_stake", field stake:<id>, value = the check; an empty value takes it back. They reach the
   // other devices with the record and Claude through the connector (get_field_checks, item _stake); the daily Field Checks PDF leaves them out. ----
+  // ---- RFI log (12/23/26): item "_rfi", field rfi:<point>, value {s: open|sent|answered, no, d, a, t}; the newest entry of any day counts ----
+  function rfiPut(k, v) { if (!on() || !ready) return; const e = add(iso(TODAY), RFI, 0, 'rfi:' + k, JSON.stringify({...v, t: Date.now()})); e.title = 'RFI log'; e.label = String(v.title || '').slice(0, 200); keep(); sync(); }
+  function rfis() { const o = {}; for (const e of Object.values(R.cur)) if (e.item === RFI && e.v) { let v = null; try { v = JSON.parse(e.v); } catch (x) {} const k = e.f.slice(4); if (v && (!o[k] || v.t > o[k].t)) o[k] = v; } return o; }
   function stakePut(c) { if (!on() || !ready) return; const e = add(dayOf(c.t), STAKE, 0, 'stake:' + c.id, JSON.stringify(c), c.t); e.title = c.only ? 'Stake check' : 'Stake correction'; e.label = `${c.line} ${Math.floor(c.sta / 100)}+${String(Math.floor(c.sta % 100)).padStart(2, '0')}`; keep(); sync(); }
   function stakeDrop(c) { const k = `${dayOf(c.t)}|${STAKE}|0|stake:${c.id}`; if (!on() || !ready || !R.cur[k] || !R.cur[k].v) return; add(dayOf(c.t), STAKE, 0, 'stake:' + c.id, ''); keep(); sync(); }
   const stakes = () => Object.values(R.cur).filter(e => e.item === STAKE && e.f.startsWith('stake:')).map(e => { let c = null; try { c = e.v ? JSON.parse(e.v) : null; } catch (x) {} return {id: e.f.slice(6), gone: !c, c}; });
@@ -313,7 +316,7 @@ const VF = (() => {
           (s.photos.length ? `<div class="phs">${s.photos.map(p => `<img alt="Field photo, Stage ${+n + 1}" data-ph="${esc(p.id)}">`).join('')}</div>` : '') + `</div>`; }).join('') + `</div>`).join('')).join('');
   }
   async function history(key) {      // key = one item, or nothing for every item
-    record(); const it = ITEMS.find(i => i.key === key), local = Object.values(R.cur).filter(e => e.item !== STAKE && (!key || e.item === key));
+    record(); const it = ITEMS.find(i => i.key === key), local = Object.values(R.cur).filter(e => e.item[0] !== '_' && (!key || e.item === key));
     const show = evs => { $('pbody').innerHTML = `<p class="hint" data-sync>${esc(status())}</p>` + histHTML(groups(evs), !!key); thumbs(); };
     page(key ? (it ? it.title : key) + ' · field checks' : 'Field checks', ''); show(local);
     if (key && on()) { try { let all = [], since = 0, more = true; while (more) { const r = await call(`/checks?item=${encodeURIComponent(key)}&since=${since}`); all = all.concat(r.events); more = r.more; since = r.events.length ? r.events[r.events.length - 1].n : since; }
@@ -414,7 +417,7 @@ const VF = (() => {
 
   // ---- diagrams built in the cloud (12/22/26): app-items/<key>.json and its viewer, added to the diagrams of the installed bundle. ----
   // The newer of the two copies is shown. Diagrams are not reviewed by the user (12/23/26): a revision is asked for in chat.
-  let CL = {}, CLD = false, WANT = null;      // CLD = this visit has asked for the newest diagrams; WANT = a card tapped before its diagram was in
+  let CL = {}, CLD = false, CLOK = false, WANT = null;      // CLD = this visit has asked for the newest diagrams; WANT = a card tapped before its diagram was in
   function merge(d) {
     const out = (d ? d.items : []).map(i => { const c = CL[i.key]; return !c ? i : c.at > (d.at || 0) && c.vsha !== i.vsha ? c : i; }), have = new Set(out.map(i => i.key));
     return out.concat(Object.values(CL).filter(c => !have.has(c.key)));
@@ -426,7 +429,8 @@ const VF = (() => {
     try {
       const l = (await call('/docs/app-items/')).objects.filter(o => o.key.endsWith('.json')), next = {};
       for (const o of l) { const k = o.key.slice(10, -5), c = CL[k]; next[k] = c && c.up === o.uploaded ? c : {...await call('/docs/' + o.key + '?t=' + Date.parse(o.uploaded)), up: o.uploaded}; }
-      CL = next; await put('kv', 'cloud', CL); show(); if (location.hash.startsWith('#item-')) route();
+      CL = next; CLOK = true; await put('kv', 'cloud', CL); show(); if (typeof isTick === 'function') isTick();      // CLOK: the finished diagrams were really read, so what is missing may be built
+      if (location.hash.startsWith('#item-')) route();
     } catch (e) {} CLD = true; WANT = null; drawWork();
   }
   async function view(it) { return (await docFetch(it.file, it.vsha)).text(); }
@@ -435,10 +439,22 @@ const VF = (() => {
   let RQ = [], BS = null, shots = [];
   const ST = {new: 'Waiting for the builder', building: 'Being built', 'needs info': 'Needs an answer', 'waiting for Mac': 'Built, waiting for the Mac to file it', ready: 'Ready', cancelled: 'Withdrawn'};
   const words = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+  const OPEN = ['phone', 'new', 'building', 'needs info', 'waiting for Mac'], isFast = id => id.startsWith('fast-');
+  const openRqs = () => [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => OPEN.includes(x.status) && !x.id.startsWith('ss-')).map(x => ({...x, fast: isFast(x.id)}));
   function rqFor(feature) {      // an unfinished request for this work location's item ("DS 128" in "Drainage System DS 128")
-    const w = words(feature); if (!w.length) return null;
-    const x = [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].find(x => ['phone', 'new', 'building', 'needs info', 'waiting for Mac'].includes(x.status) && w.every(k => words(x.item).includes(k)));
-    return x ? {status: x.status, label: x.status === 'phone' ? 'request waiting for signal' : x.status === 'new' ? 'requested' : x.status === 'building' ? 'being built' : x.status === 'needs info' ? 'needs your answer' : 'built, not filed yet'} : null;
+    const w = words(feature); if (!w.length) return null; const x = openRqs().find(x => w.every(k => words(x.item).includes(k)));
+    return x ? {id: x.id, at: x.at, fast: x.fast, status: x.status, label: x.status === 'phone' ? 'request waiting for signal' : x.status === 'new' ? 'requested' : x.status === 'building' ? 'being built' : x.status === 'needs info' ? 'needs your answer' : 'built, not filed yet'} : null;
+  }
+  // Build time shown on the Build button and counted down on the row (user 12/23/26: "how will the approximated build time be calculated?"): the middle one of the
+  // five newest finished builds of the same kind, from the tap to the diagram being ready, rounded up to 5 minutes. fast = from stored facts. Left out: photos with
+  // no item named, requests that waited for an answer, and anything over 3 hours. With no finished build yet: 10 minutes for a fast one, 35 for the others (DS 128 took 32).
+  function est(fast) {
+    const d = RQ.filter(x => x.status === 'ready' && !x.answer && isFast(x.id) === !!fast && !/^(ss-)/.test(x.id) && !/^Field photo/.test(x.item)).map(x => [x.upd, (x.upd - x.at) / 60000]).filter(x => x[1] >= 1 && x[1] <= 180).sort((a, b) => b[0] - a[0]).slice(0, 5).map(x => x[1]).sort((a, b) => a - b);
+    return Math.max(5, Math.ceil((d.length ? d[d.length >> 1] : fast ? 10 : 35) / 5) * 5);
+  }
+  async function askBuild(item, stations) {      // Build on an item without stored facts: its request goes at once, no form
+    const x = rqFor(item); if (x) return x.id; const rq = {id: uid('rq'), at: Date.now(), item, stations: stations || '', gps: '', photos: [], note: 'Sent from Item status (Build).'};
+    R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
   const rqCard = x => `<div class="cardx"><b>${esc(x.item)}</b><span class="hint">${esc([x.stations, new Date(x.at).toLocaleDateString([], {month: '2-digit', day: '2-digit', year: '2-digit'})].filter(Boolean).join(' · '))}</span><span class="row"><span class="pill ${x.status === 'ready' ? 'done' : x.status === 'needs info' ? 'todo' : ''}">${x.status === 'phone' ? 'On this phone, waiting for signal' : ST[x.status] || esc(x.status)}</span></span>` +
       (x.msg ? (x.msg.length > 220 ? `<details class="rqm"><summary class="ev">${esc(x.msg.slice(0, (x.msg.slice(0, 180).lastIndexOf('. ') + 1) || 150))} <span class="lnk">more</span></summary><p class="ev">${esc(x.msg)}</p></details>` : `<p class="ev">${esc(x.msg)}</p>`) : '') + (x.status === 'needs info' ? `<textarea class="txt" rows="2" aria-label="Your answer" data-ans="${esc(x.id)}" placeholder="Your answer"></textarea><div class="row"><button type="button" class="btn sm" data-send="${esc(x.id)}">Send answer</button></div>` : '') +
@@ -495,5 +511,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, fastBuild, fastHas: id => fastOf(id).length > 0, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).length > 0, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
