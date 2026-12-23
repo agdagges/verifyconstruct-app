@@ -223,12 +223,32 @@ const VF = (() => {
     if (!on()) return []; const day = iso(d), seen = new Set(), out = [];
     for (const e of Object.values(R.cur)) if (e.day === day && e.v && e.f.startsWith('photo:') && !seen.has(e.item + '|' + e.stage)) { seen.add(e.item + '|' + e.stage); out.push(stageCard(day, e.item, e.stage)); }
     for (const x of photoRqs()) { const l = unplaced(x); if (mdy(new Date(l[0].at)) === d) out.push({kind: 'rq', at: l[0].at, x, l}); }
-    return [...out.sort((a, b) => a.at - b.at), ...sheetsOf(d).filter(s => !seen.has(s.item + '|' + s.stage)).map(s => ({kind: 'pdf', s}))];
+    return [...out.sort((a, b) => a.at - b.at), ...sheetsOf(d).filter(s => !seen.has(s.item + '|' + s.stage)).map(s => ({kind: 'pdf', s}))].filter(c => notGone(cardKey(c)));
   }
+  // Swipe to remove (user, 12/23/26: "Allow me to swipe to remove existing item stages in the diary reports"; the swipe itself is in index.html): the card leaves the
+  // day at once and the removal is written after 6 seconds, so Undo puts back exactly what was there. Written: an empty entry for each of its photos (a sheet with no
+  // photos in the record gets one empty entry "photo:removed"), which every device reads as "off this stage" (allSheets, inRecord); a sheet request under way is
+  // withdrawn. The checks stay in the record, and so does the PDF already in the day's diary folder on the Mac. A new photo of the stage brings the card back.
+  let GONE = null;      // {key, t}: the card just removed, not written yet
+  const cardKey = c => c.kind === 'rq' ? 'r|' + c.x.id : c.kind === 'pdf' ? ['s', iso(c.s.day), c.s.item, c.s.stage].join('|') : ['s', c.day, c.item, c.stage].join('|');
+  const canRemove = c => c.kind !== 'rq' || !OPEN.includes(c.x.status);      // a diagram being built has its Stop
+  const notGone = key => !GONE || GONE.key !== key;
+  function goneSave() {
+    const g = GONE; if (!g) return; clearTimeout(g.t); GONE = null; const [k, a, item, stage] = g.key.split('|');
+    if (k === 'r') { const x = allRq().find(q => q.id === a); if (x) for (const p of unplaced(x)) add(dayOf(p.at), WAITS, 0, 'photo:' + p.id, ''); }
+    else { const ph = stagePhotos(a, item, stage); for (const id of ph.length ? ph : ['removed']) add(a, item, stage, 'photo:' + id, '');
+      const q = sheetReq(sheetId(a, item, stage)); if (q && !['ready', 'cancelled'].includes(q.status)) dropRequest(q.id); }
+    keep(); sync(); drawWork();
+  }
+  function remove(key) { goneSave(); GONE = {key, t: setTimeout(() => { goneSave(); goneBar(); }, 6000)}; drawWork(); goneBar(); }
+  function unremove() { if (!GONE) return; clearTimeout(GONE.t); GONE = null; drawWork(); goneBar(); }
+  const goneBar = () => { $('undobar').hidden = !GONE; if (GONE) $('undobar').firstElementChild.textContent = GONE.key[0] === 'r' ? 'Photo removed' : 'Item Stage removed'; };
   const todo = () => dayCards(TODAY).filter(c => c.kind === 'stage' && c.it && c.all && !c.done).length;      // cards of today with checks left: the number on the Daily Report tab
   const pic = id => `<img class="im" alt="Field photo" data-ph="${esc(id)}"${PU[id] ? ` src="${PU[id]}"` : ''}>`;
   function cardsHTML(d) {
-    return dayCards(d).map(c => {
+    return dayCards(d).map(c => { const h = cardHTML(c), k = esc(cardKey(c)); return canRemove(c) ? `<div class="swx" data-sw="${k}">${h}<button type="button" class="swr" data-rm="${k}">Remove</button></div>` : h; }).join('');
+  }
+  function cardHTML(c) {
       if (c.kind === 'pdf') { const s = c.s; return `<div class="scard"><button type="button" class="scm"${s.ready ? ` data-sheet="${esc(s.id)}"` : s.ask ? ' data-rqs="1"' : ' disabled'}><span class="im" data-th="${esc(s.id)}">${SHEETICON}</span><span class="tb"><b>${esc(s.title)}</b><span class="l">Stage ${s.stage + 1}${s.sname ? ' · ' + esc(s.sname) : ''}</span></span></button><div class="scf"><span></span>${s.ready ? '<span class="g">✓ PDF ready</span>' : `<span>${esc(s.label)}</span>`}</div></div>`; }
       if (c.kind === 'rq') { const x = c.x, it = x.status === 'ready' && x.item_key && ITEMS.find(i => i.key === x.item_key);
         const op = OPEN.includes(x.status), jo = joinTo(x);
@@ -237,7 +257,7 @@ const VF = (() => {
             `<span>${x.status === 'phone' ? 'Waiting for signal' : x.status === 'building' ? 'Diagram being built' + (x.msg ? ': ' + esc(x.msg) : '') : x.status === 'ready' ? 'Diagram ready' : isStop(x) ? 'Stopped' : 'Sent to the builder'}</span>` + (jo ? `<button type="button" class="btn sm" data-join="${esc(x.id)}">Add to the one being built</button>` : isStop(x) ? `<button type="button" class="btn sm" data-again="${esc(x.id)}">Build</button>` : '') + (op ? `<button type="button" class="btn alt sm" data-rqadd="${esc(x.id)}">Add photo</button>` : '') + (canStop(x) ? `<button type="button" class="btn sm stp" data-stop="${esc(x.id)}">Stop</button>` : '')) + `</div></div>`; }
       return `<div class="scard${c.done ? ' ok' : ''}"><button type="button" class="scm" data-card="${esc([c.day, c.item, c.stage].join('|'))}">${pic(c.ph[0].id)}${c.ph.length > 1 ? `<span class="nph">${c.ph.length} photos</span>` : ''}<span class="tb"><b>${esc(c.title)}</b><span class="l">Stage ${c.stage + 1}${c.sname ? ' · ' + esc(c.sname) : ''}</span></span></button>` +
         `<div class="scf"><span${c.done ? ' class="g"' : ''}>${!c.it ? (CLD ? 'Diagram not on this phone yet' : 'Loading the diagram…') : c.done ? `✓ Verified ${c.n} of ${c.all}` : c.all ? `${c.n} of ${c.all} checked` : ''}</span>` + (c.low && !c.pdf.ask ? '<span class="a">Check the stage</span>' : '') +
-        (c.pdf.ask ? '<button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' : c.pdf.label ? `<span${c.pdf.ok ? ' class="g"' : ''}>${c.pdf.ok ? '✓ ' : ''}${c.pdf.label}</span>` : '') + `</div></div>`; }).join('');
+        (c.pdf.ask ? '<button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' : c.pdf.label ? `<span${c.pdf.ok ? ' class="g"' : ''}>${c.pdf.ok ? '✓ ' : ''}${c.pdf.label}</span>` : '') + `</div></div>`;
   }
   // ---- the opened card: its photos above the stage's diagram and checks (index.html, enhance), and "Add photo" ----
   function photoCard(d, stage, item, card) {      // card = the day and stage it was opened for; else today's card of this stage, when there is one
@@ -294,7 +314,7 @@ const VF = (() => {
   }
   function allSheets() {
     const out = {}, seen = {}; for (const e of Object.values(R.cur)) if (e.f.startsWith('photo:')) { const id = sheetId(e.day, e.item, e.stage); seen[id] = seen[id] || !!e.v; }
-    const put1 = (id, o) => { const p = parseSheet(id); if (p && seen[id] !== false) out[id] = {...p, ...o}; };      // false = every photo was moved off this stage
+    const put1 = (id, o) => { const p = parseSheet(id); if (p && seen[id] !== false && notGone(['s', iso(p.day), p.item, p.stage].join('|'))) out[id] = {...p, ...o}; };      // false = every photo was moved off this stage
     for (const sid of new Set([...RQ, ...R.rq].filter(x => x.id.startsWith('ss-')).map(x => sheetOf(x.id)))) { const x = sheetReq(sid); if (x.status !== 'cancelled') put1(sid, {ready: x.status === 'ready', ask: x.status === 'needs info', label: x.status === 'building' ? 'Being made' : x.status === 'needs info' ? 'Answer needed' : x.status === 'phone' ? 'Waiting for signal' : 'Queued'}); }
     for (const id of Object.keys(SH)) if (id.startsWith('ss-')) put1(id, {ready: true, label: ''});
     return Object.values(out);
@@ -345,6 +365,7 @@ const VF = (() => {
     page('Change stage', (ph.length > 1 ? `<div class="phs">${ph.map((id, i) => `<label class="mvp"><img alt="Photo ${i + 1}" data-ph="${esc(id)}"><input type="checkbox" data-mv="${esc(id)}" aria-label="Move photo ${i + 1}" checked></label>`).join('')}</div>` : '') + `<div id="matchpick">${stageList(it ? [it] : [], {item_key: item, stage: +stage + 1})}<details><summary class="hint" style="cursor:pointer;min-height:40px;display:flex;align-items:center">It is a different item</summary>${stageList(ITEMS.filter(i => i.key !== item))}</details></div>`, () => { PICK = null; });
   }
   function cardClick(b) {
+    if (b.dataset.rm) return remove(b.dataset.rm);
     if (b.dataset.clearq) return clearAsk(); if (b.dataset.stop) return stopAsk(b.dataset.stop); if (b.dataset.again) { b.disabled = true; return again(b.dataset.again); } if (b.dataset.rqadd) return waitPage(b.dataset.rqadd); if (b.dataset.join) return join(b.dataset.join);
     const x = b.dataset;
     if (x.card) { const [day, item, stage] = x.card.split('|'), c = stageCard(day, item, +stage); if (!c.it && !CLD) { WANT = [day, item, +stage]; return; } return c.it ? openCard(day, item, +stage) : c.pdf.open ? openSheet(c.sid) : undefined; }
@@ -578,7 +599,7 @@ const VF = (() => {
     B.addEventListener('gesturestart', e => e.preventDefault()); B.addEventListener('scroll', () => { clearTimeout(sharp); sharp = setTimeout(detail, 260); }, {passive: true}); B.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); zoom(z * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); } }, {passive: false});
     addEventListener('resize', () => { if (pg && !$('doc').hidden) { const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, D.t === 'spec' ? 9 : B.clientHeight / v.height); if (z < fit) z = fit; size(); } });
     addEventListener('online', () => { sync(); pullRq(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); record(); } else { if (mdy(new Date()) !== TODAY) { record(); location.reload(); return; } sync(); pullRq(); pullSheets(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); goneSave(); goneBar(); record(); } else { if (mdy(new Date()) !== TODAY) { record(); location.reload(); return; } sync(); pullRq(); pullSheets(); } });
     setInterval(() => { if (document.hidden) return; if (waiting() || (R.drop || []).length || err) sync(); if (RQ.some(x => ['new', 'building', 'waiting for Mac'].includes(x.status))) pullRq(); }, 60000);
   }
   async function init() {      // after the access code has opened the app
@@ -589,5 +610,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {saveWait, waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).length > 0 || !!(R.nofast || {})[id], stops, clearAsk, qCount, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {unremove, saveWait, waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).length > 0 || !!(R.nofast || {})[id], stops, clearAsk, qCount, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
