@@ -145,16 +145,21 @@ const VF = (() => {
   }
   // Builds that wait (user, 12/23/26: "Allow me to remove any queued diagrams on this application that are waiting to be built"): a request the builder has not
   // started (on the phone, or sent and waiting) and an item that would start by itself (autoQ in index.html). "Remove all" takes every one of them out with one
-  // question; a build that is running is left alone (it has its own Stop). A removed one is Not built again with its Build button, like a stopped one.
+  // question. A removed one is Not built again with its Build button, like a stopped one.
   const isQ = x => !x.id.startsWith('ss-') && ['phone', 'new'].includes(x.status), queued = () => allRq().filter(isQ), autos = () => typeof autoQ === 'function' ? autoQ() : [];
-  const qCount = () => on() ? queued().length + autos().length : 0, qLine = () => { const n = qCount(); return n ? `<div class="isq"><span>${n} waiting to be built</span><button type="button" class="btn sm stp" data-clearq="1">Remove all</button></div>` : ''; };
+  // "Make remove stop all running builds" (user, 12/23/26, the same day): Remove all also stops the builds that are running; and "I always want to see the running
+  // build on the diary report section": the line and a row per running build stand at the top of Daily Report, whatever day is open (runHTML). Item Stage PDFs (ss-) are not counted or stopped.
+  const running = () => allRq().filter(x => !x.id.startsWith('ss-') && ['building', 'needs info'].includes(x.status));
+  const qLine = () => { if (!on()) return ''; const n = queued().length + autos().length, u = running().length; return n + u ? `<div class="isq"><span>${[u ? `${u} being built` : '', n ? `${n} waiting` : ''].filter(Boolean).join(' · ')}</span><button type="button" class="btn sm stp" data-clearq="1">Remove all</button></div>` : ''; };
+  const runName = x => /^Field photo /.test(x.item) ? 'Diagram from a field photo' : x.item;
+  const runHTML = () => { const l = on() ? running() : []; return qLine() + (l.length ? `<div class="isg">${l.map(x => `<div class="isr"><div class="isc"><div class="isw"><span class="t">${esc(runName(x))}</span>${x.stations ? `<span class="l">${esc(x.stations)}</span>` : ''}<span class="l" data-run>${esc(x.status === 'needs info' ? 'Needs your answer' : [isWait({rq: {...x, fast: isFast(x.id), t0: (R.t0 || {})[x.id] || x.at}}), x.msg].filter(Boolean).join(' · ').slice(0, 160))}</span></div></div><span class="isa"><span class="pill sg">Building</span>${x.status === 'needs info' ? '<button type="button" class="btn alt sm" data-rqs="1">Answer</button>' : ''}<button type="button" class="btn sm stp" data-stop="${esc(x.id)}">Stop</button></span></div>`).join('')}</div>` : ''); };
   function clearAsk() {
-    const q = queued(), a = autos(), n = q.length + a.length; if (!n) return; const names = [...q.map(x => /^Field photo /.test(x.item) ? 'Field photo' : x.item), ...a.map(s => s.t)], D = document.createElement('dialog');
-    D.className = 'stopd'; D.setAttribute('aria-labelledby', 'clr-t'); D.innerHTML = `<b id="clr-t">Remove ${n} waiting ${n === 1 ? 'diagram' : 'diagrams'}?</b><span class="hint" aria-live="polite">${esc(names.slice(0, 8).join(', ') + (n > 8 ? ` and ${n - 8} more` : ''))}</span><div class="vtwo"><button type="button" class="btn alt" data-k="0">Keep</button><button type="button" class="btn stp" data-k="1">Remove all</button></div>`;
+    const u = running(), q = [...u, ...queued()], a = autos(), n = q.length + a.length; if (!n) return; const names = [...q.map(runName), ...a.map(s => s.t)], D = document.createElement('dialog');
+    D.className = 'stopd'; D.setAttribute('aria-labelledby', 'clr-t'); D.innerHTML = `<b id="clr-t">${u.length ? `Stop and remove ${n === 1 ? 'this build' : `all ${n} builds`}?` : `Remove ${n} waiting ${n === 1 ? 'diagram' : 'diagrams'}?`}</b><span class="hint" aria-live="polite">${esc(names.slice(0, 8).join(', ') + (n > 8 ? ` and ${n - 8} more` : ''))}</span><div class="vtwo"><button type="button" class="btn alt" data-k="0">Keep</button><button type="button" class="btn stp" data-k="1">Remove all</button></div>`;
     D.addEventListener('close', () => D.remove()); D.addEventListener('click', async e => { if (e.target === D) return D.close(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === '0') return D.close();
-      b.disabled = true; for (const s of a) (R.nofast = R.nofast || {})[s.id] = 1; await keep(); let bad = 0; for (const x of q) if (await stopRq(x.id)) bad++;
+      b.disabled = true; for (const s of a) (R.nofast = R.nofast || {})[s.id] = 1; await keep(); let bad = 0, why = ''; for (const x of q) { const w = await stopRq(x.id); if (w) { bad++; why = w; } }
       draw(); drawWork(); const l = $('rqlist'); if (l) l.innerHTML = rqList(); badge();
-      if (bad) { D.querySelector('.hint').textContent = `${bad} could not be removed. Check the signal and try again.`; b.remove(); D.querySelector('[data-k="0"]').textContent = 'Close'; return; }
+      if (bad) { D.querySelector('.hint').textContent = `${bad} could not be removed: ${why}`; b.remove(); D.querySelector('[data-k="0"]').textContent = 'Close'; return; }
       D.close(); });
     document.body.appendChild(D); D.showModal();
   }
@@ -231,7 +236,7 @@ const VF = (() => {
   // withdrawn. The checks stay in the record, and so does the PDF already in the day's diary folder on the Mac. A new photo of the stage brings the card back.
   let GONE = null;      // {key, t}: the card just removed, not written yet
   const cardKey = c => c.kind === 'rq' ? 'r|' + c.x.id : c.kind === 'pdf' ? ['s', iso(c.s.day), c.s.item, c.s.stage].join('|') : ['s', c.day, c.item, c.stage].join('|');
-  const canRemove = c => c.kind !== 'rq' || !OPEN.includes(c.x.status);      // a diagram being built has its Stop
+  const canRemove = c => c.kind !== 'rq' || c.x.status !== 'waiting for Mac';      // on a diagram being built, Remove asks to stop the build (cardClick)
   const notGone = key => !GONE || GONE.key !== key;
   function goneSave() {
     const g = GONE; if (!g) return; clearTimeout(g.t); GONE = null; const [k, a, item, stage] = g.key.split('|');
@@ -365,7 +370,7 @@ const VF = (() => {
     page('Change stage', (ph.length > 1 ? `<div class="phs">${ph.map((id, i) => `<label class="mvp"><img alt="Photo ${i + 1}" data-ph="${esc(id)}"><input type="checkbox" data-mv="${esc(id)}" aria-label="Move photo ${i + 1}" checked></label>`).join('')}</div>` : '') + `<div id="matchpick">${stageList(it ? [it] : [], {item_key: item, stage: +stage + 1})}<details><summary class="hint" style="cursor:pointer;min-height:40px;display:flex;align-items:center">It is a different item</summary>${stageList(ITEMS.filter(i => i.key !== item))}</details></div>`, () => { PICK = null; });
   }
   function cardClick(b) {
-    if (b.dataset.rm) return remove(b.dataset.rm);
+    if (b.dataset.rm) { const k = b.dataset.rm, x = k.startsWith('r|') && allRq().find(q => q.id === k.slice(2)); if (x && canStop(x)) { drawWork(); return stopAsk(x.id); } return remove(k); }
     if (b.dataset.clearq) return clearAsk(); if (b.dataset.stop) return stopAsk(b.dataset.stop); if (b.dataset.again) { b.disabled = true; return again(b.dataset.again); } if (b.dataset.rqadd) return waitPage(b.dataset.rqadd); if (b.dataset.join) return join(b.dataset.join);
     const x = b.dataset;
     if (x.card) { const [day, item, stage] = x.card.split('|'), c = stageCard(day, item, +stage); if (!c.it && !CLD) { WANT = [day, item, +stage]; return; } return c.it ? openCard(day, item, +stage) : c.pdf.open ? openSheet(c.sid) : undefined; }
@@ -610,5 +615,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {unremove, saveWait, waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).length > 0 || !!(R.nofast || {})[id], stops, clearAsk, qCount, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {unremove, saveWait, waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).length > 0 || !!(R.nofast || {})[id], stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();

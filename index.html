@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="1d87c5806a9f">
+<meta name="vc-build" content="1e2f753c3a35">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -81,7 +81,7 @@ body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[dat
 .pill.at{background:var(--accent);border-color:var(--accent);color:#fff}
 .pill.done{border-color:var(--ok);color:var(--ok)}
 .pill.sb{border-color:var(--btn);color:var(--btn);font-weight:600}.pill.sg{border-color:var(--ok);color:var(--ok);font-weight:600}
-.isq{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;font-size:15px}.isq[hidden]{display:none}
+#runs{display:flex;flex-direction:column;gap:8px}#runs[hidden],#isq[hidden]{display:none}.isq{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;font-size:15px}.isq[hidden]{display:none}
 .isarea{font-weight:600;font-size:14px;color:var(--muted);margin:14px 2px 6px}#t-diagrams #list{display:block}
 .isg{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .isf{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:8px 12px 8px 8px;min-height:60px;font:inherit;font-weight:600;font-size:16px;color:inherit;text-align:left;cursor:pointer;box-sizing:border-box}.isf:first-child,.isr:first-child{border-top:0}
@@ -264,6 +264,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 </section>
 <section class="tab" id="t-daily" aria-labelledby="h-daily">
   <h2 id="h-daily">Daily Report</h2>
+  <div id="runs" hidden></div>
   <div id="work"></div>
   <div class="cardx" id="mine">
     <div class="grp" style="margin:0">Checked today</div>
@@ -489,7 +490,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=b875bc796f2a"></script>
+<script src="field.js?v=aeb47276f36f"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -707,6 +708,7 @@ function drawWork() {
   if (IV && IV.pts.size) { IV.wait = true; return; }      // not under a finger that is moving the map
   if (SW.on) { SW.wait = true; return; }      // nor under one that is swiping a card
   const left = VF.on() ? VF.todo() : 0, tb = $('tabbar').querySelector('[data-tab="daily"]'); left ? (tb.dataset.n = left, tb.setAttribute('aria-label', `Daily Report, ${left} with checks left`)) : (delete tb.dataset.n, tb.removeAttribute('aria-label'));
+  $('runs').innerHTML = VF.runHTML(); $('runs').hidden = !$('runs').innerHTML;      // the running builds, on every day
   // "Checked today", under today's Item Stage cards: only the diagrams that have no card there; the diary text covers all
   const carded = new Set(VF.on() ? VF.dayCards(TODAY).map(c => c.item) : []), any = ITEMS.filter(i => doneCount(i.key)), mine = any.filter(i => !carded.has(i.key));
   $('mine').style.display = any.length ? 'flex' : 'none'; $('mine').firstElementChild.hidden = !mine.length;
@@ -837,7 +839,7 @@ function isTick() { isAuto(); if (TAB === 'diagrams') draw(); }      // called w
 setInterval(() => { if (TAB === 'diagrams' && document.visibilityState === 'visible' && $('list').querySelector('.wt')) draw(); }, 60000);
 function autoQ() { if (!VF.on() || !STATUS || !ITEMS.length) return []; const have = new Set(ITEMS.map(i => i.key)); return stAll().filter(s => s.state === 'ready' && !have.has(s.id) && !VF.fastHas(s.id)); }      // items that would start by themselves (isAuto) and have not yet
 function draw() {
-  const qn = VF.qCount(); $('isq').hidden = !qn; $('isq').className = 'isq'; $('isq').innerHTML = qn ? `<span>${qn} waiting to be built</span><button type="button" class="btn sm stp" id="isqx">Remove all</button>` : '';
+  $('isq').innerHTML = VF.qLine(); $('isq').hidden = !$('isq').innerHTML;
   const all = ISV === 'all', q = all ? $('q').value.trim().toLowerCase() : '', fam = all && FAM && !q;
   for (const b of $('isseg').children) b.setAttribute('aria-pressed', b.dataset.is === ISV);
   $('isseg').style.display = fam ? 'none' : ''; $('q').style.display = all && !fam ? '' : 'none'; $('empty').style.display = 'none'; $('rqbtn').style.display = VF.on() && !fam ? 'inline-flex' : 'none';
@@ -917,7 +919,8 @@ function readyNear(ll) {      // the one item with stored facts and no diagram t
   const c = stAll().filter(s => { if (s.state !== 'ready' || have.has(s.id)) return false; const p = GPS.point(s.line, (s.b + s.e) / 2, s.off); return p && Math.hypot(p[0] - N, p[1] - E) <= 75; });
   return c.length === 1 ? c[0] : null;
 }
-$('isq').addEventListener('click', e => { if (e.target.closest('#isqx')) VF.clearAsk(); });
+$('runs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
+$('isq').addEventListener('click', e => { if (e.target.closest('[data-clearq]')) VF.clearAsk(); });
 $('list').addEventListener('click', e => {
   const c = k => e.target.closest(k), fm = c('[data-fam]'); if (fm) return openFam(fm.dataset.fam);
   const k = c('[data-f]'); if (k) { ISF = ISF === k.dataset.f ? '' : k.dataset.f; draw(); if (!k.closest('.isst')) scrollTo(0, 0); return; }
