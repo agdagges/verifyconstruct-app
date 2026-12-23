@@ -103,11 +103,16 @@ const VF = (() => {
     add(w.day, w.item, w.stage, 'photo:' + w.id, ''); add(w.day, item, stage, 'photo:' + w.id, v); sheetRq(w.day, item, stage, old.at); keep(); sync();
     return {id: w.id, day: w.day, item, stage};
   }
+  function settle(day, item, stage) {      // after photos left a stage: its Item Stage PDF is made again from the ones that stay; with none left the PDF still asked for is withdrawn
+    if (stagePhotos(day, item, stage).length) sheetRq(day, item, stage);
+    else { const q = sheetReq(sheetId(day, item, stage)); if (q && !['ready', 'cancelled'].includes(q.status)) { dropRequest(q.id); const x = RQ.find(r => r.id === q.id); if (x) x.status = 'cancelled'; } }
+    keep(); sync();
+  }
   function dropPhoto(w) { add(w.day, w.item, w.stage, 'photo:' + w.id, ''); keep(); sync(); }      // taken off its card (the inspector named another item)
   async function autoRequest(shot, name, sta) {      // no diagram matched the photo: it goes to the builder as a request. sta = the plan stations of an item picked from the list in the camera
     const id = uid('ph'); await put('blobs', id, await (await fetch(shot.url)).blob());
     const rq = {id: uid('rq'), at: shot.at || Date.now(), item: name ? name.slice(0, 120) : `Field photo ${shot.taken || ''} (no diagram matched)`.replace('  ', ' '), stations: sta || shot.gps || '', gps: shot.gps || '', photos: [id],
-      note: (sta ? `Sent from Verify: the inspector picked this item in the camera for the photo taken ${shot.taken || ''}. Plan stations from the app's station list: ${sta}. No diagram on the phone has it.` : name ? `Sent from Verify: the inspector typed this item for the photo taken ${shot.taken || ''}; no diagram on the phone has it.` : 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.') + (shot.m && shot.m.evidence ? ' Match service: ' + String(shot.m.evidence).slice(0, 1000) : '') + TAPPED};
+      note: (shot.from ? shot.from + (sta ? ` Plan stations from the app's station list: ${sta}.` : '') : sta ? `Sent from Verify: the inspector picked this item in the camera for the photo taken ${shot.taken || ''}. Plan stations from the app's station list: ${sta}. No diagram on the phone has it.` : name ? `Sent from Verify: the inspector typed this item for the photo taken ${shot.taken || ''}; no diagram on the phone has it.` : 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.') + (shot.m && shot.m.evidence ? ' Match service: ' + String(shot.m.evidence).slice(0, 1000) : '') + TAPPED};
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
   // A Ready item (stored facts, tools/facts): the builder generates it in about 20 seconds. Asked for by the Build button and by
@@ -195,7 +200,7 @@ const VF = (() => {
   // When the diagram is ready they go onto the stage of the build's first photo, each under the day it was taken (autoStage, attach). ----
   const waitKey = x => isFast(x.id) ? 'fast-' + fastSid(x.id) : rqPhotos(x)[0] || 'item:' + String(x.item || '').trim().toLowerCase();
   const waits = k => Object.values(R.cur).filter(e => e.item === WAITS && e.v).map(e => { try { return {...JSON.parse(e.v), day: e.day}; } catch (x) { return null; } }).filter(w => w && (!k || w.k === k)).sort((a, b) => a.at - b.at);
-  const ownPhoto = x => rqPhotos(x).length && (isFast(x.id) || /^Field photo /.test(x.item) || String(x.note || '').startsWith('Sent from Verify')) ? [{id: rqPhotos(x)[0], at: x.at, where: x.stations || '', taken: '', own: true}] : [];
+  const ownPhoto = x => rqPhotos(x).length && (isFast(x.id) || /^Field photo /.test(x.item) || /^Sent from (Verify|Daily Report)/.test(x.note || '')) ? [{id: rqPhotos(x)[0], at: x.at, where: x.stations || '', taken: '', own: true}] : [];
   const rqShots = x => { const k = waitKey(x), own = ownPhoto(x).filter(p => !waits().some(w => w.id === p.id && w.k !== k)); return [...own, ...waits(k).filter(w => !own.some(p => p.id === w.id))]; };      // a photo moved to another build is no longer this one's
   const unplaced = x => rqShots(x).filter(p => !inRecord(p.id));
   const placed = x => { for (const p of rqShots(x)) { const e = Object.values(R.cur).find(e => e.v && e.f === 'photo:' + p.id); if (e) return e; } return null; };
@@ -263,7 +268,7 @@ const VF = (() => {
           (it ? (STG[x.id] === 1 ? '<span>Finding the stage</span>' : `<span></span><button type="button" class="btn sm" data-attach="${esc(x.id)}">Pick its stage</button>`) : x.status === 'needs info' ? `<button type="button" class="lnk sm" data-rqs="1">Answer needed</button><button type="button" class="btn alt sm" data-rqadd="${esc(x.id)}">Add photo</button>` :
             `<span>${x.status === 'phone' ? 'Waiting for signal' : x.status === 'building' ? 'Diagram being built' + (x.msg ? ': ' + esc(x.msg) : '') : x.status === 'ready' ? 'Diagram ready' : isStop(x) ? 'Stopped' : 'Sent to the builder'}</span>` + (jo ? `<button type="button" class="btn sm" data-join="${esc(x.id)}">Add to the one being built</button>` : isStop(x) ? `<button type="button" class="btn sm" data-again="${esc(x.id)}">Build</button>` : '') + (op ? `<button type="button" class="btn alt sm" data-rqadd="${esc(x.id)}">Add photo</button>` : '')) + `</div></div>`; }
       return `<div class="scard${c.done ? ' ok' : ''}"><button type="button" class="scm" data-card="${esc([c.day, c.item, c.stage].join('|'))}">${pic(c.ph[0].id)}${c.ph.length > 1 ? `<span class="nph">${c.ph.length} photos</span>` : ''}<span class="tb"><b>${esc(c.title)}</b><span class="l">Stage ${c.stage + 1}${c.sname ? ' · ' + esc(c.sname) : ''}</span></span></button>` +
-        `<div class="scf"><span${c.done ? ' class="g"' : ''}>${!c.it ? (CLD ? 'Diagram not on this phone yet' : 'Loading the diagram…') : c.done ? `✓ Verified ${c.n} of ${c.all}` : c.all ? `${c.n} of ${c.all} checked` : ''}</span>` + (c.low && !c.pdf.ask ? '<span class="a">Check the stage</span>' : '') +
+        `<div class="scf"><span${c.done ? ' class="g"' : ''}>${!c.it ? (CLD ? 'Diagram not on this phone yet' : 'Loading the diagram…') : c.done ? `✓ Verified ${c.n} of ${c.all}` : c.all ? `${c.n} of ${c.all} checked` : ''}</span>` + `<button type="button" class="lnk sm" data-ci="${esc([c.day, c.item, c.stage].join('|'))}">Change item</button>` + (c.low && !c.pdf.ask ? '<span class="a">Check the stage</span>' : '') +
         (c.pdf.ask ? '<button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' : c.pdf.label ? `<span${c.pdf.ok ? ' class="g"' : ''}>${c.pdf.ok ? '✓ ' : ''}${c.pdf.label}</span>` : '') + `</div></div>`;
   }
   // ---- the opened card: its photos above the stage's diagram and checks (index.html, enhance), and "Add photo" ----
@@ -272,9 +277,9 @@ const VF = (() => {
     if (!c || !c.ph.length) { if (box) box.remove(); return; }
     if (!box) { const v = d.querySelector('.card.vw'); if (!v) return; box = d.createElement('div'); box.id = 'vc-photos'; box.className = 'card'; v.before(box); }
     const key = JSON.stringify([day, item, stage, c.ph.map(p => p.id), c.pdf]); if (box.dataset.k === key) return; box.dataset.k = key;
-    box.innerHTML = `<div class="vph"><b>${us(day)}${c.ph.length > 1 ? ` · ${c.ph.length} photos` : ''}</b><button type="button" class="vpl" data-a="move">Change stage</button></div><div class="vpg">` + c.ph.map(p => `<button type="button" class="vpi" data-p="${esc(p.id)}" aria-label="Field photo, ${clock(p.at)}"><img alt="" data-ph="${esc(p.id)}"><span>${clock(p.at)}</span></button>`).join('') +
+    box.innerHTML = `<div class="vph"><b>${us(day)}${c.ph.length > 1 ? ` · ${c.ph.length} photos` : ''}</b><span><button type="button" class="vpl" data-a="item">Change item</button><button type="button" class="vpl" data-a="move">Change stage</button></span></div><div class="vpg">` + c.ph.map(p => `<button type="button" class="vpi" data-p="${esc(p.id)}" aria-label="Field photo, ${clock(p.at)}"><img alt="" data-ph="${esc(p.id)}"><span>${clock(p.at)}</span></button>`).join('') +
       `<button type="button" class="vpi vpa" data-a="add"><b aria-hidden="true">+</b>Add photo</button></div>` + (c.pdf.open ? `<button type="button" class="vc-btn vpo" data-a="pdf">Open Item Stage PDF</button>` : '') + (c.pdf.ask ? `<button type="button" class="vc-btn alt vpo" data-a="ask">Answer needed</button>` : c.pdf.label && !c.pdf.ok ? `<div class="vps">${c.pdf.label}</div>` : '');
-    box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (b.dataset.p) return onePhoto(c.ph.find(p => p.id === b.dataset.p)); if (a === 'add') addPage(c); else if (a === 'pdf') openSheet(c.sid); else if (a === 'ask') request(); else if (a === 'move') movePage(day, item, stage); };
+    box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (b.dataset.p) return onePhoto(c.ph.find(p => p.id === b.dataset.p)); if (a === 'add') addPage(c); else if (a === 'pdf') openSheet(c.sid); else if (a === 'ask') request(); else if (a === 'move') movePage(day, item, stage); else if (a === 'item') itemPage(day, item, stage); };
     thumbs(box);
   }
   function onePhoto(p) { page(`Field photo · ${clock(p.at)}`, `<img class="big" alt="Field photo" data-ph="${esc(p.id)}">${p.where ? `<p class="hint">${esc(p.where)}</p>` : ''}`); thumbs(); }
@@ -354,15 +359,19 @@ const VF = (() => {
   }
   const toURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
   const saidStage = msg => +(String(msg || '').match(/\byour photo (?:is|shows) Stage (\d+)\b/i) || [])[1] || 0;
+  async function stageOf(it, id, where) {      // the stage of one item a photo shows, from the match service: {n: 1.. or 0, confidence, evidence}; throws without signal
+    const b = await get('blobs', id) || await (await docFetch(`field-photos/${id}.jpg`, '1')).blob(), url = await shrink(b, 1568).catch(() => toURL(b));
+    const r = await call('/', {method: 'POST', json: {image: url.split(',')[1], where, candidates: [{key: it.key, title: it.title, loc: it.loc.join(' · '), look: it.look || '', stages: it.stages.map((s, k) => ({name: s, checks: ((it.checks || [])[k] || []).map(c => c[1])}))}]}});
+    const m = r.match || {}, a = m.item_key === it.key && m.stage ? m : (m.alternatives || []).find(a => a.item_key === it.key && a.stage), n = a ? a.stage : 0;
+    return {n: n >= 1 && n <= it.stages.length ? n : 0, confidence: a === m ? m.confidence || 'low' : 'low', evidence: m.evidence || ''};
+  }
   async function autoStage() {
     if (staging || !synced || err || !ITEMS.length) return; staging = true;      // synced: a stage already chosen on another device is known
     try { for (const q of photoRqs()) {
       const it = q.status === 'ready' && q.item_key && ITEMS.find(i => i.key === q.item_key); if (!it) continue; const pl = placed(q); if (pl) { attach(q, pl.item, pl.stage); continue; } if (STG[q.id]) continue;      // its first photo already has a stage: the ones added later go with it
       let n = saidStage(q.msg), how = {by: 'matched', confidence: 'high', evidence: 'Named by the diagram builder.'};
       if (!(n >= 1 && n <= it.stages.length)) { STG[q.id] = 1; drawWork();
-        try { const id = unplaced(q)[0].id, b = await get('blobs', id) || await (await docFetch(`field-photos/${id}.jpg`, '1')).blob(), url = await shrink(b, 1568).catch(() => toURL(b));
-          const r = await call('/', {method: 'POST', json: {image: url.split(',')[1], where: unplaced(q)[0].where || q.stations || '', candidates: [{key: it.key, title: it.title, loc: it.loc.join(' · '), look: it.look || '', stages: it.stages.map((s, k) => ({name: s, checks: ((it.checks || [])[k] || []).map(c => c[1])}))}]}});
-          const m = r.match || {}, a = m.item_key === it.key && m.stage ? m : (m.alternatives || []).find(a => a.item_key === it.key && a.stage); n = a ? a.stage : 0; how = {by: 'matched', confidence: a === m ? m.confidence || 'low' : 'low', evidence: m.evidence || ''}; STG[q.id] = 2; }
+        try { const p = unplaced(q)[0], r = await stageOf(it, p.id, p.where || q.stations || ''); n = r.n; how = {by: 'matched', confidence: r.confidence, evidence: r.evidence}; STG[q.id] = 2; }
         catch (e) { if (e.status) STG[q.id] = 2; else delete STG[q.id]; break; } }      // no signal: tried again later
       if (n >= 1 && n <= it.stages.length) attach(q, it.key, n - 1, how);
     } } finally { staging = false; drawWork(); }
@@ -371,9 +380,64 @@ const VF = (() => {
   let PICK = null;      // what the open "pick the stage" page is for
   function movePage(day, item, stage) {      // several photos: all move unless one is unticked
     const it = ITEMS.find(i => i.key === item), ph = stagePhotos(day, item, stage); PICK = {move: {day, item, stage: +stage}}; setTimeout(() => thumbs());
-    page('Change stage', (ph.length > 1 ? `<div class="phs">${ph.map((id, i) => `<label class="mvp"><img alt="Photo ${i + 1}" data-ph="${esc(id)}"><input type="checkbox" data-mv="${esc(id)}" aria-label="Move photo ${i + 1}" checked></label>`).join('')}</div>` : '') + `<div id="matchpick">${stageList(it ? [it] : [], {item_key: item, stage: +stage + 1})}<details><summary class="hint" style="cursor:pointer;min-height:40px;display:flex;align-items:center">It is a different item</summary>${stageList(ITEMS.filter(i => i.key !== item))}</details></div>`, () => { PICK = null; });
+    page('Change stage', (ph.length > 1 ? `<div class="phs">${ph.map((id, i) => `<label class="mvp"><img alt="Photo ${i + 1}" data-ph="${esc(id)}"><input type="checkbox" data-mv="${esc(id)}" aria-label="Move photo ${i + 1}" checked></label>`).join('')}</div>` : '') + `<div id="matchpick">${stageList(it ? [it] : [], {item_key: item, stage: +stage + 1})}<button type="button" class="lnk" data-ci="${esc([day, item, stage].join('|'))}">Different construction item</button></div>`, () => { PICK = null; });
+  }
+  // ---- Change item (user 12/23/26: "Give me an option to change a stage diagram to a different construction item on the diary report"): on every Item Stage card and in the
+  // opened one. The items near the photo's station first, or typed; a tap on an item opens its stages with the one the photo shows marked, a tap on a stage puts the photos
+  // there. An item with no diagram: "Build diagram" (the inspector's tap) sends the photos to the builder. The old card goes when no photo is left on it. ----
+  const photosOf = () => { const {day, item, stage} = PICK.move, box = [...$('pbody').querySelectorAll('[data-mv]')]; return box.length ? box.filter(b => b.checked).map(b => b.dataset.mv) : stagePhotos(day, item, stage); };
+  function ciRow(name, t, sta, sub) {      // an item with no diagram yet
+    const run = buildsFor(name)[0], i = PICK.rows.push({name, t, sta, run: run && run.id}) - 1;
+    return `<div class="cib"><span><b>${esc(name)}</b><span class="hint">${esc([sub, run ? 'being built' : ''].filter(Boolean).join(' · '))}</span></span><button type="button" class="btn alt sm" data-cib="${i}">${run ? 'Add to its diagram' : 'Build diagram'}</button></div>`;
+  }
+  const recRow = r => ciRow(r.t, recTitle(r), [recSta(r), recSide(r), recAt(r)].filter(Boolean).join(', '), [recSta(r), recSide(r)].filter(Boolean).join(', '));
+  function ciNear(where, item) {      // the diagrams and plan items at the photo's station, nearest first
+    const m = String(where || '').match(/"([^"]+)" (\d+)\+(\d\d)(?:, (\d+)(?: ft|['′]) (Lt|Rt))?/); if (!m || !STN) return '';
+    const seen = new Set([item]), out = [], all = [[m[1], ch1(m[1], +m[2] * 100 + +m[3]), (m[5] === 'Lt' ? -1 : 1) * (+m[4] || 0)]];
+    for (const x of nearRecs(all, {list: nearList(), lim: 600, acc: m[4] ? +(where.match(/± (\d+) ft/) || [])[1] || 30 : 99, side: m[4] ? 'auto' : null})) { const d = recDia(x.r), k = d ? d.key : 'r|' + x.r.t; if (seen.has(k)) continue; seen.add(k); out.push(d ? itemRows([d]) : recRow(x.r)); if (out.length === 8) break; }
+    return out.join('');
+  }
+  function ciFind(text) {
+    const w = text.toLowerCase().split(/\s+/).filter(Boolean), item = PICK.move.item, recs = recHits(text), hit = new Set(ITEMS.filter(i => { const t = (i.title + ' ' + i.loc.join(' ') + ' ' + (i.type || '')).toLowerCase(); return w.every(x => t.includes(x)); }));
+    for (const r of recs.slice(0, 12)) { const d = recDia(r); if (d) hit.add(d); }
+    return itemRows([...hit].filter(i => i.key !== item).slice(0, 6)) + recs.filter(r => !recDia(r)).slice(0, 5).map(recRow).join('') + ciRow(text.slice(0, 120), text.slice(0, 120), '', '');
+  }
+  function itemPage(day, item, stage) {
+    record(); stage = +stage; const c = stageCard(day, item, stage), pre = `${day}|${item}|${stage}|`; if (!c.ph.length) return;
+    const had = Object.keys(R.cur).some(k => k.startsWith(pre) && !k.slice(pre.length).startsWith('photo:') && R.cur[k].v); PICK = {move: {day, item, stage}, rows: [], said: {}}; setTimeout(() => thumbs());
+    const near = ciNear((c.ph.find(p => /"[^"]+" \d+\+/.test(p.where)) || {}).where, item), many = c.ph.length > 1;
+    page('Change item', `<div class="phs">${c.ph.map((p, i) => many ? `<label class="mvp"><img alt="Photo ${i + 1}" data-ph="${esc(p.id)}"><input type="checkbox" data-mv="${esc(p.id)}" aria-label="Move photo ${i + 1}" checked></label>` : `<img alt="Field photo" data-ph="${esc(p.id)}">`).join('')}</div><span class="hint">Now: ${esc(c.title)} · Stage ${stage + 1}</span>` +
+      (had ? `<label class="cick"><input type="checkbox" id="cick">Also clear its checks and note</label>` : '') +
+      `<div class="chz" id="ci"><input type="search" id="ciq" placeholder="Type the construction item" autocomplete="off" enterkeyhint="search" aria-label="Type the construction item"><div id="cires"></div><div id="cinear"><b>${near ? 'Near this photo' : 'Construction items'}</b>${near || itemRows(ITEMS.filter(i => i.key !== item))}</div></div><span class="hint" id="cimsg" role="status" aria-live="polite"></span>`, () => { PICK = null; });
+    $('ciq').oninput = () => { const q = $('ciq').value.trim(); $('cires').innerHTML = q ? ciFind(q) : ''; $('cinear').hidden = !!q; };
+    $('ci').addEventListener('toggle', e => { if (e.target.open) ciStage(e.target); }, true);
+  }
+  async function ciStage(box) {      // the stage the photo shows is marked by the match service; the inspector can tap any stage at once
+    const p = PICK, b0 = box.querySelector('[data-open]'), it = b0 && ITEMS.find(i => i.key === b0.dataset.open), id = p && p.move && photosOf()[0]; if (!it || !id || box.querySelector('.cis')) return;
+    const say = document.createElement('span'), k = it.key + '|' + id; say.className = 'hint cis'; say.innerHTML = '<span class="spin" aria-hidden="true"></span>Finding the stage'; box.querySelector('summary').after(say);
+    let r = null; try { r = await (p.said[k] || (p.said[k] = stageOf(it, id, (stageCard(p.move.day, p.move.item, p.move.stage).ph.find(x => x.id === id) || {}).where || ''))); } catch (e) { delete p.said[k]; }
+    if (PICK !== p) return; const b = r && r.n && box.querySelector(`[data-stage="${r.n - 1}"]`); say.textContent = b ? `The photo looks like Stage ${r.n}` : 'Pick the stage'; if (b) b.classList.add('best');
+  }
+  function clearOld(m) {      // ticked on the page, and no photo stays on the old stage: what was checked and noted there that day is taken back (earlier values stay in the history)
+    const t = $('cick'); if (!t || !t.checked || stagePhotos(m.day, m.item, m.stage).length) return; const pre = `${m.day}|${m.item}|${m.stage}|`;
+    for (const k of Object.keys(R.cur)) if (k.startsWith(pre) && !k.slice(pre.length).startsWith('photo:') && R.cur[k].v) add(m.day, m.item, m.stage, k.slice(pre.length), '');
+    const d = MEM[us(m.day)]; if (d && d.items && d.items[m.item]) { delete d.items[m.item][m.stage]; try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} }
+  }
+  async function ciBuild(btn) {      // no diagram has this item: its diagram is asked for with these photos, or they join the one being built
+    const p = PICK, o = p && p.rows && p.rows[+btn.dataset.cib], ids = o ? photosOf() : []; if (!o) return; if (!ids.length) { $('cimsg').textContent = 'Tick a photo first.'; return; }
+    const {day, item, stage} = p.move, c = stageCard(day, item, stage); btn.disabled = true; $('cimsg').textContent = '';
+    try {
+      const L = []; for (const q of c.ph.filter(x => ids.includes(x.id))) L.push({...q, b: await get('blobs', q.id) || await (await docFetch(`field-photos/${q.id}.jpg`, '1')).blob()});
+      let x = o.run && allRq().find(r => r.id === o.run && OPEN.includes(r.status)), rest = L;
+      if (!x) { const f = L[0], url = URL.createObjectURL(f.b), shot = {url, at: f.at, taken: f.taken || '', gps: f.where || '', from: `Sent from Daily Report: the inspector says the photo taken ${f.taken || clock(f.at)} shows this item, not ${c.title}. No diagram on the phone has it.`};
+        const rd = stAll().find(s => s.state === 'ready' && s.t === o.name && !ITEMS.some(i => i.key === s.id)), id = rd && !fastOf(rd.id).some(r => r.status !== 'cancelled') ? await fastBuild(rd, shot) : await autoRequest(shot, o.t, o.sta || undefined); URL.revokeObjectURL(url); x = allRq().find(r => r.id === id); rest = L.slice(1); }
+      if (!x) throw new Error('no request');
+      for (const q of rest) { const id = uid('ph'); await put('blobs', id, q.b); putWait(x, {id, at: q.at, where: q.where, taken: q.taken, more: q.heading === undefined ? undefined : {heading: q.heading, hacc: q.hacc}}); }
+    } catch (e) { btn.disabled = false; $('cimsg').textContent = 'The photo could not be read. Try again with signal.'; return; }
+    for (const id of ids) add(day, item, stage, 'photo:' + id, ''); clearOld(p.move); settle(day, item, stage); closePage(); showDay(us(day)); drawWork();
   }
   function cardClick(b) {
+    if (b.dataset.ci) return itemPage(...b.dataset.ci.split('|'));
     if (b.dataset.rm) { const k = b.dataset.rm, x = k.startsWith('r|') && allRq().find(q => q.id === k.slice(2)); if (x && canStop(x)) { drawWork(); return stopAsk(x.id); } return remove(k); }
     if (b.dataset.clearq) return clearAsk(); if (b.dataset.stop) return stopAsk(b.dataset.stop); if (b.dataset.again) { b.disabled = true; return again(b.dataset.again); } if (b.dataset.rqadd) return waitPage(b.dataset.rqadd); if (b.dataset.join) return join(b.dataset.join);
     const x = b.dataset;
@@ -385,8 +449,8 @@ const VF = (() => {
   }
   function picked(key, stage) {      // a stage button on the "pick the stage" page
     const p = PICK; PICK = null; if (!p) return;
-    if (p.move) { const {day, item, stage: from} = p.move, box = [...$('pbody').querySelectorAll('[data-mv]')], ids = box.length ? box.filter(b => b.checked).map(b => b.dataset.mv) : stagePhotos(day, item, from);
-      if (item !== key || from !== stage) for (const id of ids) movePhoto({id, day, item, stage: from}, key, stage); }
+    if (p.move) { const {day, item, stage: from} = p.move; PICK = p; const ids = photosOf(); PICK = null; if (!ids.length) { PICK = p; return; }
+      if (item !== key || from !== stage) { for (const id of ids) movePhoto({id, day, item, stage: from}, key, stage); clearOld(p.move); settle(day, item, from); } }
     else attach(p.attach, key, stage);
     closePage(); drawWork(); if (p.move && (p.move.item !== key || p.move.stage !== stage)) openCard(p.move.day, key, stage);      // the card follows its photo
   }
@@ -595,7 +659,7 @@ const VF = (() => {
   function wire() {
     $('pclose').onclick = closePage; $('dclose').onclick = closeDoc; $('dprev').onclick = () => { const n = near(-1); if (n) openDoc(n, LIST, MAPG); }; $('dnext').onclick = () => { const n = near(1); if (n) openDoc(n, LIST, MAPG); }; $('din').onclick = () => zoom(z * 1.6); $('dout').onclick = () => zoom(z / 1.6);
     $('pbody').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
-      if (PICK && x.open !== undefined) return picked(x.open, +x.stage); if (x.hist) history(x.hist); else if (x.fix) fix(b); else if (x.ready) { closePage(); await refresh(); openItem(x.ready, -1); }
+      if (x.ci) return itemPage(...x.ci.split('|')); if (x.cib) return ciBuild(b); if (PICK && x.open !== undefined) return picked(x.open, +x.stage); if (x.hist) history(x.hist); else if (x.fix) fix(b); else if (x.ready) { closePage(); await refresh(); openItem(x.ready, -1); }
       else if (x.send) { const t = $('pbody').querySelector(`[data-ans="${x.send}"]`).value.trim(); if (!t) return; b.disabled = true; try { await call(`/requests/${x.send}/answer`, {method: 'POST', json: {answer: t}}); document.activeElement.blur(); await pullRq(); } catch (er) { b.disabled = false; b.after(Object.assign(document.createElement('span'), {className: 'hint', textContent: er.status ? er.message : 'No signal. Try again.'})); } }
       else if (x.rqadd) waitPage(x.rqadd); else if (x.wdrop) { dropWait(x.wdrop); b.closest('.wph').remove(); drawWork(); draw(); }
       else if (x.clearq) clearAsk(); else if (x.stop) stopAsk(x.stop); else if (x.again) { b.disabled = true; await again(x.again); const l = $('rqlist'); if (l) l.innerHTML = rqList(); draw(); } });
