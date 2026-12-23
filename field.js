@@ -58,7 +58,8 @@ const VF = (() => {
         catch (e) { if (e.status !== 400) throw e; ids = new Set(); for (const x of part) { try { await call('/checks', {method: 'POST', json: {events: [x]}}); } catch (y) { if (y.status !== 400) throw y; R.bad++; } ids.add(x.id); } }
         R.q = R.q.filter(e => !ids.has(e.id)); await keep();
       }
-      while (R.rq.length) { const x = R.rq[0]; await call('/requests', {method: 'POST', json: x}); R.rq.shift(); sent = true; await keep(); }
+      for (let x; (x = R.rq.find(q => !q.held));) { await call('/requests', {method: 'POST', json: x}); const y = R.rq.find(q => q.id === x.id); R.rq = R.rq.filter(q => q.id !== x.id); if (!y) (R.drop = R.drop || []).push(x.id); else if (y.held) await call(`/requests/${x.id}/cancel`, {method: 'POST', json: {stop: 1}}).catch(() => {}); sent = true; await keep(); }      // dropped or stopped while it was being sent: taken back
+      while ((R.drop || []).length) { try { await call(`/requests/${R.drop[0]}/cancel`, {method: 'POST', json: {}}); } catch (e) { if (![404, 409].includes(e.status)) throw e; } R.drop.shift(); sent = true; await keep(); }
       let more = true, seen = false;
       while (more) { const r = await call('/checks?since=' + R.since); more = r.more;
         for (const e of r.events) { R.since = Math.max(R.since, e.n); const k = K(e), c = R.cur[k]; if (!c || e.at > c.at) { R.cur[k] = {id: e.id, day: e.day, item: e.item, stage: e.stage, f: e.f, v: e.v, at: e.at, dev: e.dev, title: e.title, sname: e.sname, label: e.label, how: e.how}; if (toScreen(e)) seen = true; } } }
@@ -68,7 +69,7 @@ const VF = (() => {
     } catch (e) { err = navigator.onLine === false || !e.status ? 'offline' : e.message; }
     busy = false; paint(); if (R.q.length && !err) sync(); else autoStage(); if (sent) pullRq();      // a sheet just asked for shows as queued on its card and in Daily Report
   }
-  const waiting = () => R.q.length + R.rq.length;
+  const waiting = () => R.q.length + R.rq.filter(x => !x.held).length;
   function status() {
     if (!on()) return 'Entries are kept on this device only.';
     const n = waiting(); if (err && err !== 'offline') return err;
@@ -112,15 +113,46 @@ const VF = (() => {
   // A Ready item (stored facts, tools/facts): the builder generates it in about 20 seconds. Asked for by the Build button, by itself for a Ready item
   // in today's activities, and by a field photo of a Ready item that has no diagram yet (the photo then goes onto its stage when the diagram arrives).
   let RQOK = false;      // the requests on the service have been read in this visit
-  const fastOf = id => [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => x.id === 'fast-' + id || x.id.startsWith('fast-' + id + '-'));
+  // Stop (user 12/23/26: "could i get an option to stop a ... construction item diagram build"; "Implement this design proposal"): on the building row of Item
+  // status, on the photo's card in Daily Report and in More > Diagram requests. The service marks the request STOPPED and the builder saves nothing for it. One still on
+  // the phone is held here (held) with its photos. A stopped item is "Not built" again with its Build button; one the app started by itself stays stopped (R.nofast).
+  const STOPPED = 'Stopped by the inspector.', isStop = x => x.status === 'cancelled' && x.msg === STOPPED, mineRq = () => R.rq.map(x => x.held ? {...x, status: 'cancelled', msg: STOPPED, upd: x.held} : {...x, status: 'phone'}), allRq = () => [...mineRq(), ...RQ];
+  const canStop = x => ['phone', 'new', 'building', 'needs info'].includes(x.status), fastSid = id => id.slice(5).replace(/-\d+$/, '');
+  const stops = () => { const l = allRq().filter(x => !x.id.startsWith('ss-')); return l.filter(x => isStop(x) && Date.now() - x.upd < 7 * 864e5 && !l.some(y => y.id !== x.id && (y.item === x.item || rqPhotos(x).some(p => rqPhotos(y).includes(p))) && (y.status !== 'cancelled' || isStop(y) && y.upd > x.upd))); };
+  const stopFor = feature => { const w = words(feature); return (w.length && stops().find(x => w.every(k => words(x.item).includes(k)))) || null; };
+  async function stopRq(id) {      // '' = stopped; else why not
+    const p = R.rq.find(q => q.id === id); if (id.startsWith('fast-')) (R.nofast = R.nofast || {})[fastSid(id)] = 1;
+    if (p) { p.held = Date.now(); await keep(); drawWork(); return ''; }
+    try { await call(`/requests/${id}/cancel`, {method: 'POST', json: {stop: 1}}); const x = RQ.find(q => q.id === id); if (x) Object.assign(x, {status: 'cancelled', msg: STOPPED, upd: Date.now()}); await keep(); drawWork(); pullRq(); return ''; }
+    catch (e) { if (id.startsWith('fast-')) delete R.nofast[fastSid(id)]; if (e.status === 409) pullRq(); return e.status ? e.message : 'No signal. Try again.'; }
+  }
+  async function again(id) {      // Build on a stopped request: the same item, place and photos once more
+    const p = R.rq.find(q => q.id === id); if (id.startsWith('fast-')) delete (R.nofast || {})[fastSid(id)];
+    if (p) { delete p.held; await keep(); sync().then(pullRq); drawWork(); return id; }
+    const x = RQ.find(q => q.id === id); if (!x) return null; const ph = rqPhotos(x), n = isFast(id) ? fastOf(fastSid(id)).length + 1 : 0;
+    const rq = {id: n ? `fast-${fastSid(id)}-${n}` : uid('rq'), at: ph.length ? x.at : Date.now(), item: x.item, stations: x.stations || '', gps: x.gps || '', photos: ph, note: String(x.note || '').replace(AGAIN, '') + AGAIN};
+    (R.t0 = R.t0 || {})[rq.id] = Date.now(); R.rq.push(rq); await keep(); sync().then(pullRq); drawWork(); return rq.id;
+  }
+  const AGAIN = ' Asked for again after a stop.';
+  function stopAsk(id, title) {      // one question before anything stops. id 'auto:<item>' = an item that would start by itself and has no request yet
+    const x = allRq().find(q => q.id === id), D = document.createElement('dialog'), name = title || (x && !/^Field photo /.test(x.item) ? x.item : 'this diagram');
+    D.className = 'stopd'; D.setAttribute('aria-labelledby', 'stop-t'); D.innerHTML = `<b id="stop-t">Stop building ${esc(name)}?</b><span class="hint" aria-live="polite">${esc(!x ? 'Not started yet' : x.status === 'building' ? x.msg || 'Being built' : x.status === 'phone' ? 'Waiting for signal' : x.status === 'needs info' ? 'Needs your answer' : 'Waiting for the builder')}</span><div class="vtwo"><button type="button" class="btn alt" data-k="0">Keep building</button><button type="button" class="btn stp" data-k="1">Stop build</button></div>`;
+    D.addEventListener('close', () => D.remove()); D.addEventListener('click', async e => { if (e.target === D) return D.close(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === '0') return D.close();
+      b.disabled = true; let why = ''; if (id.startsWith('auto:')) { (R.nofast = R.nofast || {})[id.slice(5)] = 1; await keep(); } else why = await stopRq(id);
+      if (why) { D.querySelector('.hint').textContent = why; b.disabled = false; if (/^Too late/.test(why)) { b.remove(); D.querySelector('[data-k="0"]').textContent = 'Close'; } return; }
+      D.close(); draw(); drawWork(); const l = $('rqlist'); if (l) l.innerHTML = rqList(); badge(); });
+    document.body.appendChild(D); D.showModal();
+  }
+  const fastOf = id => allRq().filter(x => x.id === 'fast-' + id || x.id.startsWith('fast-' + id + '-'));
   async function fastBuild(s, shot) {
+    const was = fastOf(s.id).find(x => x.held && !shot); if (was) return again(was.id); delete (R.nofast || {})[s.id];
     const n = fastOf(s.id), live = n.find(x => ['phone', 'new', 'building', 'needs info', 'waiting for Mac'].includes(x.status)); if (live) return live.id;
     const rq = {id: 'fast-' + s.id + (n.length ? '-' + (n.length + 1) : ''), at: (shot && shot.at) || Date.now(), item: s.t, stations: [s.sta, s.w].filter(Boolean).join(' · '), gps: (shot && shot.gps) || '', photos: [],
       note: `Build from stored facts: ${s.id} (tools/facts/status.py find). Build it with every RFI point stated on it.` + (shot ? ` Field photo taken ${shot.taken || ''}.` : '')};
     if (shot) { const id = uid('ph'); await put('blobs', id, await (await fetch(shot.url)).blob()); rq.photos = [id]; }
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
-  function dropRequest(id) { if (R.rq.some(q => q.id === id)) { R.rq = R.rq.filter(q => q.id !== id); keep(); return; } call(`/requests/${id}/cancel`, {method: 'POST', json: {}}).then(pullRq).catch(() => {}); }
+  function dropRequest(id) { if (R.rq.some(q => q.id === id)) { R.rq = R.rq.filter(q => q.id !== id); keep(); return; } (R.drop = R.drop || []).push(id); keep(); sync(); }      // also one that is being built (the photo got another item); without signal it is taken back later
   // ---- photos taken without signal (12/22/26): kept on the phone until the match service can name their item and stage (pendRun in index.html) ----
   let PEND = null;
   const pendAll = async () => PEND || (PEND = (await get('kv', 'pend').catch(() => null)) || []);
@@ -136,7 +168,7 @@ const VF = (() => {
   const stakes = () => Object.values(R.cur).filter(e => e.item === STAKE && e.f.startsWith('stake:')).map(e => { let c = null; try { c = e.v ? JSON.parse(e.v) : null; } catch (x) {} return {id: e.f.slice(6), gone: !c, c}; });
   const rqPhotos = x => { try { return Array.isArray(x.photos) ? x.photos : JSON.parse(x.photos || '[]'); } catch (e) { return []; } };
   const inRecord = id => Object.values(R.cur).some(e => e.f === 'photo:' + id);      // the photo has (or had) a card, on this device or another
-  const photoRqs = () => [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => !x.id.startsWith('ss-') && x.status !== 'cancelled' && rqPhotos(x).length && (/^Field photo /.test(x.item) || String(x.note || '').startsWith('Sent from Verify')) && !inRecord(rqPhotos(x)[0]));
+  const photoRqs = () => allRq().filter((x, i, l) => !x.id.startsWith('ss-') && !(R.drop || []).includes(x.id) && (x.status !== 'cancelled' || isStop(x) && !l.some(y => y.id !== x.id && rqPhotos(y).some(p => rqPhotos(x).includes(p)) && (y.status !== 'cancelled' || isStop(y) && y.upd > x.upd))) && rqPhotos(x).length && (/^Field photo /.test(x.item) || String(x.note || '').startsWith('Sent from Verify')) && !inRecord(rqPhotos(x)[0]));
   function photoDays() {
     const d = new Set(); for (const e of Object.values(R.cur)) if (e.f.startsWith('photo:') && e.v) d.add(us(e.day)); for (const x of photoRqs()) d.add(mdy(new Date(x.at))); return [...d];
   }
@@ -165,7 +197,7 @@ const VF = (() => {
       if (c.kind === 'rq') { const x = c.x, it = x.status === 'ready' && x.item_key && ITEMS.find(i => i.key === x.item_key);
         return `<div class="scard"><div class="scm">${pic(rqPhotos(x)[0])}<span class="tb"><b>${esc(it ? it.title : /^Field photo /.test(x.item) ? 'No diagram for this photo yet' : x.item)}</b><span class="l">${clock(x.at)} · ${esc(x.stations || 'no location in the photo')}</span></span></div><div class="scf">` +
           (it ? (STG[x.id] === 1 ? '<span>Finding the stage</span>' : `<span></span><button type="button" class="btn sm" data-attach="${esc(x.id)}">Pick its stage</button>`) : x.status === 'needs info' ? '<span></span><button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' :
-            `<span>${x.status === 'phone' ? 'Waiting for signal' : x.status === 'building' ? 'Diagram being built' + (x.msg ? ': ' + esc(x.msg) : '') : x.status === 'ready' ? 'Diagram ready' : 'Sent to the builder'}</span>`) + `</div></div>`; }
+            `<span>${x.status === 'phone' ? 'Waiting for signal' : x.status === 'building' ? 'Diagram being built' + (x.msg ? ': ' + esc(x.msg) : '') : x.status === 'ready' ? 'Diagram ready' : isStop(x) ? 'Stopped' : 'Sent to the builder'}</span>` + (isStop(x) ? `<button type="button" class="btn sm" data-again="${esc(x.id)}">Build</button>` : canStop(x) ? `<button type="button" class="btn sm stp" data-stop="${esc(x.id)}">Stop</button>` : '')) + `</div></div>`; }
       return `<div class="scard${c.done ? ' ok' : ''}"><button type="button" class="scm" data-card="${esc([c.day, c.item, c.stage].join('|'))}">${pic(c.ph[0].id)}${c.ph.length > 1 ? `<span class="nph">${c.ph.length} photos</span>` : ''}<span class="tb"><b>${esc(c.title)}</b><span class="l">Stage ${c.stage + 1}${c.sname ? ' · ' + esc(c.sname) : ''}</span></span></button>` +
         `<div class="scf"><span${c.done ? ' class="g"' : ''}>${!c.it ? (CLD ? 'Diagram not on this phone yet' : 'Loading the diagram…') : c.done ? `✓ Verified ${c.n} of ${c.all}` : c.all ? `${c.n} of ${c.all} checked` : ''}</span>` + (c.low && !c.pdf.ask ? '<span class="a">Check the stage</span>' : '') +
         (c.pdf.ask ? '<button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' : c.pdf.label ? `<span${c.pdf.ok ? ' class="g"' : ''}>${c.pdf.ok ? '✓ ' : ''}${c.pdf.label}</span>` : '') + `</div></div>`; }).join('');
@@ -270,6 +302,7 @@ const VF = (() => {
     page('Change stage', (ph.length > 1 ? `<div class="phs">${ph.map((id, i) => `<label class="mvp"><img alt="Photo ${i + 1}" data-ph="${esc(id)}"><input type="checkbox" data-mv="${esc(id)}" aria-label="Move photo ${i + 1}" checked></label>`).join('')}</div>` : '') + `<div id="matchpick">${stageList(it ? [it] : [], {item_key: item, stage: +stage + 1})}<details><summary class="hint" style="cursor:pointer;min-height:40px;display:flex;align-items:center">It is a different item</summary>${stageList(ITEMS.filter(i => i.key !== item))}</details></div>`, () => { PICK = null; });
   }
   function cardClick(b) {
+    if (b.dataset.stop) return stopAsk(b.dataset.stop); if (b.dataset.again) { b.disabled = true; return again(b.dataset.again); }
     const x = b.dataset;
     if (x.card) { const [day, item, stage] = x.card.split('|'), c = stageCard(day, item, +stage); if (!c.it && !CLD) { WANT = [day, item, +stage]; return; } return c.it ? openCard(day, item, +stage) : c.pdf.open ? openSheet(c.sid) : undefined; }
     if (x.rqs) return request();
@@ -440,27 +473,27 @@ const VF = (() => {
   const ST = {new: 'Waiting for the builder', building: 'Being built', 'needs info': 'Needs an answer', 'waiting for Mac': 'Built, waiting for the Mac to file it', ready: 'Ready', cancelled: 'Withdrawn'};
   const words = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
   const OPEN = ['phone', 'new', 'building', 'needs info', 'waiting for Mac'], isFast = id => id.startsWith('fast-');
-  const openRqs = () => [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => OPEN.includes(x.status) && !x.id.startsWith('ss-')).map(x => ({...x, fast: isFast(x.id)}));
+  const openRqs = () => allRq().filter(x => OPEN.includes(x.status) && !x.id.startsWith('ss-')).map(x => ({...x, fast: isFast(x.id), t0: (R.t0 || {})[x.id] || x.at}));
   function rqFor(feature) {      // an unfinished request for this work location's item ("DS 128" in "Drainage System DS 128")
     const w = words(feature); if (!w.length) return null; const x = openRqs().find(x => w.every(k => words(x.item).includes(k)));
-    return x ? {id: x.id, at: x.at, fast: x.fast, status: x.status, label: x.status === 'phone' ? 'request waiting for signal' : x.status === 'new' ? 'requested' : x.status === 'building' ? 'being built' : x.status === 'needs info' ? 'needs your answer' : 'built, not filed yet'} : null;
+    return x ? {id: x.id, at: x.at, t0: x.t0, msg: x.msg, fast: x.fast, status: x.status, label: x.status === 'phone' ? 'request waiting for signal' : x.status === 'new' ? 'requested' : x.status === 'building' ? 'being built' : x.status === 'needs info' ? 'needs your answer' : 'built, not filed yet'} : null;
   }
   // Build time shown on the Build button and counted down on the row (user 12/23/26: "how will the approximated build time be calculated?"): the middle one of the
   // five newest finished builds of the same kind, from the tap to the diagram being ready, rounded up to 5 minutes. fast = from stored facts. Left out: photos with
   // no item named, requests that waited for an answer, and anything over 3 hours. With no finished build yet: 10 minutes for a fast one, 35 for the others (DS 128 took 32).
   function est(fast) {
-    const d = RQ.filter(x => x.status === 'ready' && !x.answer && isFast(x.id) === !!fast && !/^(ss-)/.test(x.id) && !/^Field photo/.test(x.item)).map(x => [x.upd, (x.upd - x.at) / 60000]).filter(x => x[1] >= 1 && x[1] <= 180).sort((a, b) => b[0] - a[0]).slice(0, 5).map(x => x[1]).sort((a, b) => a - b);
+    const d = RQ.filter(x => x.status === 'ready' && !x.answer && !String(x.note || '').endsWith(AGAIN) && isFast(x.id) === !!fast && !/^(ss-)/.test(x.id) && !/^Field photo/.test(x.item)).map(x => [x.upd, (x.upd - x.at) / 60000]).filter(x => x[1] >= 1 && x[1] <= 180).sort((a, b) => b[0] - a[0]).slice(0, 5).map(x => x[1]).sort((a, b) => a - b);
     return Math.max(5, Math.ceil((d.length ? d[d.length >> 1] : fast ? 10 : 35) / 5) * 5);
   }
   async function askBuild(item, stations) {      // Build on an item without stored facts: its request goes at once, no form
-    const x = rqFor(item); if (x) return x.id; const rq = {id: uid('rq'), at: Date.now(), item, stations: stations || '', gps: '', photos: [], note: 'Sent from Item status (Build).'};
+    const x = rqFor(item); if (x) return x.id; const was = stopFor(item); if (was) return again(was.id); const rq = {id: uid('rq'), at: Date.now(), item, stations: stations || '', gps: '', photos: [], note: 'Sent from Item status (Build).'};
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
-  const rqCard = x => `<div class="cardx"><b>${esc(x.item)}</b><span class="hint">${esc([x.stations, new Date(x.at).toLocaleDateString([], {month: '2-digit', day: '2-digit', year: '2-digit'})].filter(Boolean).join(' · '))}</span><span class="row"><span class="pill ${x.status === 'ready' ? 'done' : x.status === 'needs info' ? 'todo' : ''}">${x.status === 'phone' ? 'On this phone, waiting for signal' : ST[x.status] || esc(x.status)}</span></span>` +
-      (x.msg ? (x.msg.length > 220 ? `<details class="rqm"><summary class="ev">${esc(x.msg.slice(0, (x.msg.slice(0, 180).lastIndexOf('. ') + 1) || 150))} <span class="lnk">more</span></summary><p class="ev">${esc(x.msg)}</p></details>` : `<p class="ev">${esc(x.msg)}</p>`) : '') + (x.status === 'needs info' ? `<textarea class="txt" rows="2" aria-label="Your answer" data-ans="${esc(x.id)}" placeholder="Your answer"></textarea><div class="row"><button type="button" class="btn sm" data-send="${esc(x.id)}">Send answer</button></div>` : '') +
-      (x.status === 'ready' && x.item_key ? `<div class="row"><button type="button" class="btn sm" data-ready="${esc(x.item_key)}">Open diagram</button></div>` : '') + (['new', 'needs info', 'waiting for Mac'].includes(x.status) ? `<div class="row"><button type="button" class="btn alt sm" data-cancel="${esc(x.id)}">Withdraw</button></div>` : '') + `</div>`;
+  const rqCard = x => `<div class="cardx"><b>${esc(x.item)}</b><span class="hint">${esc([x.stations, new Date(x.at).toLocaleDateString([], {month: '2-digit', day: '2-digit', year: '2-digit'})].filter(Boolean).join(' · '))}</span><span class="row"><span class="pill ${x.status === 'ready' ? 'done' : x.status === 'needs info' ? 'todo' : ''}">${x.status === 'phone' ? 'On this phone, waiting for signal' : isStop(x) ? 'Stopped' : ST[x.status] || esc(x.status)}</span></span>` +
+      (x.msg && !isStop(x) ? (x.msg.length > 220 ? `<details class="rqm"><summary class="ev">${esc(x.msg.slice(0, (x.msg.slice(0, 180).lastIndexOf('. ') + 1) || 150))} <span class="lnk">more</span></summary><p class="ev">${esc(x.msg)}</p></details>` : `<p class="ev">${esc(x.msg)}</p>`) : '') + (x.status === 'needs info' ? `<textarea class="txt" rows="2" aria-label="Your answer" data-ans="${esc(x.id)}" placeholder="Your answer"></textarea><div class="row"><button type="button" class="btn sm" data-send="${esc(x.id)}">Send answer</button></div>` : '') +
+      (x.status === 'ready' && x.item_key ? `<div class="row"><button type="button" class="btn sm" data-ready="${esc(x.item_key)}">Open diagram</button></div>` : '') + (canStop(x) ? `<div class="row"><button type="button" class="btn sm stp" data-stop="${esc(x.id)}">Stop</button></div>` : stops().some(y => y.id === x.id) ? `<div class="row"><button type="button" class="btn alt sm" data-again="${esc(x.id)}">Build</button></div>` : '') + `</div>`;
   function rqList() {
-    const all = [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => !x.id.startsWith('ss-') || x.status === 'needs info'); if (!all.length) return '<p class="hint">No requests yet.</p>';
+    const all = allRq().filter(x => !x.id.startsWith('ss-') || x.status === 'needs info'); if (!all.length) return '<p class="hint">No requests yet.</p>';
     const old = all.filter(x => ['ready', 'cancelled'].includes(x.status) && Date.now() - (x.upd || x.at) > 7 * 864e5), cur = all.filter(x => !old.includes(x));
     return cur.map(rqCard).join('') + (old.length ? `<details><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">Earlier requests (${old.length})</summary><div style="display:flex;flex-direction:column;gap:8px">${old.map(rqCard).join('')}</div></details>` : '');
   }
@@ -481,7 +514,7 @@ const VF = (() => {
     $('rq-p').onchange = async e => { for (const f of [...e.target.files].slice(0, 8 - shots.length)) { try { if (!gps) { const g = exifGps(await f.slice(0, 262144).arrayBuffer()); if (g) { const r = GPS && GPS.station(g.lat, g.lon); gps = `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)} (photo)` + (r && r.primary ? ` · approx. ${GPS.fmtOne(r.primary)}` : ''); $('rq-gt').textContent = gps; } } } catch (x) {} try { shots.push(await shrink(f, 2000)); } catch (x) { $('rq-m').textContent = 'One photo could not be read.'; } } e.target.value = ''; ph(); };
     $('rq-go').onclick = async () => { const item = $('rq-i').value.trim(), stations = $('rq-s').value.trim(), note = $('rq-n').value.trim(); if (!item) { $('rq-m').textContent = 'Name the construction item.'; $('rq-i').focus(); return; } if (!stations && !gps && !shots.length) { $('rq-m').textContent = 'Add the stations, your location or a photo so it can be placed.'; return; }
       $('rq-go').disabled = true; const ids = []; try { for (const u of shots) { const id = uid('ph'); await put('blobs', id, await (await fetch(u)).blob()); ids.push(id); } } catch (e) { $('rq-m').textContent = 'The photos could not be stored on this phone. Free some space and try again.'; $('rq-go').disabled = false; return; }
-      R.rq.push({id: uid('rq'), at: Date.now(), item, stations, note, gps, photos: ids}); await keep(); await sync(); await pullRq(); request(); $('rq-m').textContent = R.rq.length ? 'Saved on this phone. It sends when there is signal.' : 'Sent.'; };
+      R.rq.push({id: uid('rq'), at: Date.now(), item, stations, note, gps, photos: ids}); await keep(); await sync(); await pullRq(); request(); $('rq-m').textContent = R.rq.some(x => !x.held) ? 'Saved on this phone. It sends when there is signal.' : 'Sent.'; };
     pullRq();
   }
 
@@ -490,7 +523,7 @@ const VF = (() => {
     $('pbody').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
       if (PICK && x.open !== undefined) return picked(x.open, +x.stage); if (x.hist) history(x.hist); else if (x.fix) fix(b); else if (x.ready) { closePage(); await refresh(); openItem(x.ready, -1); }
       else if (x.send) { const t = $('pbody').querySelector(`[data-ans="${x.send}"]`).value.trim(); if (!t) return; b.disabled = true; try { await call(`/requests/${x.send}/answer`, {method: 'POST', json: {answer: t}}); document.activeElement.blur(); await pullRq(); } catch (er) { b.disabled = false; b.after(Object.assign(document.createElement('span'), {className: 'hint', textContent: er.status ? er.message : 'No signal. Try again.'})); } }
-      else if (x.cancel) { if (R.rq.some(q => q.id === x.cancel)) { R.rq = R.rq.filter(q => q.id !== x.cancel); keep(); pullRq(); return; } b.disabled = true; try { await call(`/requests/${x.cancel}/cancel`, {method: 'POST', json: {}}); await pullRq(); } catch (er) { b.disabled = false; } } });
+      else if (x.stop) stopAsk(x.stop); else if (x.again) { b.disabled = true; await again(x.again); const l = $('rqlist'); if (l) l.innerHTML = rqList(); draw(); } });
     $('shq').addEventListener('input', drawSheets); $('shchips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { FILTER = b.dataset.f; drawSheets(); } });
     $('shlist').addEventListener('click', async e => { const b = e.target.closest('[data-doc]'); if (b) return openDoc(S.D[+b.dataset.doc]); if (e.target.id === 'shsave') { const l = todays(); let bad = 0, n = 0; e.target.disabled = true; pdfjs().catch(() => {}); for (const d of l) { try { await docFetch(d.key, d.v); } catch (x) { bad++; } $('shmsg').textContent = `${++n} of ${l.length}`; } if ($('shmsg')) $('shmsg').textContent = bad ? `${bad} did not save. Try again with signal.` : 'Saved on this phone.'; } });
     const B = $('dbox'); let p0 = null, tap = 0; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
@@ -501,7 +534,7 @@ const VF = (() => {
     addEventListener('resize', () => { if (pg && !$('doc').hidden) { const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, D.t === 'spec' ? 9 : B.clientHeight / v.height); if (z < fit) z = fit; size(); } });
     addEventListener('online', () => { sync(); pullRq(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); record(); } else { if (mdy(new Date()) !== TODAY) { record(); location.reload(); return; } sync(); pullRq(); pullSheets(); } });
-    setInterval(() => { if (document.hidden) return; if (R.q.length || R.rq.length || err) sync(); if (RQ.some(x => ['new', 'building', 'waiting for Mac'].includes(x.status))) pullRq(); }, 60000);
+    setInterval(() => { if (document.hidden) return; if (waiting() || (R.drop || []).length || err) sync(); if (RQ.some(x => ['new', 'building', 'waiting for Mac'].includes(x.status))) pullRq(); }, 60000);
   }
   async function init() {      // after the access code has opened the app
     if (!on()) return; $('fccard').style.display = $('rqcard').style.display = 'flex'; if ($('sync2')) $('sync2').remove(); $('rqbtn').style.display = $('rqbtn2').style.display = 'inline-flex';
@@ -511,5 +544,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).length > 0, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).length > 0 || !!(R.nofast || {})[id], stops, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();

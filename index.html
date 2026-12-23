@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="3619d1c4fa54">
+<meta name="vc-build" content="eb39226cea4e">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -45,6 +45,8 @@ body.locked #lock{display:flex}
 .btn.alt.camb{box-shadow:none}
 .chz{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.chz details{border:1px solid var(--line);border-radius:8px;padding:0 10px}.chz summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500}.chz details[open]{padding-bottom:8px}.chz input{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:16px;background:transparent;color:var(--ink);width:100%;box-sizing:border-box}
 .btn.camb{flex:1;justify-content:center;gap:12px;min-height:64px;font-size:18.5px;font-weight:600;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.btn.stp{background:transparent;color:#b3261e;border:1px solid #b3261e}.stopd{border:0;border-radius:16px 16px 0 0;margin:auto auto 0;width:100%;max-width:34rem;box-sizing:border-box;padding:20px 18px calc(18px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink)}.stopd[open]{display:flex;flex-direction:column;gap:10px}.stopd b{font-size:18px}.stopd .btn{justify-content:center;min-height:48px}.stopd::backdrop{background:rgba(0,0,0,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.stp{color:#ff9a92;border-color:#ff9a92}}:root[data-theme="dark"] .btn.stp{color:#ff9a92;border-color:#ff9a92}
 .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.sm{padding:8px 12px;min-height:40px;font-size:14.5px}
 .txt{flex:1 1 180px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;box-sizing:border-box}
@@ -473,7 +475,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=405e4d738f4d"></script>
+<script src="field.js?v=4e1d954cc43f"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -723,7 +725,7 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (x.inhome) { Object.assign(IV.v, {cx: IV.home.cx, cy: IV.home.cy, k: IV.home.k}); return drawIn(); }
   if (x.dci) return VF.openDocs(rowOf(LOPEN), +x.dci);
   if (x.big) return openBig(x.big, c);
-  if (x.card || x.sheet || x.attach || x.rqs) return VF.cardClick(c); if (x.map) return VF.openMap(x.map);
+  if (x.card || x.sheet || x.attach || x.rqs || x.stop || x.again) return VF.cardClick(c); if (x.map) return VF.openMap(x.map);
   if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
 $('rqbtn').addEventListener('click', () => VF.request({item: $('q').value.trim()})); $('rqbtn2').addEventListener('click', () => VF.request()); $('fcopen').addEventListener('click', () => VF.history());
 $('vhist').addEventListener('click', () => { const k = $('frame').dataset.key; if (k) VF.history(k); });
@@ -764,7 +766,7 @@ function stFor(feature) { const w = String(feature || '').toLowerCase().replace(
 const pts = n => `${n} RFI point${n > 1 ? 's' : ''}`, up5 = m => Math.max(5, Math.ceil(m / 5) * 5);
 function isWait(r) {      // what a row under way says: the time left, from how long builds of its kind have taken (VF.est)
   const q = r.rq; if (!q) return r.fast ? 'starts by itself' : ''; if (q.status === 'phone') return 'waiting for signal'; if (q.status === 'needs info') return 'needs your answer'; if (q.status === 'waiting for Mac') return 'almost ready';
-  const left = VF.est(q.fast) - (Date.now() - q.at) / 60000; return left > 0 ? `about ${up5(left)} min left` : 'taking longer than usual';
+  const left = VF.est(q.fast) - (Date.now() - (q.t0 || q.at)) / 60000; return left > 0 ? `about ${up5(left)} min left` : 'taking longer than usual';
 }
 const sOrd = r => r.sta == null ? (r.sheet && GPS ? GPS.sheetAt(r.sheet) : null) : GPS ? GPS.order(r.sta) : r.sta;
 function isMade(i) {      // a diagram of the app as a row: its name without the stations, the direction, the stations
@@ -772,12 +774,13 @@ function isMade(i) {      // a diagram of the app as a row: its name without the
   const num = t => { const [a, b] = t.split('+'); return +a * 100 + +b; };
   return {key: i.key, type: i.type, title: (p && p[1]) || i.title, sub: p ? [dir, `"${p[2]}" ${p[3]} to ${p[4]}`].filter(Boolean).join(' · ') : l, state: 'built', it: i, line: p ? p[2] : '', sta: p && p[2] === 'A' ? num(p[3]) : null, rf: rfBuilt(i.key)};
 }
-const RQT = [[/^ds\b|drain/, 'Drainage System'], [/\bmvp\b/, 'MVP'], [/jpcp|concrete pavement/, 'JPCP'], [/\bdike\b/, 'HMA Dike'], [/access road/, 'Access Road'], [/slope paving/, 'Slope Paving'], [/guardrail|\bmgs\b/, 'Midwest Guardrail System'], [/vegetation/, 'Vegetation Control'], [/barrier/, 'Concrete Barrier'], [/toe backfill/, 'Retaining Wall Toe Backfill and Grading'], [/roadside grading/, 'Roadside Grading']];
+const RQT = [[/\bds ?\d|^ds\b|drain|ditch/, 'Drainage System'], [/\bmvp\b/, 'MVP'], [/jpcp|concrete pavement/, 'JPCP'], [/\bdike\b/, 'HMA Dike'], [/access road/, 'Access Road'], [/slope paving/, 'Slope Paving'], [/guardrail|\bmgs\b/, 'Midwest Guardrail System'], [/vegetation/, 'Vegetation Control'], [/barrier/, 'Concrete Barrier'], [/toe backfill/, 'Retaining Wall Toe Backfill and Grading'], [/roadside grading/, 'Roadside Grading']];
 function isRows() {      // every item: the diagrams the app holds, the stored items that have none yet, and what was asked for beside them
   const rows = ITEMS.map(isMade), have = new Set(ITEMS.map(i => i.key)), used = new Set();
   for (const s of stAll()) if (!have.has(s.id)) { const rq = VF.on() && VF.rqFor(s.t), fast = s.state === 'ready' && VF.on() && !VF.fastHas(s.id); if (rq) used.add(rq.id);
-    rows.push({key: s.id, type: s.type, title: s.t, sub: [s.w.split(' · ').filter(x => /^[NS]B$/.test(x))[0], s.sta].filter(Boolean).join(' · ') + (s.b == null && s.sh ? ` (${s.sh})` : ''), why: s.state === 'slow' ? s.why : '', state: rq || fast ? 'building' : 'not', fast, st: s, rq, line: s.line, sta: s.line === 'A' ? s.b : null, sheet: s.line === 'A' ? s.sh : '', rf: s.rf || [], ask: [s.t, [s.sta, s.w].join(' · ')]}); }
+    rows.push({key: s.id, type: s.type, title: s.t, sub: [s.w.split(' · ').filter(x => /^[NS]B$/.test(x))[0], s.sta].filter(Boolean).join(' · ') + (s.b == null && s.sh ? ` (${s.sh})` : ''), why: s.state === 'slow' ? s.why : '', state: rq || fast ? 'building' : 'not', fast, st: s, rq, line: s.line, sta: s.line === 'A' ? s.b : null, sheet: s.line === 'A' ? s.sh : '', rf: s.rf || [], stopped: !rq && VF.on() && !!VF.stopFor(s.t), ask: [s.t, [s.sta, s.w].join(' · ')]}); }
   for (const q of VF.on() ? VF.openRqs() : []) if (!used.has(q.id)) { const t = (RQT.find(([re]) => re.test(q.item.toLowerCase())) || [])[1]; if (t) rows.push({key: q.id, type: t, title: q.item, sub: q.stations || '', state: 'building', rq: q, line: '', sta: null, rf: []}); }
+  for (const q of VF.on() ? VF.stops() : []) { const t = (RQT.find(([re]) => re.test(q.item.toLowerCase())) || [])[1], w = q.item.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); if (t && !rows.some(r => w.every(k => r.title.toLowerCase().split(/[^a-z0-9]+/).includes(k)))) rows.push({key: q.id, type: t, title: q.item, sub: q.stations || '', state: 'not', stopped: true, line: '', sta: null, rf: [], ask: [q.item, q.stations || '']}); }
   return rows;
 }
 function isRow(r, h) {
@@ -785,15 +788,15 @@ function isRow(r, h) {
   const body = `<span class="t">${esc(r.title)}</span>${r.sub ? `<span class="l">${esc(r.sub)}</span>` : ''}${r.why && r.state === 'not' ? `<span class="l">${esc(r.why)}</span>` : ''}${h && h.t ? `<span class="hit">${esc(h.t)}</span>` : ''}${r.it && s >= 0 ? `<span class="l">Stage ${s + 1} of ${r.it.stages.length}</span>` : ''}`;
   const main = r.it ? `<button type="button" class="isw" data-key="${esc(r.key)}"${h && h.s !== undefined ? ` data-stage="${h.s}"` : s >= 0 ? ` data-stage="${s}"` : ''}>${body}</button>` : `<div class="isw">${body}</div>`;
   const pill = `<span class="pill ${PILL[r.state][0]}">${PILL[r.state][1]}</span>`;
-  const act = r.state === 'not' && VF.on() ? `<button type="button" class="btn alt sm bld" data-ask="${esc(r.ask[0])}" data-asks="${esc(r.ask[1])}">Build<small>about ${VF.est(r.st && r.st.state === 'ready')} min</small></button>` : r.rq ? `<button type="button" class="wt" data-rqs1="1">${esc(w)}</button>` : w ? `<span class="wt">${esc(w)}</span>` : '';
-  return `<div class="isr"><div class="isc">${main}${r.rf.length ? `<button type="button" class="rfb" data-rfi="${esc(r.key)}">${pts(r.rf.length)}</button>` : ''}</div><span class="isa">${r.state === 'not' && act ? '' : pill}${act}</span></div>`;
+  const act = r.state === 'not' && VF.on() ? `<button type="button" class="btn alt sm bld" data-ask="${esc(r.ask[0])}" data-asks="${esc(r.ask[1])}">Build<small>about ${VF.est(r.st && r.st.state === 'ready')} min</small></button>` : r.rq ? `<button type="button" class="wt" data-rqs1="1">${esc(w)}</button>` : w ? `<span class="wt">${esc(w)}</span>` : '', stop = r.state !== 'building' || !VF.on() ? '' : r.rq ? (r.rq.status === 'waiting for Mac' ? '' : r.rq.id) : r.st ? 'auto:' + r.st.id : '';
+  return `<div class="isr"><div class="isc">${main}${r.rf.length ? `<button type="button" class="rfb" data-rfi="${esc(r.key)}">${pts(r.rf.length)}</button>` : ''}</div><span class="isa">${r.state === 'not' && act ? (r.stopped ? '<span class="wt">Stopped</span>' : '') : pill}${act}${stop ? `<button type="button" class="btn sm stp" data-stop="${esc(stop)}" data-stopt="${esc(r.title)}">Stop</button>` : ''}</span></div>`;
 }
 const isGrp = l => `<div class="isg">${l.join('')}</div>`;
 function isDay() { const d = DAYS.filter(x => ymd(x.date) <= ymd(TODAY)).sort((a, b) => ymd(a.date) < ymd(b.date) ? 1 : -1); return d[0] || null; }      // today's activities, or the latest day that has any
 function todayRows(day) {
   return (day ? day.rows : []).map(r => { const it = itemFor(r), s = it ? null : stFor(r.feature), rq = !it && VF.on() && VF.rqFor(r.feature), fast = !!(s && s.state === 'ready' && VF.on() && !VF.fastHas(s.id));
     return {key: it ? it.key : s ? s.id : '', title: r.feature || r.work, sub: (r.sta || [])[0] || r.short || '', why: '', state: it ? 'built' : rq || fast ? 'building' : 'not', fast,
-      it, st: s, rq, rf: it ? rfBuilt(it.key) : (s && s.rf) || [], ask: [r.feature || r.work, [r.fwy, r.loc, r.side].filter(Boolean).join(' · ')]}; });
+      it, st: s, rq, stopped: !it && !rq && VF.on() && !!VF.stopFor(r.feature), rf: it ? rfBuilt(it.key) : (s && s.rf) || [], ask: [r.feature || r.work, [r.fwy, r.loc, r.side].filter(Boolean).join(' · ')]}; });
 }
 function isAuto() {      // an item with stored facts is built without a tap; at most six under way at once, the next ones follow
   if (!VF.on() || !VF.rqReady() || !STATUS || !ITEMS.length || !VF.cloudIn()) return; const have = new Set(ITEMS.map(i => i.key)), td = new Set(todayRows(isDay()).map(r => r.st && r.st.id));
@@ -885,7 +888,7 @@ function readyNear(ll) {      // the one item with stored facts and no diagram t
 $('list').addEventListener('click', e => {
   const c = k => e.target.closest(k), fm = c('[data-fam]'); if (fm) return openFam(fm.dataset.fam);
   const k = c('[data-f]'); if (k) { ISF = ISF === k.dataset.f ? '' : k.dataset.f; draw(); if (!k.closest('.isst')) scrollTo(0, 0); return; }
-  const rf = c('[data-rfi]'); if (rf) return rfiItem(rf.dataset.rfi); if (c('[data-rqs1]')) return VF.request();
+  const rf = c('[data-rfi]'); if (rf) return rfiItem(rf.dataset.rfi); if (c('[data-rqs1]')) return VF.request(); const sp = c('[data-stop]'); if (sp) return VF.stopAsk(sp.dataset.stop, sp.dataset.stopt);
   const a = c('[data-ask]'); if (a) { a.disabled = true; const s = stFor(a.dataset.ask); (s && s.state === 'ready' ? VF.fastBuild(s) : VF.askBuild(a.dataset.ask, a.dataset.asks)).then(draw).catch(() => { a.disabled = false; }); return; }
   const b = c('.isw[data-key]'); if (b) { FAMY = scrollY; openItem(b.dataset.key, b.dataset.stage === undefined ? -1 : +b.dataset.stage); }
 });
