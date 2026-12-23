@@ -792,7 +792,7 @@ function draw() {
   }
   if (!fam) {
     const types = new Set([...rows.map(r => r.type), ...(STATUS ? STATUS.types.map(t => t.type) : [])]), known = new Set(FAMS.flatMap(([, l]) => l.map(x => x[0]))), rest = [...types].filter(t => !known.has(t)).sort().map(t => [t, t]), pics = (STATUS && STATUS.pics) || {};
-    $('list').innerHTML = [...FAMS, ['Other', rest]].map(([g, l]) => [g, l.filter(([t]) => types.has(t))]).filter(([, l]) => l.length).map(([g, l]) => `<p class="isarea">${esc(g)}</p>` + isGrp(l.map(([t, n]) => `<button type="button" class="isf" data-fam="${esc(t)}">${pics[t] ? `<img alt="" src="${pics[t]}">` : '<span class="noimg"></span>'}<span>${esc(n)}</span><i aria-hidden="true">▸</i></button>`))).join('') || '<p class="hint">The diagrams did not load. Close and reopen the app.</p>';
+    $('list').innerHTML = [...FAMS, ['Other', rest]].map(([g, l]) => [g, l.filter(([t]) => types.has(t))]).filter(([, l]) => l.length).map(([g, l]) => `<p class="isarea">${esc(g)}</p>` + isGrp(l.map(([t, n]) => `<button type="button" class="isf" data-fam="${esc(t)}">${pics[t] ? `<img alt="" src="${pics[t]}">` : '<span class="noimg"></span>'}<span>${esc(n)}</span><i aria-hidden="true">▸</i></button>`))).join('') || '<p class="hint">Loading the list…</p>';
     return;
   }
   const mine = rows.filter(r => r.type === FAM), read = !!(STATUS && STATUS.types.some(t => t.type === FAM)), n = k => mine.filter(r => r.state === k).length, C = [['built', n('built')], ['building', n('building')], ['not', n('not')]];
