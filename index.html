@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="eb39226cea4e">
+<meta name="vc-build" content="9a01effadca5">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1291,12 +1291,15 @@ function mbMatch(s, it, m) {
     `<div id="mbalt" hidden>${m.evidence ? `<p class="ev">${esc(m.evidence)}</p>` : ''}${chooser([it, ...c.cands.filter(i => i.key !== it.key)], m, !c.all)}</div>`);
 }
 function mbPick(s, it, msg) { mbShow(shotTop(s) + (msg ? `<span class="vst">${esc(msg)}</span>` : '') + shotAt(s) + stageList([it])); }
-async function pickBuild(s) {      // the item pinned in the camera has no diagram yet: the photo goes to the builder under the item's name, with its plan stations
-  const p = s.pick, rd = VF.on() ? readyNear(s.ll) : null, fast = rd && rd.t === p.name && !VF.fastHas(rd.id), c = candsOf(s.ll);
-  if (VF.on()) { try { s.rq = fast ? await VF.fastBuild(rd, s) : await VF.autoRequest(s, p.t, p.sta); } catch (e) {} drawWork(); }
-  if (SHOT !== s) return;
-  mbShow(shotTop(s) + `<span class="mt">${esc(p.name)}</span><span class="vwh">${esc(p.sta)}</span>` + (VF.on() ? `<span class="vst">The diagram is being built from this photo. It opens here when ready.</span>` : '') + shotAt(s) +
-    `<div class="vtwo"><button type="button" class="vbtn" id="mbchg" aria-expanded="false" aria-controls="mbalt">Change</button><button type="button" class="vact" id="mbdone">Done</button></div><div id="mbalt" hidden>${chooser(c.cands, null, !c.all)}</div>`);
+// A photo with no diagram to go on (the item pinned in the camera has none, or the match found none): a diagram is built only when the inspector taps
+// "Build diagram" (user, 12/23/26: "The photo doesn't automatically start the build right? I would want this to be clicked on by the inspector"). Until then
+// the photo is kept on the phone with the photos that wait (hold: 1; the line on Verify counts it), and can be put on another item, typed, or removed.
+const buildOf = s => { const p = s.pick, rd = VF.on() ? readyNear(s.ll) : null; return {p, rd: rd && (!p || rd.t === p.name) ? rd : null}; };
+async function mbBuild(s) {
+  const {p, rd} = buildOf(s), c = candsOf(s.ll); if (VF.on()) { try { await VF.pendAdd({...pendOf(s), hold: 1, m: s.m || null}); } catch (e) {} pendPaint(); } if (SHOT !== s) return;
+  const go = VF.on() ? `<button type="button" class="vact" id="mbbuild">${esc(rd && !p ? 'Build ' + rd.t : 'Build diagram')}</button>` : '', drop = VF.on() ? `<button type="button" class="lnk sm" id="mbdrop">Remove photo</button>` : '';
+  mbShow(shotTop(s) + (p ? `<span class="mt">${esc(p.name)}</span><span class="vwh">${esc(p.sta)}</span>` + shotAt(s) + `<div class="vtwo"><button type="button" class="vbtn" id="mbchg" aria-expanded="false" aria-controls="mbalt">Change</button>${go || '<button type="button" class="vact" id="mbdone">Done</button>'}</div><div id="mbalt" hidden>${chooser(c.cands, null, !c.all)}</div>`
+    : `<span class="vst">No match among the diagrams here</span>` + shotAt(s) + go + chooser(c.cands, null, !c.all)) + drop);
 }
 async function askMatch(s, cands, all) {      // {m, model} from the stage match service, {err} when it refuses, {off} when it cannot be reached
   if (navigator.onLine === false) return {off: true};
@@ -1318,17 +1321,14 @@ async function matchPhoto(file, fromCamera, head) {      // head = the compass r
     gps: g ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}${where ? ' · ' + where : ''}` : '', ll: g ? [g.lat, g.lon] : null, lim: fromCamera ? takeLim() : null, head: head ? {heading: head.deg, hacc: head.acc} : null,
     pick: fromCamera && PIN ? {t: recTitle(PIN.r), name: PIN.r.t, sta: [recSta(PIN.r), recSide(PIN.r), recAt(PIN.r)].filter(Boolean).join(', '), key: (recDia(PIN.r) || {}).key || ''} : null}, shown = () => SHOT === s;
   const pit = s.pick && s.pick.key ? ITEMS.find(i => i.key === s.pick.key) || null : null;      // the item pinned in the camera: its diagram, when it has one
-  if (s.pick && !pit) return pickBuild(s);
+  if (s.pick && !pit) return mbBuild(s);
   if (!MATCH_URL) return pit ? mbPick(s, pit, '') : mbChoose(s, '');
   const c = pit ? {cands: [pit], all: false} : candsOf(s.ll), a = await askMatch(s, c.cands, c.all);
   if (a.off) { try { await VF.pendAdd(pendOf(s)); } catch (e) {} pendPaint(); if (shown()) mbWait(s); return; }
   if (a.err || !a.m) { if (shown()) { if (pit) mbPick(s, pit, a.err || 'No answer from the match service'); else mbChoose(s, a.err || 'No answer from the match service'); } return; }
   const m = s.m = a.m, it = m.item_key && ITEMS.find(i => i.key === m.item_key);
   if (pit && (it !== pit || !m.stage)) { if (shown()) mbPick(s, pit, 'Pick the stage'); return; }      // the item is the inspector's pick; only the stage is asked
-  if (!it || !m.stage) {      // no diagram matched: the photo goes to the builder by itself
-    const rd = VF.on() ? readyNear(s.ll) : null;      // a Ready item without a diagram at the photo's position: built now; when it is already being built the photo goes in as its own request under the item's name
-    if (VF.on()) { try { s.rq = rd && !VF.fastHas(rd.id) ? await VF.fastBuild(rd, s) : await VF.autoRequest(s, rd ? rd.t : undefined); } catch (e) {} drawWork(); }
-    if (shown()) mbChoose(s, rd ? `${rd.t} is being built from this photo. It opens here when ready.` : 'No match among the diagrams here'); return; }
+  if (!it || !m.stage) return mbBuild(s);      // no diagram matched: the inspector decides (Build diagram, another item, a typed item)
   if (VF.on()) { try { s.saved = await VF.savePhoto(url, it.key, m.stage - 1, m, where, s.taken, s.at, s.head); } catch (e) {} drawWork(); }
   if (shown()) mbMatch(s, it, m); else if (s.saved) noteLim(it.key, m.stage - 1, s.lim);
 }
@@ -1340,6 +1340,10 @@ $('matchbox').addEventListener('click', async e => {      // picking a stage sav
   const sk = e.target.closest('[data-stk]'); if (sk) { const my = SHOT, t = my && stakeOf(my.m); if (!t) return; const k = sk.dataset.stk, on = sk.getAttribute('aria-pressed') !== 'true'; my.lim = my.lim && typeof my.lim === 'object' ? my.lim : {b: null, e: null};      // the stake in the photo as the item's begin or end: only when the inspector says so
     my.lim[k] = on ? {t, stake: 1} : null; sk.setAttribute('aria-pressed', on); return; }
   if (e.target.closest('#mbnow')) return SHOT && mbChoose(SHOT, '');
+  const bb = e.target.closest('#mbbuild'); if (bb) { const my = SHOT; if (!my || my.rq || bb.disabled) return; bb.disabled = true; const {p, rd} = buildOf(my);      // the inspector's tap starts the build: a Ready item from its stored facts, otherwise a request with the photo (and the picked item's plan stations)
+    try { my.rq = rd && !VF.fastHas(rd.id) ? await VF.fastBuild(rd, my) : await VF.autoRequest(my, p ? p.t : rd ? rd.t : undefined, p ? p.sta : undefined); if (my.pend) { await VF.pendDel(my.pend); pendPaint(); } } catch (x) { bb.disabled = false; return; }
+    drawWork(); if (SHOT === my) mbShow(shotTop(my) + (p || rd ? `<span class="mt">${esc(p ? p.name : rd.t)}</span>` : '') + `<span class="vst">The diagram is being built from this photo. It opens here when ready.</span>` + shotAt(my) + `<button type="button" class="vact" id="mbdone">Done</button>`); return; }
+  if (e.target.closest('#mbdrop')) { const my = SHOT; if (my && my.pend) { await VF.pendDel(my.pend); pendPaint(); } return mbClose(); }
   if (e.target.closest('#chzrq')) { const my = SHOT, name = $('chzq').value.trim(); if (!my || !name) return;      // the inspector typed an item no diagram covers: the photo goes to the builder under that name
     try { if (my.saved) { VF.dropPhoto(my.saved); my.saved = null; } if (my.rq) VF.dropRequest(my.rq); my.rq = await VF.autoRequest(my, name); if (my.pend) VF.pendDel(my.pend).then(pendPaint); my.lim = null; mbClose(); showDay(my.day); } catch (x) { $('chzres').insertAdjacentHTML('beforeend', '<span class="hint">The photo could not be stored on this phone.</span>'); }
     drawWork(); return; }
@@ -1355,23 +1359,23 @@ $('matchbox').addEventListener('click', async e => {      // picking a stage sav
   openItem(key, stg); });
 
 // ---- photos waiting for signal (12/22/26): kept on the phone (VF.pend*), matched one by one when the service answers again; a match puts the photo
-// on its card as it does with signal, no match sends it to the builder. The line on Verify opens the first one so the inspector can choose the item. ----
+// on its card as it does with signal, no match keeps it for the inspector (hold; "Build diagram" on its sheet). The line on Verify opens the first one. ----
 const pendOf = s => ({id: s.pend || (s.pend = 'pd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), url: s.url, raw: s.raw, where: s.where, at: s.at, day: s.day, taken: s.taken, gps: s.gps, ll: s.ll, lim: s.lim || null, head: s.head || null, pick: s.pick || null});
 let PBUSY = false;
-async function pendPaint() { let n = 0; try { n = (await VF.pendAll()).length; } catch (e) {} const b = $('vpend'); b.hidden = !n; b.textContent = n ? `${plural(n, 'photo')} waiting for signal` : ''; fitVerify(); }
+async function pendPaint() { let l = []; try { l = await VF.pendAll(); } catch (e) {} const h = l.filter(p => p.hold).length, w = l.length - h, b = $('vpend'); b.hidden = !l.length; b.textContent = [w ? `${plural(w, 'photo')} waiting for signal` : '', h ? `${plural(h, 'photo')} with no diagram` : ''].filter(Boolean).join(' · '); fitVerify(); }
 async function pendRun() {
   if (PBUSY || !MATCH_URL || !VF.on() || !VF.ready() || !ITEMS.length || navigator.onLine === false) return; PBUSY = true;
   try { for (const p of (await VF.pendAll()).slice()) {
-    if (SHOT && SHOT.pend === p.id) continue;      // on screen: the inspector is choosing
+    if (p.hold || (SHOT && SHOT.pend === p.id)) continue;      // waiting for the inspector, or on screen: the inspector is choosing
     const pit = p.pick && p.pick.key ? ITEMS.find(i => i.key === p.pick.key) || null : null, c = pit ? {cands: [pit], all: false} : candsOf(p.ll), a = await askMatch(p, c.cands, c.all); if (a.off || a.err || !a.m) break;      // not now: try again later
     if (!(await VF.pendAll()).some(x => x.id === p.id) || (SHOT && SHOT.pend === p.id)) continue;      // chosen by hand meanwhile
     const m = a.m, it = pit || (m.item_key && ITEMS.find(i => i.key === m.item_key)); if (pit && !(m.item_key === pit.key && m.stage)) m.stage = Math.max(0, lastStage(pit.key)) + 1;      // the pinned item with no stage read: the stage last worked on, to be changed on its card
-    if (it && m.stage) { await VF.savePhoto(p.url, it.key, m.stage - 1, m, p.where, p.taken, p.at, p.head); noteLim(it.key, m.stage - 1, p.lim); } else await VF.autoRequest({...p, m});
-    await VF.pendDel(p.id);
+    if (it && m.stage) { await VF.savePhoto(p.url, it.key, m.stage - 1, m, p.where, p.taken, p.at, p.head); noteLim(it.key, m.stage - 1, p.lim); await VF.pendDel(p.id); }
+    else { await VF.pendDel(p.id); await VF.pendAdd({...p, hold: 1, m}); }      // no diagram matched: it waits for the inspector's "Build diagram"; no build starts by itself
   } } catch (e) {}
   PBUSY = false; pendPaint(); try { drawWork(); } catch (e) {}
 }
-$('vpend').addEventListener('click', async () => { if (PBUSY) return; const p = (await VF.pendAll())[0]; if (!p) return pendPaint(); SHOT = {...p, pend: p.id, m: null}; mbWait(SHOT); pendRun(); });
+$('vpend').addEventListener('click', async () => { if (PBUSY) return; const l = await VF.pendAll(), p = l.find(x => x.hold) || l[0]; if (!p) return pendPaint(); SHOT = {...p, pend: p.id, m: p.m || null}; if (p.hold) mbBuild(SHOT); else mbWait(SHOT); pendRun(); });
 addEventListener('online', pendRun);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pendRun(); });
 
