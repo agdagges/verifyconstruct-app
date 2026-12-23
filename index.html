@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="dce98c9b5bce">
+<meta name="vc-build" content="502427947357">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -208,7 +208,6 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 /* field photos on Verify are always shown whole (user, 12/23/26: "make sure the full frame of the photo is being analyzed don't make it cut off") */
 .shots{display:flex;gap:8px;overflow-x:auto;flex:none;-webkit-overflow-scrolling:touch}.shots .sh{position:relative;flex:none;border-radius:8px;overflow:hidden;background:#0b1118;min-width:60px;min-height:80px}.shots img{display:block;height:min(30vh,220px);width:auto;max-width:none}
 .shots.one{display:block;background:#0b1118;border-radius:8px}.shots.one .sh{background:none}.shots.one img{margin:0 auto;height:auto;width:auto;max-width:100%;max-height:min(46vh,420px)}
-.shots.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));overflow:visible}.shots.tray img{width:100%;height:150px;object-fit:contain}.shots.tray .sh{min-height:150px;display:flex;align-items:center;justify-content:center}.shots.tray.one{grid-template-columns:1fr;background:none}.shots.tray.one img{height:min(42vh,380px);max-height:none}
 .shx{position:absolute;top:0;right:0;width:46px;height:46px;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}.shx svg{width:18px;height:18px;padding:6px;border-radius:50%;background:rgba(0,0,0,.78);stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round}
 .grw{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:12px;padding:8px 12px 8px 8px;min-height:84px;cursor:pointer;font:inherit}.grw img{width:64px;height:68px;object-fit:contain;background:#0b1118;border-radius:7px;flex:none}.grw>span{flex:1;min-width:0}.grw b{display:block;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.grw small{display:block;font-size:14px;line-height:1.35;margin-top:2px}.grw.ok{border-color:var(--ok)}
 .vact:disabled,.vbtn:disabled{opacity:.45;cursor:default}
@@ -514,7 +513,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=afc6368bcf42"></script>
+<script src="field.js?v=fc93b1d48f5d"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -1387,8 +1386,8 @@ async function pendHeal() {
     const w = p.where || '', m = w.match(/("[^"]+" \d+\+\d\d), (\d+) ft (Lt|Rt)/), acc = +(w.match(/± (\d+) ft/) || [])[1] || 0, d = new Date(p.at), L = stampLines(p.ll ? {lat: p.ll[0], lon: p.ll[1], acc, how: /, corrected/.test(w) ? 'stake' : ''} : null, d, null), f = w.match(/facing ([NSEW]+)/); if (m) L.sta = `${m[1]}, ${m[2]}' ${m[3]}`; if (f) L.sub.push('facing ' + f[1]);
     let url; try { url = await stampPhoto(p.raw, L); } catch (e) { url = p.raw; } if (!onShot(p.id) && (await VF.pendAll()).some(x => x.id === p.id)) { await VF.pendDel(p.id); await VF.pendAdd({...p, url}); const q = (TRAY || []).find(x => x.pend === p.id); if (q) q.url = url; } } } catch (e) {}
 }
-function stageList(cands, best) {
-  return cands.map(i => `<div class="grp" style="margin:4px 0 0">${esc(i.title)}</div><div class="stg">` +
+function stageList(cands, best, bare) {
+  return cands.map(i => `${bare ? '' : `<div class="grp" style="margin:4px 0 0">${esc(i.title)}</div>`}<div class="stg">` +
     i.stages.map((n, k) => `<button type="button" data-open="${esc(i.key)}" data-stage="${k}"${best && best.item_key === i.key && best.stage === k + 1 ? ' class="best"' : ''}>Stage ${k + 1} · ${esc(n)}</button>`).join('') + `</div>`).join('');
 }
 function itemRows(list, best) {      // one fold per item, its stages inside
@@ -1398,44 +1397,58 @@ function chooser(cands, best, near) {      // pick one of the items here, or typ
   return `<div class="chz"><b>${near ? 'Construction items here' : 'Construction items'}</b><div id="chzrec">${itemRows(cands.slice(0, 6), best)}</div>` +
     `<input type="search" id="chzq" placeholder="Or type the construction item" autocomplete="off" enterkeyhint="search" aria-label="Type the construction item"><div id="chzres"></div></div>`;
 }
+// What was typed names an item that has a diagram ("DS 147", "MVP No. 39", or its title with a number): its stages are shown and no second diagram is offered (user, 12/23/26).
+function typedDia(q) { const id = t => { const m = String(t).match(/\b(DS|MVP)\s*(?:no\.?\s*)?(\d+)\b/i); return m ? m[1].toUpperCase() + +m[2] : ''; }, n = id(q), w = q.trim().toLowerCase(), l = n ? ITEMS.filter(i => id(i.title) === n) : /\d\+\d\d/.test(w) ? ITEMS.filter(i => i.title.toLowerCase().includes(w)) : []; return l.length === 1 ? l[0] : null; }
 $('matchbox').addEventListener('input', e => { if (e.target.id !== 'chzq') return; const q = e.target.value.trim(), w = q.toLowerCase().split(/\s+/).filter(Boolean), R = $('chzres');
   if (!w.length) { R.innerHTML = ''; return; }
-  const hit = ITEMS.filter(i => { const t = (i.title + ' ' + i.loc.join(' ') + ' ' + (i.type || '')).toLowerCase(); return w.every(x => t.includes(x)); }).slice(0, 6);
-  R.innerHTML = itemRows(hit) + (VF.on() ? `<div class="row" style="margin-top:6px"><button type="button" class="btn alt sm" id="chzrq">${hit.length ? 'None of these: request' : 'Request'} a diagram for “${esc(q)}”</button></div>` : hit.length ? '' : '<span class="hint">No diagram with that name.</span>'); });
+  const own = typedDia(q), hit = own ? [own] : ITEMS.filter(i => { const t = (i.title + ' ' + i.loc.join(' ') + ' ' + (i.type || '')).toLowerCase(); return w.every(x => t.includes(x)); }).slice(0, 6);
+  R.innerHTML = itemRows(hit, own && {item_key: own.key}) + (own ? '' : VF.on() ? `<div class="row" style="margin-top:6px"><button type="button" class="btn alt sm" id="chzrq">${hit.length ? 'None of these: request' : 'Request'} a diagram for “${esc(q)}”</button></div>` : hit.length ? '' : '<span class="hint">No diagram with that name.</span>'); });
 
 // The photo's result opens as a sheet over Verify (user, 12/22/26): the photo, the item and stage the match names, and two buttons. "Correct" opens
 // that stage's checklist; "Change" shows the items here and a box to type the item. Without signal the photo is kept on the phone and matched when
 // the signal is back (pendRun), or the inspector chooses the item at once.
 let SHOT = null;      // the photo on screen
-const mbShow = html => { $('matchbox').innerHTML = html; $('vsht').textContent = SET || $('matchbox').querySelectorAll('.sh').length > 1 ? 'Field photos' : 'Field photo'; $('vsheet').hidden = false; };
-function mbClose() { const s = SHOT; if (s && s.saved) { noteLim(s.saved.item, s.saved.stage, s.lim); s.lim = null; } SHOT = null; TRAYON = false;
+const mbShow = html => { $('matchbox').innerHTML = html + (TRNOTE ? `<span class="vst" role="status">${esc(TRNOTE)}</span>` : ''); $('vsht').textContent = SET || $('matchbox').querySelectorAll('.sh').length > 1 ? 'Field photos' : 'Field photo'; $('vsheet').hidden = false; };
+function mbClose() { TRNOTE = ''; const s = SHOT; if (s && s.saved) { noteLim(s.saved.item, s.saved.stage, s.lim); s.lim = null; } SHOT = null; TRAYON = false;
   if (s && SET) { const g = SET.find(x => x.s === s); if (SET.some(x => x !== g && !x.done)) return setShow(); }      // photos of the same set that went elsewhere are still to be looked at
   for (const g of SET || []) if (g.s.saved) { noteLim(g.s.saved.item, g.s.saved.stage, g.s.lim); g.s.lim = null; }
   SET = null; MB = null; $('vsheet').hidden = true; $('matchbox').innerHTML = ''; }
-const setOf = s => [s, ...(s.more || [])], shotsOf = l => `<div class="shots${l.length > 1 ? '' : ' one'}">${l.map((p, i) => `<div class="sh"><img alt="Field photo${l.length > 1 ? ' ' + (i + 1) : ''}" src="${p.url}"></div>`).join('')}</div>`;
-const shotTop = s => shotsOf(setOf(s)), shotAt = s => (s.where ? `<span class="vwh">${esc(s.where)}</span>` : '') + limAt(s.lim), limAt = l => l && (l.b || l.e) ? `<span class="vwh"><b>${esc(limText(l.b, l.e))}</b></span>` : '';      // the begin and end the inspector set
+const setOf = s => [s, ...(s.more || [])], shotsOf = (l, x) => `<div class="shots${l.length > 1 ? '' : ' one'}">${l.map((p, i) => `<div class="sh">${p.busy ? '<span class="spin" role="status" aria-label="Reading the photo"></span>' : `<img alt="Field photo${l.length > 1 ? ' ' + (i + 1) : ''}" src="${p.url}">`}${x && p.pend ? `<button type="button" class="shx" data-trx="${esc(p.pend)}" aria-label="Remove photo${l.length > 1 ? ' ' + (i + 1) : ''}">${SVGX}</button>` : ''}</div>`).join('')}</div>`;
+const shotTop = (s, x) => shotsOf(setOf(s), x), shotAt = s => (s.where ? `<span class="vwh">${esc(s.where)}</span>` : '') + limAt(s.lim), limAt = l => l && (l.b || l.e) ? `<span class="vwh"><b>${esc(limText(l.b, l.e))}</b></span>` : '';      // the begin and end the inspector set
 function candsOf(ll) { let c = []; if (ll && GPS) { const r = GPS.station(ll[0], ll[1]); if (r.primary) c = nearItems(r, 600); } return c.length ? {cands: c, all: false} : {cands: ITEMS.slice(), all: true}; }
-function mbChoose(s, msg) { const c = candsOf(s.ll); mbShow(shotTop(s) + (msg ? `<span class="vst">${esc(msg)}</span>` : '') + shotAt(s) + chooser(c.cands, null, !c.all)); }
-function mbWait(s) { mbShow(shotTop(s) + `<span class="mt">Waiting for signal</span>` + shotAt(s) + `<div class="vtwo"><button type="button" class="vbtn" id="mbnow">Choose the item</button><button type="button" class="vact" id="mbdone">Done</button></div>`); }
+function mbChoose(s, msg) { const c = candsOf(s.ll); mbShow(shotTop(s, 1) + (msg ? `<span class="vst">${esc(msg)}</span>` : '') + shotAt(s) + chooser(c.cands, null, !c.all)); }
+function mbWait(s) { mbShow(shotTop(s, 1) + `<span class="mt">Waiting for signal</span>` + shotAt(s) + `<div class="vtwo"><button type="button" class="vbtn" id="mbnow">Choose the item</button><button type="button" class="vact" id="mbdone">Done</button></div>`); }
 const stakeOf = m => { const k = m && m.stake; return k && typeof k.station === 'string' && /^\d{1,4}\+\d{2}(\.\d+)?$/.test(k.station.trim()) ? (k.line && /^[A-Za-z][A-Za-z0-9]{0,5}$/.test(k.line) ? `"${k.line}" ` : '') + k.station.trim() : ''; };      // a station the match service read off a stake in the photo
 function mbMatch(s, it, m) {
   const c = candsOf(s.ll), sure = (m.confidence || 'low') === 'high', sk = stakeOf(m);
-  mbShow(shotTop(s) + `<span class="mt">${esc(it.title)}</span><span class="vstg">Stage ${m.stage} of ${it.stages.length} · ${esc(it.stages[m.stage - 1] || '')}${sure ? '' : ' <span class="pill todo">check</span>'}</span>` + shotAt(s) +
+  mbShow(shotTop(s, 1) + `<span class="mt">${esc(it.title)}</span><span class="vstg">Stage ${m.stage} of ${it.stages.length} · ${esc(it.stages[m.stage - 1] || '')}${sure ? '' : ' <span class="pill todo">check</span>'}</span>` + shotAt(s) +
     (sk ? `<div class="vstk"><span>Stake reads ${esc(sk)}</span><button type="button" class="btn alt sm" data-stk="b" aria-pressed="false">Begin</button><button type="button" class="btn alt sm" data-stk="e" aria-pressed="false">End</button></div>` : '') +
     `<div class="vtwo"><button type="button" class="vbtn" id="mbchg" aria-expanded="false" aria-controls="mbalt">Change</button><button type="button" class="vact" data-open="${esc(it.key)}" data-stage="${m.stage - 1}">Correct</button></div>` +
     `<div id="mbalt" hidden>${m.evidence ? `<p class="ev">${esc(m.evidence)}</p>` : ''}${chooser([it, ...c.cands.filter(i => i.key !== it.key)], m, !c.all)}</div>`);
 }
-function mbPick(s, it, msg) { mbShow(shotTop(s) + (msg ? `<span class="vst">${esc(msg)}</span>` : '') + shotAt(s) + stageList([it])); }
+function mbPick(s, it, msg) { mbShow(shotTop(s, 1) + `<span class="mt">${esc(it.title)}</span>` + (msg ? `<span class="vst">${esc(msg)}</span>` : '') + shotAt(s) + stageList([it], null, 1)); }
 // A photo with no diagram to go on (the item pinned in the camera has none, or the match found none): a diagram is built only when the inspector taps
 // "Build diagram" (user, 12/23/26: "The photo doesn't automatically start the build right? I would want this to be clicked on by the inspector"). Until then
 // the photo is kept on the phone with the photos that wait (hold: 1; the line on Verify counts it), and can be put on another item, typed, or removed.
+// The diagram an item picked in the camera has now, also one that was built after the photo was taken.
+// Not linked by name or stations: the diagram on the same line and side whose name is part of the item's name and that shares at least half of the shorter range
+// ("4th St SB Ramps Stamped Concrete" FR2 34+69 to 39+05 is Stamped Concrete FR2 34+69 to 39+88; asked for a second time on 12/23/26).
+function diaOf(p) {
+  if (!p) return null; const own = (p.key && ITEMS.find(x => x.key === p.key)) || ITEMS.find(x => x.title === p.t); if (own) return own;
+  const r = STN && STN.items.find(x => x.t === p.name && recTitle(x) === p.t), d = r && recDia(r), m = String(p.sta).match(/"([^"]+)"[^\d"]*(\d+)\+(\d+(?:\.\d+)?)(?: to (\d+)\+(\d+(?:\.\d+)?))?/); if (d) return d; if (!GPS || !m) return null;
+  const k = x => m[1] === GPS.lines[0] ? GPS.order(x) : x, sa = k(m[2] * 100 + +m[3]), sb = m[4] ? k(m[4] * 100 + +m[5]) : sa, lo = Math.min(sa, sb), hi = Math.max(sa, sb), W = t => t.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !['no', 'type'].includes(w)), nm = W(p.name), sd = (String(p.sta).match(/\b(Lt|Rt)\b/) || [])[1];
+  return ITEMS.find(i => { const q = parseItem(i); if (!q || q.line !== m[1] || sd && q.side && sd !== q.side) return false; const t = W(i.title.replace(/\s*\S+ \d+\+\d+ to \d+\+\d+$/, '')), a = Math.min(q.ca, q.cb), b = Math.max(q.ca, q.cb), over = Math.min(hi, b) - Math.max(lo, a);
+    return t.length && t.every(w => nm.includes(w)) && over >= 0 && over >= Math.min(hi - lo, b - a) / 2; }) || null;
+}
+const seenOf = c => c.all ? null : c.cands.slice(0, 8).map(i => i.key);      // the diagrams a photo was compared with: a newer one at the same spot is tried by itself
 const buildOf = s => { const p = s.pick, rd = VF.on() ? readyNear(s.ll) : null; return {p, rd: rd && (!p || rd.t === p.name) ? rd : null}; };
-async function mbBuild(s) {
-  const {p, rd} = buildOf(s), c = candsOf(s.ll); if (VF.on()) { try { for (const q of setOf(s)) await VF.pendAdd({...pendOf(q), hold: 1, m: q.m || null}); } catch (e) {} pendPaint(); } if (SHOT !== s) return; const np = setOf(s).length, has = s.direct && p && p.key && ITEMS.some(i => i.key === p.key);
+async function mbBuild(s) {      // only for an item with no diagram (user, 12/23/26): an item that has one gets its stage picked, never a second diagram
+  const dia = diaOf(s.pick); if (dia) return mbPick(s, dia, 'Pick the stage');
+  const {p, rd} = buildOf(s), c = candsOf(s.ll); if (VF.on()) { try { for (const q of setOf(s)) await VF.pendAdd({...pendOf(q), hold: 1, m: q.m || null}); } catch (e) {} pendPaint(); } if (SHOT !== s) return; const np = setOf(s).length;
   const run = VF.on() ? VF.buildsFor(p ? p.name : '', s.ll) : [], joins = run.map(x => `<button type="button" class="vact" data-mbjoin="${esc(x.id)}">${p ? 'Add to its diagram' : 'Add to ' + esc(VF.rqName(x))}</button>`).join('');      // already being built: the photo joins it instead of starting a second build
   const go = p && run.length ? joins : VF.on() ? joins + `<button type="button" class="${run.length ? 'vbtn' : 'vact'}" id="mbbuild">${esc(rd && !p ? 'Build ' + rd.t : 'Build diagram')}</button>` : '', drop = VF.on() ? `<button type="button" class="lnk sm" id="mbdrop">Remove ${np > 1 ? np + ' photos' : 'photo'}</button>` : '';
-  mbShow(shotTop(s) + (p ? `<span class="mt">${esc(p.name)}</span><span class="vwh">${esc(p.sta)}</span>${run.length ? '<span class="vst">Its diagram is being built</span>' : has ? '<span class="vst">This item already has a diagram</span>' : ''}` + shotAt(s) + `<div class="vtwo"><button type="button" class="vbtn" id="mbchg" aria-expanded="false" aria-controls="mbalt">Change</button>${go || '<button type="button" class="vact" id="mbdone">Done</button>'}</div><div id="mbalt" hidden>${chooser(c.cands, null, !c.all)}</div>`
-    : (s.direct ? '' : `<span class="vst">No match among the diagrams here</span>`) + shotAt(s) + go + chooser(c.cands, null, !c.all)) + drop);
+  mbShow(shotTop(s, np > 1) + (p ? `<span class="mt">${esc(p.name)}</span><span class="vwh">${esc(p.sta)}</span>${run.length ? '<span class="vst">Its diagram is being built</span>' : ''}` + shotAt(s) + `<div class="vtwo"><button type="button" class="vbtn" id="mbchg" aria-expanded="false" aria-controls="mbalt">Change</button>${go || '<button type="button" class="vact" id="mbdone">Done</button>'}</div><div id="mbalt" hidden>${chooser(c.cands, null, !c.all)}</div>`
+    : `<span class="vst">No match among the diagrams here</span>` + shotAt(s) + go + chooser(c.cands, null, !c.all)) + drop);
 }
 async function askMatch(s, cands, all) {      // {m, model} from the stage match service, {err} when it refuses, {off} when it cannot be reached
   if (navigator.onLine === false) return {off: true};
@@ -1445,12 +1458,13 @@ async function askMatch(s, cands, all) {      // {m, model} from the stage match
     return r.ok ? {m: j.match, model: j.model} : {err: j.error || `The match service answered ${r.status}.`}; }
   catch (e) { return {off: true}; }
 }
-// ---- several photos before anything is matched or built (user, 12/23/26: "allow me to import and take multiple field photos on the verify screen before matching to item stage or
-// creating construction item diagram"). Every photo from the camera or Upload lands on this sheet (TRAY), shown whole, each with a Remove. Nothing is sent until the inspector taps
-// "Match to Item Stage" or "Build diagram". The photos are kept on the phone meanwhile (VF.pend*, tray: 1), so a closed sheet or app loses none; the line on Verify opens them again. ----
+// ---- photos from the camera or Upload (TRAY): several can be taken or picked at once, and the match starts by itself as soon as they are read (user, 12/23/26: "If the item matches a
+// construction item diagram stage then it should be matched automatically"; no "Take another", "Upload more" or "Match" button). "Build diagram" shows only when the item has no diagram
+// (mbBuild). The photos are kept on the phone until they have their place (VF.pend*, tray: 1), so a closed sheet or app loses none; pendRun matches what was left. ----
 let TRAY = null, TRAYON = false, TRNOTE = '', TRLIM = null, SET = null, MB = null;      // TRLIM = begin / end set in the camera; SET = the groups of a matched set; MB = the match under way
 try { TRLIM = JSON.parse(localStorage.getItem('vc-trlim') || 'null'); } catch (e) {}
 function trLim(l) { TRLIM = l; try { l ? localStorage.setItem('vc-trlim', JSON.stringify(l)) : localStorage.removeItem('vc-trlim'); } catch (e) {} }
+const freeTray = () => (TRAY || []).filter(p => !p.mt);      // not in a match that is already under way
 const SVGX = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 async function trayLoad() { if (TRAY) return; let l = []; if (VF.on()) try { l = (await VF.pendAll()).filter(p => p.tray); } catch (e) {} if (!TRAY) TRAY = l.map(p => ({...p, pend: p.id})); }
 // One photo made ready: the whole picture, long side 1568 (what the match service is given, uncut), its place and time, and the copy with the station stamp.
@@ -1470,31 +1484,35 @@ async function trayAdd(files, cam, head) {
   for (const f of files) { const src = cam ? '' : [f.name, f.size, f.lastModified].join('|'); if (src && TRAY.some(p => p.src === src)) { had++; continue; } const p = {pend: 'pd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), src, busy: true}; TRAY.push(p); jobs.push([f, p]); }
   TRNOTE = had ? `${plural(had, 'photo')} already here` : ''; if ($('camv').hidden) trayOpen();
   for (const [f, p] of jobs) {
-    try { const s = await prepShot(f, now, head, pick, here); if (!TRAY.includes(p)) continue; Object.assign(p, s); p.busy = false; if (VF.on()) await VF.pendAdd({...pendOf(p), src: p.src, hold: 1, tray: 1}).catch(() => { TRNOTE = 'This phone is low on space. Match these photos now.'; }); if (!TRAY.includes(p) && VF.on()) await VF.pendDel(p.pend); }
+    try { const s = await prepShot(f, now, head, pick, here); if (!TRAY.includes(p)) continue; Object.assign(p, s); if (VF.on()) await VF.pendAdd({...pendOf(p), src: p.src, hold: 1, tray: 1}).catch(() => { TRNOTE = 'This phone is low on space.'; }); p.busy = false; if (!TRAY.includes(p) && VF.on()) await VF.pendDel(p.pend); }
     catch (e) { TRAY = TRAY.filter(x => x !== p); bad++; TRNOTE = `${plural(bad, 'photo')} could not be read`; }
     trayPaint(); pendPaint(); }
 }
 function trayOpen() { SHOT = null; SET = null; MB = null; TRAYON = true; trayPaint(); }
-function trayPaint() {
-  if (!TRAYON) return; const l = TRAY || [], busy = l.some(p => p.busy), pk = l.find(p => p.pick), B = $('vsheet').querySelector('.vsh'), at = B.scrollTop; if (!l.length) { const n = TRNOTE; mbClose(); return vsay(n); }
-  mbShow(`<div class="shots tray${l.length > 1 ? '' : ' one'}">${l.map((p, i) => `<div class="sh">${p.busy ? '<span class="spin" role="status" aria-label="Reading the photo"></span>' : `<img alt="Field photo ${i + 1}" src="${p.url}">`}<button type="button" class="shx" data-trx="${esc(p.pend)}" aria-label="Remove photo ${i + 1}">${SVGX}</button></div>`).join('')}</div>` +
-    (pk ? `<span class="mt">${esc(pk.pick.name)}</span>` : '') + (l.length === 1 && l[0].where ? shotAt(l[0]) : '') + limAt(TRLIM) + (TRNOTE ? `<span class="vst" role="status">${esc(TRNOTE)}</span>` : '') +
-    `<div class="vtwo"><label class="vbtn sm" id="trcam" for="cam">Take another</label><label class="vbtn sm" for="photo">Upload more</label></div>` +
-    `<button type="button" class="vact" id="trmatch"${busy ? ' disabled' : ''}>Match to Item Stage</button>` + (VF.on() ? `<button type="button" class="vbtn" id="trbuild"${busy ? ' disabled' : ''}>Build diagram</button>` : ''));
-  B.scrollTop = at;
+function trayPaint() {      // the photos while they are read; the last one read starts the match
+  if (!TRAYON) return; const l = freeTray(); if (!l.length) { const n = TRNOTE; mbClose(); return vsay(n); }
+  if (!l.some(p => p.busy)) return trayMatch(); mbShow(shotsOf(l) + `<span class="vst">Finding the item</span>`);
 }
-async function trayDrop(id) { TRAY = TRAY.filter(p => p.pend !== id); TRNOTE = ''; if (!TRAY.length) trLim(null); trayPaint(); if (VF.on()) try { await VF.pendDel(id); } catch (e) {} pendPaint(); }
+// The x on a photo of a result: off its stage (its Item Stage PDF is made again from the rest, or withdrawn) and off this phone.
+async function shotDrop(id) {
+  const s = SHOT, l = s ? setOf(s) : [], p = l.find(x => x.pend === id); if (!p) return; let gone = false; const w = p.saved, rest = l.filter(x => x !== p); if (w) { VF.dropPhoto(w); VF.settle(w.day, w.item, w.stage); } await settled([{pend: id}]);
+  if (p === s && rest.length) { const n = rest[0]; for (const k of ['url', 'raw', 'where', 'at', 'day', 'taken', 'gps', 'll', 'head', 'pend', 'pick', 'saved']) s[k] = n[k]; rest.shift(); s.more = rest; } else if (p !== s) s.more = s.more.filter(x => x !== p); else { s.saved = null; s.lim = null; gone = true; if (SET) SET = SET.filter(g => g.s !== s); if (SET && !SET.length) SET = null; }
+  drawWork(); if (SHOT !== s) return; if (gone) return mbClose();
+  const b = [...$('matchbox').querySelectorAll('[data-trx]')].find(x => x.dataset.trx === id), box = b && b.closest('.shots'); if (b) b.closest('.sh').remove(); if (box) box.classList.toggle('one', box.children.length === 1); $('vsht').textContent = SET || setOf(s).length > 1 ? 'Field photos' : 'Field photo';
+}
 async function settled(l) { for (const p of l) { if (TRAY) TRAY = TRAY.filter(x => x.pend !== p.pend); if (p.pend && VF.on()) try { await VF.pendDel(p.pend); } catch (e) {} } if (!TRAY || !TRAY.length) trLim(null); pendPaint(); }      // these photos have their place
 const asSet = (l, x) => ({...l[0], more: l.slice(1), ...x});
-function trayBuild() { const l = TRAY.filter(p => !p.busy); if (!l.length) return; TRAYON = false; const k = l.find(p => p.pick), s = SHOT = asSet(l, {direct: 1, lim: TRLIM, pick: k ? k.pick : null}); mbBuild(s); }      // straight to a diagram, no match asked
 // Every photo is looked at on its own, whole. Photos of the same item and stage go together. A photo the match is not sure of goes with the set's main stage when it was taken there; one
 // it is sure shows something else, or that matches nothing, is shown apart, so no photo is filed on a wrong item because it was taken in the same set.
-async function trayMatch() {
-  const l = TRAY.filter(p => !p.busy); if (!l.length || MB) return; TRAYON = false; const my = MB = {}, shown = () => MB === my, lim = TRLIM;
-  if (!MATCH_URL) { MB = null; TRAY = []; trLim(null); SHOT = asSet(l, {lim}); return mbChoose(SHOT, ''); }
-  let n = 0; const say = () => { if (shown()) { const e = $('trsay'); if (e) e.textContent = l.length > 1 ? `Finding the item · ${n} of ${l.length}` : 'Finding the item'; } }; mbShow(shotsOf(l) + `<span class="vst"><span class="spin" aria-hidden="true"></span><span id="trsay"></span></span>`); say();
-  const todo = l.slice(), one = async () => { for (let p; (p = todo.shift());) { const pit = p.pit = p.pick && p.pick.key ? ITEMS.find(i => i.key === p.pick.key) || null : null;      // the item pinned in the camera: only its stage is asked; with no diagram yet nothing is
-    if (p.pick && !pit) p.a = {none: true}; else { const c = pit ? {cands: [pit], all: false} : candsOf(p.ll); p.a = await askMatch(p, c.cands, c.all); } n++; say(); } };
+async function trayMatch(quiet) {      // quiet: photos left from before, matched without opening the sheet (pendRun)
+  const l = freeTray().filter(p => !p.busy); if (!l.length) return; for (const p of l) p.mt = 1; const my = {}, shown = () => MB === my, lim = TRLIM; TRLIM = null; if (!quiet) { TRAYON = false; MB = my; }      // begin and end belong to these photos, not to the next ones
+  try { await matchSet(l, my, shown, lim); } finally { for (const p of l) delete p.mt; pendPaint(); }
+}
+async function matchSet(l, my, shown, lim) {
+  if (!MATCH_URL) { MB = null; TRAY = TRAY.filter(p => !l.includes(p)); trLim(null); SHOT = asSet(l, {lim}); return mbChoose(SHOT, ''); }
+  let n = 0; const say = () => { if (shown()) { const e = $('trsay'); if (e) e.textContent = l.length > 1 ? `Finding the item · ${n} of ${l.length}` : 'Finding the item'; } }; if (shown()) mbShow(shotsOf(l) + `<span class="vst"><span class="spin" aria-hidden="true"></span><span id="trsay"></span></span>`); say();
+  const todo = l.slice(), one = async () => { for (let p; (p = todo.shift());) { const pit = p.pit = diaOf(p.pick);      // the item pinned in the camera: only its stage is asked; with no diagram yet nothing is
+    if (p.pick && !pit) p.a = {none: true}; else { const c = pit ? {cands: [pit], all: false} : candsOf(p.ll); p.a = await askMatch(p, c.cands, c.all); p.seen = pit ? null : seenOf(c); } n++; say(); } };
   await Promise.all([one(), one(), one()]);
   const G = new Map(), put = (k, kind, p, x) => { const g = G.get(k) || {kind, l: [], w: 0, ...x}; g.l.push(p); G.set(k, g); return g; }, wt = {high: 3, medium: 2, low: 1};
   for (const p of l) { const {a, pit} = p, m = p.m = a.m || null, it = m && m.item_key && ITEMS.find(i => i.key === m.item_key), w = m && wt[m.confidence] || 1;
@@ -1507,7 +1525,7 @@ async function trayMatch() {
   const out = [...G.values()].sort((x, y) => (y === top) - (x === top));
   const kept = []; for (const g of out) { const id = 'st-' + g.l[0].pend, best = g.l.slice().sort((x, y) => (wt[y.m && y.m.confidence] || 0) - (wt[x.m && x.m.confidence] || 0))[0].m, sk = g.l.find(p => stakeOf(p.m));
     if (g.kind === 'match' && VF.on()) { const ok = []; for (const p of g.l) try { p.saved = await VF.savePhoto(p.url, g.it.key, g.stage - 1, p.m, p.where, p.taken, p.at, p.head); ok.push(p); } catch (e) { kept.push(p); } await settled(ok); }      // one the phone could not store stays on the sheet of photos not matched yet
-    else if (VF.on()) for (const p of g.l) try { p.set = id; if (p === g.l[0] && g === (top || out[0])) p.lim = lim; await VF.pendDel(p.pend); await VF.pendAdd({...pendOf(p), m: p.m, ...(g.kind === 'wait' ? {} : {hold: 1})}); } catch (e) {}
+    else if (VF.on()) for (const p of g.l) try { p.set = id; if (p === g.l[0] && g === (top || out[0])) p.lim = lim; await VF.pendDel(p.pend); await VF.pendAdd({...pendOf(p), m: p.m, ...(g.kind === 'wait' || !p.m && g.kind !== 'build' ? {} : {hold: 1, ...(g.kind === 'pick' ? {nost: 1} : {})})}); } catch (e) {}
     g.s = asSet(g.l, {lim: g === (top || out[0]) ? lim : null, m: best && {...best, stake: sk ? sk.m.stake : null}}); for (const p of g.l) { delete p.a; delete p.pit; } }
   TRAY = TRAY.filter(p => !l.includes(p) || kept.includes(p)); if (!TRAY.length) trLim(null); pendPaint(); drawWork();
   if (!shown()) { for (const g of out) if (g.s.saved) noteLim(g.it.key, g.stage - 1, g.s.lim); return; }
@@ -1524,9 +1542,7 @@ $('vshx').addEventListener('click', mbClose);
 $('matchbox').addEventListener('click', async e => {      // picking a stage saves the photo with it, or moves it there if the match had put it elsewhere
   const chg = e.target.closest('#mbchg'); if (chg) { const a = $('mbalt'); a.hidden = !a.hidden; chg.setAttribute('aria-expanded', !a.hidden); if (!a.hidden) a.scrollIntoView({block: 'nearest'}); return; }
   if (e.target.closest('#mbdone')) return mbClose();
-  const tx = e.target.closest('[data-trx]'); if (tx) return trayDrop(tx.dataset.trx);
-  if (e.target.closest('#trcam')) { if (camCan()) { e.preventDefault(); camOpen(); } return; }
-  if (e.target.closest('#trmatch')) return trayMatch(); if (e.target.closest('#trbuild')) return trayBuild();
+  const tx = e.target.closest('[data-trx]'); if (tx) return shotDrop(tx.dataset.trx);
   const gr = e.target.closest('[data-gr]'); if (gr) return setOpen(SET[+gr.dataset.gr]);
   const sk = e.target.closest('[data-stk]'); if (sk) { const my = SHOT, t = my && stakeOf(my.m); if (!t) return; const k = sk.dataset.stk, on = sk.getAttribute('aria-pressed') !== 'true'; my.lim = my.lim && typeof my.lim === 'object' ? my.lim : {b: null, e: null};      // the stake in the photo as the item's begin or end: only when the inspector says so
     my.lim[k] = on ? {t, stake: 1} : null; sk.setAttribute('aria-pressed', on); return; }
@@ -1556,22 +1572,27 @@ $('matchbox').addEventListener('click', async e => {      // picking a stage sav
 
 // ---- photos waiting for signal (12/22/26): kept on the phone (VF.pend*), matched one by one when the service answers again; a match puts the photo
 // on its card as it does with signal, no match keeps it for the inspector (hold; "Build diagram" on its sheet). The line on Verify opens the first one. ----
-const pendOf = s => ({id: s.pend || (s.pend = 'pd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), url: s.url, raw: s.raw, where: s.where, at: s.at, day: s.day, taken: s.taken, gps: s.gps, ll: s.ll, lim: s.lim || null, head: s.head || null, pick: s.pick || null, set: s.set || ''}), onShot = id => [...(SHOT ? [SHOT] : []), ...(SET || []).map(g => g.s)].some(s => setOf(s).some(p => p.pend === id));
+const pendOf = s => ({id: s.pend || (s.pend = 'pd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), url: s.url, raw: s.raw, where: s.where, at: s.at, day: s.day, taken: s.taken, gps: s.gps, ll: s.ll, lim: s.lim || null, head: s.head || null, pick: s.pick || null, set: s.set || '', seen: s.seen || null}), onShot = id => [...(SHOT ? [SHOT] : []), ...(SET || []).map(g => g.s)].some(s => setOf(s).some(p => p.pend === id));
 let PBUSY = false;
-async function pendPaint() { let l = []; try { l = await VF.pendAll(); } catch (e) {} const t = l.filter(p => p.tray).length, h = l.filter(p => p.hold && !p.tray).length, w = l.length - h - t, b = $('vpend'); b.hidden = !l.length; b.textContent = [t ? `${plural(t, 'photo')} not matched yet` : '', w ? `${plural(w, 'photo')} waiting for signal` : '', h ? `${plural(h, 'photo')} with no diagram` : ''].filter(Boolean).join(' · '); fitVerify(); }
+async function pendPaint() { let l = []; try { l = await VF.pendAll(); } catch (e) {} const t = l.filter(p => p.tray).length, h = l.filter(p => p.hold && !p.tray).length, off = navigator.onLine === false, w = l.length - h - (off ? 0 : t), b = $('vpend'); b.hidden = !l.length; b.textContent = [t && !off ? `${plural(t, 'photo')} being matched` : '', w ? `${plural(w, 'photo')} ${off ? 'waiting for signal' : 'to be matched'}` : '', h ? `${plural(h, 'photo')} with no diagram` : ''].filter(Boolean).join(' · '); fitVerify(); }
 async function pendRun() {
   if (PBUSY || !MATCH_URL || !VF.on() || !VF.ready() || !ITEMS.length || navigator.onLine === false) return; PBUSY = true;
-  try { for (const p of (await VF.pendAll()).slice()) {
-    if (p.hold || onShot(p.id)) continue;      // waiting for the inspector, or on screen: the inspector is choosing
-    const pit = p.pick && p.pick.key ? ITEMS.find(i => i.key === p.pick.key) || null : null, c = pit ? {cands: [pit], all: false} : candsOf(p.ll), a = await askMatch(p, c.cands, c.all); if (a.off || a.err || !a.m) break;      // not now: try again later
+  try { if (!TRAYON && !MB && $('camv').hidden && $('vsheet').hidden) { await trayLoad(); if (freeTray().length) await trayMatch(true); }      // photos the app was closed on before their match
+   for (const p of (await VF.pendAll()).slice()) { const pit = diaOf(p.pick), near = pit ? null : candsOf(p.ll);
+    const again = p.hold && !p.tray && !p.nost && (pit || !p.pick && p.seen && (seenOf(near) || []).some(k => !p.seen.includes(k)));      // its item got a diagram meanwhile: matched by itself
+    if (p.tray || p.hold && !again || onShot(p.id) || (TRAY || []).some(x => x.pend === p.id)) continue;      // waiting for the inspector, or on screen: the inspector is choosing
+    if (p.pick && !pit) { await VF.pendDel(p.id); await VF.pendAdd({...p, hold: 1}); continue; }      // the picked item has no diagram: it waits for "Build diagram"
+    const c = pit ? {cands: [pit], all: false} : near, a = await askMatch(p, c.cands, c.all); if (a.off || a.err || !a.m) break;      // not now: try again later
     if (!(await VF.pendAll()).some(x => x.id === p.id) || onShot(p.id)) continue;      // chosen by hand meanwhile
     const m = a.m, it = pit || (m.item_key && ITEMS.find(i => i.key === m.item_key)); if (pit && !(m.item_key === pit.key && m.stage)) m.stage = Math.max(0, lastStage(pit.key)) + 1;      // the pinned item with no stage read: the stage last worked on, to be changed on its card
     if (it && m.stage) { await VF.savePhoto(p.url, it.key, m.stage - 1, m, p.where, p.taken, p.at, p.head); noteLim(it.key, m.stage - 1, p.lim); await VF.pendDel(p.id); }
-    else { await VF.pendDel(p.id); await VF.pendAdd({...p, hold: 1, m}); }      // no diagram matched: it waits for the inspector's "Build diagram"; no build starts by itself
+    else { await VF.pendDel(p.id); await VF.pendAdd({...p, hold: 1, m, seen: seenOf(c)}); }      // no diagram matched: it waits for the inspector's "Build diagram"; no build starts by itself
   } } catch (e) {}
   PBUSY = false; pendPaint(); try { drawWork(); } catch (e) {}
 }
-$('vpend').addEventListener('click', async () => { const l = await VF.pendAll(); if (l.some(x => x.tray)) { await trayLoad(); TRNOTE = ''; return trayOpen(); } if (PBUSY) return; const p = l.find(x => x.hold) || l[0]; if (!p) return pendPaint(); SHOT = asSet((p.set ? l.filter(x => x.set === p.set && !x.hold === !p.hold) : [p]).map(x => ({...x, pend: x.id, m: x.m || null}))); if (p.hold) mbBuild(SHOT); else mbWait(SHOT); pendRun(); });
+$('vpend').addEventListener('click', async () => { const l = await VF.pendAll(); if (PBUSY) return; if (l.some(x => x.tray)) { await trayLoad(); if (freeTray().length) return trayOpen(); } const p = l.find(x => x.hold && !x.tray) || l.find(x => !x.tray); if (!p) return pendPaint();
+  if (!p.hold && navigator.onLine !== false && MATCH_URL) { await trayLoad(); trLim(p.lim || null); for (const x of l) if (!x.tray && !x.hold && x.set === p.set && !TRAY.some(y => y.pend === x.id)) TRAY.push({...x, pend: x.id}); return trayOpen(); }      // tapped with signal: matched now, on the sheet
+  SHOT = asSet((p.set ? l.filter(x => x.set === p.set && !x.hold === !p.hold) : [p]).map(x => ({...x, pend: x.id, m: x.m || null}))); if (p.hold) mbBuild(SHOT); else mbWait(SHOT); pendRun(); });
 addEventListener('online', pendRun);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pendRun(); });
 
@@ -1713,7 +1734,7 @@ function camStop() { zStop(); if (CAM) CAM.getTracks().forEach(t => t.stop()); C
 const camN = n => { CAMN = n; $('cvclose').textContent = n ? `Done · ${n}` : 'Close'; $('cvclose').classList.toggle('on', n > 0); $('cvclose').setAttribute('aria-label', n ? `Done, ${plural(n, 'photo')} taken` : 'Close'); };
 function camOpen() { camN(0); LIM = {b: null, e: null}; camLim(); PINCH = false; Z.hold = false; ZF.on = false; ZF.n++; $('camfz').classList.remove('on'); $('cvfail').hidden = true; $('cvoffer').hidden = true; $('camv').hidden = false; CVKEY = ''; NEARS.cam.at = null; headStart(); lvPaint(); Z.z = 1; Z.dig = 1; zPaint(); camStart(); }
 function camClose(quiet) { if ($('camv').hidden) return; LTYPE = null; $('lsheet').hidden = true; if (CAMPICK) typeClose(); camStop(); $('camv').hidden = true; if (CAMTO) { const off = CAMTO.off; CAMTO = null; LIM = {b: null, e: null}; $('camv').classList.remove('add'); if (off) lvOff(); return; }
-  if (CAMN || TRAYON) { const l = takeLim(); if (l) trLim({b: l.b || (TRLIM && TRLIM.b) || null, e: l.e || (TRLIM && TRLIM.e) || null}); camN(0); return trayOpen(); }      // the photos taken, to be matched or built together
+  if (CAMN || TRAYON) { const l = takeLim(); if (l) trLim({b: l.b || (TRLIM && TRLIM.b) || null, e: l.e || (TRLIM && TRLIM.e) || null}); camN(0); return trayOpen(); }      // the photos taken, matched together
   if (!quiet && limOwn()) typeOpen(LIM); }      // limits set but no photo: they go to the typed item
 // The camera's own frame can be black before it has a picture (the photos saved black on 12/23/26 came from the stamp, see drawn): the frame is looked at first, tried again for about
 // a second and a half, and never saved black; the inspector is told and can use the phone's own camera.
@@ -2018,7 +2039,7 @@ let UPV = '', UPT = 0, UPICK = false, UPNEW = false;
 const upBuild = h => ((h.match(/<meta name="vc-build" content="([^"]*)">/) || [])[1] || '');
 function upAt(d) { const a = d.stamp && d.stamp.at; $('upat').textContent = 'Last update: ' + (a ? new Date(a).toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}) : d.built); }
 function upFree() {      // nothing on the screen would be lost by loading the app again
-  if (UPICK || SHOT || MB || (TRAY || []).some(p => p.busy) || LV.id !== null || document.body.classList.contains('viewing') || document.querySelector('.spin')) return false;
+  if (UPICK || SHOT || MB || (TRAY || []).some(p => p.busy || p.mt) || LV.id !== null || document.body.classList.contains('viewing') || document.querySelector('.spin')) return false;
   if (['undobar', 'page', 'mapv', 'doc', 'live', 'vsheet', 'tsheet', 'camv', 'ksheet', 'lsheet', 'qsheet'].some(i => !$(i).hidden) || $('saveall').disabled) return false;
   return ![...document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]), textarea')].some(e => e.id !== 'code' && e.value.trim() && e.offsetParent);
 }

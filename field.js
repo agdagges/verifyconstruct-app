@@ -565,7 +565,7 @@ const VF = (() => {
       const l = (await call('/docs/app-items/')).objects.filter(o => o.key.endsWith('.json')), next = {};
       for (const o of l) { const k = o.key.slice(10, -5), c = CL[k]; next[k] = c && c.up === o.uploaded ? c : {...await call('/docs/' + o.key + '?t=' + Date.parse(o.uploaded)), up: o.uploaded}; }
       CL = next; CLOK = true; await put('kv', 'cloud', CL); show(); if (typeof isTick === 'function') isTick();      // CLOK: the finished diagrams were really read, so what is missing may be built
-      if (location.hash.startsWith('#item-')) route();
+      if (location.hash.startsWith('#item-')) route(); pendRun();      // a photo kept without a diagram is matched when its item has one now
     } catch (e) {} CLD = true; WANT = null; drawWork();
   }
   async function view(it) { return (await docFetch(it.file, it.vsha)).text(); }
