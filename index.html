@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="5f8d0b2b73ea">
+<meta name="vc-build" content="585cc980931d">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -491,7 +491,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=dbe6abafcce3"></script>
+<script src="field.js?v=b517f352e8b7"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -784,11 +784,11 @@ function hit(i, q) {      // null = no match; '' = matches the card itself; othe
 // construction item. Strictly show me the progress bar when i click on a construction item and a Built, Building, and Slow Build status bar"; "proceed with this
 // full design proposal". All items = every construction item type with a picture and its name, no numbers. A tap opens the type: the Diagrams bar (Built,
 // Building, Not built) and its items, south to north by cross street. "Not built" replaced "Slow build" (it says where the item stands; the time is on the
-// button, isEst). An item with stored facts (tools/facts) is built by itself (isAuto), so it counts as Building. "Always build diagrams even if they have RFI
+// button, isEst). An item with stored facts (tools/facts) builds fast, but like every other only after the inspector's Build tap (12/23/26). "Always build diagrams even if they have RFI
 // points. But mention the part that was an rfi always": each row says how many RFI points it has and a tap names them; the RFI log is in More.
 // today.json carries the list (status, from tools/facts/status.py) and the pictures (pics). ----
 let STATUS = null, ISV = 'today', ISF = '', FAM = null, ISY = 0; try { ISV = localStorage.getItem('vc-isv') === 'all' ? 'all' : 'today'; } catch (e) {}
-const ISAUTO = new Set(), PILL = {built: ['sb', 'Built'], building: ['sg', 'Building'], not: ['', 'Not built']}, FAMS = [
+const PILL = {built: ['sb', 'Built'], building: ['sg', 'Building'], not: ['', 'Not built']}, FAMS = [
   ['Paving', [['MVP', 'MVP'], ['JPCP', 'JPCP'], ['HMA Dike', 'HMA dike'], ['Access Road', 'Access road']]],
   ['Drainage', [['Drainage System', 'Drainage systems']]],
   ['Barrier and guardrail', [['Concrete Barrier', 'Concrete barrier'], ['Midwest Guardrail System', 'Guardrail (MGS)'], ['Vegetation Control', 'Vegetation control']]],
@@ -799,7 +799,7 @@ const rfBuilt = key => { const i = ITEMS.find(x => x.key === key); return i && i
 function stFor(feature) { const w = String(feature || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' '); return stAll().find(s => s.t.toLowerCase().split(' ').every(x => w.includes(x))) || null; }
 const pts = n => `${n} RFI point${n > 1 ? 's' : ''}`, up5 = m => Math.max(5, Math.ceil(m / 5) * 5);
 function isWait(r) {      // what a row under way says: the time left, from how long builds of its kind have taken (VF.est)
-  const q = r.rq; if (!q) return r.fast ? 'starts by itself' : ''; if (q.status === 'phone') return 'waiting for signal'; if (q.status === 'needs info') return 'needs your answer'; if (q.status === 'waiting for Mac') return 'almost ready';
+  const q = r.rq; if (!q) return ''; if (q.status === 'phone') return 'waiting for signal'; if (q.status === 'needs info') return 'needs your answer'; if (q.status === 'waiting for Mac') return 'almost ready';
   const left = VF.est(q.fast) - (Date.now() - (q.t0 || q.at)) / 60000; return left > 0 ? `about ${up5(left)} min left` : 'taking longer than usual';
 }
 const sOrd = r => r.sta == null ? (r.sheet && GPS ? GPS.sheetAt(r.sheet) : null) : GPS ? GPS.order(r.sta) : r.sta;
@@ -811,8 +811,8 @@ function isMade(i) {      // a diagram of the app as a row: its name without the
 const RQT = [[/\bds ?\d|^ds\b|drain|ditch/, 'Drainage System'], [/\bmvp\b/, 'MVP'], [/jpcp|concrete pavement/, 'JPCP'], [/\bdike\b/, 'HMA Dike'], [/access road/, 'Access Road'], [/slope paving/, 'Slope Paving'], [/guardrail|\bmgs\b/, 'Midwest Guardrail System'], [/vegetation/, 'Vegetation Control'], [/barrier/, 'Concrete Barrier'], [/toe backfill/, 'Retaining Wall Toe Backfill and Grading'], [/roadside grading/, 'Roadside Grading']];
 function isRows() {      // every item: the diagrams the app holds, the stored items that have none yet, and what was asked for beside them
   const rows = ITEMS.map(isMade), have = new Set(ITEMS.map(i => i.key)), used = new Set();
-  for (const s of stAll()) if (!have.has(s.id)) { const rq = VF.on() && VF.rqFor(s.t), fast = s.state === 'ready' && VF.on() && !VF.fastHas(s.id); if (rq) used.add(rq.id);
-    rows.push({key: s.id, type: s.type, title: s.t, sub: [s.w.split(' · ').filter(x => /^[NS]B$/.test(x))[0], s.sta].filter(Boolean).join(' · ') + (s.b == null && s.sh ? ` (${s.sh})` : ''), why: s.state === 'slow' ? s.why : '', state: rq || fast ? 'building' : 'not', fast, st: s, rq, line: s.line, sta: s.line === 'A' ? s.b : null, sheet: s.line === 'A' ? s.sh : '', rf: s.rf || [], stopped: !rq && VF.on() && !!VF.stopFor(s.t), ask: [s.t, [s.sta, s.w].join(' · ')]}); }
+  for (const s of stAll()) if (!have.has(s.id)) { const rq = VF.on() && VF.rqFor(s.t); if (rq) used.add(rq.id);
+    rows.push({key: s.id, type: s.type, title: s.t, sub: [s.w.split(' · ').filter(x => /^[NS]B$/.test(x))[0], s.sta].filter(Boolean).join(' · ') + (s.b == null && s.sh ? ` (${s.sh})` : ''), why: s.state === 'slow' ? s.why : '', state: rq ? 'building' : 'not', st: s, rq, line: s.line, sta: s.line === 'A' ? s.b : null, sheet: s.line === 'A' ? s.sh : '', rf: s.rf || [], stopped: !rq && VF.on() && !!VF.stopFor(s.t), ask: [s.t, [s.sta, s.w].join(' · ')]}); }
   for (const q of VF.on() ? VF.openRqs() : []) if (!used.has(q.id)) { const t = (RQT.find(([re]) => re.test(q.item.toLowerCase())) || [])[1]; if (t) rows.push({key: q.id, type: t, title: q.item, sub: q.stations || '', state: 'building', rq: q, line: '', sta: null, rf: []}); }
   for (const q of VF.on() ? VF.stops() : []) { const t = (RQT.find(([re]) => re.test(q.item.toLowerCase())) || [])[1], w = q.item.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); if (t && !rows.some(r => w.every(k => r.title.toLowerCase().split(/[^a-z0-9]+/).includes(k)))) rows.push({key: q.id, type: t, title: q.item, sub: q.stations || '', state: 'not', stopped: true, line: '', sta: null, rf: [], ask: [q.item, q.stations || '']}); }
   return rows;
@@ -822,25 +822,19 @@ function isRow(r, h) {
   const body = `<span class="t">${esc(r.title)}</span>${r.sub ? `<span class="l">${esc(r.sub)}</span>` : ''}${r.why && r.state === 'not' ? `<span class="l">${esc(r.why)}</span>` : ''}${h && h.t ? `<span class="hit">${esc(h.t)}</span>` : ''}${r.it && s >= 0 ? `<span class="l">Stage ${s + 1} of ${r.it.stages.length}</span>` : ''}`;
   const main = r.it ? `<button type="button" class="isw" data-key="${esc(r.key)}"${h && h.s !== undefined ? ` data-stage="${h.s}"` : s >= 0 ? ` data-stage="${s}"` : ''}>${body}</button>` : `<div class="isw"${r.state === 'building' ? ' tabindex="0" aria-keyshortcuts="Delete"' : ''}>${body}</div>`;
   const pill = `<span class="pill ${PILL[r.state][0]}">${PILL[r.state][1]}</span>`;
-  const act = r.state === 'not' && VF.on() ? `<button type="button" class="btn alt sm bld" data-ask="${esc(r.ask[0])}" data-asks="${esc(r.ask[1])}">Build<small>about ${VF.est(r.st && r.st.state === 'ready')} min</small></button>` : r.rq ? `<button type="button" class="wt" data-rqs1="1">${esc(w)}</button>` : w ? `<span class="wt">${esc(w)}</span>` : '', stop = r.state !== 'building' || !VF.on() ? '' : r.rq ? (r.rq.status === 'waiting for Mac' ? '' : r.rq.id) : r.st ? 'auto:' + r.st.id : '';
+  const act = r.state === 'not' && VF.on() ? `<button type="button" class="btn alt sm bld" data-ask="${esc(r.ask[0])}" data-asks="${esc(r.ask[1])}">Build<small>about ${VF.est(r.st && r.st.state === 'ready')} min</small></button>` : r.rq ? `<button type="button" class="wt" data-rqs1="1">${esc(w)}</button>` : w ? `<span class="wt">${esc(w)}</span>` : '', stop = r.state !== 'building' || !VF.on() ? '' : r.rq ? (r.rq.status === 'waiting for Mac' ? '' : r.rq.id) : '';
   const row = `<div class="isr"><div class="isc">${main}${r.rf.length ? `<button type="button" class="rfb" data-rfi="${esc(r.key)}">${pts(r.rf.length)}</button>` : ''}</div><span class="isa">${r.state === 'not' && act ? (r.stopped ? '<span class="wt">Stopped</span>' : '') : pill}${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}</span></div>`;
   return stop ? `<div class="swx" data-sw="is:${esc(stop)}">${row}<button type="button" class="swr" data-stop="${esc(stop)}" data-stopt="${esc(r.title)}">Remove</button></div>` : row;
 }
 const isGrp = l => `<div class="isg">${l.join('')}</div>`;
 function isDay() { const d = DAYS.filter(x => ymd(x.date) <= ymd(TODAY)).sort((a, b) => ymd(a.date) < ymd(b.date) ? 1 : -1); return d[0] || null; }      // today's activities, or the latest day that has any
 function todayRows(day) {
-  return (day ? day.rows : []).map(r => { const it = itemFor(r), s = it ? null : stFor(r.feature), rq = !it && VF.on() && VF.rqFor(r.feature), fast = !!(s && s.state === 'ready' && VF.on() && !VF.fastHas(s.id));
-    return {key: it ? it.key : s ? s.id : '', title: r.feature || r.work, sub: (r.sta || [])[0] || r.short || '', why: '', state: it ? 'built' : rq || fast ? 'building' : 'not', fast,
+  return (day ? day.rows : []).map(r => { const it = itemFor(r), s = it ? null : stFor(r.feature), rq = !it && VF.on() && VF.rqFor(r.feature);
+    return {key: it ? it.key : s ? s.id : '', title: r.feature || r.work, sub: (r.sta || [])[0] || r.short || '', why: '', state: it ? 'built' : rq ? 'building' : 'not',
       it, st: s, rq, stopped: !it && !rq && VF.on() && !!VF.stopFor(r.feature), rf: it ? rfBuilt(it.key) : (s && s.rf) || [], ask: [r.feature || r.work, [r.fwy, r.loc, r.side].filter(Boolean).join(' · ')]}; });
 }
-function isAuto() {      // an item with stored facts is built without a tap; at most six under way at once, the next ones follow
-  if (!VF.on() || !VF.rqReady() || !STATUS || !ITEMS.length || !VF.cloudIn()) return; const have = new Set(ITEMS.map(i => i.key)), td = new Set(todayRows(isDay()).map(r => r.st && r.st.id));
-  let n = VF.openRqs().filter(q => q.fast).length;
-  for (const s of stAll().filter(s => s.state === 'ready' && !have.has(s.id)).sort((a, b) => td.has(b.id) - td.has(a.id))) { if (n >= 6) break; if (ISAUTO.has(s.id) || VF.fastHas(s.id)) continue; ISAUTO.add(s.id); n++; VF.fastBuild(s).then(draw).catch(() => {}); }
-}
-function isTick() { isAuto(); if (TAB === 'diagrams') draw(); }      // called when the requests on the service were read
+function isTick() { if (TAB === 'diagrams') draw(); }      // called when the requests on the service were read
 setInterval(() => { if (TAB === 'diagrams' && document.visibilityState === 'visible' && $('list').querySelector('.wt')) draw(); }, 60000);
-function autoQ() { if (!VF.on() || !STATUS || !ITEMS.length) return []; const have = new Set(ITEMS.map(i => i.key)); return stAll().filter(s => s.state === 'ready' && !have.has(s.id) && !VF.fastHas(s.id)); }      // items that would start by themselves (isAuto) and have not yet
 function draw() {
   if (SW.on) { SW.wait = true; return; }      // not under a finger that is swiping a row
   queueMicrotask(swShow);      // a row swiped open stays open

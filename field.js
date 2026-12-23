@@ -107,57 +107,59 @@ const VF = (() => {
   async function autoRequest(shot, name, sta) {      // no diagram matched the photo: it goes to the builder as a request. sta = the plan stations of an item picked from the list in the camera
     const id = uid('ph'); await put('blobs', id, await (await fetch(shot.url)).blob());
     const rq = {id: uid('rq'), at: shot.at || Date.now(), item: name ? name.slice(0, 120) : `Field photo ${shot.taken || ''} (no diagram matched)`.replace('  ', ' '), stations: sta || shot.gps || '', gps: shot.gps || '', photos: [id],
-      note: (sta ? `Sent from Verify: the inspector picked this item in the camera for the photo taken ${shot.taken || ''}. Plan stations from the app's station list: ${sta}. No diagram on the phone has it.` : name ? `Sent from Verify: the inspector typed this item for the photo taken ${shot.taken || ''}; no diagram on the phone has it.` : 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.') + (shot.m && shot.m.evidence ? ' Match service: ' + shot.m.evidence : '')};
+      note: (sta ? `Sent from Verify: the inspector picked this item in the camera for the photo taken ${shot.taken || ''}. Plan stations from the app's station list: ${sta}. No diagram on the phone has it.` : name ? `Sent from Verify: the inspector typed this item for the photo taken ${shot.taken || ''}; no diagram on the phone has it.` : 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.') + (shot.m && shot.m.evidence ? ' Match service: ' + String(shot.m.evidence).slice(0, 1000) : '') + TAPPED};
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
-  // A Ready item (stored facts, tools/facts): the builder generates it in about 20 seconds. Asked for by the Build button, by itself for a Ready item
-  // in today's activities, and by a field photo of a Ready item that has no diagram yet (the photo then goes onto its stage when the diagram arrives).
+  // A Ready item (stored facts, tools/facts): the builder generates it in about 20 seconds. Asked for by the Build button and by
+  // Build on a field photo of such an item (the photo then goes onto its stage when the diagram arrives). Never by itself (user, 12/23/26: "Makesure one is only created
+  // manually if the inspector approves the build"): every request carries TAPPED, and the builder refuses one from a photo or stored facts without it (cloud.py).
+  const TAPPED = ' Build approved by the inspector.', NOTAP = 'Not started: the inspector had not approved it.';
   let RQOK = false;      // the requests on the service have been read in this visit
   // Stop (user 12/23/26: "could i get an option to stop a ... construction item diagram build"; "Implement this design proposal"): on the building row of Item
   // status, on the photo's card in Daily Report and in More > Diagram requests. The service marks the request STOPPED and the builder saves nothing for it. One still on
-  // the phone is held here (held) with its photos. A stopped item is "Not built" again with its Build button; one the app started by itself stays stopped (R.nofast).
-  const STOPPED = 'Stopped by the inspector.', isStop = x => x.status === 'cancelled' && x.msg === STOPPED, mineRq = () => R.rq.map(x => x.held ? {...x, status: 'cancelled', msg: STOPPED, upd: x.held} : {...x, status: 'phone'}), allRq = () => [...mineRq(), ...RQ];
+  // the phone is held here (held) with its photos. A stopped item is "Not built" again with its Build button; nothing is ever started by the app itself.
+  const STOPPED = 'Stopped by the inspector.', isStop = x => x.status === 'cancelled' && (x.msg === STOPPED || x.msg === NOTAP), mineRq = () => R.rq.map(x => x.held ? {...x, status: 'cancelled', msg: STOPPED, upd: x.held} : {...x, status: 'phone'}), allRq = () => [...mineRq(), ...RQ];
   const canStop = x => ['phone', 'new', 'building', 'needs info'].includes(x.status), fastSid = id => id.slice(5).replace(/-\d+$/, '');
   const stops = () => { const l = allRq().filter(x => !x.id.startsWith('ss-')); return l.filter(x => isStop(x) && Date.now() - x.upd < 7 * 864e5 && !l.some(y => y.id !== x.id && (y.item === x.item || rqPhotos(x).some(p => rqPhotos(y).includes(p))) && (y.status !== 'cancelled' || isStop(y) && y.upd > x.upd))); };
   const stopFor = feature => { const w = words(feature); return (w.length && stops().find(x => w.every(k => words(x.item).includes(k)))) || null; };
   async function stopRq(id) {      // '' = stopped; else why not
-    const p = R.rq.find(q => q.id === id); if (id.startsWith('fast-')) (R.nofast = R.nofast || {})[fastSid(id)] = 1;
+    const p = R.rq.find(q => q.id === id);
     if (p) { p.held = Date.now(); await keep(); drawWork(); return ''; }
     try { await call(`/requests/${id}/cancel`, {method: 'POST', json: {stop: 1}}); const x = RQ.find(q => q.id === id); if (x) Object.assign(x, {status: 'cancelled', msg: STOPPED, upd: Date.now()}); await keep(); drawWork(); pullRq(); return ''; }
-    catch (e) { if (id.startsWith('fast-')) delete R.nofast[fastSid(id)]; if (e.status === 409) pullRq(); return e.status ? e.message : 'No signal. Try again.'; }
+    catch (e) { if (e.status === 409) pullRq(); return e.status ? e.message : 'No signal. Try again.'; }
   }
   async function again(id) {      // Build on a stopped request: the same item, place and photos once more
-    const p = R.rq.find(q => q.id === id); if (id.startsWith('fast-')) delete (R.nofast || {})[fastSid(id)];
+    const p = R.rq.find(q => q.id === id);
     if (p) { delete p.held; await keep(); sync().then(pullRq); drawWork(); return id; }
     const x = RQ.find(q => q.id === id); if (!x) return null; const ph = rqPhotos(x), n = isFast(id) ? fastOf(fastSid(id)).length + 1 : 0;
-    const rq = {id: n ? `fast-${fastSid(id)}-${n}` : uid('rq'), at: ph.length ? x.at : Date.now(), item: x.item, stations: x.stations || '', gps: x.gps || '', photos: ph, note: String(x.note || '').replace(AGAIN, '') + AGAIN};
+    const rq = {id: n ? `fast-${fastSid(id)}-${n}` : uid('rq'), at: ph.length ? x.at : Date.now(), item: x.item, stations: x.stations || '', gps: x.gps || '', photos: ph, note: String(x.note || '').replace(AGAIN, '').replace(TAPPED, '') + TAPPED + AGAIN};
     (R.t0 = R.t0 || {})[rq.id] = Date.now(); R.rq.push(rq); await keep(); sync().then(pullRq); drawWork(); return rq.id;
   }
   const AGAIN = ' Asked for again after a stop.';
-  function stopAsk(id, title) {      // one question before anything stops. id 'auto:<item>' = an item that would start by itself and has no request yet
+  function stopAsk(id, title) {      // one question before anything stops
     const x = allRq().find(q => q.id === id), D = document.createElement('dialog'), name = title || (x && !/^Field photo /.test(x.item) ? x.item : 'this diagram');
     D.className = 'stopd'; D.setAttribute('aria-labelledby', 'stop-t'); const wait = !x || isQ(x); D.innerHTML = `<b id="stop-t">${wait ? `Remove ${esc(name)} from the waiting builds?` : `Stop building ${esc(name)}?`}</b><span class="hint" aria-live="polite">${esc(!x ? 'Not started yet' : x.status === 'building' ? x.msg || 'Being built' : x.status === 'phone' ? 'Waiting for signal' : x.status === 'needs info' ? 'Needs your answer' : 'Waiting for the builder')}</span><div class="vtwo"><button type="button" class="btn alt" data-k="0">${wait ? 'Keep' : 'Keep building'}</button><button type="button" class="btn stp" data-k="1">${wait ? 'Remove' : 'Stop build'}</button></div>`;
     D.addEventListener('close', () => D.remove()); D.addEventListener('click', async e => { if (e.target === D) return D.close(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === '0') return D.close();
-      b.disabled = true; let why = ''; if (id.startsWith('auto:')) { (R.nofast = R.nofast || {})[id.slice(5)] = 1; await keep(); } else why = await stopRq(id);
+      b.disabled = true; const why = await stopRq(id);
       if (why) { D.querySelector('.hint').textContent = why; b.disabled = false; if (/^Too late/.test(why)) { b.remove(); D.querySelector('[data-k="0"]').textContent = 'Close'; } return; }
       D.close(); draw(); drawWork(); const l = $('rqlist'); if (l) l.innerHTML = rqList(); badge(); });
     document.body.appendChild(D); D.showModal();
   }
   // Builds that wait (user, 12/23/26: "Allow me to remove any queued diagrams on this application that are waiting to be built"): a request the builder has not
-  // started (on the phone, or sent and waiting) and an item that would start by itself (autoQ in index.html). "Remove all" takes every one of them out with one
+  // started (on the phone, or sent and waiting). "Remove all" takes every one of them out with one
   // question. A removed one is Not built again with its Build button, like a stopped one.
-  const isQ = x => !x.id.startsWith('ss-') && ['phone', 'new'].includes(x.status), queued = () => allRq().filter(isQ), autos = () => typeof autoQ === 'function' ? autoQ() : [];
+  const isQ = x => !x.id.startsWith('ss-') && ['phone', 'new'].includes(x.status), queued = () => allRq().filter(isQ);
   // "Make remove stop all running builds" (user, 12/23/26, the same day): Remove all also stops the builds that are running; and "I always want to see the running
   // build on the diary report section": the line and a row per running build stand at the top of Daily Report, whatever day is open (runHTML). Item Stage PDFs (ss-) are not counted or stopped.
   const running = () => allRq().filter(x => !x.id.startsWith('ss-') && ['building', 'needs info'].includes(x.status));
-  const qLine = () => { if (!on()) return ''; const n = queued().length + autos().length, u = running().length; return n + u ? `<div class="isq"><span>${[u ? `${u} being built` : '', n ? `${n} waiting` : ''].filter(Boolean).join(' · ')}</span><button type="button" class="btn sm stp" data-clearq="1">Remove all</button></div>` : ''; };
+  const qLine = () => { if (!on()) return ''; const n = queued().length, u = running().length; return n + u ? `<div class="isq"><span>${[u ? `${u} being built` : '', n ? `${n} waiting` : ''].filter(Boolean).join(' · ')}</span><button type="button" class="btn sm stp" data-clearq="1">Remove all</button></div>` : ''; };
   const runName = x => /^Field photo /.test(x.item) ? 'Diagram from a field photo' : x.item;
   const runHTML = () => { const l = on() ? running() : []; return qLine() + (l.length ? `<div class="isg">${l.map(x => `<div class="swx" data-sw="run:${esc(x.id)}"><div class="isr"><div class="isc"><div class="isw" tabindex="0" aria-keyshortcuts="Delete"><span class="t">${esc(runName(x))}</span>${x.stations ? `<span class="l">${esc(x.stations)}</span>` : ''}<span class="l" data-run>${esc(x.status === 'needs info' ? 'Needs your answer' : [isWait({rq: {...x, fast: isFast(x.id), t0: (R.t0 || {})[x.id] || x.at}}), x.msg].filter(Boolean).join(' · ').slice(0, 160))}</span></div></div><span class="isa"><span class="pill sg">Building</span>${x.status === 'needs info' ? '<button type="button" class="btn alt sm" data-rqs="1">Answer</button>' : ''}</span></div><button type="button" class="swr" data-stop="${esc(x.id)}">Remove</button></div>`).join('')}</div>` : ''); };
   function clearAsk() {
-    const u = running(), q = [...u, ...queued()], a = autos(), n = q.length + a.length; if (!n) return; const names = [...q.map(runName), ...a.map(s => s.t)], D = document.createElement('dialog');
+    const u = running(), q = [...u, ...queued()], n = q.length; if (!n) return; const names = q.map(runName), D = document.createElement('dialog');
     D.className = 'stopd'; D.setAttribute('aria-labelledby', 'clr-t'); D.innerHTML = `<b id="clr-t">${u.length ? `Stop and remove ${n === 1 ? 'this build' : `all ${n} builds`}?` : `Remove ${n} waiting ${n === 1 ? 'diagram' : 'diagrams'}?`}</b><span class="hint" aria-live="polite">${esc(names.slice(0, 8).join(', ') + (n > 8 ? ` and ${n - 8} more` : ''))}</span><div class="vtwo"><button type="button" class="btn alt" data-k="0">Keep</button><button type="button" class="btn stp" data-k="1">Remove all</button></div>`;
     D.addEventListener('close', () => D.remove()); D.addEventListener('click', async e => { if (e.target === D) return D.close(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.k === '0') return D.close();
-      b.disabled = true; for (const s of a) (R.nofast = R.nofast || {})[s.id] = 1; await keep(); let bad = 0, why = ''; for (const x of q) { const w = await stopRq(x.id); if (w) { bad++; why = w; } }
+      b.disabled = true; let bad = 0, why = ''; for (const x of q) { const w = await stopRq(x.id); if (w) { bad++; why = w; } }
       draw(); drawWork(); const l = $('rqlist'); if (l) l.innerHTML = rqList(); badge();
       if (bad) { D.querySelector('.hint').textContent = `${bad} could not be removed: ${why}`; b.remove(); D.querySelector('[data-k="0"]').textContent = 'Close'; return; }
       D.close(); });
@@ -165,10 +167,10 @@ const VF = (() => {
   }
   const fastOf = id => allRq().filter(x => x.id === 'fast-' + id || x.id.startsWith('fast-' + id + '-'));
   async function fastBuild(s, shot) {
-    const was = fastOf(s.id).find(x => x.held && !shot); if (was) return again(was.id); delete (R.nofast || {})[s.id];
+    const was = fastOf(s.id).find(x => x.held && !shot); if (was) return again(was.id);
     const n = fastOf(s.id), live = n.find(x => ['phone', 'new', 'building', 'needs info', 'waiting for Mac'].includes(x.status)); if (live) return live.id;
     const rq = {id: 'fast-' + s.id + (n.length ? '-' + (n.length + 1) : ''), at: (shot && shot.at) || Date.now(), item: s.t, stations: [s.sta, s.w].filter(Boolean).join(' · '), gps: (shot && shot.gps) || '', photos: [],
-      note: `Build from stored facts: ${s.id} (tools/facts/status.py find). Build it with every RFI point stated on it.` + (shot ? ` Field photo taken ${shot.taken || ''}.` : '')};
+      note: `Build from stored facts: ${s.id} (tools/facts/status.py find). Build it with every RFI point stated on it.` + (shot ? ` Field photo taken ${shot.taken || ''}.` : '') + TAPPED};
     if (shot) { const id = uid('ph'); await put('blobs', id, await (await fetch(shot.url)).blob()); rq.photos = [id]; }
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
@@ -555,7 +557,7 @@ const VF = (() => {
     return Math.max(5, Math.ceil((d.length ? d[d.length >> 1] : fast ? 10 : 35) / 5) * 5);
   }
   async function askBuild(item, stations) {      // Build on an item without stored facts: its request goes at once, no form
-    const x = rqFor(item); if (x) return x.id; const was = stopFor(item); if (was) return again(was.id); const rq = {id: uid('rq'), at: Date.now(), item, stations: stations || '', gps: '', photos: [], note: 'Sent from Item status (Build).'};
+    const x = rqFor(item); if (x) return x.id; const was = stopFor(item); if (was) return again(was.id); const rq = {id: uid('rq'), at: Date.now(), item, stations: stations || '', gps: '', photos: [], note: 'Sent from Item status (Build).' + TAPPED};
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
   const addText = x => { const n = unplaced(x).length; return n > 1 ? `${n} photos` : 'Add photo'; }, waitText = id => { const x = openRq(id); return x ? addText(x) : ''; };
@@ -615,5 +617,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {unremove, saveWait, waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).length > 0 || !!(R.nofast || {})[id], stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {unremove, saveWait, waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).some(x => x.status !== 'cancelled'), stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
