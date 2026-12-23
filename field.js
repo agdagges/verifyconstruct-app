@@ -1,6 +1,6 @@
 // VerifyConstruct: field-check record, sheet viewer and diagram requests (12/21/26). Used by the installed app only: it needs the
 // vc-stage-match service (meta vc-match) and the access code. index.html calls VF.* and works without them on the Claude page.
-// Shares index.html's globals: ITEMS, MEM, TODAY, DAYS, GPS, APPCODE, MATCH_URL, $, esc, copyFrom, shrink, camRead, readWhere, stampLines, stampPhoto, position, exifGps, openItem, pendRun, stakeMerge.
+// Shares index.html's globals: camFor, ITEMS, MEM, TODAY, DAYS, GPS, APPCODE, MATCH_URL, $, esc, copyFrom, shrink, camRead, readWhere, stampLines, stampPhoto, position, exifGps, openItem, pendRun, stakeMerge.
 const VF = (() => {
   const on = () => !!(MATCH_URL && APPCODE), base = () => MATCH_URL.replace(/\/+$/, '');
   const call = async (path, opt = {}) => {
@@ -289,17 +289,19 @@ const VF = (() => {
       `<div class="row"><label class="btn alt camb" for="appick">${icon(DOWN)}Choose field photos</label><input class="sr" type="file" id="appick" accept="image/jpeg,image/*" multiple></div></div><div id="apm" role="status" aria-live="polite" style="display:flex;flex-direction:column;gap:10px"></div>`);
     if (c.wait) { const u = onClose; onClose = () => { if (u) u(); draw(); }; }
     for (const id of ['apcam', 'appick']) $(id).onchange = e => { const f = [...e.target.files]; if (f.length) addPhotos(f, id === 'apcam', c); };
+    $('apcam').onclick = e => { if (camFor((b, head, g) => { if (!$('page').hidden && $('apb')) addPhotos([b], true, c, {head, g}); })) e.preventDefault(); };      // the camera with the live station over the picture
   }
-  async function addPhotos(files, cam, c) {      // each photo goes under the day it was taken; one far from the item's limits is asked about first
-    const M = $('apm'), say = t => { M.innerHTML = `<span class="hint"><span class="spin" aria-hidden="true"></span>${t}</span>`; }, L = []; let bad = 0, had = 0, full = false; $('apb').style.display = 'none'; say(files.length > 1 ? `Reading ${files.length} photos…` : 'Reading the photo…');
+  async function addPhotos(files, cam, c, shot) {      // each photo goes under the day it was taken; one far from the item's limits is asked about first
+    const M = $('apm'), say = t => { M.innerHTML = `<span class="hint"><span class="spin" aria-hidden="true"></span>${t}</span>`; }, L = [], head = shot && shot.head || null; let bad = 0, had = 0, full = false; $('apb').style.display = 'none'; say(files.length > 1 ? `Reading ${files.length} photos…` : 'Reading the photo…');
     const wx = c.wait && allRq().find(x => x.id === c.wait), at0 = new Set(c.wait ? (wx ? rqShots(wx) : []).map(p => p.at) : Object.values(R.cur).filter(e => e.v && e.item === c.item && e.stage === c.stage && e.f.startsWith('photo:')).map(e => e.at));
     for (const f of files) {
       let url, g = null, when = new Date(); try { url = await shrink(f, 1568); } catch (e) { bad++; continue; }
-      if (cam) { say('Getting your position…'); g = await camRead(); } else try { const h = await f.slice(0, 262144).arrayBuffer(); try { g = exifGps(h); if (g) g.src = 'the photo'; } catch (e) {} when = exifDate(h) || (f.lastModified ? new Date(f.lastModified) : when); } catch (e) {}
+      if (cam) { say('Getting your position…'); g = await (shot && shot.g || camRead());
+        while (!g) { const again = await new Promise(res => { M.innerHTML = '<b>No position for this photo yet</b><div class="row"><button type="button" class="btn" id="apre">Try again</button><button type="button" class="btn alt" id="apgo">Add without the station</button></div>'; $('apre').onclick = () => res(true); $('apgo').onclick = () => res(false); }); if (!again) break; say('Getting your position…'); g = await camRead(); } } else try { const h = await f.slice(0, 262144).arrayBuffer(); try { g = exifGps(h); if (g) g.src = 'the photo'; } catch (e) {} when = exifDate(h) || (f.lastModified ? new Date(f.lastModified) : when); } catch (e) {}
       if (when > new Date()) when = new Date(); if (!cam && at0.has(when.getTime())) { had++; continue; } at0.add(when.getTime());
-      const r = g && GPS ? g.r || GPS.station(g.lat, g.lon) : null; try { url = await stampPhoto(url, stampLines(g, when, null)); } catch (e) {} L.push({url, at: when.getTime(), where: readWhere(g), far: !!(r && c.it && offItem(c.it, r)),
+      const r = g && GPS ? g.r || GPS.station(g.lat, g.lon) : null; try { url = await stampPhoto(url, stampLines(g, when, head)); } catch (e) {} L.push({url, at: when.getTime(), more: head ? {heading: head.deg, hacc: head.acc} : undefined, where: readWhere(g, head), far: !!(r && c.it && offItem(c.it, r)),
         taken: when.toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'})}); }
-    const save = async list => { say('Adding…'); const days = {}; for (const p of list) { try { const s = c.wait ? await saveWait(c.wait, p.url, p.where, p.taken, p.at) : await savePhoto(p.url, c.item, c.stage, null, p.where, p.taken, p.at); days[s.day] = (days[s.day] || 0) + 1; } catch (e) { full = true; } } drawWork(); finish(days); };
+    const save = async list => { say('Adding…'); const days = {}; for (const p of list) { try { const s = c.wait ? await saveWait(c.wait, p.url, p.where, p.taken, p.at, p.more) : await savePhoto(p.url, c.item, c.stage, null, p.where, p.taken, p.at, p.more); days[s.day] = (days[s.day] || 0) + 1; } catch (e) { full = true; } } drawWork(); finish(days); };
     const finish = days => { if ($('page').hidden || !$('apm')) return; const away = c.wait ? [] : Object.entries(days).filter(([d]) => d !== c.day), t = [...away.map(([d, n]) => `${n > 1 ? n + ' photos were' : '1 photo was'} taken on ${us(d)}, so ${n > 1 ? 'they are' : 'it is'} on that day's card.`), ...(had ? [`${had > 1 ? had + ' photos were' : '1 photo was'} already on this card.`] : []), ...(bad ? [`${bad > 1 ? bad + ' photos' : '1 photo'} could not be read.`] : []), ...(full ? ['Not every photo could be stored on this phone. Free some space and try again.'] : [])];
       if (!t.length) { closePage(); if (c.wait) autoStage(); return; } M.innerHTML = t.map(x => `<span>${x}</span>`).join('') + '<div class="row"><button type="button" class="btn" id="apok">Done</button></div>'; $('apok').onclick = closePage; };
     const far = L.filter(p => p.far); if (!far.length) return save(L);

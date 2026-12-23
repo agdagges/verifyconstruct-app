@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="585cc980931d">
+<meta name="vc-build" content="cc7352dd5742">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -155,7 +155,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 #undobar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],body.viewing #undobar,body.locked #undobar{display:none}#undobar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.swx>:first-child{transition:none}}
 .scards{display:flex;flex-direction:column;gap:12px}.scard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.scard.ok{border-color:var(--ok)}
-.scm{position:relative;display:block;width:100%;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left}button.scm{cursor:pointer}.scm[disabled]{cursor:default}.scm .im{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(150px,34vw,230px);object-fit:cover;background:var(--line);font-size:13px;color:var(--muted)}.scm .im svg{width:34px;height:34px;stroke:var(--muted);fill:none;stroke-width:1.5}
+.scm{position:relative;display:block;width:100%;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left}button.scm{cursor:pointer}.scm[disabled]{cursor:default}.scm .im{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(150px,34vw,230px);object-fit:cover;object-position:top;background:var(--line);font-size:13px;color:var(--muted)}.scm .im svg{width:34px;height:34px;stroke:var(--muted);fill:none;stroke-width:1.5}
 .scm .nph{position:absolute;top:8px;right:8px;background:rgba(15,25,38,.82);color:#fff;border-radius:8px;padding:3px 9px;font-size:13px;font-weight:500}.scm .tb{display:block;padding:11px 12px 4px}.scm b{display:block;font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.scm .l{display:block;font-size:14px;line-height:1.35;color:var(--muted);margin-top:3px}
 .scf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;padding:0 12px 6px;min-height:36px;font-size:14px;color:var(--muted)}.scf .g{color:var(--ok);font-weight:600}.scf .a,.scf .lnk{color:var(--accent);font-weight:600;font-size:14px}
 #tabbar button[data-n]::before{content:attr(data-n);position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#b8480f;color:#fff;font-size:11.5px;font-weight:600;line-height:18px;text-align:center}
@@ -211,7 +211,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .cvv{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}#camw{position:absolute;inset:0;overflow:hidden}#camvid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .wph{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
 .cvo{position:absolute;left:12px;right:12px;background:rgba(0,0,0,.72);border-radius:12px;padding:10px 14px}.cvo[hidden]{display:none}
-.cvtop{top:calc(12px + env(safe-area-inset-top))}#cvsta{font:600 clamp(26px,8.5vw,44px)/1.1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.01em}#cvsub{font-size:14.5px;font-variant-numeric:tabular-nums;margin-top:3px}#cvyou{font-size:13.5px;font-weight:600;margin-bottom:2px}#camv.pin #cvsta{font-size:clamp(20px,6.2vw,30px)}
+.cvtop{top:calc(12px + env(safe-area-inset-top))}#cvsta{font:600 clamp(26px,8.5vw,44px)/1.1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.01em}#cvsub{font-size:14.5px;font-variant-numeric:tabular-nums;margin-top:3px}#cvyou{font-size:13.5px;font-weight:600;margin-bottom:2px}#camv.pin:not(.add) #cvsta{font-size:clamp(20px,6.2vw,30px)}#camv.add .cvbot{display:none}#camv.add .lim{visibility:hidden}
 .cvbot{position:absolute;left:12px;right:12px;bottom:68px;display:flex;flex-direction:column;gap:8px}.cvbot .cvo{position:static}
 #cvrec{padding:0 14px}#cvrec button{background:none;border:0;color:#fff;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
 #cvfold{display:flex;width:100%;min-height:30px;align-items:center;justify-content:center}#cvfold svg,#cvpx svg,#cvother svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}#cvfold[aria-expanded="false"] svg{transform:rotate(180deg)}#cvfold[hidden],#cvlist[hidden],#cvother[hidden]{display:none}
@@ -315,7 +315,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #result b{font:600 22px/1.2 var(--display);letter-spacing:.01em;display:block}
 #result .err{color:var(--accent);font-weight:500}
 #herelist{display:flex;flex-direction:column;gap:8px}
-#matchbox img{width:100%;max-height:150px;object-fit:cover;object-position:bottom;border-radius:8px;display:block}
+#matchbox img{width:100%;max-height:190px;object-fit:cover;object-position:top;border-radius:8px;display:block}
 #matchbox .mt{font:600 20px/1.2 var(--display);letter-spacing:.01em}
 #matchbox .ev{font-size:14px;line-height:1.45}
 .stg{display:flex;flex-direction:column;gap:6px}
@@ -491,7 +491,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=b517f352e8b7"></script>
+<script src="field.js?v=c94829a8580c"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -1274,22 +1274,44 @@ async function camRead() {      // the reading for a photo just taken: the live 
 function readWhere(g, head) {      // the same reading as one line, for the photo's record
   if (!g || !GPS) return ''; const r = g.r || GPS.station(g.lat, g.lon); return r.primary ? `approx. ${GPS.fmtOne(r.primary)}` + (g.acc ? `, ± ${g.acc} ft` : '') + (g.how ? ', corrected' : '') + (head ? `, facing ${head.pt}` : '') + ` (${g.src})` : '';
 }
+// Laid out like the panel over the Verify camera (user, 12/23/26: "makesure stationing in these field photos that's filed in the daily reports is the same layout as the verify
+// screen stationing on photo capture"): the same dark rounded panel at the top, "Your position", the station and offset, then the accuracy (red when over 30 ft), "corrected",
+// freeway side, layout sheet and the direction faced. Only the date and time are added, at the right of the first line. A change to the camera's panel (.cvtop, lvPaint) is made here too.
 function stampLines(g, when, head) {
   const at = when.toLocaleString('en-US', {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}).replace(',', ''), r = g && GPS ? g.r || GPS.station(g.lat, g.lon) : null, w = r && r.primary ? GPS.where(r) : null;
-  const top = r && r.primary ? GPS.label(r.primary[0], r.primary[1]) + ', ' + GPS.offOne(r.primary) : g ? 'Outside the stationed lines' : 'No GPS position';
-  const mid = w ? (r.A !== r.primary ? `${GPS.label(r.A[0], r.A[1])}, ${GPS.offOne(r.A)} · ` : '') + `${w.route} ${w.dir}` + (w.streets ? ' ' + w.streets : '') + (w.sheet ? ` (${w.sheet})` : '') : g && !(r && r.primary) ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}` : '';
-  return [top, mid, [at, g && g.acc ? `± ${g.acc} ft` : '', g && g.how ? 'corrected' : '', head ? 'facing ' + head.pt : ''].filter(Boolean).join(' · ')].filter(Boolean);
+  return {at, you: g ? 'Your position' : '', sta: r && r.primary ? GPS.label(r.primary[0], r.primary[1]) + ', ' + GPS.offOne(r.primary) : g ? 'Outside the stationed lines' : 'No GPS position', bad: !!(g && g.acc > 30),
+    sub: [g && g.acc ? `± ${g.acc} ft` : '', g && g.how ? 'corrected' : '', ...(w ? [w.route + ' ' + w.dir, w.sheet] : g && !(r && r.primary) ? [`${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}`] : []), head ? 'facing ' + head.pt : ''].filter(Boolean)};
 }
-async function stampPhoto(url, lines) {      // a band along the bottom edge, large enough to read in the diary's two-column photo grid
-  const im = new Image(); await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
-  const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d'), u = Math.min(W, H), pad = Math.round(u * 0.03), F = '-apple-system, "Helvetica Neue", Arial, sans-serif'; c.width = W; c.height = H; x.drawImage(im, 0, 0);
-  const rows = []; lines.forEach((l, i) => { let fs = Math.round(u * (i ? 0.038 : 0.066)); const font = () => { x.font = `${i ? 600 : 700} ${fs}px ${F}`; }; font();
-    if (!i) { while (x.measureText(l).width > W - 2 * pad && fs > 10) { fs--; font(); } rows.push([l, fs, 700]); return; }
-    let cur = ''; for (const w of l.split(' ')) { const n = cur ? cur + ' ' + w : w; if (cur && x.measureText(n).width > W - 2 * pad) { rows.push([cur, fs, 600]); cur = w; } else cur = n; } rows.push([cur, fs, 600]); });
-  const h = Math.round(rows.reduce((s, r) => s + r[1] * 1.25, 0) + pad * 1.3); x.fillStyle = 'rgba(10, 22, 34, .62)'; x.fillRect(0, H - h, W, h); x.fillStyle = '#fff'; x.textBaseline = 'top';
-  let y = H - h + pad * 0.7; for (const [l, fs, b] of rows) { x.font = `${b} ${fs}px ${F}`; x.fillText(l, pad, y + fs * 0.1); y += fs * 1.25; }
-  const bin = atob(c.toDataURL('image/jpeg', 0.88).split(',')[1]), t = unescape(encodeURIComponent(STAMPED + ' ' + lines.join(' | '))), n = t.length + 2, at = bin.charCodeAt(3) === 0xE0 ? 4 + bin.charCodeAt(4) * 256 + bin.charCodeAt(5) : 2;
+// The picture on a canvas, looked at before it is used. On 12/23/26 five photos were saved black behind their stamp: the iPhone says a picture is loaded before it is
+// ready to be drawn, and drawing it then gives black (the match service had the same picture without the stamp and described it). Still black after the tries: an error, and the caller keeps the photo without a stamp.
+async function drawn(url) {
+  const c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true}), blob = await (await fetch(url)).blob();
+  for (let i = 0; i < 6; i++) { if (i) await new Promise(r => setTimeout(r, 150 * i)); let im = null, u = '';
+    try { if (i % 2 === 0) im = await createImageBitmap(blob); else { u = URL.createObjectURL(blob); im = new Image(); im.src = u; await im.decode(); }
+      c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; x.drawImage(im, 0, 0); if (!camDark(c)) return c; }
+    catch (e) {} finally { if (u) URL.revokeObjectURL(u); if (im && im.close) im.close(); } }
+  throw new Error('The picture could not be drawn.');
+}
+async function stampPhoto(url, L) {      // sizes: the camera panel's own on a screen 393 points wide, scaled to the photo's short side
+  const c = await drawn(url), x = c.getContext('2d'), W = c.width, k = Math.min(W, c.height) / 393, css = getComputedStyle(document.documentElement), D = css.getPropertyValue('--display') || 'sans-serif', B = css.getPropertyValue('--body') || 'sans-serif';
+  const F = (w, px, f) => `${w} ${px * k}px ${f}`, m = 12 * k, px = 14 * k, py = 10 * k, IW = W - 2 * m - 2 * px; try { await Promise.all([document.fonts.load(F(600, 33, D)), document.fonts.load(F(600, 14, B)), document.fonts.load(F(400, 14, B))]); } catch (e) {}
+  let fs = 33.4; x.font = F(600, fs, D); while (x.measureText(L.sta).width > IW && fs > 12) { fs -= 0.5; x.font = F(600, fs, D); }
+  x.font = F(400, 14.5, B); const SEP = ' · ', rows = [[]]; for (const t of L.sub) { const r = rows[rows.length - 1]; if (r.length && x.measureText([...r, t].join(SEP)).width > IW) rows.push([t]); else r.push(t); } if (!rows[0].length) rows.pop();
+  const h1 = 13.5 * 1.4 * k, h2 = fs * 1.1 * k, h3 = 14.5 * 1.45 * k, H = 2 * py + h1 + 2 * k + h2 + (rows.length ? 3 * k + rows.length * h3 : 0), box = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.fill(); };
+  x.fillStyle = 'rgba(0,0,0,.72)'; box(m, m, W - 2 * m, H, 12 * k); x.fillStyle = '#fff'; x.textBaseline = 'middle'; let y = m + py; const X = m + px;
+  x.font = F(600, 13.5, B); x.fillText(L.you, X, y + h1 / 2); x.textAlign = L.you ? 'right' : 'left'; x.fillText(L.at, L.you ? X + IW : X, y + h1 / 2); x.textAlign = 'left'; y += h1 + 2 * k;
+  x.font = F(600, fs, D); x.fillText(L.sta, X, y + h2 / 2); y += h2 + 3 * k;
+  rows.forEach((r, i) => { let at = X, t = r; x.font = F(400, 14.5, B);
+    if (!i && L.bad) { x.font = F(600, 14.5, B); const w = x.measureText(r[0]).width; x.fillStyle = '#b3261e'; box(at, y + 1 * k, w + 10 * k, h3 - 2 * k, 5 * k); x.fillStyle = '#fff'; x.fillText(r[0], at + 5 * k, y + h3 / 2); at += w + 10 * k; t = r.slice(1); x.font = F(400, 14.5, B); if (t.length) t = ['', ...t]; }
+    x.fillText(t.join(SEP), at, y + h3 / 2); y += h3; });
+  const bin = atob(c.toDataURL('image/jpeg', 0.88).split(',')[1]), t = unescape(encodeURIComponent(STAMPED + ' ' + [L.sta, L.sub.join(SEP), L.at].filter(Boolean).join(' | '))), n = t.length + 2, at = bin.charCodeAt(3) === 0xE0 ? 4 + bin.charCodeAt(4) * 256 + bin.charCodeAt(5) : 2;
   return 'data:image/jpeg;base64,' + btoa(bin.slice(0, at) + '\xFF\xFE' + String.fromCharCode(n >> 8, n & 255) + t + bin.slice(at));
+}
+// A photo still waiting on this phone whose stamped copy came out black is stamped again from the clean copy kept with it (12/23/26).
+async function pendHeal() {
+  try { for (const p of (await VF.pendAll()).slice()) { if (!p.raw || !p.url || p.raw === p.url) continue; try { const im = await createImageBitmap(await (await fetch(p.url)).blob()), c = document.createElement('canvas'); c.width = im.width; c.height = Math.round(im.height * 0.4); c.getContext('2d').drawImage(im, 0, -Math.round(im.height * 0.25)); if (!camDark(c)) continue; } catch (e) {}
+    const w = p.where || '', m = w.match(/("[^"]+" \d+\+\d\d), (\d+) ft (Lt|Rt)/), acc = +(w.match(/± (\d+) ft/) || [])[1] || 0, d = new Date(p.at), L = stampLines(p.ll ? {lat: p.ll[0], lon: p.ll[1], acc, how: /, corrected/.test(w) ? 'stake' : ''} : null, d, null), f = w.match(/facing ([NSEW]+)/); if (m) L.sta = `${m[1]}, ${m[2]}' ${m[3]}`; if (f) L.sub.push('facing ' + f[1]);
+    let url; try { url = await stampPhoto(p.raw, L); } catch (e) { url = p.raw; } if (!(SHOT && SHOT.pend === p.id) && (await VF.pendAll()).some(x => x.id === p.id)) { await VF.pendDel(p.id); await VF.pendAdd({...p, url}); } } } catch (e) {}
 }
 function stageList(cands, best) {
   return cands.map(i => `<div class="grp" style="margin:4px 0 0">${esc(i.title)}</div><div class="stg">` +
@@ -1368,7 +1390,7 @@ async function matchPhoto(file, fromCamera, head) {      // head = the compass r
   if (VF.on()) { try { s.saved = await VF.savePhoto(url, it.key, m.stage - 1, m, where, s.taken, s.at, s.head); } catch (e) {} drawWork(); }
   if (shown()) mbMatch(s, it, m); else if (s.saved) noteLim(it.key, m.stage - 1, s.lim);
 }
-$('cam').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) { camClose(true); matchPhoto(f, true); } });
+$('cam').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const to = CAMTO, g = to ? camRead() : null; camClose(true); if (to) to.done(f, null, g); else matchPhoto(f, true); });
 $('vshx').addEventListener('click', mbClose);
 $('matchbox').addEventListener('click', async e => {      // picking a stage saves the photo with it, or moves it there if the match had put it elsewhere
   const chg = e.target.closest('#mbchg'); if (chg) { const a = $('mbalt'); a.hidden = !a.hidden; chg.setAttribute('aria-expanded', !a.hidden); if (!a.hidden) a.scrollIntoView({block: 'nearest'}); return; }
@@ -1451,6 +1473,13 @@ const hereLim = () => lvFresh() ? {t: GPS.label(LV.r.primary[0], LV.r.primary[1]
 // diagram is named, "Set begin" and "Set end" keep the station the inspector stands at, and the photo carries the reading and its accuracy. It shows
 // where the phone is, not what the camera points at. If the phone does not give the app its camera, the button opens the phone's own camera. ----
 let CAM = null, CAMBAD = false, LIM = {b: null, e: null};
+// A photo taken to add to a stage (user, 12/23/26: "If I take a field photo to add to the stage make sure it always shows the live stationing"): "Add photo" opens this same camera,
+// with the live station over the picture, also when the live station is off (it is turned on for the photo and off again after). CAMTO = {done(picture, direction, reading), off}.
+let CAMTO = null;
+function camFor(done) {      // false: this phone gives the app no camera, the phone's own opens and the reading is asked for after the photo
+  if (CAMBAD || !GPS || !liveOK() || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return false;
+  const off = LV.id === null; if (off) lvOn(); CAMTO = {done, off}; $('camv').classList.add('add'); camOpen(); return true;
+}
 const camCan = () => LV.id !== null && !CAMBAD && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const limLine = x => (x.t.match(/^"([^"]*)" /) || [])[1] || '', limShort = (x, line) => (line ? x.t : x.t.replace(/^"[^"]*" /, '')).replace(/\.\d+$/, '');
 function camLim() {      // filled = set by the inspector; outlined with "plan" = the picked item's plan station, left as it is
@@ -1545,8 +1574,8 @@ async function camStart(lens) {
 }
 function camStop() { zStop(); if (CAM) CAM.getTracks().forEach(t => t.stop()); CAM = null; $('camvid').srcObject = null; }
 function camOpen() { LIM = {b: null, e: null}; camLim(); PINCH = false; Z.hold = false; ZF.on = false; ZF.n++; $('camfz').classList.remove('on'); $('cvfail').hidden = true; $('cvoffer').hidden = true; $('camv').hidden = false; CVKEY = ''; NEARS.cam.at = null; headStart(); lvPaint(); Z.z = 1; Z.dig = 1; zPaint(); camStart(); }
-function camClose(quiet) { if ($('camv').hidden) return; if (CAMPICK) typeClose(); camStop(); $('camv').hidden = true; if (!quiet && limOwn()) typeOpen(LIM); }      // limits set but no photo: they go to the typed item
-// A photo saved black (12/23/26, 8:55 AM: the phone handed over a frame before the camera had a picture): the frame is looked at first, tried again for about
+function camClose(quiet) { if ($('camv').hidden) return; if (CAMPICK) typeClose(); camStop(); $('camv').hidden = true; if (CAMTO) { const off = CAMTO.off; CAMTO = null; LIM = {b: null, e: null}; $('camv').classList.remove('add'); if (off) lvOff(); return; } if (!quiet && limOwn()) typeOpen(LIM); }      // limits set but no photo: they go to the typed item
+// The camera's own frame can be black before it has a picture (the photos saved black on 12/23/26 came from the stamp, see drawn): the frame is looked at first, tried again for about
 // a second and a half, and never saved black; the inspector is told and can use the phone's own camera.
 function camDark(c) { const t = document.createElement('canvas'); t.width = t.height = 24; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 10) return false; return true; }
 let SNAP = false;
@@ -1556,8 +1585,8 @@ async function camTake() {
   for (let i = 0; ; i++) { x.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height); if (!camDark(c)) break;      // the part on screen
     if (i > 7) { $('cvfail').firstElementChild.textContent = 'The camera gave a black picture. It was not saved.'; $('cvfail').hidden = false; camStop(); return; }
     await new Promise(r => setTimeout(r, 180)); if (CAM !== my || $('camv').hidden) return; }
-  if (!PIN && !CVFOLD && NEARS.cam.rows.length && lvFresh()) pickLog('z', NEARS.cam.rows[0]);
-  const hd = headNow(), b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); camClose(true); if (b) matchPhoto(b, true, hd);
+  const to = CAMTO; if (!to && !PIN && !CVFOLD && NEARS.cam.rows.length && lvFresh()) pickLog('z', NEARS.cam.rows[0]);
+  const hd = headNow(), g = to ? camRead() : null, b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); camClose(true); if (b) { if (to) to.done(b, hd, g); else matchPhoto(b, true, hd); }
 }
 $('vcam').addEventListener('click', e => { if (camCan()) { e.preventDefault(); camOpen(); } });
 let PINCH = false;
@@ -1826,7 +1855,7 @@ function loadAll() {
   getJSON('today.json').then(d => { DAYS = d.days || []; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; drawWork(); draw(); rfiNote(); nearCard(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
     BUNDLE = d; ITEMS = VF.merge(d); upAt(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
-    draw(); route(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendRun();
+    draw(); route(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendHeal().then(pendRun);
   }).catch(() => { $('list').innerHTML = '<p class="hint">The diagrams did not load. Close and reopen the app.</p>'; });
 }
 async function refresh() { if (!ENC) return; try { INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))); BUNDLE = await getJSON('items.json'); } catch (e) {} await VF.cloud(); }
