@@ -109,6 +109,17 @@ const VF = (() => {
       note: (name ? `Sent from Verify: the inspector typed this item for the photo taken ${shot.taken || ''}; no diagram on the phone has it.` : 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.') + (shot.m && shot.m.evidence ? ' Match service: ' + shot.m.evidence : '')};
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
+  // A Ready item (stored facts, tools/facts): the builder generates it in about 20 seconds. Asked for by the Build button, by itself for a Ready item
+  // in today's activities, and by a field photo of a Ready item that has no diagram yet (the photo then goes onto its stage when the diagram arrives).
+  let RQOK = false;      // the requests on the service have been read in this visit
+  const fastOf = id => [...R.rq.map(x => ({...x, status: 'phone'})), ...RQ].filter(x => x.id === 'fast-' + id || x.id.startsWith('fast-' + id + '-'));
+  async function fastBuild(s, shot) {
+    const n = fastOf(s.id), live = n.find(x => ['phone', 'new', 'building', 'needs info', 'waiting for Mac'].includes(x.status)); if (live) return live.id;
+    const rq = {id: 'fast-' + s.id + (n.length ? '-' + (n.length + 1) : ''), at: (shot && shot.at) || Date.now(), item: s.t, stations: [s.sta, s.w].filter(Boolean).join(' · '), gps: (shot && shot.gps) || '', photos: [],
+      note: `Build from stored facts: ${s.id} (tools/facts/status.py find). Build it with every RFI point stated on it.` + (shot ? ` Field photo taken ${shot.taken || ''}.` : '')};
+    if (shot) { const id = uid('ph'); await put('blobs', id, await (await fetch(shot.url)).blob()); rq.photos = [id]; }
+    R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
+  }
   function dropRequest(id) { if (R.rq.some(q => q.id === id)) { R.rq = R.rq.filter(q => q.id !== id); keep(); return; } call(`/requests/${id}/cancel`, {method: 'POST', json: {}}).then(pullRq).catch(() => {}); }
   // ---- photos taken without signal (12/22/26): kept on the phone until the match service can name their item and stage (pendRun in index.html) ----
   let PEND = null;
@@ -402,13 +413,13 @@ const VF = (() => {
   }
 
   // ---- diagrams built in the cloud (12/22/26): app-items/<key>.json and its viewer, added to the diagrams of the installed bundle. ----
-  // The newer of the two copies is shown; "not reviewed" stays until the record says reviewed.
+  // The newer of the two copies is shown. Diagrams are not reviewed by the user (12/23/26): a revision is asked for in chat.
   let CL = {}, CLD = false, WANT = null;      // CLD = this visit has asked for the newest diagrams; WANT = a card tapped before its diagram was in
   function merge(d) {
-    const out = (d ? d.items : []).map(i => { const c = CL[i.key]; return !c ? i : c.at > (d.at || 0) && c.vsha !== i.vsha ? {...c, nr: !c.reviewed} : {...i, nr: !c.reviewed}; }), have = new Set(out.map(i => i.key));
-    return out.concat(Object.values(CL).filter(c => !have.has(c.key)).map(c => ({...c, nr: !c.reviewed})));
+    const out = (d ? d.items : []).map(i => { const c = CL[i.key]; return !c ? i : c.at > (d.at || 0) && c.vsha !== i.vsha ? c : i; }), have = new Set(out.map(i => i.key));
+    return out.concat(Object.values(CL).filter(c => !have.has(c.key)));
   }
-  const show = () => { if (!BUNDLE) return; ITEMS = merge(BUNDLE); $('built').textContent = `${ITEMS.length} diagrams · built ${BUNDLE.built} from engine ${BUNDLE.commit}`; chips(); draw(); drawWork(); autoStage(); if (WANT && ITEMS.some(i => i.key === WANT[1])) { const w = WANT; WANT = null; openCard(...w); } };
+  const show = () => { if (!BUNDLE) return; ITEMS = merge(BUNDLE); $('built').textContent = `${ITEMS.length} diagrams · built ${BUNDLE.built} from engine ${BUNDLE.commit}`; draw(); drawWork(); autoStage(); if (WANT && ITEMS.some(i => i.key === WANT[1])) { const w = WANT; WANT = null; openCard(...w); } };
   async function cloud() {
     if (!on()) return show();
     if (!Object.keys(CL).length) { try { CL = await get('kv', 'cloud') || {}; } catch (e) {} } show();
@@ -437,7 +448,7 @@ const VF = (() => {
     const old = all.filter(x => ['ready', 'cancelled'].includes(x.status) && Date.now() - (x.upd || x.at) > 7 * 864e5), cur = all.filter(x => !old.includes(x));
     return cur.map(rqCard).join('') + (old.length ? `<details><summary class="hint" style="cursor:pointer;min-height:36px;display:flex;align-items:center">Earlier requests (${old.length})</summary><div style="display:flex;flex-direction:column;gap:8px">${old.map(rqCard).join('')}</div></details>` : '');
   }
-  async function pullRq() { if (!on()) return; try { const r = await call('/requests'), n = RQ.filter(x => x.status === 'ready').length; RQ = r.requests; BS = r.builder || BS; if (RQ.filter(x => x.status === 'ready').length !== n) { cloud(); pullSheets(); } } catch (e) {} if ($('rq-b')) $('rq-b').textContent = !BS ? '' : !BS.on ? ' The builder is not switched on yet: a request is kept and waits.' : BS.error ? ' ' + BS.error : ''; const l = $('rqlist'); if (l && !(l.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')) l.innerHTML = rqList(); badge(); try { drawWork(); } catch (e) {} autoStage(); }
+  async function pullRq() { if (!on()) return; try { const r = await call('/requests'), n = RQ.filter(x => x.status === 'ready').length; RQ = r.requests; RQOK = true; BS = r.builder || BS; setTimeout(() => { if (typeof isTick === 'function') isTick(); }, 0); if (RQ.filter(x => x.status === 'ready').length !== n) { cloud(); pullSheets(); } } catch (e) {} if ($('rq-b')) $('rq-b').textContent = !BS ? '' : !BS.on ? ' The builder is not switched on yet: a request is kept and waits.' : BS.error ? ' ' + BS.error : ''; const l = $('rqlist'); if (l && !(l.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA')) l.innerHTML = rqList(); badge(); try { drawWork(); } catch (e) {} autoStage(); }
   function badge() { const n = RQ.filter(x => x.status === 'needs info').length, b = $('rqcard'); if (!b) return; $('rqnote').textContent = n ? `${n} ${n > 1 ? 'requests need' : 'request needs'} an answer.` : RQ.some(x => !x.id.startsWith('ss-') && ['new', 'building', 'waiting for Mac'].includes(x.status)) ? 'A request is in progress.' : 'Ask for a diagram of an item that has none yet.'; b.style.borderColor = n ? 'var(--accent)' : '';
     const seen = R.seen || (R.seen = {}), fresh = RQ.filter(x => x.status === 'ready' && !seen[x.id]); if (!$('page').hidden && $('rqlist') && fresh.length) { fresh.forEach(x => { seen[x.id] = 1; }); keep(); }
     const t = document.querySelector('#tabbar [data-tab="more"]'); if (t) t.classList.toggle('dot', n > 0 || RQ.some(x => x.status === 'ready' && !seen[x.id])); }
@@ -446,7 +457,7 @@ const VF = (() => {
     const F = `<div class="cardx"><b>New request</b><label class="hint" for="rq-i">Construction item</label><input class="txt" style="flex:none" id="rq-i" placeholder="DS 210, MVP 41, HMA dike…" autocomplete="off"><label class="hint" for="rq-s">Stations and side</label><input class="txt" style="flex:none" id="rq-s" placeholder="I-15 SB, A 302+10 to 302+40, Lt" autocomplete="off">
       <div class="row"><button type="button" class="btn alt sm" id="rq-g">Add my location</button><label class="btn alt sm" for="rq-p">Add photos</label><input class="sr" type="file" id="rq-p" accept="image/*" multiple></div><span class="hint" id="rq-gt"></span><div class="phs" id="rq-ph"></div>
       <label class="hint" for="rq-n">Note</label><textarea class="txt" style="flex:none" id="rq-n" rows="3" placeholder="What you see, or what you need from it"></textarea><div class="row"><button type="button" class="btn" id="rq-go">Send request</button><span class="hint" id="rq-m" role="status" aria-live="polite"></span></div>
-      <p class="hint">Claude builds it from the governing sheets and specs. It starts when the request arrives and does not need your Mac. It opens here when ready, marked not reviewed; your I-15 Project folder gets its copy the next time the Mac is on.<span id="rq-b"></span></p></div>`, L = `<p class="grp">Your requests</p><div id="rqlist" style="display:flex;flex-direction:column;gap:8px">${rqList()}</div>`, first = pre.item || pre.photo || pre.form || !(R.rq.length + RQ.length);      // opened to look at requests: the list comes first
+      <p class="hint">Claude builds it from the governing sheets and specs. It starts when the request arrives and does not need your Mac. It opens here when ready; your I-15 Project folder gets its copy the next time the Mac is on.<span id="rq-b"></span></p></div>`, L = `<p class="grp">Your requests</p><div id="rqlist" style="display:flex;flex-direction:column;gap:8px">${rqList()}</div>`, first = pre.item || pre.photo || pre.form || !(R.rq.length + RQ.length);      // opened to look at requests: the list comes first
     page('Diagram requests', first ? F + L : L + F);
     let gps = pre.gps || ''; $('rq-i').value = pre.item || ''; $('rq-s').value = pre.stations || ''; $('rq-gt').textContent = gps;
     const ph = () => { $('rq-ph').innerHTML = shots.map((u, i) => `<img alt="Photo ${i + 1} to send" src="${u}">`).join(''); }; ph();
@@ -484,5 +495,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, fastBuild, fastHas: id => fastOf(id).length > 0, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();

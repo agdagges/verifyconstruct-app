@@ -73,10 +73,24 @@ body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[dat
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;min-height:36px}
 .chip[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
 .pill{border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
-#vnr{background:#fff4e5;color:#7a3e00;font-size:13.5px;padding:8px 14px;border-bottom:1px solid #f0d3a8}#vnr[hidden]{display:none}
+
 .pill.rfi,.pill.todo{border-color:var(--accent);color:var(--accent)}
 .pill.at{background:var(--accent);border-color:var(--accent);color:#fff}
 .pill.done{border-color:var(--ok);color:var(--ok)}
+.pill.sb{border-color:var(--btn);color:var(--btn);font-weight:600}.pill.sg{border-color:var(--ok);color:var(--ok);font-weight:600}
+.iscnt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.iscnt.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.iscnt>*{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 2px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;color:var(--muted);box-sizing:border-box}
+.iscnt button{cursor:pointer}.iscnt b{font:600 20px/1.1 var(--display);color:var(--ink);font-variant-numeric:tabular-nums}.iscnt [aria-pressed="true"]{border-color:var(--btn);box-shadow:inset 0 0 0 1px var(--btn)}
+.iscnt .k-built b{color:var(--btn)}.iscnt .k-ready b,.iscnt .k-building b{color:var(--ok)}.iscnt .k-rfi b,.rf{color:#b3261e}
+.isg{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.isg+.isg{margin-top:8px}
+.isg summary{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;padding:11px 12px;min-height:44px;box-sizing:border-box;cursor:pointer;list-style:none}.isg summary::-webkit-details-marker{display:none}
+.isg summary .tn{font-weight:600;font-size:16px}.isg summary .tn::before{content:"▸ ";color:var(--muted)}.isg[open] summary .tn::before{content:"▾ "}
+.isbar{display:flex;flex:1 1 100%;height:6px;border-radius:3px;overflow:hidden;background:var(--line);margin-top:4px}.isbar i{display:block}.isbar .b-built{background:var(--btn)}.isbar .b-ready{background:var(--ok)}.isbar .b-slow{background:var(--muted);opacity:.45}
+.isr{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:0 12px 0 0}.isw{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;background:none;border:0;padding:10px 0 10px 12px;font:inherit;color:inherit;min-height:44px;box-sizing:border-box;justify-content:center}button.isw{cursor:pointer}
+.isw .t{font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.isw .l,.isw .hit{font-size:13px;color:var(--muted);line-height:1.35}.isw .rf{font-size:13px;line-height:1.35}
+.isa{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px;padding:8px 0}.isa .btn.sm{min-height:36px;padding:6px 12px}
+.pg{display:flex;gap:2px;margin-top:2px}.pg i{width:13px;height:4px;border-radius:2px;background:var(--line)}.pg i.d{background:var(--ok)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rf,:root:not([data-theme="light"]) .iscnt .k-rfi b{color:#ff9a8f}}:root[data-theme="dark"] .rf,:root[data-theme="dark"] .iscnt .k-rfi b{color:#ff9a8f}
 .cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
 #tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 @media (display-mode:standalone){#tabbar{padding-bottom:max(env(safe-area-inset-bottom),22px)}}
@@ -239,12 +253,13 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #empty{display:none;color:var(--muted)}
 </style>
 <section class="tab" id="t-diagrams" aria-labelledby="h-items">
-  <h2 id="h-items">Diagrams <span id="count"></span></h2>
-  <label class="sr" for="q">Search diagrams</label>
+  <h2 id="h-items">Item status</h2>
+  <div class="seg" id="isseg" role="group" aria-label="Which items"><button type="button" data-is="today" aria-pressed="true">Today</button><button type="button" data-is="all" aria-pressed="false">All items</button></div>
+  <div class="iscnt" id="iscnt"></div>
+  <label class="sr" for="q">Search items</label>
   <input class="txt" style="flex:none" id="q" type="search" placeholder="Item, station, sheet (D-23) or bid item" autocomplete="off">
-  <div class="chips" id="chips" role="group" aria-label="Item type"></div>
   <div id="list"></div>
-  <p id="empty">No diagram matches. Clear the search or pick another type.</p>
+  <p id="empty">Nothing matches. Clear the search or the filter.</p>
   <button type="button" class="btn alt" id="rqbtn" style="display:none;justify-content:center">Request a diagram</button>
 </section>
 
@@ -328,7 +343,6 @@ body.viewing #view{display:flex}
 <div id="view">
   <div class="top"><button type="button" id="back">◀ Back</button><span id="vt" style="flex:1"></span><button type="button" id="vhist">History</button></div>
   <button type="button" class="lvstrip" hidden></button>
-  <div id="vnr" hidden>Built automatically. Not reviewed yet: check it against the sheets before relying on it.</div>
   <iframe id="frame" title="Construction Item Diagram, stage by stage"></iframe>
 </div>
 
@@ -424,9 +438,9 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=5bf867486bb8"></script>
-<script src="field.js?v=29e904585841"></script>
+<script src="field.js?v=a56e1d0bd1b9"></script>
 <script>
-let BUNDLE = null, ITEMS = [], TYPE = 'All', HERE = new Set(), TAB = 'verify';
+let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const TABS = ['verify', 'diagrams', 'daily', 'more'];      // user 12/22/26: Verify on its own; the day's work locations and Item Stage together under Daily Report
 
@@ -621,7 +635,7 @@ function locTile(r, id, sheets, date) {
   let act = rq ? `<span class="pill ${rq.status === 'needs info' ? 'todo' : ''}">${esc(rq.label)}</span><button type="button" class="btn alt sm" data-rqs1="1">${rq.status === 'needs info' ? 'Answer' : 'Requests'}</button>` : (VF.on() ? `<button type="button" class="btn alt sm" data-rq="${esc(r.feature || r.work)}" data-rqs="${esc([r.fwy, r.loc, r.side].filter(Boolean).join(' · '))}">Request diagram</button>` : '');
   if (it) {
     const s = lastStage(it.key), all = s >= 0 ? ((it.checks || [])[s] || []).length : 0, cur = s >= 0 ? st(it.key, s) : null, left = s >= 0 ? all - (cur ? Object.values(cur.c).filter(Boolean).length : 0) : 0;
-    act = `<button type="button" class="btn sm" data-open="${esc(it.key)}" data-stage="${s}">Open diagram</button>` + (it.nr ? `<span class="pill todo">not reviewed</span>` : '') +
+    act = `<button type="button" class="btn sm" data-open="${esc(it.key)}" data-stage="${s}">Open diagram</button>` +
       (date !== TODAY || s < 0 ? '' : left > 0 ? `<span class="pill todo">Stage ${s + 1} · ${left} of ${all} not checked</span>` : `<span class="pill done">✓ Stage ${s + 1} · all checked</span>`);
   }
   const more = [r.area, [r.fwy, r.cross].filter(Boolean).join(' · '), r.side, r.sheets, r.bid].filter(Boolean);
@@ -690,29 +704,93 @@ function hit(i, q) {      // null = no match; '' = matches the card itself; othe
   for (let s = 0; s < i.stages.length; s++) {
     if (i.stages[s].toLowerCase().includes(q)) return {s, t: `Stage ${s + 1} · ${i.stages[s]}`};
     const r = ((i.refs || [])[s] || []).find(x => x.toLowerCase().includes(q)); if (r) return {s, t: `Stage ${s + 1} · reference ${r}`};
-    const b = ((i.bids || [])[s] || ''); if (b.toLowerCase().includes(q)) { const at = b.toLowerCase().indexOf(q), cut = b.slice(Math.max(0, b.lastIndexOf('·', at) + 1)).split('·')[0].trim(); return {s, t: `Stage ${s + 1} · bid item ${cut.length > 70 ? cut.slice(0, 70) + '…' : cut}`}; }
+    const b = String((i.bids || [])[s] || ''); if (b.toLowerCase().includes(q)) { const at = b.toLowerCase().indexOf(q), cut = b.slice(Math.max(0, b.lastIndexOf('·', at) + 1)).split('·')[0].trim(); return {s, t: `Stage ${s + 1} · bid item ${cut.length > 70 ? cut.slice(0, 70) + '…' : cut}`}; }
   }
   return null;
 }
-function card(i, h) {
-  return `<button type="button" class="item${HERE.has(i.key) ? ' here' : ''}" data-key="${esc(i.key)}"${h && h.s !== undefined ? ` data-stage="${h.s}"` : ''}><span class="t">${esc(i.title)}</span>` +
-    `<span class="l">${esc(i.loc[0] || '')}</span>` + (h && h.t ? `<span class="hit">${esc(h.t)}</span>` : '') +
-    `<span class="m">${HERE.has(i.key) ? '<span class="pill at">at this location</span>' : ''}${i.nr ? '<span class="pill todo">not reviewed</span>' : ''}<span class="pill">${i.stages.length} stages</span>${i.rfis ? `<span class="pill rfi">${i.rfis} RFI ${i.rfis > 1 ? 'items' : 'item'}</span>` : ''}${doneCount(i.key) ? `<span class="pill done">${doneCount(i.key)} checked today</span>` : ''}</span></button>`;
+// ---- Item status (user 12/23/26: "How can i track the status of every construction item"; "I like the idea of seeing todays item status and the full
+// construction items"). Three states: Built (its diagram is in the app), Ready (built from stored facts in about 20 seconds), Slow build (no recipe case or
+// no stored facts: built by reading the sheets, about 30 minutes). No review state: "The user will only tell you if a revision needs to be made through AI chat".
+// "Always build diagrams even if they have RFI points. But mention the part that was an rfi always": every row names its RFI points, built or not.
+// today.json carries the list (status, from tools/facts/status.py): the items of each type that was read from the plans, and the RFI points of the built diagrams. ----
+let STATUS = null, ISV = 'today', ISF = ''; try { ISV = localStorage.getItem('vc-isv') === 'all' ? 'all' : 'today'; } catch (e) {}
+const ISOPEN = {}, ISAUTO = new Set(), PILL = {built: ['sb', 'Built'], building: ['sg', 'Building'], ready: ['sg', 'Ready'], slow: ['', 'Slow build']}, ISORD = {built: 0, building: 1, ready: 2, slow: 3};
+const stAll = () => STATUS ? STATUS.types.flatMap(t => t.items.map(i => ({...i, type: t.type}))) : [];
+const rfBuilt = key => { const i = ITEMS.find(x => x.key === key); return i && i.rfl ? i.rfl.map(([t, x]) => [t, t, x]) : (STATUS && (STATUS.rfis[key] || (stAll().find(s => s.id === key) || {}).rf)) || []; };      // a diagram's own RFI points (rfl, records made since 12/23/26), else the list read from its package
+function stFor(feature) { const w = String(feature || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' '); return stAll().find(s => s.t.toLowerCase().split(' ').every(x => w.includes(x))) || null; }
+function isRows() {      // every item: the diagrams the app holds, then the stored items that have none yet
+  const rows = ITEMS.map(i => ({key: i.key, type: i.type, title: i.title, sub: (i.loc || [])[0] || '', state: 'built', base: 'built', it: i, rf: rfBuilt(i.key)})), have = new Set(ITEMS.map(i => i.key));
+  for (const s of stAll()) if (!have.has(s.id)) { const rq = VF.on() && VF.rqFor(s.t);
+    rows.push({key: s.id, type: s.type, title: `${s.t} · ${s.sta}`, sub: s.state === 'slow' ? `${s.w} · ${s.why}` : s.w, state: rq ? 'building' : s.state, base: s.state, st: s, rq, rf: s.rf || [], rqn: s.t, rqs: [s.sta, s.w].join(' · ')}); }
+  return rows;
 }
+function isRow(r, h) {
+  const s = r.it ? lastStage(r.it.key) : -1, rf = r.rf.length ? `<span class="rf">RFI: ${esc(r.rf.map(x => x[0]).join(' · '))}</span>` : '';
+  const pg = r.it && s >= 0 ? `<span class="l">Stage ${s + 1} of ${r.it.stages.length}</span><span class="pg" aria-hidden="true">${r.it.stages.map((_, j) => `<i${j <= s ? ' class="d"' : ''}></i>`).join('')}</span>` : '';
+  const body = `<span class="t">${esc(r.title)}</span>${r.sub ? `<span class="l">${esc(r.sub)}</span>` : ''}${h && h.t ? `<span class="hit">${esc(h.t)}</span>` : ''}${rf}${pg}${r.rq && r.rq.label ? `<span class="l">${esc(r.rq.label)}</span>` : ''}`;
+  const pill = `<span class="pill ${PILL[r.state][0]}">${PILL[r.state][1]}</span>`;
+  const act = !VF.on() ? '' : r.state === 'ready' ? `<button type="button" class="btn sm" data-fast="${esc(r.key)}">Build</button>` : r.state === 'slow' ? `<button type="button" class="btn alt sm" data-rq="${esc(r.rqn || r.title)}" data-rqs="${esc(r.rqs || r.sub)}">Request</button>`
+    : r.state === 'building' ? `<button type="button" class="btn alt sm" data-rqs1="1">${r.rq && r.rq.status === 'needs info' ? 'Answer' : 'Requests'}</button>` : '';
+  return r.it ? `<div class="isr"><button type="button" class="isw" data-key="${esc(r.key)}"${h && h.s !== undefined ? ` data-stage="${h.s}"` : s >= 0 ? ` data-stage="${s}"` : ''}>${body}</button><span class="isa">${HERE.has(r.key) ? '<span class="pill at">at this location</span>' : ''}${pill}</span></div>`
+    : `<div class="isr"><div class="isw">${body}</div><span class="isa">${pill}${act}</span></div>`;
+}
+function isDay() { const d = DAYS.filter(x => ymd(x.date) <= ymd(TODAY)).sort((a, b) => ymd(a.date) < ymd(b.date) ? 1 : -1); return d[0] || null; }      // today's activities, or the latest day that has any
+function todayRows(day) {
+  return (day ? day.rows : []).map(r => { const it = itemFor(r), s = it ? null : stFor(r.feature), rq = !it && VF.on() && VF.rqFor(r.feature);
+    return {key: it ? it.key : s ? s.id : '', title: r.feature || r.work, sub: [(r.sta || [])[0] || r.short || '', !it && s && s.state === 'slow' ? s.why : ''].filter(Boolean).join(' · '), state: it ? 'built' : rq ? 'building' : s && s.state === 'ready' ? 'ready' : 'slow',
+      it, st: s, rq, rf: it ? rfBuilt(it.key) : (s && s.rf) || [], rqn: r.feature || r.work, rqs: [r.fwy, r.loc, r.side].filter(Boolean).join(' · ')}; });
+}
+function isAuto(day) {      // a Ready item in today's activities is built without a tap (not for an earlier day shown because today has none)
+  if (!VF.on() || !VF.rqReady() || !day || day.date !== TODAY) return;
+  for (const r of todayRows(day)) if (r.state === 'ready' && r.st && !ISAUTO.has(r.st.id) && !VF.fastHas(r.st.id)) { ISAUTO.add(r.st.id); VF.fastBuild(r.st).then(draw).catch(() => {}); }
+}
+function isTick() { if (TAB === 'diagrams') draw(); else isAuto(isDay()); }      // called when the requests on the service were read
 function draw() {
-  const q = $('q').value.trim().toLowerCase(), show = [];
-  for (const i of ITEMS) { if (TYPE !== 'All' && i.type !== TYPE) continue; const h = hit(i, q); if (h !== null) show.push([i, h]); }
-  show.sort((a, b) => (HERE.has(b[0].key) - HERE.has(a[0].key)) || a[0].type.localeCompare(b[0].type) || a[0].title.localeCompare(b[0].title, undefined, {numeric: true}));
-  let h = '', last = null;
-  for (const [i, m] of show) { const g = HERE.has(i.key) ? 'At this location' : i.type; if (g !== last) { h += `<p class="grp">${esc(g)}</p>`; last = g; } h += card(i, m); }
-  $('list').innerHTML = h; $('empty').style.display = show.length ? 'none' : 'block'; $('count').textContent = `${show.length} of ${ITEMS.length}`;
+  for (const b of $('isseg').children) b.setAttribute('aria-pressed', b.dataset.is === ISV);
+  $('q').style.display = ISV === 'all' ? '' : 'none';
+  if (ISV === 'today') {
+    const day = isDay(), rows = todayRows(day), n = k => rows.filter(r => r.state === k).length, mid = n('ready') && !n('building') ? ['ready', 'Ready'] : ['building', 'Building'];
+    $('iscnt').className = 'iscnt t3'; $('iscnt').innerHTML = [['built', 'Built', n('built')], [mid[0], mid[1], n('ready') + n('building')], ['slow', 'Slow build', n('slow')]].map(([k, t, v]) => `<span class="k-${k}"><b>${v}</b>${t}</span>`).join('');
+    $('list').innerHTML = !day ? '<p class="hint">No activities have been entered yet. All items lists every construction item.</p>'
+      : `<p class="hint" style="margin:2px 2px 6px">${day.date === TODAY ? '' : 'No activities entered for today. Latest: '}${wkday(day.date)} ${day.date} · ${rows.length} ${rows.length === 1 ? 'activity' : 'activities'}</p><div class="isg">${rows.map(r => isRow(r)).join('').replace('class="isr"', 'class="isr" style="border-top:0"')}</div>`;
+    $('empty').style.display = 'none'; isAuto(day); return;
+  }
+  const q = $('q').value.trim().toLowerCase(), rows = isRows(), cnt = {built: 0, ready: 0, slow: 0, rfi: 0}; let h = '', shown = 0;
+  for (const r of rows) { cnt[r.base]++; if (r.rf.length) cnt.rfi++; }
+  $('iscnt').className = 'iscnt'; $('iscnt').innerHTML = [['built', 'Built'], ['ready', 'Ready'], ['slow', 'Slow build'], ['rfi', 'With an RFI']].map(([k, t]) => `<button type="button" class="k-${k}" data-f="${k}" aria-pressed="${ISF === k}"><b>${cnt[k]}</b>${t}</button>`).join('');
+  for (const t of [...new Set(rows.map(r => r.type))].sort()) {
+    const all = rows.filter(r => r.type === t), tot = ((STATUS && STATUS.types.find(x => x.type === t)) || {}).total, nb = all.filter(r => r.state === 'built').length;
+    const vis = all.map(r => [r, r.it ? hit(r.it, q) : !q || (r.title + ' ' + r.sub + ' ' + r.rf.map(x => x[0]).join(' ')).toLowerCase().includes(q) ? '' : null]).filter(([r, m]) => m !== null && (!ISF || r.base === ISF));
+    if (!vis.length) continue; shown += vis.length;
+    vis.sort((a, b) => (HERE.has(b[0].key) - HERE.has(a[0].key)) || (ISORD[a[0].state] - ISORD[b[0].state]) || a[0].title.localeCompare(b[0].title, undefined, {numeric: true}));
+    const open = q || ISF ? true : ISOPEN[t] !== undefined ? ISOPEN[t] : all.length <= 8;
+    const bar = tot ? `<span class="isbar" aria-hidden="true">${['built', 'ready', 'slow'].map(k => { const c = all.filter(r => r.base === k).length; return c ? `<i class="b-${k}" style="flex:${c}"></i>` : ''; }).join('')}</span>` : '';
+    h += `<details class="isg" data-type="${esc(t)}"${open ? ' open' : ''}><summary><span class="tn">${esc(t)}</span><span class="hint">${tot ? `${nb} of ${tot} built` : `${nb} built · plans not read yet`}</span>${bar}</summary>${vis.map(([r, m]) => isRow(r, m)).join('')}</details>`;
+  }
+  $('list').innerHTML = h; $('empty').style.display = shown ? 'none' : 'block';
 }
-function chips() {
-  const types = ['All', ...[...new Set(ITEMS.map(i => i.type))].sort()];
-  $('chips').innerHTML = types.map(t => `<button type="button" class="chip" aria-pressed="${t === TYPE}" data-type="${esc(t)}">${esc(t)}</button>`).join('');
+function rfiPage() {      // every RFI point, the same point on several items once, with Copy all for the RFI drafts
+  const g = new Map(); for (const r of isRows()) for (const [, t, x] of r.rf) { const k = t + '|' + x.replace(/MVP (No\. )?\d+/g, 'MVP'); if (!g.has(k)) g.set(k, {t, x, on: []}); g.get(k).on.push(r.it ? r.it.title : r.st.t); }
+  const all = [...g.values()], who = o => o.on.length > 4 ? `${o.on.length} items: ${o.on.slice(0, 4).join(', ')} and ${o.on.length - 4} more` : o.on.join(', ');
+  VF.page('RFI points', `<div class="row" style="justify-content:space-between;align-items:center"><span class="hint">${all.length} open ${all.length === 1 ? 'point' : 'points'}. Each diagram is built with its points stated on its pages.</span><button type="button" class="btn sm" id="rficopy">Copy all</button></div><span class="hint" id="rfimsg" aria-live="polite"></span>` +
+    all.map(o => `<div class="cardx"><b>${esc(o.t)}</b><span class="hint">${esc(who(o))}</span><span style="font-size:14.5px;line-height:1.45">${esc(o.x)}</span></div>`).join(''));
+  $('rficopy').onclick = async () => { const txt = all.map(o => `${o.on.join(', ')}\n${o.t}\n${o.x}`).join('\n\n'); let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (x) {} ta.remove(); }
+    $('rfimsg').textContent = ok ? `Copied ${all.length} ${all.length === 1 ? 'point' : 'points'}.` : 'Copying is not allowed here. Select the text below.'; };
 }
-$('list').addEventListener('click', e => { const b = e.target.closest('.item'); if (b) openItem(b.dataset.key, b.dataset.stage === undefined ? -1 : +b.dataset.stage); });
-$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { TYPE = b.dataset.type; chips(); draw(); } });
+function readyNear(ll) {      // the one Ready item without a diagram that a photo's position falls on (within 75 ft of its middle), or null
+  if (!ll || !GPS || !STATUS) return null; const have = new Set(ITEMS.map(i => i.key)), [N, E] = GPS.ll2ne(ll[0], ll[1]);
+  const c = stAll().filter(s => { if (s.state !== 'ready' || have.has(s.id)) return false; const p = GPS.point(s.line, (s.b + s.e) / 2, s.off); return p && Math.hypot(p[0] - N, p[1] - E) <= 75; });
+  return c.length === 1 ? c[0] : null;
+}
+$('list').addEventListener('click', e => {
+  const f = e.target.closest('[data-fast]'); if (f) { const s = stAll().find(x => x.id === f.dataset.fast); f.disabled = true; if (s) VF.fastBuild(s).then(draw).catch(() => { f.disabled = false; }); return; }
+  if (e.target.closest('[data-rqs1]')) return VF.request(); const r = e.target.closest('[data-rq]'); if (r) return VF.request({item: r.dataset.rq, stations: r.dataset.rqs});
+  const b = e.target.closest('.isw[data-key]'); if (b) openItem(b.dataset.key, b.dataset.stage === undefined ? -1 : +b.dataset.stage);
+});
+$('list').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.type && !$('q').value.trim() && !ISF) ISOPEN[d.dataset.type] = d.open; }, true);
+$('isseg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ISV = b.dataset.is; try { localStorage.setItem('vc-isv', ISV); } catch (x) {} draw(); } });
+$('iscnt').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return; if (b.dataset.f === 'rfi') return rfiPage(); ISF = ISF === b.dataset.f ? '' : b.dataset.f; draw(); });
 $('q').addEventListener('input', draw);
 addEventListener('claude:export', e => e.detail.setRows('#list', ITEMS.map(i => ({'Item': i.title, 'Type': i.type, 'Location': i.loc.join(' · '), 'Stages': i.stages.join('; ')}))));
 
@@ -720,7 +798,7 @@ addEventListener('claude:export', e => e.detail.setRows('#list', ITEMS.map(i => 
 function route() {
   const m = location.hash.match(/^#item-([^/]+)(?:\/s(\d+)|\/check)?$/), it = m && ITEMS.find(i => i.key === m[1]);
   if (it) {
-    const want = m[2] ? +m[2] - 1 : -1, f = $('frame'); $('vt').textContent = it.title; $('vnr').hidden = !it.nr; document.body.classList.add('viewing');
+    const want = m[2] ? +m[2] - 1 : -1, f = $('frame'); $('vt').textContent = it.title; document.body.classList.add('viewing');
     if (f.dataset.key !== it.key || f.dataset.file !== it.file) { f.dataset.key = it.key; f.dataset.file = it.file; f.removeAttribute('src'); f.onload = () => enhance(it, want); itemURL(it).then(u => { if (f.dataset.key === it.key) f.src = u; }).catch(() => { if (it.cloud) { f.dataset.key = ''; f.srcdoc = '<p style="font:16px system-ui;padding:24px">This diagram is not saved on this phone yet. Open it once with signal.</p>'; f.onload = null; } }); }
     else if (want >= 0) goStage(want);
     return;
@@ -1097,8 +1175,9 @@ async function matchPhoto(file, fromCamera, head) {      // head = the compass r
   if (a.err || !a.m) { if (shown()) mbChoose(s, a.err || 'No answer from the match service'); return; }
   const m = s.m = a.m, it = m.item_key && ITEMS.find(i => i.key === m.item_key);
   if (!it || !m.stage) {      // no diagram matched: the photo goes to the builder by itself
-    if (VF.on()) { try { s.rq = await VF.autoRequest(s); } catch (e) {} drawWork(); }
-    if (shown()) mbChoose(s, 'No match among the diagrams here'); return; }
+    const rd = VF.on() ? readyNear(s.ll) : null;      // a Ready item without a diagram at the photo's position: built now; when it is already being built the photo goes in as its own request under the item's name
+    if (VF.on()) { try { s.rq = rd && !VF.fastHas(rd.id) ? await VF.fastBuild(rd, s) : await VF.autoRequest(s, rd ? rd.t : undefined); } catch (e) {} drawWork(); }
+    if (shown()) mbChoose(s, rd ? `${rd.t} is being built from this photo. It opens here when ready.` : 'No match among the diagrams here'); return; }
   if (VF.on()) { try { s.saved = await VF.savePhoto(url, it.key, m.stage - 1, m, where, s.taken, s.at, s.head); } catch (e) {} drawWork(); }
   if (shown()) mbMatch(s, it, m); else if (s.saved) noteLim(it.key, m.stage - 1, s.lim);
 }
@@ -1263,10 +1342,10 @@ async function tryCode(code) {      // true when the code opens the file index
 }
 function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); liveBoot(); }).catch(() => {});
-  getJSON('today.json').then(d => { DAYS = d.days || []; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; drawWork(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
+  getJSON('today.json').then(d => { DAYS = d.days || []; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; drawWork(); draw(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
     BUNDLE = d; ITEMS = VF.merge(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
-    chips(); draw(); route(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendRun();
+    draw(); route(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendRun();
   }).catch(() => { $('list').innerHTML = '<p class="hint">The diagrams did not load. Close and reopen the app.</p>'; });
 }
 async function refresh() { if (!ENC) return; try { INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))); BUNDLE = await getJSON('items.json'); } catch (e) {} await VF.cloud(); }
