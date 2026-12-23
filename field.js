@@ -103,10 +103,10 @@ const VF = (() => {
     return {id: w.id, day: w.day, item, stage};
   }
   function dropPhoto(w) { add(w.day, w.item, w.stage, 'photo:' + w.id, ''); keep(); sync(); }      // taken off its card (the inspector named another item)
-  async function autoRequest(shot, name) {      // no diagram matched the photo: it goes to the builder as a request
+  async function autoRequest(shot, name, sta) {      // no diagram matched the photo: it goes to the builder as a request. sta = the plan stations of an item picked from the list in the camera
     const id = uid('ph'); await put('blobs', id, await (await fetch(shot.url)).blob());
-    const rq = {id: uid('rq'), at: shot.at || Date.now(), item: name ? name.slice(0, 120) : `Field photo ${shot.taken || ''} (no diagram matched)`.replace('  ', ' '), stations: shot.gps || '', gps: shot.gps || '', photos: [id],
-      note: (name ? `Sent from Verify: the inspector typed this item for the photo taken ${shot.taken || ''}; no diagram on the phone has it.` : 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.') + (shot.m && shot.m.evidence ? ' Match service: ' + shot.m.evidence : '')};
+    const rq = {id: uid('rq'), at: shot.at || Date.now(), item: name ? name.slice(0, 120) : `Field photo ${shot.taken || ''} (no diagram matched)`.replace('  ', ' '), stations: sta || shot.gps || '', gps: shot.gps || '', photos: [id],
+      note: (sta ? `Sent from Verify: the inspector picked this item in the camera for the photo taken ${shot.taken || ''}. Plan stations from the app's station list: ${sta}. No diagram on the phone has it.` : name ? `Sent from Verify: the inspector typed this item for the photo taken ${shot.taken || ''}; no diagram on the phone has it.` : 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.') + (shot.m && shot.m.evidence ? ' Match service: ' + shot.m.evidence : '')};
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
   // A Ready item (stored facts, tools/facts): the builder generates it in about 20 seconds. Asked for by the Build button, by itself for a Ready item

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="7dda1162cc70">
+<meta name="vc-build" content="f8ecdd9b0d54">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -203,7 +203,17 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .cvv{position:relative;flex:1;min-height:0;overflow:hidden}#camvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cvo{position:absolute;left:12px;right:12px;background:rgba(0,0,0,.72);border-radius:12px;padding:10px 14px}.cvo[hidden]{display:none}
 .cvtop{top:calc(12px + env(safe-area-inset-top))}#cvsta{font:600 clamp(26px,8.5vw,44px)/1.1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.01em}#cvsub{font-size:14.5px;font-variant-numeric:tabular-nums;margin-top:3px}
-.cvitem{bottom:68px}.cvitem small{display:block;font-size:13px}.cvitem b{display:block;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.cvbot{position:absolute;left:12px;right:12px;bottom:68px;display:flex;flex-direction:column;gap:8px}.cvbot .cvo{position:static}
+#cvrec{padding:0 14px}#cvrec button{background:none;border:0;color:#fff;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
+#cvfold{display:flex;width:100%;min-height:30px;align-items:center;justify-content:center}#cvfold svg,#cvpx svg,#cvother svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}#cvfold[aria-expanded="false"] svg{transform:rotate(180deg)}#cvfold[hidden],#cvlist[hidden],#cvother[hidden]{display:none}
+#cvlist{display:flex;flex-direction:column}.cvr{display:flex;width:100%;min-height:46px;align-items:center;gap:10px;text-align:left;padding:5px 0;border-top:1px solid rgba(255,255,255,.28)!important}
+.cvr b{flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}.cvr span{flex:none;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+.tdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2a6ab5;margin-right:7px;vertical-align:1px}.cvr .tdot{background:#7fb6ff}.tok{font-style:normal;margin-left:7px;color:#1a7f4b;font-weight:700}.cvr .tok{color:#8fe3b0}
+#cvother{display:flex;width:100%;min-height:46px;align-items:center;justify-content:center;gap:8px;font-size:15.5px!important;font-weight:600!important;border-top:1px solid rgba(255,255,255,.28)!important}
+#cvpin{display:flex;align-items:center;gap:8px;padding:9px 0}#cvpin[hidden]{display:none}#cvpin>div{flex:1;min-width:0}#cvpt{display:block;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#cvpd{display:block;font-size:14.5px;font-variant-numeric:tabular-nums;margin-top:2px}#cvpx{width:46px;height:46px;margin-right:-10px;display:flex;align-items:center;justify-content:center;flex:none}
+#tsheet.over{z-index:12}#tsheet.over .vtwo,#tsheet.over #tgo,#tsheet.over #tstage,#tsheet.over #toffer,#tsheet.over #tcard{display:none}
+#tside{grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink)}#tside[hidden]{display:none}#tside button{min-height:46px;font-weight:600;color:var(--ink)}#tside button[aria-pressed="true"]{color:#fff}
+@media (prefers-color-scheme:dark){.tdot{background:#7fb6ff}.tok{color:#8fe3b0}}
 .cvpill{position:absolute;bottom:12px;min-height:44px;border-radius:12px;background:rgba(0,0,0,.72);color:#fff;border:1.5px solid #fff;font-size:15px;font-weight:600;padding:0 14px;cursor:pointer}#cvstake{left:12px}#cvclose{right:12px}
 .cvbar{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;gap:12px;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
 .cvbar .lim{min-height:60px;border:1.5px solid #fff;border-radius:12px;background:none;color:#fff;font-size:15.5px;font-weight:600;cursor:pointer;line-height:1.25;padding:4px;font-variant-numeric:tabular-nums}.cvbar .lim.set{background:#fff;color:#000}
@@ -217,7 +227,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .vres{margin:0;font-size:15.5px;font-weight:600;line-height:1.35}.vres:empty{display:none}
 .vstk{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:600}.vstk span{flex:1;min-width:0}.vstk button[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
 #toffer{display:flex;flex-direction:column;gap:8px;border:1.5px solid var(--ink);border-radius:10px;padding:10px;background:var(--card)}#toffer[hidden]{display:none}#toft,#cvoft{font-size:15px;font-weight:600;line-height:1.3;margin:0}
-.cvoffer{bottom:136px;display:flex;flex-direction:column;gap:8px}.cvw{min-height:48px;border-radius:10px;border:1.5px solid #fff;background:none;color:#fff;font-weight:600;font-size:15.5px;cursor:pointer;font-variant-numeric:tabular-nums}.cvw.on{background:#fff;color:#000}
+.cvoffer{display:flex;flex-direction:column;gap:8px}.cvw{min-height:48px;border-radius:10px;border:1.5px solid #fff;background:none;color:#fff;font-weight:600;font-size:15.5px;cursor:pointer;font-variant-numeric:tabular-nums}.cvw.on{background:#fff;color:#000}
 @media (prefers-color-scheme:dark){#vmsg,.verr{color:#ff8a80}.vcorr{background:#1d3524;color:#a5e3b3}}
 </style>
 <section class="tab" id="t-verify" aria-labelledby="h-verify">
@@ -327,6 +337,8 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
     <div id="result" role="status" aria-live="polite"></div>
     <div id="herelist"></div>
   </div>
+  <div class="cardx" id="nrcard" style="display:none"><b>Items near you</b><p class="hint" id="nrnote"></p><p class="hint" id="nrpick"></p>
+    <div class="row" id="nrrow" style="display:none"><button class="btn alt sm" id="nrcopy" type="button">Copy</button><span class="hint" id="nrmsg" role="status" aria-live="polite"></span></div></div>
   <div class="cardx" id="stkcard" style="display:none"><b>Stake checks</b><p class="hint" id="stknote"></p>
     <div class="row"><button class="btn alt sm" id="stkcopy" type="button">Copy</button><button class="btn alt sm" id="stkclr" type="button">Remove all</button><span class="hint" id="stkmsg" role="status" aria-live="polite"></span></div></div>
   <div class="cardx"><b>App data</b><p class="hint" id="upat"></p><p class="hint" id="built"></p><div class="row" id="uprow" style="display:none"><button class="btn sm" id="upnow" type="button">Check for update</button><span class="hint" id="upmsg" role="status" aria-live="polite"></span></div><p class="hint" id="sync2" data-sync></p></div>
@@ -421,6 +433,7 @@ body.viewing #view{display:flex}
 <div id="tsheet" class="veil top" hidden><div class="vsh" role="dialog" aria-modal="true" aria-labelledby="tsht">
   <div class="vshh"><b id="tsht">Item</b><button type="button" id="tshx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <input class="vin" id="tq" type="search" placeholder="Item and location" autocomplete="off" enterkeyhint="done" aria-label="Construction item and location" aria-describedby="terr">
+  <div class="seg" id="tside" role="group" aria-label="Side of the freeway" hidden><button type="button" data-sd="Lt" aria-pressed="false">Lt</button><button type="button" data-sd="M" aria-pressed="false">Median</button><button type="button" data-sd="Rt" aria-pressed="false">Rt</button></div>
   <div class="tsug" id="tsug"></div>
   <select class="vin" id="tstage" aria-label="Stage" hidden></select>
   <div class="vtwo"><input class="vin" id="tb" placeholder="Begin station" autocomplete="off" aria-label="Begin station" aria-describedby="terr"><input class="vin" id="te" placeholder="End (optional)" autocomplete="off" aria-label="End station, optional" aria-describedby="terr"></div>
@@ -434,8 +447,15 @@ body.viewing #view{display:flex}
   <div class="cvv">
     <video id="camvid" playsinline autoplay muted></video>
     <div class="cvo cvtop"><div id="cvsta" role="status" aria-live="off"></div><div id="cvsub"></div></div>
-    <div class="cvo cvoffer" id="cvoffer" hidden><p id="cvoft" role="status"></p><div class="vtwo"><button type="button" class="cvw on" id="cvopl"></button><button type="button" class="cvw" id="cvohr"></button></div></div>
-    <div class="cvo cvitem" id="cvitem" hidden><small>Nearest item</small><b id="cvname"></b></div>
+    <div class="cvbot">
+      <div class="cvo cvoffer" id="cvoffer" hidden><p id="cvoft" role="status"></p><div class="vtwo"><button type="button" class="cvw on" id="cvopl"></button><button type="button" class="cvw" id="cvohr"></button></div></div>
+      <div class="cvo" id="cvrec">
+        <button type="button" id="cvfold" aria-expanded="true" aria-controls="cvlist" aria-label="Items here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div id="cvpin" hidden><div><b id="cvpt"></b><span id="cvpd"></span></div><button type="button" id="cvpx" aria-label="Clear the item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <div id="cvlist"></div>
+        <button type="button" id="cvother"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Other item</button>
+      </div>
+    </div>
     <button type="button" class="cvpill" id="cvstake">At a stake</button>
     <button type="button" class="cvpill" id="cvclose">Close</button>
     <div id="cvfail" hidden><span>The camera did not open here.</span><label class="vact" for="cam">Open the iPhone camera</label><button type="button" class="vbtn" id="cvfx">Close</button></div>
@@ -453,7 +473,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=dda8ba5fb87e"></script>
+<script src="field.js?v=5803d8c57a46"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -1011,14 +1031,13 @@ function exifGps(buf) {
   }
   return null;
 }
-function parseItem(i) { const m = i.title.match(/(\S+) (\d+)\+(\d+) to (\d+)\+(\d+)$/), sd = (i.loc[0] || '').match(/· (Lt|Rt)\b/); return m ? {line: m[1], a: +m[2] * 100 + +m[3], b: +m[4] * 100 + +m[5], side: sd ? sd[1] : null} : null; }
-function parseItem(i) { const m = i.title.match(/(\S+) (\d+)\+(\d+) to (\d+)\+(\d+)$/), sd = (i.loc[0] || '').match(/· (Lt|Rt)\b/); return m ? {line: m[1], a: +m[2] * 100 + +m[3], b: +m[4] * 100 + +m[5], side: sd ? sd[1] : null} : null; }
+function parseItem(i) { const m = i.title.match(/(\S+) (\d+)\+(\d+) to (\d+)\+(\d+)$/), sd = (i.loc[0] || '').match(/· (Lt|Rt)\b/); if (!m) return null; const a = +m[2] * 100 + +m[3], b = +m[4] * 100 + +m[5], k = s => GPS && m[1] === GPS.lines[0] ? GPS.order(s) : s; return {line: m[1], a, b, ca: k(a), cb: k(b), side: sd ? sd[1] : null}; }      // ca, cb: the stations as a reading gives them (the main line runs through its station equation)
 function locate(lat, lon, src) {
   const R = $('result'); R.style.display = 'block'; HERE = new Set(); $('herelist').innerHTML = '';
   if (!GPS) { R.innerHTML = '<span class="err">The stationing data did not load. Close and reopen the app.</span>'; return; }
   const r = GPS.station(lat, lon);
   if (!r.primary) { R.innerHTML = `<span class="err">Outside the stationed lines.</span> ${lat.toFixed(5)}, ${lon.toFixed(5)} is more than 300 ft from every stationed line (${esc(GPS.lines.join(', '))}).`; return; }
-  for (const i of ITEMS) { const p = parseItem(i); if (p && r.all.some(c => c[0] === p.line && c[1] >= Math.min(p.a, p.b) - 100 && c[1] <= Math.max(p.a, p.b) + 100 && (!p.side || Math.abs(c[2]) < 20 || (c[2] > 0 ? 'Rt' : 'Lt') === p.side))) HERE.add(i.key); }
+  for (const i of ITEMS) { const p = parseItem(i); if (p && r.all.some(c => c[0] === p.line && c[1] >= Math.min(p.ca, p.cb) - 100 && c[1] <= Math.max(p.ca, p.cb) + 100 && (!p.side || Math.abs(c[2]) < 20 || (c[2] > 0 ? 'Rt' : 'Lt') === p.side))) HERE.add(i.key); }
   const others = r.all.filter(c => c !== r.primary).map(GPS.fmtOne);
   R.innerHTML = `<b>approx. ${esc(GPS.fmtOne(r.primary))}</b>` + (others.length ? `<span class="hint">Also ${esc(others.join(' · '))}</span><br>` : '') +
     `<span class="hint">${src} · ${lat.toFixed(5)}, ${lon.toFixed(5)} · ${HERE.size ? HERE.size + (HERE.size > 1 ? ' diagrams' : ' diagram') + ' at this location' : 'no diagram at this location yet'}</span>`;
@@ -1076,11 +1095,11 @@ function lvPaint() {      // the one reading, shown on the Verify bar, the large
   const hd = headNow(); $('cvsta').textContent = one; $('cvsub').innerHTML = (two || esc(acc)) + (hd ? ' · facing ' + hd.pt : '');
   const k = got && LV.how === 'stake' && LV.stk && LV.stk.by ? LV.stk : null, kage = k ? (Date.now() - k.by.t) / 60000 : 0, kt = k ? `Corrected ${Math.round(k.ft)} ft at ${staText(k.by.sta)} · ` + (kage < 10 ? `${Math.max(1, Math.ceil(10 - kage))} min left` : `fading, ${Math.max(1, Math.ceil(15 - kage))} min left`) : '';      // which stake check moves the reading, and for how long: in full for 10 minutes, then fading out by 15
   for (const id of ['lvcorr', 'kcorr']) { $(id).hidden = !k; $(id).firstElementChild.textContent = kt; }
-  const near = got && r.primary && !stale ? nearItems(r, 600)[0] : null; $('cvitem').hidden = !near; if (near) $('cvname').textContent = near.title;
+  camNear(); typeLive();
   lvItems(got && r.primary ? r : null);
 }
 function lvItems(r) {      // diagrams at this spot; the list is drawn again only when it changes, so a tap is not lost to an update
-  const here = r ? ITEMS.filter(i => { const p = parseItem(i); return p && r.all.some(c => c[0] === p.line && c[1] >= Math.min(p.a, p.b) - 100 && c[1] <= Math.max(p.a, p.b) + 100 && (!p.side || Math.abs(c[2]) < 20 || (c[2] > 0 ? 'Rt' : 'Lt') === p.side)); }) : [];
+  const here = r ? ITEMS.filter(i => { const p = parseItem(i); return p && r.all.some(c => c[0] === p.line && c[1] >= Math.min(p.ca, p.cb) - 100 && c[1] <= Math.max(p.ca, p.cb) + 100 && (!p.side || Math.abs(c[2]) < 20 || (c[2] > 0 ? 'Rt' : 'Lt') === p.side)); }) : [];
   const keys = here.map(i => i.key).join('|'); if (keys === LV.keys) return; LV.keys = keys;
   $('lvlist').innerHTML = here.map(i => `<button type="button" class="item here" data-live="${esc(i.key)}"><span class="t">${esc(i.title)}</span><span class="l">${esc(i.loc[0] || '')}</span></button>`).join('');
 }
@@ -1188,7 +1207,7 @@ let APPCODE = '';
 function nearItems(r, ft) {      // items whose limits are within ft of any station reading r gives
   const out = [];
   for (const i of ITEMS) { const p = parseItem(i); if (!p) continue;
-    let best = Infinity; for (const c of r.all) if (c[0] === p.line) { const lo = Math.min(p.a, p.b), hi = Math.max(p.a, p.b), d = c[1] < lo ? lo - c[1] : c[1] > hi ? c[1] - hi : 0; best = Math.min(best, Math.hypot(d, Math.max(0, Math.abs(c[2]) - 150))); }
+    let best = Infinity; for (const c of r.all) if (c[0] === p.line) { const lo = Math.min(p.ca, p.cb), hi = Math.max(p.ca, p.cb), d = c[1] < lo ? lo - c[1] : c[1] > hi ? c[1] - hi : 0; best = Math.min(best, Math.hypot(d, Math.max(0, Math.abs(c[2]) - 150))); }
     if (best <= ft) out.push([best, i]); }
   return out.sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
@@ -1234,6 +1253,14 @@ function mbMatch(s, it, m) {
     `<div class="vtwo"><button type="button" class="vbtn" id="mbchg" aria-expanded="false" aria-controls="mbalt">Change</button><button type="button" class="vact" data-open="${esc(it.key)}" data-stage="${m.stage - 1}">Correct</button></div>` +
     `<div id="mbalt" hidden>${m.evidence ? `<p class="ev">${esc(m.evidence)}</p>` : ''}${chooser([it, ...c.cands.filter(i => i.key !== it.key)], m, !c.all)}</div>`);
 }
+function mbPick(s, it, msg) { mbShow(shotTop(s) + (msg ? `<span class="vst">${esc(msg)}</span>` : '') + shotAt(s) + stageList([it])); }
+async function pickBuild(s) {      // the item pinned in the camera has no diagram yet: the photo goes to the builder under the item's name, with its plan stations
+  const p = s.pick, rd = VF.on() ? readyNear(s.ll) : null, fast = rd && rd.t === p.name && !VF.fastHas(rd.id), c = candsOf(s.ll);
+  if (VF.on()) { try { s.rq = fast ? await VF.fastBuild(rd, s) : await VF.autoRequest(s, p.t, p.sta); } catch (e) {} drawWork(); }
+  if (SHOT !== s) return;
+  mbShow(shotTop(s) + `<span class="mt">${esc(p.name)}</span><span class="vwh">${esc(p.sta)}</span>` + (VF.on() ? `<span class="vst">The diagram is being built from this photo. It opens here when ready.</span>` : '') + shotAt(s) +
+    `<div class="vtwo"><button type="button" class="vbtn" id="mbchg" aria-expanded="false" aria-controls="mbalt">Change</button><button type="button" class="vact" id="mbdone">Done</button></div><div id="mbalt" hidden>${chooser(c.cands, null, !c.all)}</div>`);
+}
 async function askMatch(s, cands, all) {      // {m, model} from the stage match service, {err} when it refuses, {off} when it cannot be reached
   if (navigator.onLine === false) return {off: true};
   const payload = {image: s.url.split(',')[1], where: s.where, candidates: cands.slice(0, 8).map(i => ({key: i.key, title: i.title, loc: i.loc.join(' · '), look: i.look || '',
@@ -1252,12 +1279,16 @@ async function matchPhoto(file, fromCamera, head) {      // head = the compass r
   if (!g) g = await position();
   let where = ''; if (g && GPS) { const r = live ? live.r : GPS.station(g.lat, g.lon); if (r.primary) where = `approx. ${GPS.fmtOne(r.primary)}` + (live ? `, ± ${live.acc} ft${live.how ? ', corrected' : ''}` : '') + (head ? `, facing ${head.pt}` : '') + ` (${g.src})`; }
   const s = SHOT = {url, where, m: null, at: when.getTime(), day: mdy(when), taken: when.toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}),
-    gps: g ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}${where ? ' · ' + where : ''}` : '', ll: g ? [g.lat, g.lon] : null, lim: fromCamera ? takeLim() : null, head: head ? {heading: head.deg, hacc: head.acc} : null}, shown = () => SHOT === s;
-  if (!MATCH_URL) return mbChoose(s, '');
-  const c = candsOf(s.ll), a = await askMatch(s, c.cands, c.all);
+    gps: g ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}${where ? ' · ' + where : ''}` : '', ll: g ? [g.lat, g.lon] : null, lim: fromCamera ? takeLim() : null, head: head ? {heading: head.deg, hacc: head.acc} : null,
+    pick: fromCamera && PIN ? {t: recTitle(PIN.r), name: PIN.r.t, sta: [recSta(PIN.r), recSide(PIN.r), recAt(PIN.r)].filter(Boolean).join(', '), key: (recDia(PIN.r) || {}).key || ''} : null}, shown = () => SHOT === s;
+  const pit = s.pick && s.pick.key ? ITEMS.find(i => i.key === s.pick.key) || null : null;      // the item pinned in the camera: its diagram, when it has one
+  if (s.pick && !pit) return pickBuild(s);
+  if (!MATCH_URL) return pit ? mbPick(s, pit, '') : mbChoose(s, '');
+  const c = pit ? {cands: [pit], all: false} : candsOf(s.ll), a = await askMatch(s, c.cands, c.all);
   if (a.off) { try { await VF.pendAdd(pendOf(s)); } catch (e) {} pendPaint(); if (shown()) mbWait(s); return; }
-  if (a.err || !a.m) { if (shown()) mbChoose(s, a.err || 'No answer from the match service'); return; }
+  if (a.err || !a.m) { if (shown()) { if (pit) mbPick(s, pit, a.err || 'No answer from the match service'); else mbChoose(s, a.err || 'No answer from the match service'); } return; }
   const m = s.m = a.m, it = m.item_key && ITEMS.find(i => i.key === m.item_key);
+  if (pit && (it !== pit || !m.stage)) { if (shown()) mbPick(s, pit, 'Pick the stage'); return; }      // the item is the inspector's pick; only the stage is asked
   if (!it || !m.stage) {      // no diagram matched: the photo goes to the builder by itself
     const rd = VF.on() ? readyNear(s.ll) : null;      // a Ready item without a diagram at the photo's position: built now; when it is already being built the photo goes in as its own request under the item's name
     if (VF.on()) { try { s.rq = rd && !VF.fastHas(rd.id) ? await VF.fastBuild(rd, s) : await VF.autoRequest(s, rd ? rd.t : undefined); } catch (e) {} drawWork(); }
@@ -1289,16 +1320,16 @@ $('matchbox').addEventListener('click', async e => {      // picking a stage sav
 
 // ---- photos waiting for signal (12/22/26): kept on the phone (VF.pend*), matched one by one when the service answers again; a match puts the photo
 // on its card as it does with signal, no match sends it to the builder. The line on Verify opens the first one so the inspector can choose the item. ----
-const pendOf = s => ({id: s.pend || (s.pend = 'pd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), url: s.url, where: s.where, at: s.at, day: s.day, taken: s.taken, gps: s.gps, ll: s.ll, lim: s.lim || null, head: s.head || null});
+const pendOf = s => ({id: s.pend || (s.pend = 'pd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), url: s.url, where: s.where, at: s.at, day: s.day, taken: s.taken, gps: s.gps, ll: s.ll, lim: s.lim || null, head: s.head || null, pick: s.pick || null});
 let PBUSY = false;
 async function pendPaint() { let n = 0; try { n = (await VF.pendAll()).length; } catch (e) {} const b = $('vpend'); b.hidden = !n; b.textContent = n ? `${plural(n, 'photo')} waiting for signal` : ''; fitVerify(); }
 async function pendRun() {
   if (PBUSY || !MATCH_URL || !VF.on() || !VF.ready() || !ITEMS.length || navigator.onLine === false) return; PBUSY = true;
   try { for (const p of (await VF.pendAll()).slice()) {
     if (SHOT && SHOT.pend === p.id) continue;      // on screen: the inspector is choosing
-    const c = candsOf(p.ll), a = await askMatch(p, c.cands, c.all); if (a.off || a.err || !a.m) break;      // not now: try again later
+    const pit = p.pick && p.pick.key ? ITEMS.find(i => i.key === p.pick.key) || null : null, c = pit ? {cands: [pit], all: false} : candsOf(p.ll), a = await askMatch(p, c.cands, c.all); if (a.off || a.err || !a.m) break;      // not now: try again later
     if (!(await VF.pendAll()).some(x => x.id === p.id) || (SHOT && SHOT.pend === p.id)) continue;      // chosen by hand meanwhile
-    const m = a.m, it = m.item_key && ITEMS.find(i => i.key === m.item_key);
+    const m = a.m, it = pit || (m.item_key && ITEMS.find(i => i.key === m.item_key)); if (pit && !(m.item_key === pit.key && m.stage)) m.stage = Math.max(0, lastStage(pit.key)) + 1;      // the pinned item with no stage read: the stage last worked on, to be changed on its card
     if (it && m.stage) { await VF.savePhoto(p.url, it.key, m.stage - 1, m, p.where, p.taken, p.at, p.head); noteLim(it.key, m.stage - 1, p.lim); } else await VF.autoRequest({...p, m});
     await VF.pendDel(p.id);
   } } catch (e) {}
@@ -1324,7 +1355,7 @@ const noteLim = (key, stage, lim) => { if (lim && typeof lim === 'object') noteL
 function planNear(only) {
   if (!lvFresh()) return null; const tol = Math.max(25, LV.acc); let best = null;
   for (const i of only ? [only] : ITEMS) { const p = parseItem(i), c = p && LV.r.all.find(x => x[0] === p.line); if (!c) continue;
-    for (const sta of [p.a, p.b]) { const d = c[1] - sta; if (Math.abs(d) <= tol && (!best || Math.abs(d) < Math.abs(best.d))) best = {it: i, line: p.line, sta, d, end: sta === Math.max(p.a, p.b) && p.a !== p.b}; } }
+    for (const [sta, cs] of [[p.a, p.ca], [p.b, p.cb]]) { const d = c[1] - cs; if (Math.abs(d) <= tol && (!best || Math.abs(d) < Math.abs(best.d))) best = {it: i, line: p.line, sta, d, end: cs === Math.max(p.ca, p.cb) && p.a !== p.b}; } }
   return best;
 }
 function limPick(only, ui, done) {      // false when there is no reading to take
@@ -1359,10 +1390,11 @@ async function camStart() {
   catch (e) { CAMBAD = true; $('cvfail').hidden = false; }
 }
 function camStop() { if (CAM) CAM.getTracks().forEach(t => t.stop()); CAM = null; $('camvid').srcObject = null; }
-function camOpen() { LIM = {b: null, e: null}; camLim(); $('cvfail').hidden = true; $('cvoffer').hidden = true; $('camv').hidden = false; headStart(); lvPaint(); camStart(); }
-function camClose(quiet) { if ($('camv').hidden) return; camStop(); $('camv').hidden = true; if (!quiet && (LIM.b || LIM.e)) typeOpen(LIM); }      // limits set but no photo: they go to the typed item
+function camOpen() { LIM = {b: null, e: null}; camLim(); $('cvfail').hidden = true; $('cvoffer').hidden = true; $('camv').hidden = false; CVKEY = ''; NEARS.cam.at = null; headStart(); lvPaint(); camStart(); }
+function camClose(quiet) { if ($('camv').hidden) return; if (CAMPICK) typeClose(); camStop(); $('camv').hidden = true; if (!quiet && (LIM.b || LIM.e)) typeOpen(LIM); }      // limits set but no photo: they go to the typed item
 async function camShot() {
   const v = $('camvid'); if (!v.videoWidth) return; const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  if (!PIN && !CVFOLD && NEARS.cam.rows.length && lvFresh()) pickLog('z', NEARS.cam.rows[0]);
   const hd = headNow(), b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); camClose(true); if (b) matchPhoto(b, true, hd);
 }
 $('vcam').addEventListener('click', e => { if (camCan()) { e.preventDefault(); camOpen(); } });
@@ -1408,18 +1440,141 @@ function recHits(text) {
   out.sort((x, y) => x[1] - y[1] || (two ? (x[0] > 0) - (y[0] > 0) : x[0] - y[0]) || x[2].a[0] - y[2].a[0] || (x[2].b && y[2].b ? x[2].b[1] - y[2].b[1] : 0));
   if (!at.length || live != null) return out.map(x => x[2]); const near = out.filter(x => x[0] <= (two ? 200 : 2000)); return (near.length ? near : out.filter(x => x[0] <= 8000).sort((x, y) => x[0] - y[0]).slice(0, 3)).map(x => x[2]);      // nothing there: the three nearest within a mile and a half, each with its own place
 }
+// ---- Items near the live station (user, 12/23/26: "I want the camera capture with live stationing to show recommendation of items and the construction item look up
+// on this verify section"; "proceed with this design implementation"). One ranking for the camera and the Item screen, made on the phone from the station list and the
+// diagrams: no service, no signal. An item is near when the reading is inside its plan limits or close to them along its line; on the main line the camera also asks
+// that the reading's offset fits the item's (60 ft plus the phone's ±), so a ramp that has no stationed line gets no guesses from the main line. Runs of the same item
+// that touch end to end show as one row. The reading tells where the phone is, not what the camera points at: the inspector's tap decides. ----
+const ch1 = (l, s) => l === 'A' ? chained(s) : s;
+function recSpans(r) {      // where the item is: [{l: line, a: begin, z: end, oa, oz: offsets | band: [from, to] offsets, end: which end a single station is}]
+  if (r.sp) return r.sp; const sp = [], num = (h, q) => +h * 100 + +q;
+  if (r.b) {
+    if (r.e && r.e[0] === r.b[0]) sp.push({l: r.b[0], a: ch1(r.b[0], r.b[1]), z: ch1(r.e[0], r.e[1]), oa: r.bo, oz: r.eo});
+    else { sp.push({l: r.b[0], a: ch1(r.b[0], r.b[1]), oa: r.bo, end: r.one === 'END' ? 'End' : 'Begin'}); if (r.e) sp.push({l: r.e[0], a: ch1(r.e[0], r.e[1]), oa: r.eo, end: 'End'}); }      // ends on two lines: each end by itself
+  } else for (const t of r.st || []) {      // a work location's written stations: "A" 134+50.60 to ≈ 135+51, ≈ 93' Rt
+    const o = t.match(/(\d+(?:\.\d+)?)['′](?:[–-](\d+(?:\.\d+)?)['′])? (Lt|Rt)/), sg = o && o[3] === 'Lt' ? -1 : 1, band = o ? [sg * +o[1], sg * +(o[2] || o[1])].sort((x, y) => x - y) : null;
+    for (const m of t.matchAll(/"([A-Z][A-Z0-9]*)" (?:≈ )?(\d+)\+(\d\d(?:\.\d+)?)(?:(?:, [^"]*?)? to (?:≈ )?(\d+)\+(\d\d(?:\.\d+)?))?/g))
+      sp.push({l: m[1], a: ch1(m[1], num(m[2], m[3])), z: m[4] ? ch1(m[1], num(m[4], m[5])) : undefined, band, end: m[4] ? undefined : /^Beg/.test(t) ? 'Begin' : ''});
+  }
+  return r.sp = sp;
+}
+function recGauge(r, all) {      // the reading against the item, on the item's own line: {along: feet outside its limits, off: feet between the offsets or null, s, lo, hi, c, sp}
+  let best = null;
+  for (const sp of recSpans(r)) { const c = all.find(x => x[0] === sp.l); if (!c) continue;
+    const s = c[1], z = sp.z === undefined ? sp.a : sp.z, lo = Math.min(sp.a, z), hi = Math.max(sp.a, z), along = s < lo ? lo - s : s > hi ? s - hi : 0; let off = null;
+    if (sp.band) off = c[2] < sp.band[0] ? sp.band[0] - c[2] : c[2] > sp.band[1] ? c[2] - sp.band[1] : 0;
+    else { const t = z !== sp.a ? (Math.min(hi, Math.max(lo, s)) - sp.a) / (z - sp.a) : 0, io = sp.oa != null && sp.oz != null ? sp.oa + (sp.oz - sp.oa) * t : sp.oa != null ? sp.oa : sp.oz; if (io != null) off = Math.abs(c[2] - io); }
+    if (!best || along + (off || 0) < best.along + (best.off || 0)) best = {sp, c, s, lo, hi, along, off}; }
+  return best;
+}
+function recCls(r) {      // Lt, Rt, M (median) or null (either side)
+  if (r.cl !== undefined) return r.cl; if (/median/.test(r.w || '') || r.sd === 'Lt/Rt') return r.cl = 'M'; if (r.sd === 'Lt' || r.sd === 'Rt') return r.cl = r.sd;
+  const sp = recSpans(r).find(x => x.band || x.oa != null), o = sp ? (sp.band ? (sp.band[0] + sp.band[1]) / 2 : sp.oa) : null; return r.cl = o == null ? null : o < 0 ? 'Lt' : 'Rt';
+}
+function recGroups(list) {      // r.g = the runs of one item that touch end to end (same name, line and side); they show as one row
+  const by = {}; for (const r of list) { delete r.g; const sp = recSpans(r); if (sp.length === 1 && sp[0].z !== undefined) (by[`${r.t}|${sp[0].l}|${recCls(r)}`] ||= []).push(r); }
+  for (const l of Object.values(by)) { const lo = r => Math.min(r.sp[0].a, r.sp[0].z), hi = r => Math.max(r.sp[0].a, r.sp[0].z); l.sort((x, y) => lo(x) - lo(y)); let g = null, end = 0;
+    for (const r of l) { if (g && lo(r) - end <= 1) { g.push(r); end = Math.max(end, hi(r)); } else { g = [r]; end = hi(r); } r.g = g; }
+    for (const r of l) if (r.g.length < 2) delete r.g; }
+  return list;
+}
+const recBest = (r, all) => { let pick = r, g = recGauge(r, all); for (const x of r.g || []) { const y = recGauge(x, all); if (y && (!g || y.along < g.along)) { g = y; pick = x; } } return g ? {r: pick, g} : null; };      // of touching runs, the one the reading is in
+function nearRecs(all, o) {      // o: {list, lim: feet along, acc: the phone's ±, side: 'auto' (camera) | 'Lt' | 'M' | 'Rt', today: rec => in the day's activities}
+  const poor = o.acc > 30, band = 60 + o.acc, out = [], seen = new Set();
+  for (const r0 of o.list) {
+    if (r0.g) { if (seen.has(r0.g)) continue; seen.add(r0.g); } const x = recBest(r0, all); if (!x || x.g.along > o.lim) continue;
+    const {r, g} = x, cl = recCls(r), mine = Math.abs(g.c[2]), my = g.c[2] < 0 ? 'Lt' : 'Rt';
+    if (g.c[0] !== 'A') { if (mine > band || (g.off != null && g.off > band)) continue; }      // a ramp line: only while standing on that ramp
+    else if (o.side === 'auto') { if (g.off != null ? g.off > band : cl === 'M' ? mine > band : mine > 150 + o.acc || (cl && cl !== my)) continue; }
+    else if (o.side && cl && cl !== o.side) continue;
+    const td = !!(o.today && o.today(r));
+    out.push({r, g, td, n: r.g ? r.g.length : 1, score: g.along + (poor || g.off == null ? 0 : g.off / 2) - (td && g.along <= 100 ? 1e5 : 0)});      // with a poor reading the offset no longer orders the list
+  }
+  return out.sort((x, y) => x.score - y.score || x.r.t.localeCompare(y.r.t));
+}
+const nearSay = g => { const d = Math.round(g.along); return d < 1 ? 'Here' : `${d} ft ${g.s < g.lo ? 'ahead' : 'back'}`; };
+function pinSay(r, all) {      // Begin 20 ft back · End 455 ft ahead; an item with one station on the plans shows that one, with no note about the other
+  const g = recGauge(r, all); if (!g) return recSta(r);
+  const one = (name, at) => { const d = Math.round(at - g.s); return `${name} ${Math.abs(d) < 1 ? 'here' : `${Math.abs(d)} ft ${d > 0 ? 'ahead' : 'back'}`}`.trim(); };
+  return g.sp.z === undefined ? one(g.sp.end || '', g.sp.a).replace(/^h/, 'H') : `${one('Begin', g.sp.a)} · ${one('End', g.sp.z)}`;
+}
+const mySide = all => { const c = all.find(x => x[0] === 'A'); return !c ? null : Math.abs(c[2]) < 30 ? 'M' : c[2] < 0 ? 'Lt' : 'Rt'; };
+// The list the ranking reads: the station list (a work location only while it is in the day's activities or has a diagram: an old activity is not a suggestion)
+// and every diagram the station list has no entry for. It is made again when the diagrams or the day's data change.
+let NLIST = null, NKEY = '';
+const recDia = r => r.it || recItem(r) || (r.b && r.e && r.b[0] === r.e[0] && ITEMS.find(i => { const p = parseItem(i); return p && p.line === r.b[0] && p.a === Math.floor(r.b[1] + 1e-6) && p.b === Math.floor(r.e[1] + 1e-6); })) || null;
+const recTitle = r => r.it ? r.it.title : r.b ? `${r.t} ${r.b[0]} ${staText(r.b[1])}${r.e && r.e[0] === r.b[0] ? ' to ' + staText(r.e[1]) : ''}` : r.t;      // construction item + general stationing
+function nearList() {
+  if (!STN) return []; const key = STN.items.length + '|' + ITEMS.map(i => i.key).join('|') + '|' + DAYS.length; if (NLIST && NKEY === key) return NLIST;
+  const linked = new Set(STN.items.map(recDia).filter(Boolean)), day = DAYS.find(d => d.date === TODAY), tdi = new Set((day ? day.rows : []).map(itemFor).filter(Boolean)), tdw = (day ? day.rows : []).map(r => String(r.feature || '').replace(/\//g, ' ').split(/\s+/).filter(Boolean));
+  const dg = ITEMS.filter(i => !linked.has(i)).map(i => { const p = parseItem(i); return p && {t: i.title, k: 'dg', it: i, b: [p.line, p.a], e: [p.line, p.b], sd: p.side || undefined, w: '', d: []}; }).filter(Boolean);
+  for (const r of [...STN.items, ...dg]) { const it = recDia(r); r.td = !!(it && tdi.has(it)) || !!(r.id && tdw.some(w => r.id.replace(/\//g, ' ').split(/\s+/).every(x => w.includes(x)))); r.ok = !!it; }
+  NKEY = key; NEARS.cam.at = NEARS.item.at = null; return NLIST = recGroups([...STN.items.filter(r => r.k !== 'wl' || r.td || r.ok), ...dg]);
+}
+// The order is made again only after 25 ft (or when the side, the reach or the data change), so a row does not move under the thumb; the distances follow every reading.
+const NEARS = {cam: {at: null, key: '', rows: []}, item: {at: null, key: '', rows: []}};
+function nearNow(which, side) {
+  if (!lvFresh() || !STN || !LV.ne) return null; const N = NEARS[which], all = LV.r.all, poor = LV.acc > 30, lim = which === 'cam' ? (poor ? 400 : 200) : 500, key = [side, lim, NKEY].join('|'), list = nearList();
+  if (N.key !== key || !N.at || Math.hypot(LV.ne[0] - N.at[0], LV.ne[1] - N.at[1]) >= 25) { N.rows = nearRecs(all, {list, lim, acc: LV.acc, side, today: r => r.td}).slice(0, which === 'cam' ? 3 : 8); N.at = LV.ne.slice(); N.key = [side, lim, NKEY].join('|'); }
+  else for (const x of N.rows) { const y = recBest(x.r, all); if (y) { x.r = y.r; x.g = y.g; } }
+  return N.rows;
+}
+const nearName = x => `${x.td ? '<i class="tdot" aria-hidden="true"></i><span class="sr">In today\'s activities. </span>' : ''}${esc(x.r.t)}${x.r.ok ? '<i class="tok" aria-hidden="true">✓</i><span class="sr"> Diagram built.</span>' : ''}`;
+// Which suggestion was taken (kept on this phone; More, "Items near you"): 1, 2, 3 = that row of the camera's list, o = "Other item", z = a photo taken with the list showing
+// and no row tapped. The 25 ft step, the three rows and the ranking are starting values, to be set from these.
+function pickLog(n, x) { let l = []; try { l = JSON.parse(localStorage.getItem('vc-picks') || '[]'); } catch (e) {} l.push({t: Date.now(), n, k: x && x.r ? x.r.k : '', acc: LV.acc || null, d: x && x.g ? Math.round(x.g.along) : null, o: x && x.g && x.g.off != null ? Math.round(x.g.off) : null}); try { localStorage.setItem('vc-picks', JSON.stringify(l.slice(-400))); } catch (e) {} nearCard(); }
+const NKIND = {rw: 'retaining walls', sw: 'sound walls', mgs: 'guardrail', cb: 'concrete barrier', dk: 'HMA dike', rg: 'ribbon gutter', mvp: 'MVPs'};
+function nearCard() {
+  if (!STN) return; const have = new Set(STN.items.map(r => r.k)), kinds = Object.keys(NKIND).filter(k => have.has(k)).map(k => NKIND[k]); let l = []; try { l = JSON.parse(localStorage.getItem('vc-picks') || '[]'); } catch (e) {}
+  $('nrcard').style.display = 'flex'; $('nrnote').textContent = `With live stationing on, the camera and Item suggest: ${kinds.join(', ')}, the day's activities and every diagram. Other items: type them under Item.`;
+  const n = k => l.filter(x => String(x.n) === k).length; $('nrpick').textContent = l.length ? `Picked first ${n('1')} · second ${n('2')} · third ${n('3')} · other item ${n('o')} · none ${n('z')}` : ''; $('nrrow').style.display = l.length ? 'flex' : 'none';
+}
+$('nrcopy').addEventListener('click', async () => { let ok = false; try { await navigator.clipboard.writeText(localStorage.getItem('vc-picks') || '[]'); ok = true; } catch (e) {} $('nrmsg').textContent = ok ? 'Copied.' : 'Could not copy on this device.'; });
+
+// ---- the camera's list (12/23/26): three items near the reading, "Other item" (the Item screen over the camera), a handle that folds the list away, and the picked item
+// pinned with the live distance to its plan begin and end. The pick stays for the next photos until the reading is past the item's limits or the x is tapped; a touching
+// run of the same item takes over by itself. A photo of a pinned item goes straight to it: the match service only picks the stage, or the item is built from the photo. ----
+let PIN = null, CAMPICK = false, CVFOLD = false, CVKEY = ''; try { CVFOLD = localStorage.getItem('vc-cvfold') === '1'; } catch (e) {}
+const pseudo = it => nearList().find(r => r.it === it || (!r.it && recDia(r) === it)) || (() => { const p = parseItem(it); return {t: it.title, k: 'dg', it, ok: true, b: p ? [p.line, p.a] : null, e: p ? [p.line, p.b] : null, w: '', d: []}; })();
+function pinSet(r, n, x) { nearList(); PIN = {r, n}; CVKEY = ''; pickLog(n, x || (lvFresh() ? recBest(r, LV.r.all) : null)); camNear(); }
+function pinTick() {
+  if (!PIN || !lvFresh()) return; const all = LV.r.all, g = recGauge(PIN.r, all); if (!g) return;      // the reading is not on the item's line: the pick is left as it is
+  if (g.along > 0 && PIN.r.g) { const nx = PIN.r.g.find(x => x !== PIN.r && (recGauge(x, all) || {}).along === 0); if (nx) { PIN.r = nx; return; } }
+  if (g.along > Math.max(200, 3 * LV.acc)) PIN = null;
+}
+function camNear() {
+  if ($('camv').hidden) return; pinTick(); const rows = PIN ? [] : nearNow('cam', 'auto') || [], key = PIN ? 'pin' : (CVFOLD ? 'f|' : 'o|') + rows.map(x => x.r.t + x.td + x.r.ok).join('|');
+  $('cvpin').hidden = !PIN; $('cvfold').hidden = !!PIN; $('cvfold').setAttribute('aria-expanded', !CVFOLD); $('cvlist').hidden = !!PIN || CVFOLD; $('cvother').hidden = !!PIN || CVFOLD;
+  if (PIN) { $('cvpt').innerHTML = nearName({r: PIN.r, td: PIN.r.td}); $('cvpd').textContent = lvFresh() ? pinSay(PIN.r, LV.r.all) : recSta(PIN.r); return; }
+  if (key !== CVKEY) { CVKEY = key; $('cvlist').innerHTML = rows.map((x, i) => `<button type="button" class="cvr" data-cn="${i}"><b>${nearName(x)}</b><span></span></button>`).join(''); }
+  rows.forEach((x, i) => { const s = $('cvlist').children[i]; if (s) s.lastElementChild.textContent = nearSay(x.g); });
+}
+$('cvlist').addEventListener('click', e => { const b = e.target.closest('[data-cn]'), x = b && NEARS.cam.rows[+b.dataset.cn]; if (x) pinSet(x.r, +b.dataset.cn + 1, x); });
+$('cvpx').addEventListener('click', () => { PIN = null; CVKEY = ''; NEARS.cam.at = null; camNear(); });
+$('cvfold').addEventListener('click', () => { CVFOLD = !CVFOLD; try { localStorage.setItem('vc-cvfold', CVFOLD ? '1' : ''); } catch (e) {} CVKEY = ''; camNear(); });
+$('cvother').addEventListener('click', () => { CAMPICK = true; typeOpen(); });
+
 function typeHits() {
   const w = $('tq').value.trim().toLowerCase().split(/\s+/).filter(Boolean), r = lvFresh() ? LV.r : null; if (!w.length && !r) return [];
-  const far = i => { const p = r && parseItem(i); if (!p) return Infinity; let best = Infinity; for (const c of r.all) if (c[0] === p.line) { const lo = Math.min(p.a, p.b), hi = Math.max(p.a, p.b); best = Math.min(best, c[1] < lo ? lo - c[1] : c[1] > hi ? c[1] - hi : 0); } return best; };
+  const far = i => { const p = r && parseItem(i); if (!p) return Infinity; let best = Infinity; for (const c of r.all) if (c[0] === p.line) { const lo = Math.min(p.ca, p.cb), hi = Math.max(p.ca, p.cb); best = Math.min(best, c[1] < lo ? lo - c[1] : c[1] > hi ? c[1] - hi : 0); } return best; };
   return ITEMS.filter(i => { const t = (i.title + ' ' + i.loc.join(' ') + ' ' + (i.type || '')).toLowerCase(); return w.every(x => t.includes(x)); }).map(i => [far(i), i]).filter(x => w.length || x[0] <= 600)
     .sort((a, b) => a[0] - b[0] || a[1].title.localeCompare(b[1].title, undefined, {numeric: true})).slice(0, 4).map(x => x[1]);
 }
-let THITS = [];
+let THITS = [], TNEAR = null, TNKEY = '', TSIDE = null;
+const nearText = x => [nearSay(x.g), x.r.it ? '' : recSide(x.r)].filter(Boolean).join(', ');
+function typeLive() {      // the list on the Item screen follows the reading: drawn again when its rows change, otherwise only the distances
+  if ($('tsheet').hidden || $('tq').value.trim() || TSEL || TREC) return; const side = lvFresh() && STN ? TSIDE || mySide(LV.r.all) : null, near = lvFresh() && STN ? nearNow('item', side) : null;
+  if ((near ? near.map(x => x.r.t + x.td + x.r.ok).join('|') : '') !== TNKEY || !near !== !TNEAR) return typeDraw();
+  if (near) { TNEAR = near; near.forEach((x, i) => { const s = $('tsug').children[i] && $('tsug').children[i].querySelector('.tn'); if (s) s.textContent = nearText(x); }); }
+}
+$('tside').addEventListener('click', e => { const b = e.target.closest('[data-sd]'); if (!b) return; TSIDE = b.dataset.sd; typeDraw(); });
 const rfLine = r => r.rf ? `<span class="tr">RFI: ${r.rf.map(esc).join(' · ')}</span>` : '';
 function typeDraw() {
   const q = $('tq').value.trim(), S = $('tstage'), picked = TSEL || TREC, recs = picked || !q ? [] : recHits(q), linked = new Set(recs.map(recItem).filter(Boolean)); THITS = recs;
-  const nums = q.match(/(?:^|\s)\d+(?=\s|$)/g) || [], dia = picked ? [] : typeHits().filter(i => !linked.has(i) && (!recs.length || nums.every(x => i.title.split(/\s+/).includes(x.trim())))), n = TALL ? recs.length : recs.length > 7 ? 6 : recs.length;
-  $('tsug').innerHTML = dia.map(i => `<button type="button" data-k="${esc(i.key)}"><b>${esc(i.title)}</b><span>${esc(i.loc[0] || '')}</span></button>`).join('') +
+  const side = !q && !picked && lvFresh() && STN ? TSIDE || mySide(LV.r.all) : null, near = !q && !picked && lvFresh() && STN ? nearNow('item', side) : null; TNEAR = near; TNKEY = near ? near.map(x => x.r.t + x.td + x.r.ok).join('|') : '';
+  $('tside').hidden = !near || !LV.r.all.some(c => c[0] === 'A'); for (const b of $('tside').children) b.setAttribute('aria-pressed', b.dataset.sd === side);
+  const nums = q.match(/(?:^|\s)\d+(?=\s|$)/g) || [], dia = picked || near ? [] : typeHits().filter(i => !linked.has(i) && (!recs.length || nums.every(x => i.title.split(/\s+/).includes(x.trim())))), n = TALL ? recs.length : recs.length > 7 ? 6 : recs.length;
+  $('tsug').innerHTML = (near || []).map((x, i) => `<button type="button" data-n="${i}"><b>${nearName(x)}</b><span class="tn">${esc(nearText(x))}</span>${rfLine(x.r)}</button>`).join('') + dia.map(i => `<button type="button" data-k="${esc(i.key)}"><b>${esc(i.title)}</b><span>${esc(i.loc[0] || '')}</span></button>`).join('') +
     recs.slice(0, n).map((r, i) => `<button type="button" data-r="${i}"><b>${esc(r.t)}</b><span class="tn">${esc(recSta(r))}${recSide(r) ? ', ' + esc(recSide(r)) : ''}</span><span>${esc(recAt(r))}</span>${rfLine(r)}</button>`).join('') + (n < recs.length ? `<button type="button" class="all" data-all="1">All ${recs.length}</button>` : '');
   S.hidden = !TSEL; if (TSEL && S.dataset.k !== TSEL.key) { S.dataset.k = TSEL.key; S.innerHTML = TSEL.stages.map((n, k) => `<option value="${k}">Stage ${k + 1} · ${esc(n)}</option>`).join(''); S.value = Math.max(0, lastStage(TSEL.key)); }
   $('tgo').textContent = TSEL || !q || !TREC && dia.length + recs.length || !VF.on() ? 'Verify' : 'Request a diagram'; $('tgo').hidden = !!TREC && !TSEL && !VF.on(); $('there').hidden = LV.id === null; typeCard();
@@ -1431,15 +1586,17 @@ function typeCard() {
 }
 const recCopy = r => [r.t, recSta(r), recSide(r), recAt(r)].filter(Boolean).join(', ') + ` (${r.d.map(c => c.replace(/^#/, 'Sheet ')).join(', ')})` + (r.rf ? ` RFI: ${r.rf.join('; ')}` : '');
 function typePick(r) {      // the plan stations go into Begin and End; one end alone goes into its own box
+  if (CAMPICK) { typeClose(); return pinSet(r, 'o'); }
   TREC = r; TSEL = recItem(r); TALL = false; $('tq').value = r.t; TLIM = {b: null, e: null}; const end = (p, o) => ({t: `"${p[0]}" ${f2(p[1])}`, plan: 1, auto: 1});
   if (r.b) { if (r.one === 'END') TLIM.e = end(r.b); else TLIM.b = end(r.b); if (r.e) TLIM.e = end(r.e); }
   $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true; typeDraw(); $('tq').blur(); $('tsheet').querySelector('.vsh').scrollTop = 0;
 }
 function typeOpen(lim) {
   TSEL = TREC = null; TALL = false; TLIM = lim && (lim.b || lim.e) ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true;
-  $('tsheet').hidden = false; typeDraw(); if (!TLIM.b && !TLIM.e) $('tq').focus();
+  $('tsheet').classList.toggle('over', CAMPICK); TSIDE = null; NEARS.item.at = null;
+  $('tsheet').hidden = false; typeDraw(); if (!TLIM.b && !TLIM.e && !TNEAR) $('tq').focus();      // with items near listed, the keyboard stays down until the box is tapped
 }
-const typeClose = () => { $('tsheet').hidden = true; };
+const typeClose = () => { $('tsheet').hidden = true; $('tsheet').classList.remove('over'); CAMPICK = false; };
 function typeGo() {
   const q = $('tq').value.trim(), say = t => { $('terr').textContent = t; }; say('');
   if (!q) { say('Enter a construction item'); return $('tq').focus(); }
@@ -1455,7 +1612,8 @@ $('vtype').addEventListener('click', () => typeOpen()); $('tshx').addEventListen
 $('tq').addEventListener('input', () => { if (TREC) for (const k of ['b', 'e']) if (TLIM[k] && TLIM[k].auto) { TLIM[k] = null; $('t' + k).value = ''; } TSEL = TREC = null; TALL = false; $('terr').textContent = ''; typeDraw(); });
 $('tq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('tq').blur(); } });
 for (const k of ['b', 'e']) { $('t' + k).addEventListener('input', () => { $('terr').textContent = ''; }); $('t' + k + 'h').addEventListener('click', () => { $('terr').textContent = limPick(TSEL, {b: 'toffer', t: 'toft', p: 'topl', h: 'tohr'}, x => { TLIM[k] = x; $('t' + k).value = x.t; }) ? '' : 'No current position. Wait for the station to show.'; }); }
-$('tsug').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.all) { TALL = true; return typeDraw(); } if (b.dataset.r) return typePick(THITS[+b.dataset.r]); const it = ITEMS.find(i => i.key === b.dataset.k); if (!it) return; TSEL = it; $('tq').value = it.title; $('terr').textContent = ''; typeDraw(); });
+$('tsug').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.all) { TALL = true; return typeDraw(); } if (b.dataset.r) return typePick(THITS[+b.dataset.r]); const nr = b.dataset.n && TNEAR && TNEAR[+b.dataset.n]; if (b.dataset.n && !nr) return; if (nr && !nr.r.it) return typePick(nr.r);
+  const it = nr ? nr.r.it : ITEMS.find(i => i.key === b.dataset.k); if (!it) return; if (CAMPICK) { typeClose(); return pinSet(pseudo(it), 'o'); } TSEL = it; $('tq').value = it.title; $('terr').textContent = ''; typeDraw(); });
 $('tcard').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b || !TREC) return; if (b.dataset.tm) return openBig('st', b); if (b.dataset.td) return VF.openDocs(rowOf('st'), +b.dataset.td);
   let ok = false; try { await navigator.clipboard.writeText(recCopy(TREC)); ok = true; } catch (x) {} b.textContent = ok ? 'Copied' : 'Could not copy'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copy'; }, 1800); });
 
@@ -1478,7 +1636,7 @@ async function tryCode(code) {      // true when the code opens the file index
 }
 function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); liveBoot(); draw(); }).catch(() => {});
-  getJSON('today.json').then(d => { DAYS = d.days || []; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; drawWork(); draw(); rfiNote(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
+  getJSON('today.json').then(d => { DAYS = d.days || []; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; drawWork(); draw(); rfiNote(); nearCard(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
     BUNDLE = d; ITEMS = VF.merge(d); upAt(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
     draw(); route(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendRun();
