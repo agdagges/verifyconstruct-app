@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="30fbc4ef1706">
+<meta name="vc-build" content="1d87c5806a9f">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -206,7 +206,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #matchbox{display:flex;flex-direction:column;gap:10px}#matchbox img{max-height:min(38vh,300px)}
 .vstg{font-size:17px;font-weight:500;line-height:1.3}.vwh{font-size:14.5px;font-variant-numeric:tabular-nums}.vst{font-size:16px;font-weight:500}
 #mbalt{display:flex;flex-direction:column;gap:8px}#mbalt[hidden]{display:none}
-#camv{position:fixed;inset:0;background:#000;color:#fff;z-index:11;display:flex;flex-direction:column}#camv[hidden]{display:none}
+#camv{touch-action:none;-webkit-user-select:none;user-select:none;position:fixed;inset:0;background:#000;color:#fff;z-index:11;display:flex;flex-direction:column}#camv[hidden]{display:none}
 .cvv{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}#camw{position:absolute;inset:0;overflow:hidden}#camvid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .wph{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
 .cvo{position:absolute;left:12px;right:12px;background:rgba(0,0,0,.72);border-radius:12px;padding:10px 14px}.cvo[hidden]{display:none}
@@ -224,6 +224,11 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 @media (prefers-color-scheme:dark){.tdot{background:#7fb6ff}.tok{color:#8fe3b0}}
 .cvpill{position:absolute;bottom:12px;min-height:44px;border-radius:12px;background:rgba(0,0,0,.72);color:#fff;border:1.5px solid #fff;font-size:15px;font-weight:600;padding:0 14px;cursor:pointer}.cvrow{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.cvrow .cvpill{position:static}
 #cvzoom{display:flex;gap:2px;background:rgba(0,0,0,.5);border-radius:24px;padding:2px}#cvzoom button{min-width:42px;height:42px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font:inherit;font-size:14px;font-weight:600;padding:0 3px;cursor:pointer;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}#cvzoom button[aria-pressed="true"]{background:rgba(0,0,0,.8);color:#ffd60a;font-size:15px}
+#cvzoom{touch-action:none;-webkit-user-select:none;user-select:none}
+#cvdial{position:absolute;left:12px;right:12px;bottom:8px;height:58px;border-radius:14px;background:rgba(0,0,0,.72);overflow:hidden;opacity:0;pointer-events:none;transition:opacity .16s}#cvdial canvas{display:block;width:100%;height:100%}
+.cvv.dial #cvdial{opacity:1}.cvrow{transition:opacity .16s}.cvv.dial .cvrow{opacity:0}
+#camvid,#camfz canvas{will-change:transform}#camfz{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .28s ease-out}#camfz.on{opacity:1;transition:none}#camfz canvas{position:absolute;inset:0;width:100%;height:100%}#camfz canvas:first-child{filter:blur(14px);transform:scale(1.08)}
+@media (prefers-reduced-motion:reduce){#cvdial,.cvrow,#camfz{transition:none}}
 .cvbar{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr);align-items:center;gap:12px;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
 .cvbar .lim{min-height:60px;border:1.5px solid #fff;border-radius:12px;background:none;color:#fff;font-size:15.5px;font-weight:600;cursor:pointer;line-height:1.25;padding:4px;font-variant-numeric:tabular-nums}.cvbar .lim.set{background:#fff;color:#000}
 #cvshot{width:80px;height:80px;border-radius:50%;border:5px solid #fff;background:none;padding:5px;cursor:pointer;justify-self:center}#cvshot span{display:block;width:100%;height:100%;border-radius:50%;background:#fff}#cvshot:active span{transform:scale(.9)}
@@ -456,7 +461,7 @@ body.viewing #view{display:flex}
 </div></div>
 <div id="camv" role="dialog" aria-modal="true" aria-label="Camera with the live station" hidden>
   <div class="cvv">
-    <div id="camw"><video id="camvid" playsinline autoplay muted></video></div>
+    <div id="camw"><video id="camvid" playsinline autoplay muted></video><div id="camfz" aria-hidden="true"><canvas></canvas><canvas></canvas></div></div>
     <div class="cvo cvtop"><div id="cvsta" role="status" aria-live="off"></div><div id="cvsub"></div></div>
     <div class="cvbot">
       <div class="cvo cvoffer" id="cvoffer" hidden><p id="cvoft" role="status"></p><div class="vtwo"><button type="button" class="cvw on" id="cvopl"></button><button type="button" class="cvw" id="cvohr"></button></div></div>
@@ -468,6 +473,7 @@ body.viewing #view{display:flex}
       </div>
     </div>
     <div class="cvrow"><button type="button" class="cvpill" id="cvstake">At a stake</button><div id="cvzoom" role="group" aria-label="Zoom"></div><button type="button" class="cvpill" id="cvclose">Close</button></div>
+    <div id="cvdial" aria-hidden="true"><canvas></canvas></div>
     <div id="cvfail" hidden><span>The camera did not open here.</span><label class="vact" for="cam">Open the iPhone camera</label><button type="button" class="vbtn" id="cvfx">Close</button></div>
   </div>
   <div class="cvbar"><button type="button" class="lim" id="cvb">Set begin</button><button type="button" id="cvshot" aria-label="Take the photo"><span></span></button><button type="button" class="lim" id="cve">Set end</button></div>
@@ -1457,47 +1463,75 @@ function headStart() {
 function headNow() { return HEAD.deg !== null && Date.now() - HEAD.at < 3000 ? {deg: Math.round(HEAD.deg) % 360, acc: HEAD.acc === null ? null : Math.round(HEAD.acc), pt: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(HEAD.deg / 45) % 8]} : null; }
 // Zoom like the phone's own camera (user, 12/23/26: "enable me to zoom out of the field photo capture similar to an iPhone screen photo capture"): .5, 1x, 2 and pinch.
 // The whole 4:3 picture is shown, so what is on screen is what the photo holds. Below 1x: the camera's own zoom when it reaches there, else the ultra wide lens is opened
-// by itself. Above 1x: the camera's own zoom, and past its end the middle of the picture. A phone without an ultra wide lens shows no .5. Each opening starts at 1x.
-// Z: z = zoom asked for, base = zoom of the open lens (.5 on the ultra wide), nat = {min, max} of the camera's own zoom, dig = the part done by cropping, uw = the ultra wide lens.
-const Z = {z: 1, base: 1, nat: null, dig: 1, uw: null, busy: false, want: 0, sent: 0}, ZMAX = 5, CAMV = {width: {ideal: 4032}, height: {ideal: 3024}, aspectRatio: {ideal: 4 / 3}};
-const zMin = () => Z.nat && Z.nat.min * Z.base < 0.95 ? Math.max(0.5, Z.nat.min * Z.base) : Z.uw || Z.base < 1 ? 0.5 : 1;
+// by itself. Above 1x: the middle of the picture, never the camera's own zoom: every change of that makes the iPhone's video skip (user, 12/23/26: "the current frame skips every time I zoom"). A phone without an ultra wide lens shows no .5. Each opening starts at 1x.
+// Z: z = zoom asked for, base = zoom of the open lens (.5 on the ultra wide), nat = {min} when the camera's own zoom goes below 1x, sent = the zoom it has now, hold = fingers are moving, dig = the part done by cropping, uw = the ultra wide lens.
+const Z = {z: 1, base: 1, nat: null, dig: 1, uw: null, busy: false, want: 1, sent: 1, hold: false}, ZF = {on: false, z: 1, n: 0}, ZMAX = 5, CAMV = {width: {ideal: 4032}, height: {ideal: 3024}, aspectRatio: {ideal: 4 / 3}};
+const zMin = () => Z.nat ? Math.max(0.5, Z.nat.min) : Z.uw || Z.base < 1 ? 0.5 : 1;
 function zFit() {      // the picture's own frame inside the screen: zoomed in, nothing outside the photo shows
   const v = $('camvid'), W = $('camw'), B = W.parentElement; if (v.videoWidth && B.clientWidth) { const k = Math.min(B.clientWidth / v.videoWidth, B.clientHeight / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k; Object.assign(W.style, {inset: 'auto', left: (B.clientWidth - w) / 2 + 'px', top: (B.clientHeight - h) / 2 + 'px', width: w + 'px', height: h + 'px'}); }
-  v.style.transform = Z.dig > 1.001 ? `scale(${Z.dig})` : '';
+  zShow();
 }
+function zShow() { $('camvid').style.transform = Z.dig > 1.001 ? `scale(${Z.dig})` : ''; if (ZF.on) $('camfz').lastElementChild.style.transform = `scale(${Z.z / ZF.z})`; }      // each step of the fingers: this only
 function zPaint() {
   const st = [...(zMin() < 1 ? [zMin()] : []), 1, 2], on = st.reduce((a, s) => Z.z >= s - 0.005 ? s : a, st[0]), f = x => String(Math.round(x * 10) / 10).replace(/^0/, '');
-  $('cvzoom').innerHTML = st.map(s => `<button type="button" data-z="${s}" aria-pressed="${s === on}" aria-label="Zoom ${f(s === on ? Z.z : s)} times">${s === on ? f(Z.z) + '×' : f(s)}</button>`).join('');
+  const B = $('cvzoom'), key = st.map(f).join('|'); if (B.dataset.k !== key) { B.dataset.k = key; B.innerHTML = st.map(s => `<button type="button" data-z="${s}"></button>`).join(''); }      // changed in place, so a finger on a button keeps it
+  st.forEach((s, i) => { const b = B.children[i]; b.setAttribute('aria-pressed', s === on); b.setAttribute('aria-label', `Zoom ${f(s === on ? Z.z : s)} times`); b.textContent = s === on ? f(Z.z) + '×' : f(s); });
 }
-async function zNat() {      // the newest zoom only; one call at a time
-  if (Z.busy) return; Z.busy = true; const t = CAM && CAM.getVideoTracks()[0];
-  try { while (t && Z.nat && Z.want !== Z.sent) { const w = Z.want; await t.applyConstraints({...CAMV, advanced: [{zoom: w}]}); Z.sent = w; } }
-  catch (e) { Z.busy = false; if (!CAM || CAM.getVideoTracks()[0] !== t) return; Z.nat = null; if (Z.z < 1 && Z.base === 1 && !Z.uw) Z.z = 1; zSet(Z.z); return; }      // the camera refuses: the crop does it
+async function zNat() {      // only when 1x is crossed; one call at a time, the last picture over it
+  if (Z.busy) return; Z.busy = true; const t = CAM && CAM.getVideoTracks()[0], same = () => CAM && CAM.getVideoTracks()[0] === t;
+  try { while (t && same() && Z.nat && Z.want !== Z.sent) { const w = Z.want; zHold(); await t.applyConstraints({...CAMV, advanced: [{zoom: w}]}); if (same()) { Z.sent = w; zDig(); zShow(); zFree(); } } }
+  catch (e) { Z.busy = false; if (!same()) return; Z.nat = null; Z.sent = 1; zFree(); if (Z.z < 1 && !Z.uw) Z.z = 1; zSet(Z.z); return; }
   Z.busy = false;
 }
 function zSet(z) {
-  Z.z = z = Math.max(zMin(), Math.min(ZMAX, z)); if (Math.abs(z - 1) < 0.03) Z.z = z = 1;
-  const own = Z.nat && Z.nat.min * Z.base < 0.95 && Z.base === 1;
-  if (Z.uw && !own && (z < 1) !== (Z.base < 1)) { zPaint(); zLens(z < 1); return; }
-  const r = z / Z.base, n = Z.nat ? Math.max(Z.nat.min, Math.min(Z.nat.max, r)) : 1; Z.dig = Math.max(1, r / n); if (Z.nat) { Z.want = n; zNat(); } zFit(); zPaint();
+  Z.z = z = Math.max(zMin(), Math.min(ZMAX, z)); if (z > (Z.base === 1 && Z.sent === 1 ? 0.93 : 0.97) && z < 1.03) Z.z = z = 1;
+  const wide = now => z < 1 || Z.hold && now;      // back above 1x the wide picture stays while the fingers move; the main lens comes when they let go
+  if (Z.nat) { Z.want = wide(Z.sent < 1) ? Z.nat.min : 1; zNat(); } else if (Z.uw && wide(Z.base < 1) !== (Z.base < 1)) { zPaint(); zShow(); zLens(!(Z.base < 1)); return; }
+  zDig(); zShow(); zPaint();
 }
+// dig is measured from the zoom the camera has now.
+function zDig() { Z.dig = Math.max(1, Z.z / Z.base / Z.sent); }
+function zEnd() { if (Z.hold) { Z.hold = false; if (CAM && !ZL) zSet(Z.z); } }
 let ZL = false;
 async function zLens(wide) {      // the other lens: a phone gives one camera at a time, so the first is let go before
-  if (ZL) return; ZL = true; camStop(); await camStart(wide ? Z.uw : null); ZL = false; if (CAM) zSet(Z.z);
+  if (ZL) return; ZL = true; zHold(); camStop(); await camStart(wide ? Z.uw : null); ZL = false; if (CAM) zSet(Z.z); zFree();
+}
+// Like the iPhone's camera (user, 12/23/26: "Make the photo capture an iPhone like experience so I can zoom out and zoom in"): a slide on the zoom buttons opens a dial,
+// a tap glides to the zoom, and the last picture stays (soft) while the lens changes, so the screen does not go black.
+// The last picture, moving on with the fingers, over a soft copy of itself that fills the edges; it fades when the camera has a new one.
+function zHold() {
+  ZF.n++; if (ZF.on) return; const v = $('camvid'), B = $('camfz'); if (!v.videoWidth) return; const w = v.videoWidth / Z.dig, h = v.videoHeight / Z.dig;
+  for (const c of B.children) { c.width = c === B.firstElementChild ? 160 : 960; c.height = Math.round(c.width * h / w); c.getContext('2d').drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height); }
+  ZF.z = Z.dig * Z.base * Z.sent; ZF.on = true; B.classList.add('on'); zShow();
+}
+function zFree() { const v = $('camvid'), n = ZF.n; let k = 0; const off = () => { if (n === ZF.n && ZF.on) { ZF.on = false; $('camfz').classList.remove('on'); } }, f = () => { if (++k > 2) off(); else v.requestVideoFrameCallback(f); }; if (CAM && v.requestVideoFrameCallback) v.requestVideoFrameCallback(f); setTimeout(off, CAM ? 600 : 0); }
+let ZA = 0;
+function zStop() { if (ZA) { cancelAnimationFrame(ZA); ZA = 0; zEnd(); } }
+function zGo(z) {      // a glide of a quarter of a second
+  zStop(); const a = Z.z; if (matchMedia('(prefers-reduced-motion:reduce)').matches) { zSet(z); return; }
+  Z.hold = true; const t0 = performance.now(), f = t => { const k = Math.min(1, Math.max(0, (t - t0) / 260)), e = 1 - (1 - k) ** 3; zSet(k < 1 ? a * (z / a) ** e : z); ZA = k < 1 ? requestAnimationFrame(f) : 0; if (!ZA) zEnd(); }; ZA = requestAnimationFrame(f);
+}
+const ZPX = 92;      // dial: points of slide for twice the zoom
+function dialDraw() {
+  const c = $('cvdial').firstElementChild, W = c.clientWidth, H = c.clientHeight, d = Math.min(3, devicePixelRatio || 1); if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+  const x = c.getContext('2d'), X = z => W / 2 + Math.log2(z / Z.z) * ZPX, lo = zMin(), name = [0.5, 1, 2, 3, 5]; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  for (let i = Math.round(lo * 10); i <= ZMAX * 10; i += i < 20 ? 1 : 2) { const z = i / 10, p = X(z), big = name.includes(z) || z === lo; if (p < -20 || p > W + 20) continue; x.fillStyle = big ? '#fff' : 'rgba(255,255,255,.6)'; x.fillRect(p - (big ? 1 : 0.5), H - (big ? 20 : 15), big ? 2 : 1, big ? 14 : 9);
+    if (big && Math.abs(p - W / 2) > 34) { x.font = '600 13px -apple-system,system-ui,sans-serif'; x.fillText(String(Math.round(z * 10) / 10).replace(/^0/, ''), p, H - 27); } }
+  x.fillStyle = '#ffd60a'; x.fillRect(W / 2 - 1.25, H - 24, 2.5, 20); x.font = '700 16px -apple-system,system-ui,sans-serif'; x.fillText((Math.round(Z.z * 10) / 10).toFixed(1).replace(/^0/, '') + '×', W / 2, H - 31);
 }
 async function camStart(lens) {
   const ask = v => navigator.mediaDevices.getUserMedia({audio: false, video: {...v, ...CAMV}}); let c = null, base = 1;
   try {
     if (lens) { try { c = await ask({deviceId: {exact: lens}}); base = 0.5; } catch (e) { Z.uw = null; if (Z.z < 1) Z.z = 1; } }
     if (!c) c = await ask({facingMode: {ideal: 'environment'}});
-    if ($('camv').hidden || CAM) { c.getTracks().forEach(t => t.stop()); return; } CAM = c; Z.base = base; Z.nat = null; Z.sent = 0; Z.dig = 1;
-    const t = c.getVideoTracks()[0]; try { const k = t.getCapabilities && t.getCapabilities().zoom; if (k && k.max > k.min) { Z.nat = {min: k.min, max: k.max}; Z.sent = Z.want = (t.getSettings() || {}).zoom || 0; } } catch (e) {}
+    if ($('camv').hidden || CAM) { c.getTracks().forEach(t => t.stop()); return; } CAM = c; Z.base = base; Z.nat = null; Z.sent = 1; Z.dig = 1;
+    const t = c.getVideoTracks()[0]; try { const k = t.getCapabilities && t.getCapabilities().zoom; if (base === 1 && k && k.min < 0.95 && k.max >= 1) { Z.nat = {min: k.min}; Z.sent = Z.want = (t.getSettings() || {}).zoom || 1; } } catch (e) {}
     if (base === 1) try { const own = t.getSettings && t.getSettings().deviceId, d = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && /ultra[ -]?wide|ultra gran angular/i.test(d.label) && !/front|frontal/i.test(d.label)); Z.uw = d && d.deviceId !== own ? d.deviceId : null; } catch (e) {}
     if (CAM !== c) return; const v = $('camvid'); v.srcObject = c; await v.play().catch(() => {}); if (!ZL && CAM === c) zSet(Z.z); }
   catch (e) { CAMBAD = true; $('cvfail').firstElementChild.textContent = 'The camera did not open here.'; $('cvfail').hidden = false; }
 }
-function camStop() { if (CAM) CAM.getTracks().forEach(t => t.stop()); CAM = null; $('camvid').srcObject = null; }
-function camOpen() { LIM = {b: null, e: null}; camLim(); $('cvfail').hidden = true; $('cvoffer').hidden = true; $('camv').hidden = false; CVKEY = ''; NEARS.cam.at = null; headStart(); lvPaint(); Z.z = 1; Z.dig = 1; zPaint(); camStart(); }
+function camStop() { zStop(); if (CAM) CAM.getTracks().forEach(t => t.stop()); CAM = null; $('camvid').srcObject = null; }
+function camOpen() { LIM = {b: null, e: null}; camLim(); PINCH = false; Z.hold = false; ZF.on = false; ZF.n++; $('camfz').classList.remove('on'); $('cvfail').hidden = true; $('cvoffer').hidden = true; $('camv').hidden = false; CVKEY = ''; NEARS.cam.at = null; headStart(); lvPaint(); Z.z = 1; Z.dig = 1; zPaint(); camStart(); }
 function camClose(quiet) { if ($('camv').hidden) return; if (CAMPICK) typeClose(); camStop(); $('camv').hidden = true; if (!quiet && (LIM.b || LIM.e)) typeOpen(LIM); }      // limits set but no photo: they go to the typed item
 // A photo saved black (12/23/26, 8:55 AM: the phone handed over a frame before the camera had a picture): the frame is looked at first, tried again for about
 // a second and a half, and never saved black; the inspector is told and can use the phone's own camera.
@@ -1505,7 +1539,7 @@ function camDark(c) { const t = document.createElement('canvas'); t.width = t.he
 let SNAP = false;
 async function camShot() { if (SNAP) return; SNAP = true; try { await camTake(); } finally { SNAP = false; } }
 async function camTake() {
-  const v = $('camvid'); if (!v.videoWidth || ZL) return; const c = document.createElement('canvas'), w = v.videoWidth / Z.dig, h = v.videoHeight / Z.dig; x = c.getContext('2d'), my = CAM; c.width = Math.round(w); c.height = Math.round(h);
+  const v = $('camvid'); if (!v.videoWidth || ZL) return; const c = document.createElement('canvas'), w = v.videoWidth / Z.dig, h = v.videoHeight / Z.dig, x = c.getContext('2d'), my = CAM; c.width = Math.round(w); c.height = Math.round(h);
   for (let i = 0; ; i++) { x.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height); if (!camDark(c)) break;      // the part on screen
     if (i > 7) { $('cvfail').firstElementChild.textContent = 'The camera gave a black picture. It was not saved.'; $('cvfail').hidden = false; camStop(); return; }
     await new Promise(r => setTimeout(r, 180)); if (CAM !== my || $('camv').hidden) return; }
@@ -1513,11 +1547,21 @@ async function camTake() {
   const hd = headNow(), b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); camClose(true); if (b) matchPhoto(b, true, hd);
 }
 $('vcam').addEventListener('click', e => { if (camCan()) { e.preventDefault(); camOpen(); } });
-$('cvzoom').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b) zSet(+b.dataset.z); });
-{ const B = $('camw').parentElement, P = new Map(); let d0 = 0, z0 = 1; const gap = () => { const [a, b] = [...P.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, off = e => { P.delete(e.pointerId); d0 = 0; };
-  B.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { d0 = gap(); z0 = Z.z; } });
-  addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2 && d0 > 20 && !ZL) zSet(z0 * gap() / d0); });
-  addEventListener('pointerup', off); addEventListener('pointercancel', off); B.addEventListener('gesturestart', e => e.preventDefault());
+let PINCH = false;
+{ const B = $('cvzoom'), V = B.closest('.cvv'); let id = null, x0 = 0, z0 = 1, tap = 0, on = false, t = 0;      // a tap picks a zoom, a slide turns the dial
+  const end = e => { if (e.pointerId !== id) return; id = null; if (on) { zEnd(); clearTimeout(t); t = setTimeout(() => { on = false; V.classList.remove('dial'); }, 700); } else if (e.type === 'pointerup' && tap && !PINCH) zGo(tap); };
+  B.addEventListener('pointerdown', e => { if (id !== null) return; zStop(); clearTimeout(t); id = e.pointerId; x0 = e.clientX; z0 = Z.z; const b = e.target.closest('[data-z]'); tap = b ? +b.dataset.z : 0; try { B.setPointerCapture(id); } catch (x) {} });
+  B.addEventListener('pointermove', e => { if (e.pointerId !== id || PINCH) return; const d = e.clientX - x0; if (!on) { if (Math.abs(d) < 8) return; on = true; Z.hold = true; x0 = e.clientX; V.classList.add('dial'); dialDraw(); return; } zSet(Math.max(zMin(), Math.min(ZMAX, z0 * 2 ** (-d / ZPX)))); dialDraw(); });
+  B.addEventListener('pointerup', end); B.addEventListener('pointercancel', end);
+  B.addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b && e.detail === 0) zGo(+b.dataset.z); }); }      // keyboard and VoiceOver
+// Two fingers anywhere on the camera screen (user, 12/23/26: "functional with my fingers on the iPhone touch screen"). Touch events, held by preventDefault: the iPhone keeps sending
+// them for the whole pinch, where pointer events can be cancelled halfway. A finger lifted ends it; the finger that stays does nothing, and a button under a finger is not pressed.
+{ const B = $('camv'); let d0 = 0, z0 = 1; const gap = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  B.addEventListener('touchstart', e => { if (e.touches.length !== 2 || CAMPICK) return; e.preventDefault(); zStop(); PINCH = true; Z.hold = true; to = 0; d0 = Math.max(20, gap(e)); z0 = Z.z; }, {passive: false});
+  let to = 0, raf = 0; const step = () => { raf = 0; if (Z.hold && to) zSet(to); };      // once per screen frame
+  B.addEventListener('touchmove', e => { if (!PINCH || e.touches.length < 2) return; e.preventDefault(); to = z0 * gap(e) / d0; if (!raf) raf = requestAnimationFrame(step); }, {passive: false});
+  const off = e => { if (!PINCH || e.touches.length > 1) return; if (e.cancelable) e.preventDefault(); if (Z.hold) { if (raf) { cancelAnimationFrame(raf); step(); } to = 0; zEnd(); } if (!e.touches.length) PINCH = false; }; B.addEventListener('touchend', off, {passive: false}); B.addEventListener('touchcancel', off);
+  for (const g of ['gesturestart', 'gesturechange']) B.addEventListener(g, e => e.preventDefault());      // the page itself never zooms
   $('camvid').addEventListener('resize', zFit); $('camvid').addEventListener('loadedmetadata', zFit); addEventListener('resize', () => { if (!$('camv').hidden) zFit(); }); }
 $('cvshot').addEventListener('click', camShot); $('cvclose').addEventListener('click', () => camClose()); $('cvfx').addEventListener('click', () => camClose(true));
 for (const k of ['b', 'e']) $('cv' + k).addEventListener('click', () => limPick(null, {b: 'cvoffer', t: 'cvoft', p: 'cvopl', h: 'cvohr'}, x => { LIM[k] = x; camLim(); }));
