@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
+<meta name="vc-build" content="7dda1162cc70">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -92,6 +93,10 @@ body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[dat
 .isa{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px;padding:8px 0;max-width:46%}.bld{flex-direction:column;line-height:1.2;gap:1px}.bld small{font-size:12px;font-weight:400;color:var(--muted)}.wt{background:none;border:0;padding:4px 0;font:inherit;font-size:12.5px;color:var(--muted);text-align:right}button.wt{text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .isk .k-built b{color:#7db4f0}}:root[data-theme="dark"] .isk .k-built b{color:#7db4f0}
 .cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
+#upbar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;background:var(--navy);color:#fff;border-radius:10px;padding:8px 8px 8px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;font-size:15px}
+#upbar[hidden],#upbar button[hidden]{display:none}
+#upbar button{background:#fff;color:#18324e;border:0;border-radius:8px;min-height:40px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+body.locked #upbar,body.viewing #upbar{display:none}
 #tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 @media (display-mode:standalone){#tabbar{padding-bottom:max(env(safe-area-inset-bottom),22px)}}
 #tabbar button{background:none;border:0;padding:8px 0 7px;font-size:12px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px}
@@ -184,6 +189,10 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .vshh button{width:48px;height:48px;margin-right:-12px;background:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}.vshh svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
 .vin{min-height:52px;width:100%;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:10px;padding:0 12px;font-size:16px;background:var(--card);color:var(--ink);-webkit-appearance:none;appearance:none}.vin[hidden]{display:none}
 .verr{margin:0;color:#b3261e;font-weight:600;font-size:15px}.verr:empty{display:none}
+#tsheet{z-index:8}      /* the map and the plan sheets open over it */
+#tcard{display:flex;flex-direction:column;gap:10px;border:1.5px solid var(--ink);border-radius:10px;padding:12px;background:var(--card)}#tcard[hidden]{display:none}#tcard .ts{font-size:19px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#tcard .tw{font-size:14.5px;line-height:1.35}#tcard .tr,.tsug .tr{color:#c5221f;font-size:14px;font-weight:600;line-height:1.35}
+#tcard .tm{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}#tcard .tkb{display:flex;flex-wrap:wrap;gap:8px}#tcard .tkb>*{min-height:44px;padding:0 13px;border:1.5px solid var(--ink);border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.tsug .tn{font-variant-numeric:tabular-nums;font-size:14.5px;color:var(--ink)}.tsug .all{font-weight:600;font-size:15px;min-height:46px}@media (prefers-color-scheme:dark){#tcard .tr,.tsug .tr{color:#ff8a80}}
 .tsug{display:flex;flex-direction:column;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--card)}.tsug:empty{display:none}
 .tsug button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;min-height:52px;cursor:pointer}.tsug button+button{border-top:1px solid var(--line)}
 .tsug b{display:block;font-weight:600;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}.tsug span{display:block;font-size:13.5px;line-height:1.3}
@@ -225,7 +234,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
   </div>
   <div class="vtwo">
     <label class="vbtn" for="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>Upload</label>
-    <button type="button" class="vbtn" id="vtype"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Type</button>
+    <button type="button" class="vbtn" id="vtype"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Item</button>
   </div>
   <input class="sr" type="file" id="cam" accept="image/*" capture="environment" aria-label="Take a field photo with the phone camera"><input class="sr" type="file" id="photo" accept="image/jpeg,image/*" aria-label="Upload a field photo">
 </section>
@@ -320,7 +329,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
   </div>
   <div class="cardx" id="stkcard" style="display:none"><b>Stake checks</b><p class="hint" id="stknote"></p>
     <div class="row"><button class="btn alt sm" id="stkcopy" type="button">Copy</button><button class="btn alt sm" id="stkclr" type="button">Remove all</button><span class="hint" id="stkmsg" role="status" aria-live="polite"></span></div></div>
-  <div class="cardx"><b>App data</b><p class="hint" id="built"></p><p class="hint" id="sync2" data-sync></p></div>
+  <div class="cardx"><b>App data</b><p class="hint" id="upat"></p><p class="hint" id="built"></p><div class="row" id="uprow" style="display:none"><button class="btn sm" id="upnow" type="button">Check for update</button><span class="hint" id="upmsg" role="status" aria-live="polite"></span></div><p class="hint" id="sync2" data-sync></p></div>
   <div class="cardx" id="lockcard" style="display:none">
     <b>Access code</b>
     <p class="hint">Removes the code from this phone. The app will ask for it the next time it opens.</p>
@@ -329,6 +338,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 </section>
 </div>
 
+<div id="upbar" role="status" aria-live="polite" hidden><span></span><button type="button">Update</button></div>
 <nav id="tabbar" aria-label="Sections">
   <button type="button" data-tab="verify"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.5"/></svg>Verify</button>
   <button type="button" data-tab="diagrams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 8l8 4 8-4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg>Diagrams</button>
@@ -409,13 +419,14 @@ body.viewing #view{display:flex}
   <div id="matchbox" aria-live="polite"></div>
 </div></div>
 <div id="tsheet" class="veil top" hidden><div class="vsh" role="dialog" aria-modal="true" aria-labelledby="tsht">
-  <div class="vshh"><b id="tsht">Type an item</b><button type="button" id="tshx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <input class="vin" id="tq" type="search" placeholder="Construction item" autocomplete="off" enterkeyhint="done" aria-label="Construction item" aria-describedby="terr">
+  <div class="vshh"><b id="tsht">Item</b><button type="button" id="tshx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <input class="vin" id="tq" type="search" placeholder="Item and location" autocomplete="off" enterkeyhint="done" aria-label="Construction item and location" aria-describedby="terr">
   <div class="tsug" id="tsug"></div>
   <select class="vin" id="tstage" aria-label="Stage" hidden></select>
   <div class="vtwo"><input class="vin" id="tb" placeholder="Begin station" autocomplete="off" aria-label="Begin station" aria-describedby="terr"><input class="vin" id="te" placeholder="End (optional)" autocomplete="off" aria-label="End station, optional" aria-describedby="terr"></div>
   <div class="vtwo" id="there" hidden><button type="button" class="vbtn sm" id="tbh">Begin here</button><button type="button" class="vbtn sm" id="teh">End here</button></div>
   <div id="toffer" hidden><p id="toft" role="status"></p><div class="vtwo"><button type="button" class="vact sm" id="topl"></button><button type="button" class="vbtn sm" id="tohr"></button></div></div>
+  <div id="tcard" hidden></div>
   <p class="verr" id="terr" aria-live="polite"></p>
   <button type="button" class="vact" id="tgo">Verify</button>
 </div></div>
@@ -581,7 +592,7 @@ function calmStyle(s) {      // fewer things, bigger names: freeways blue, stree
   }
   return s;
 }
-const rowOf = id => { const [d, i] = id.split('|'); return ((DAYS.find(x => x.date === d) || {rows: []}).rows)[+i]; };
+const rowOf = id => { if (id === 'st') return TREC && {map: TREC.m, docs: TREC.d, feature: TREC.t, fwy: TREC.w}; const [d, i] = id.split('|'); return ((DAYS.find(x => x.date === d) || {rows: []}).rows)[+i]; };
 function openBig(id, from) {
   const r = rowOf(id); if (!r || !r.map) return;
   $('mapv').hidden = false; $('mapt').textContent = r.feature || r.work; const B = $('mapbox'); MV = {r, from, v: {W: B.clientWidth, H: B.clientHeight}, live: null, pts: new Map()};
@@ -1359,23 +1370,73 @@ $('cvshot').addEventListener('click', camShot); $('cvclose').addEventListener('c
 for (const k of ['b', 'e']) $('cv' + k).addEventListener('click', () => limPick(null, {b: 'cvoffer', t: 'cvoft', p: 'cvopl', h: 'cvohr'}, x => { LIM[k] = x; camLim(); }));
 document.addEventListener('visibilitychange', () => { if ($('camv').hidden || !$('cvfail').hidden) return; if (document.hidden) camStop(); else camStart(); });      // the camera is let go while the app is behind
 
-// ---- "Type": a construction item by name, with its station limits if needed (user, 12/22/26). Diagrams that match show while typing, the nearest
-// first when the live station is on. A diagram opens at the stage last worked on (the stage can be changed); a name no diagram has goes to a request. ----
-let TSEL = null, TLIM = {b: null, e: null};
+// ---- "Item" (was "Type"; user, 12/23/26: "type in a construction item and location and you can give me the direct stationing"; "Proceed with this design implementation"):
+// one box for the item and where it is. Results show their plan stations while typing, from the station list (today.json stations, made by tools/stations/build_stations.py; on the phone,
+// no signal needed); diagrams with no entry in the list show as before. A tap fills Begin and End with the plan stations and opens the card: station, offset, map, plan sheets, Copy, Directions.
+// A result with a diagram opens at the stage last worked on (the stage can be changed); one without goes to a request. Nearest first when the live station is on. ----
+let TSEL = null, TREC = null, TLIM = {b: null, e: null}, TALL = false, STN = null;
+const TWORDS = {rw: 'retaining wall rw', sw: 'sound wall soundwall sw', mgs: 'mgs guardrail guard rail railing midwest mbgr gr', cb: 'cb concrete barrier median wall', dk: 'hma dike ac asphalt', rg: 'gutter concrete', mvp: 'mvp maintenance vehicle pullout pull-out', wl: ''};
+const f2 = f => `${Math.floor((f + 1e-6) / 100)}+${((f + 1e-6) % 100).toFixed(2).padStart(5, '0')}`, ofs = o => o ? `${Math.abs(o) % 1 ? Math.abs(o).toFixed(2) : Math.abs(o)}\' ${o < 0 ? 'Lt' : 'Rt'}` : '';
+const recSta = r => r.st ? r.st.join('; ') : (r.one === 'END' ? 'END ' : r.one ? 'Beg ' : '') + `"${r.b[0]}" ${f2(r.b[1])}` + (r.e ? ` to ${r.e[0] === r.b[0] ? '' : `"${r.e[0]}" `}${f2(r.e[1])}` : '');
+const recSide = r => r.st ? '' : r.bo && r.eo && r.bo !== r.eo ? `${ofs(r.bo)} to ${ofs(r.eo)}` : r.bo && (r.eo || !r.e) ? ofs(r.bo) : r.sd;
+const recAt = r => [r.w, r.c].filter(Boolean).join(', ');
+const recItem = r => r.id ? ITEMS.find(i => { const t = i.title.split(/\s+/); return r.id.replace(/\//g, ' ').split(/\s+/).every(w => t.includes(w)); }) || null : null;
+const STREETS = {'I-10': /\b(?:15\/10|i-? ?10|10 (?:fwy|freeway|interchange))\b/, 'SR-60': /\b(?:15\/60|(?:sr|i|route|rte)-? ?60|60 (?:fwy|freeway|interchange))\b/, 'Cantu-Galleano Ranch Rd': /\bcantu(?:[- ]?gall?eano)?(?: ranch)?(?: r(?:oa)?d)?\b/};
+const SFX = {St: 'st(?:reet)?', Dr: 'dr(?:ive)?', Blvd: 'bl(?:vd)?|boulevard', Pkwy: 'pkwy|parkway', Ave: 'ave?(?:nue)?', Rt: 'rt|rte|route', Rd: 'rd|road'};
+function streetRe(n) { if (STREETS[n]) return STREETS[n]; const w = n.split(' '), x = SFX[w[w.length - 1]], b = (x ? w.slice(0, -1) : w).join(' ').toLowerCase(); return new RegExp(`\\b${b}\\b${x ? `(?: (?:${x})\\b)?` : ''}`); }
+const chained = f => STN && f >= STN.eq[2] ? STN.eq[1] + f - STN.eq[0] : f;      // main-line feet without the station equation, for distances
+const recWords = r => r.h || (r.h = [...new Set((r.t + ' ' + TWORDS[r.k] + ' ' + (r.id || '') + ' ' + (r.al || '') + ' ' + r.w + ' ' + (r.c || '') + ' ' + r.d.join(' ')).toLowerCase().split(/[^a-z0-9.+\-]+/).map(w => w.replace(/^[.\-]+|[.\-]+$/g, '')).filter(Boolean))]);
+function recHits(text) {
+  if (!STN) return []; let q = ' ' + text.toLowerCase().replace(/[“”"'′,;()]/g, ' ').replace(/\s+/g, ' ') + ' '; const at = [], dir = {}, sh = [];
+  for (const [n, s] of STN.streets) { const re = streetRe(n); if (re.test(q)) { at.push(s); q = q.replace(re, ' '); } }
+  q = q.replace(/\b(?:a )?(\d{1,4})\+(\d\d(?:\.\d+)?)/g, (m, h, p) => { at.push(chained(+h * 100 + +p)); return ' '; }).replace(/\b(lx?)-(\d{1,2})\b/g, (m, a, n) => { sh.push('L-' + +n); return ' '; });
+  q = q.replace(/\bi-? ?15 ?(nb?|sb?)\b/g, ' $1 ').replace(/\b(on|off)[- ]?ramps?\b/g, ' $1-ramp ').replace(/\b(60) (m[a-z]+)/g, '$1$2').replace(/\bk[- ]?rail\b/g, 'k-rail').replace(/#|\bno\.? ?(?=\d)/g, ' ').replace(/\b(rw|sw|mvp|ds)(\d)/g, '$1 $2');
+  q = q.replace(/\b(nb|northbound|n)\b/g, () => { dir.nb = 1; return ' '; }).replace(/\b(sb|southbound|s)\b/g, () => { dir.sb = 1; return ' '; }).replace(/\b(lt|left)\b/g, () => { dir.Lt = 1; return ' '; }).replace(/\b(rt|right)\b/g, () => { dir.Rt = 1; return ' '; });
+  const W = q.split(/[^a-z0-9.+\-]+/).map(w => w.replace(/^[.\-]+|[.\-]+$/g, '')).filter(w => w && !/^(at|on|of|the|and|to|from|near|by|in|between|btwn|along|i-15|15|line|sta|station|north|south|location)$/.test(w)).map(w => w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
+  if (!W.length && !at.length && !sh.length) return [];
+  const num = W.findLast(w => /^\d+$/.test(w)), numHit = num && STN.items.some(r => recWords(r).includes(num) && W.every(w => /^\d+$/.test(w) ? recWords(r).includes(w) : recWords(r).some(x => x.startsWith(w))));      // a number still being typed: "rw 22" shows 220 and 226
+  const live = !at.length && lvFresh() ? (LV.r.all.find(c => c[0] === 'A') || [])[1] : null; if (live != null) at.push(chained(live));
+  const gap = (r, s) => s < r.a[0] ? r.a[0] - s : s > r.a[1] ? s - r.a[1] : 0, lo = Math.min(...at), hi = Math.max(...at), two = at.length > 1, out = [];
+  for (const r of STN.items) {
+    const h = recWords(r); if (!W.every(w => w === num && !numHit ? h.some(x => /^\d+$/.test(x) && x.startsWith(w)) : /^\d+$/.test(w) || w.length < 2 ? h.includes(w) : h.some(x => x.startsWith(w)))) continue;
+    if (sh.length && !sh.some(x => r.d.includes(x))) continue;
+    const both = r.sd === 'Lt/Rt' || /median/.test(r.w), nb = /NB/.test(r.w), sb = /SB/.test(r.w), plain = !nb && !sb && !both; let pen = 0;
+    if (dir.nb && !nb) { if (both || plain) pen = 1; else continue; } if (dir.sb && !sb) { if (both || plain) pen = 1; else continue; }
+    if (r.sd && (dir.Lt || dir.Rt) && !both && !(dir.Lt && r.sd === 'Lt') && !(dir.Rt && r.sd === 'Rt')) continue; if ((dir.Lt || dir.Rt) && both) pen = 1;
+    out.push([at.length ? (two ? (r.a[1] < lo ? lo - r.a[1] : r.a[0] > hi ? r.a[0] - hi : 0) : gap(r, lo)) : 0, pen, r]);
+  }
+  out.sort((x, y) => x[1] - y[1] || (two ? (x[0] > 0) - (y[0] > 0) : x[0] - y[0]) || x[2].a[0] - y[2].a[0] || (x[2].b && y[2].b ? x[2].b[1] - y[2].b[1] : 0));
+  if (!at.length || live != null) return out.map(x => x[2]); const near = out.filter(x => x[0] <= (two ? 200 : 2000)); return (near.length ? near : out.filter(x => x[0] <= 8000).sort((x, y) => x[0] - y[0]).slice(0, 3)).map(x => x[2]);      // nothing there: the three nearest within a mile and a half, each with its own place
+}
 function typeHits() {
   const w = $('tq').value.trim().toLowerCase().split(/\s+/).filter(Boolean), r = lvFresh() ? LV.r : null; if (!w.length && !r) return [];
   const far = i => { const p = r && parseItem(i); if (!p) return Infinity; let best = Infinity; for (const c of r.all) if (c[0] === p.line) { const lo = Math.min(p.a, p.b), hi = Math.max(p.a, p.b); best = Math.min(best, c[1] < lo ? lo - c[1] : c[1] > hi ? c[1] - hi : 0); } return best; };
   return ITEMS.filter(i => { const t = (i.title + ' ' + i.loc.join(' ') + ' ' + (i.type || '')).toLowerCase(); return w.every(x => t.includes(x)); }).map(i => [far(i), i]).filter(x => w.length || x[0] <= 600)
     .sort((a, b) => a[0] - b[0] || a[1].title.localeCompare(b[1].title, undefined, {numeric: true})).slice(0, 4).map(x => x[1]);
 }
+let THITS = [];
+const rfLine = r => r.rf ? `<span class="tr">RFI: ${r.rf.map(esc).join(' · ')}</span>` : '';
 function typeDraw() {
-  const hits = TSEL ? [] : typeHits(), q = $('tq').value.trim(), S = $('tstage');
-  $('tsug').innerHTML = hits.map(i => `<button type="button" data-k="${esc(i.key)}"><b>${esc(i.title)}</b><span>${esc(i.loc[0] || '')}</span></button>`).join('');
+  const q = $('tq').value.trim(), S = $('tstage'), picked = TSEL || TREC, recs = picked || !q ? [] : recHits(q), linked = new Set(recs.map(recItem).filter(Boolean)); THITS = recs;
+  const nums = q.match(/(?:^|\s)\d+(?=\s|$)/g) || [], dia = picked ? [] : typeHits().filter(i => !linked.has(i) && (!recs.length || nums.every(x => i.title.split(/\s+/).includes(x.trim())))), n = TALL ? recs.length : recs.length > 7 ? 6 : recs.length;
+  $('tsug').innerHTML = dia.map(i => `<button type="button" data-k="${esc(i.key)}"><b>${esc(i.title)}</b><span>${esc(i.loc[0] || '')}</span></button>`).join('') +
+    recs.slice(0, n).map((r, i) => `<button type="button" data-r="${i}"><b>${esc(r.t)}</b><span class="tn">${esc(recSta(r))}${recSide(r) ? ', ' + esc(recSide(r)) : ''}</span><span>${esc(recAt(r))}</span>${rfLine(r)}</button>`).join('') + (n < recs.length ? `<button type="button" class="all" data-all="1">All ${recs.length}</button>` : '');
   S.hidden = !TSEL; if (TSEL && S.dataset.k !== TSEL.key) { S.dataset.k = TSEL.key; S.innerHTML = TSEL.stages.map((n, k) => `<option value="${k}">Stage ${k + 1} · ${esc(n)}</option>`).join(''); S.value = Math.max(0, lastStage(TSEL.key)); }
-  $('tgo').textContent = TSEL || !q || hits.length || !VF.on() ? 'Verify' : 'Request a diagram'; $('there').hidden = LV.id === null;
+  $('tgo').textContent = TSEL || !q || !TREC && dia.length + recs.length || !VF.on() ? 'Verify' : 'Request a diagram'; $('tgo').hidden = !!TREC && !TSEL && !VF.on(); $('there').hidden = LV.id === null; typeCard();
+}
+function typeCard() {
+  const r = TREC, C = $('tcard'); C.hidden = !r; if (!r) { C.innerHTML = ''; return; } const m = r.m && workMap({map: r.m, fwy: r.w, feature: r.t}), p = r.m && llOf(midOf(r.m));
+  C.innerHTML = `<div><div class="ts">${esc(recSta(r))}</div><div class="tw">${esc([recSide(r), recAt(r)].filter(Boolean).join(' · '))}</div>${rfLine(r)}</div>` + (m ? `<button type="button" class="tm" data-tm="1" aria-label="Open the map full screen">${m}</button>` : '') +
+    `<div class="tkb">${VF.on() ? r.d.map((c, i) => `<button type="button" data-td="${i}">${esc(c.replace(/^#/, 'Sheet '))}</button>`).join('') : ''}<button type="button" data-tc="1">Copy</button>${p ? `<a href="https://www.google.com/maps/search/?api=1&query=${p[1].toFixed(6)},${p[0].toFixed(6)}" target="_blank" rel="noopener noreferrer">Directions</a>` : ''}</div>`;
+}
+const recCopy = r => [r.t, recSta(r), recSide(r), recAt(r)].filter(Boolean).join(', ') + ` (${r.d.map(c => c.replace(/^#/, 'Sheet ')).join(', ')})` + (r.rf ? ` RFI: ${r.rf.join('; ')}` : '');
+function typePick(r) {      // the plan stations go into Begin and End; one end alone goes into its own box
+  TREC = r; TSEL = recItem(r); TALL = false; $('tq').value = r.t; TLIM = {b: null, e: null}; const end = (p, o) => ({t: `"${p[0]}" ${f2(p[1])}`, plan: 1, auto: 1});
+  if (r.b) { if (r.one === 'END') TLIM.e = end(r.b); else TLIM.b = end(r.b); if (r.e) TLIM.e = end(r.e); }
+  $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true; typeDraw(); $('tq').blur(); $('tsheet').querySelector('.vsh').scrollTop = 0;
 }
 function typeOpen(lim) {
-  TSEL = null; TLIM = lim && (lim.b || lim.e) ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true;
+  TSEL = TREC = null; TALL = false; TLIM = lim && (lim.b || lim.e) ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true;
   $('tsheet').hidden = false; typeDraw(); if (!TLIM.b && !TLIM.e) $('tq').focus();
 }
 const typeClose = () => { $('tsheet').hidden = true; };
@@ -1383,18 +1444,20 @@ function typeGo() {
   const q = $('tq').value.trim(), say = t => { $('terr').textContent = t; }; say('');
   if (!q) { say('Enter a construction item'); return $('tq').focus(); }
   const lim = {}; for (const k of ['b', 'e']) { const v = $('t' + k).value.trim(); lim[k] = !v ? null : TLIM[k] && TLIM[k].t === v ? TLIM[k] : {t: v}; if (v && !/\d\+\d\d/.test(v)) { say('Enter a station like 198+84'); return $('t' + k).focus(); } }
-  if (lim.e && !lim.b) { say('Enter the begin station'); return $('tb').focus(); }
-  let it = TSEL; if (!it) { const h = typeHits(); if (h.length === 1) it = h[0]; else if (h.length) return say('Pick one of the items'); }
-  const text = limText(lim.b, lim.e);
-  if (it) { const stg = TSEL ? +$('tstage').value : Math.max(0, lastStage(it.key)); noteLimits(it.key, stg, lim.b, lim.e); typeClose(); return openItem(it.key, stg); }
+  if (lim.e && !lim.b && !lim.e.auto) { say('Enter the begin station'); return $('tb').focus(); }
+  let it = TSEL; if (!it && !TREC) { const h = typeHits(); if (THITS.length || h.length > 1) return say('Pick one of the items'); if (h.length) it = h[0]; }
+  const plan = TREC && ['b', 'e'].every(k => !lim[k] || lim[k].auto), text = limText(lim.b, lim.e);
+  if (it) { const stg = TSEL ? +$('tstage').value : Math.max(0, lastStage(it.key)); if (!plan) noteLimits(it.key, stg, lim.b, lim.e); typeClose(); return openItem(it.key, stg); }      // plan stations left as they are are not written down as the day's limits
   if (!VF.on()) return say('No diagram with that name');
-  typeClose(); VF.request({item: q, stations: text.replace(/^(Limits|Station|End station): /, ''), gps: lvFresh() ? `${LV.pos.lat.toFixed(6)}, ${LV.pos.lon.toFixed(6)} · ${LV.text}` : '', form: 1});
+  typeClose(); VF.request({item: q, stations: plan ? [recSta(TREC), recSide(TREC), recAt(TREC)].filter(Boolean).join(', ') : text.replace(/^(Limits|Station|End station): /, ''), gps: !TREC && lvFresh() ? `${LV.pos.lat.toFixed(6)}, ${LV.pos.lon.toFixed(6)} · ${LV.text}` : '', form: 1});
 }
 $('vtype').addEventListener('click', () => typeOpen()); $('tshx').addEventListener('click', typeClose); $('tgo').addEventListener('click', typeGo);
-$('tq').addEventListener('input', () => { TSEL = null; $('terr').textContent = ''; typeDraw(); });
+$('tq').addEventListener('input', () => { if (TREC) for (const k of ['b', 'e']) if (TLIM[k] && TLIM[k].auto) { TLIM[k] = null; $('t' + k).value = ''; } TSEL = TREC = null; TALL = false; $('terr').textContent = ''; typeDraw(); });
 $('tq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('tq').blur(); } });
 for (const k of ['b', 'e']) { $('t' + k).addEventListener('input', () => { $('terr').textContent = ''; }); $('t' + k + 'h').addEventListener('click', () => { $('terr').textContent = limPick(TSEL, {b: 'toffer', t: 'toft', p: 'topl', h: 'tohr'}, x => { TLIM[k] = x; $('t' + k).value = x.t; }) ? '' : 'No current position. Wait for the station to show.'; }); }
-$('tsug').addEventListener('click', e => { const b = e.target.closest('[data-k]'), it = b && ITEMS.find(i => i.key === b.dataset.k); if (!it) return; TSEL = it; $('tq').value = it.title; $('terr').textContent = ''; typeDraw(); });
+$('tsug').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.all) { TALL = true; return typeDraw(); } if (b.dataset.r) return typePick(THITS[+b.dataset.r]); const it = ITEMS.find(i => i.key === b.dataset.k); if (!it) return; TSEL = it; $('tq').value = it.title; $('terr').textContent = ''; typeDraw(); });
+$('tcard').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b || !TREC) return; if (b.dataset.tm) return openBig('st', b); if (b.dataset.td) return VF.openDocs(rowOf('st'), +b.dataset.td);
+  let ok = false; try { await navigator.clipboard.writeText(recCopy(TREC)); ok = true; } catch (x) {} b.textContent = ok ? 'Copied' : 'Could not copy'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copy'; }, 1800); });
 
 let GPS = null;
 // ---- data: plain files on the Claude page; encrypted files on the installed app (meta vc-mode = enc) ----
@@ -1415,13 +1478,39 @@ async function tryCode(code) {      // true when the code opens the file index
 }
 function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); liveBoot(); draw(); }).catch(() => {});
-  getJSON('today.json').then(d => { DAYS = d.days || []; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; drawWork(); draw(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
+  getJSON('today.json').then(d => { DAYS = d.days || []; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; drawWork(); draw(); rfiNote(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
-    BUNDLE = d; ITEMS = VF.merge(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
+    BUNDLE = d; ITEMS = VF.merge(d); upAt(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
     draw(); route(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendRun();
   }).catch(() => { $('list').innerHTML = '<p class="hint">The diagrams did not load. Close and reopen the app.</p>'; });
 }
 async function refresh() { if (!ENC) return; try { INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))); BUNDLE = await getJSON('items.json'); } catch (e) {} await VF.cloud(); }
+// ---- a newer app on the site (user 12/23/26: changes reach the phone by themselves): looked for when the inspector comes back to the app and every 5 minutes; loaded at once when he
+// comes back and nothing is open or half done, otherwise offered with a button, so a photo, a running station or typed text is never lost ----
+let UPV = '', UPT = 0, UPICK = false, UPNEW = false;
+const upBuild = h => ((h.match(/<meta name="vc-build" content="([^"]*)">/) || [])[1] || '');
+function upAt(d) { const a = d.stamp && d.stamp.at; $('upat').textContent = 'Last update: ' + (a ? new Date(a).toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}) : d.built); }
+function upFree() {      // nothing on the screen would be lost by loading the app again
+  if (UPICK || SHOT || LV.id !== null || document.body.classList.contains('viewing') || document.querySelector('.spin')) return false;
+  if (['page', 'mapv', 'doc', 'live', 'vsheet', 'tsheet', 'camv', 'ksheet'].some(i => !$(i).hidden) || $('saveall').disabled) return false;
+  return ![...document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]), textarea')].some(e => e.id !== 'code' && e.value.trim() && e.offsetParent);
+}
+async function upFind() {      // true: the site has a newer page or newer data than the ones running here
+  const idx = JSON.stringify(JSON.parse(new TextDecoder().decode(await dec('enc/index.bin')))), r = await fetch('./'); if (!r.ok) throw new Error('net');
+  const b = upBuild(await r.text()), mine = (document.querySelector('meta[name="vc-build"]') || {}).content || ''; return idx !== UPV || (!!b && b !== mine);
+}
+function upBar(text, button) { const b = $('upbar'); b.children[0].textContent = text; b.children[1].hidden = !button; b.hidden = false; }
+function upLoad() { try { sessionStorage.setItem('vc-up', '1'); } catch (e) {} location.reload(); }
+function upSaid() { let s = null; try { s = sessionStorage.getItem('vc-up'); sessionStorage.removeItem('vc-up'); } catch (e) {} if (!s) return; upBar('Updated just now', false); setTimeout(() => { if (!UPNEW) $('upbar').hidden = true; }, 4000); }      // the tab comes back by its #name
+async function upCheck(back) {
+  if (!ENC || !KEY || !UPV || !navigator.onLine || document.hidden || Date.now() - UPT < 20000) return; UPT = Date.now();
+  try { if (!UPNEW && !(await upFind())) return; } catch (e) { return; }
+  UPNEW = true; if (back && upFree() && !document.hidden) return upLoad(); upBar('Update ready', true);
+}
+for (const i of ['cam', 'photo']) { $(i).addEventListener('click', () => { UPICK = true; }); for (const n of ['change', 'cancel']) $(i).addEventListener(n, () => { UPICK = false; }); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => upCheck(true), 600); }); addEventListener('online', () => upCheck(false)); setInterval(() => upCheck(false), 300000);
+$('upbar').children[1].addEventListener('click', upLoad);
+$('upnow').addEventListener('click', async () => { if (!navigator.onLine) return void ($('upmsg').textContent = 'No signal. Try again with signal.'); $('upnow').disabled = true; $('upmsg').textContent = 'Checking…'; try { if (UPNEW || await upFind()) return upLoad(); $('upmsg').textContent = 'You have the latest version.'; } catch (e) { $('upmsg').textContent = 'No signal. Try again with signal.'; } $('upnow').disabled = false; });
 async function start() {
   VF.wire(); load(); route();
   if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its construction item and stage, then saved in your record under the day it was taken. The match is made by AI from what is visible: check it, and use "Change stage" if it is wrong. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
@@ -1435,7 +1524,7 @@ async function start() {
 }
 function opened() {
   document.body.classList.remove('locked'); fitVerify(); $('offline').style.display = 'caches' in self ? 'flex' : 'none'; $('lockcard').style.display = 'flex';
-  loadAll(); VF.init();
+  UPV = JSON.stringify(INDEX); $('uprow').style.display = 'flex'; upSaid(); loadAll(); VF.init();
   if ('caches' in self) { const keep = new Set(Object.values(INDEX)); caches.open('vc-data-v1').then(c => c.keys().then(ks => ks.forEach(r => { const p = 'enc/' + r.url.split('/enc/')[1]; if (!keep.has(p)) c.delete(r); }))).catch(() => {}); }
 }
 $('unlock').addEventListener('click', async () => {
