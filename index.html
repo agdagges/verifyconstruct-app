@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="bb8250d98c00">
+<meta name="vc-build" content="5f8d0b2b73ea">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -211,7 +211,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .cvv{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none}#camw{position:absolute;inset:0;overflow:hidden}#camvid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .wph{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
 .cvo{position:absolute;left:12px;right:12px;background:rgba(0,0,0,.72);border-radius:12px;padding:10px 14px}.cvo[hidden]{display:none}
-.cvtop{top:calc(12px + env(safe-area-inset-top))}#cvsta{font:600 clamp(26px,8.5vw,44px)/1.1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.01em}#cvsub{font-size:14.5px;font-variant-numeric:tabular-nums;margin-top:3px}
+.cvtop{top:calc(12px + env(safe-area-inset-top))}#cvsta{font:600 clamp(26px,8.5vw,44px)/1.1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.01em}#cvsub{font-size:14.5px;font-variant-numeric:tabular-nums;margin-top:3px}#cvyou{font-size:13.5px;font-weight:600;margin-bottom:2px}#camv.pin #cvsta{font-size:clamp(20px,6.2vw,30px)}
 .cvbot{position:absolute;left:12px;right:12px;bottom:68px;display:flex;flex-direction:column;gap:8px}.cvbot .cvo{position:static}
 #cvrec{padding:0 14px}#cvrec button{background:none;border:0;color:#fff;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
 #cvfold{display:flex;width:100%;min-height:30px;align-items:center;justify-content:center}#cvfold svg,#cvpx svg,#cvother svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}#cvfold[aria-expanded="false"] svg{transform:rotate(180deg)}#cvfold[hidden],#cvlist[hidden],#cvother[hidden]{display:none}
@@ -219,7 +219,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .cvr b{flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}.cvr span{flex:none;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
 .tdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2a6ab5;margin-right:7px;vertical-align:1px}.cvr .tdot{background:#7fb6ff}.tok{font-style:normal;margin-left:7px;color:#1a7f4b;font-weight:700}.cvr .tok{color:#8fe3b0}
 #cvother{display:flex;width:100%;min-height:46px;align-items:center;justify-content:center;gap:8px;font-size:15.5px!important;font-weight:600!important;border-top:1px solid rgba(255,255,255,.28)!important}
-#cvpin{display:flex;align-items:center;gap:8px;padding:9px 0}#cvpin[hidden]{display:none}#cvpin>div{flex:1;min-width:0}#cvpt{display:block;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#cvpd{display:block;font-size:14.5px;font-variant-numeric:tabular-nums;margin-top:2px}#cvpx{width:46px;height:46px;margin-right:-10px;display:flex;align-items:center;justify-content:center;flex:none}
+#cvpin{display:flex;align-items:center;gap:8px;padding:9px 0}#cvpin[hidden]{display:none}#cvpin>div{flex:1;min-width:0}#cvpt{display:block;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#cvpd{display:block;font-size:16.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:3px;overflow-wrap:anywhere}#cvpx{width:46px;height:46px;margin-right:-10px;display:flex;align-items:center;justify-content:center;flex:none}
 #tsheet.over{z-index:12}#tsheet.over .vtwo,#tsheet.over #tgo,#tsheet.over #tstage,#tsheet.over #toffer,#tsheet.over #tcard{display:none}
 #tside{grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink)}#tside[hidden]{display:none}#tside button{min-height:46px;font-weight:600;color:var(--ink)}#tside button[aria-pressed="true"]{color:#fff}
 @media (prefers-color-scheme:dark){.tdot{background:#7fb6ff}.tok{color:#8fe3b0}}
@@ -464,7 +464,7 @@ body.viewing #view{display:flex}
 <div id="camv" role="dialog" aria-modal="true" aria-label="Camera with the live station" hidden>
   <div class="cvv">
     <div id="camw"><video id="camvid" playsinline autoplay muted></video><div id="camfz" aria-hidden="true"><canvas></canvas><canvas></canvas></div></div>
-    <div class="cvo cvtop"><div id="cvsta" role="status" aria-live="off"></div><div id="cvsub"></div></div>
+    <div class="cvo cvtop"><div id="cvyou">Your position</div><div id="cvsta" role="status" aria-live="off"></div><div id="cvsub"></div></div>
     <div class="cvbot">
       <div class="cvo cvoffer" id="cvoffer" hidden><p id="cvoft" role="status"></p><div class="vtwo"><button type="button" class="cvw on" id="cvopl"></button><button type="button" class="cvw" id="cvohr"></button></div></div>
       <div class="cvo" id="cvrec">
@@ -1458,8 +1458,19 @@ const hereLim = () => lvFresh() ? {t: GPS.label(LV.r.primary[0], LV.r.primary[1]
 // where the phone is, not what the camera points at. If the phone does not give the app its camera, the button opens the phone's own camera. ----
 let CAM = null, CAMBAD = false, LIM = {b: null, e: null};
 const camCan = () => LV.id !== null && !CAMBAD && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-function camLim() { for (const k of ['b', 'e']) { const x = LIM[k], B = $('cv' + k); B.textContent = x ? (k === 'b' ? 'Begin ' : 'End ') + x.t.replace(/^"[^"]*" /, '') + (x.plan ? ' plan' : '') : k === 'b' ? 'Set begin' : 'Set end'; B.classList.toggle('set', !!x); } }
-function takeLim() { const l = LIM.b || LIM.e ? {b: LIM.b, e: LIM.e} : null; LIM = {b: null, e: null}; camLim(); return l; }
+const limLine = x => (x.t.match(/^"([^"]*)" /) || [])[1] || '', limShort = (x, line) => (line ? x.t : x.t.replace(/^"[^"]*" /, '')).replace(/\.\d+$/, '');
+function camLim() {      // filled = set by the inspector; outlined with "plan" = the picked item's plan station, left as it is
+  const two = !!(LIM.b && LIM.e && limLine(LIM.b) !== limLine(LIM.e));      // an item whose ends are on two lines names the line of each
+  for (const k of ['b', 'e']) { const x = LIM[k], B = $('cv' + k); B.textContent = x ? (k === 'b' ? 'Begin ' : 'End ') + limShort(x, two) + (x.plan ? ' plan' : '') : k === 'b' ? 'Set begin' : 'Set end'; B.classList.toggle('set', !!x && !x.auto); }
+}
+const limOwn = () => ['b', 'e'].some(k => LIM[k] && !LIM[k].auto);
+// Begin and End follow the picked item's plan stations (user, 12/23/26: "proceed with this design implementation") until the inspector sets one from where he stands.
+// Left as they are, they are not written into the day's limits (as on the Item screen); once one end is set, both go into the stage's note, each with where it came from.
+function pinLim() {
+  let ch = false; for (const k of ['b', 'e']) { if (LIM[k] && !LIM[k].auto) continue; const p = planLim(PIN && PIN.r, k); if ((LIM[k] ? LIM[k].t : '') !== (p ? p.t : '')) { LIM[k] = p; ch = true; } }
+  if (ch) { $('cvoffer').hidden = true; camLim(); }
+}
+function takeLim() { const l = limOwn() ? {b: LIM.b, e: LIM.e} : null; LIM = {b: null, e: null}; pinLim(); camLim(); return l; }
 // The direction the phone faces, from its compass (12/22/26): asked for once, from the tap that opens the camera, and saved with a photo taken in the app.
 // It is the phone's own magnetic reading; steel and equipment nearby pull it off.
 const HEAD = {on: false, deg: null, acc: null, at: 0};
@@ -1540,7 +1551,7 @@ async function camStart(lens) {
 }
 function camStop() { zStop(); if (CAM) CAM.getTracks().forEach(t => t.stop()); CAM = null; $('camvid').srcObject = null; }
 function camOpen() { LIM = {b: null, e: null}; camLim(); PINCH = false; Z.hold = false; ZF.on = false; ZF.n++; $('camfz').classList.remove('on'); $('cvfail').hidden = true; $('cvoffer').hidden = true; $('camv').hidden = false; CVKEY = ''; NEARS.cam.at = null; headStart(); lvPaint(); Z.z = 1; Z.dig = 1; zPaint(); camStart(); }
-function camClose(quiet) { if ($('camv').hidden) return; if (CAMPICK) typeClose(); camStop(); $('camv').hidden = true; if (!quiet && (LIM.b || LIM.e)) typeOpen(LIM); }      // limits set but no photo: they go to the typed item
+function camClose(quiet) { if ($('camv').hidden) return; if (CAMPICK) typeClose(); camStop(); $('camv').hidden = true; if (!quiet && limOwn()) typeOpen(LIM); }      // limits set but no photo: they go to the typed item
 // A photo saved black (12/23/26, 8:55 AM: the phone handed over a frame before the camera had a picture): the frame is looked at first, tried again for about
 // a second and a half, and never saved black; the inspector is told and can use the phone's own camera.
 function camDark(c) { const t = document.createElement('canvas'); t.width = t.height = 24; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 10) return false; return true; }
@@ -1572,7 +1583,14 @@ let PINCH = false;
   for (const g of ['gesturestart', 'gesturechange']) B.addEventListener(g, e => e.preventDefault());      // the page itself never zooms
   $('camvid').addEventListener('resize', zFit); $('camvid').addEventListener('loadedmetadata', zFit); addEventListener('resize', () => { if (!$('camv').hidden) zFit(); }); }
 $('cvshot').addEventListener('click', camShot); $('cvclose').addEventListener('click', () => camClose()); $('cvfx').addEventListener('click', () => camClose(true));
-for (const k of ['b', 'e']) $('cv' + k).addEventListener('click', () => limPick(null, {b: 'cvoffer', t: 'cvoft', p: 'cvopl', h: 'cvohr'}, x => { LIM[k] = x; camLim(); }));
+for (const k of ['b', 'e']) $('cv' + k).addEventListener('click', () => {
+  const p = planLim(PIN && PIN.r, k), set = x => { $('cvoffer').hidden = true; LIM[k] = x; camLim(); };
+  if (!p) return limPick(null, {b: 'cvoffer', t: 'cvoft', p: 'cvopl', h: 'cvohr'}, x => { LIM[k] = x; camLim(); });
+  const line = limLine(p), c = lvFresh() && (LV.r.all.find(x => x[0] === line) || LV.r.primary), h = c ? {t: GPS.label(c[0], c[1]), acc: LV.acc, how: LV.how, gps: 1} : null;      // the reading on the item's own line
+  if (!h) { $('cvoffer').hidden = true; return; }      // no reading to take: the plan station stays
+  $('cvoft').textContent = `${PIN.r.t}: ${k === 'b' ? 'begin' : 'end'}`; $('cvopl').textContent = 'Plan ' + limShort(p); $('cvohr').textContent = 'Here ' + limShort(h, limLine(h) !== line);
+  $('cvopl').onclick = () => set(p); $('cvohr').onclick = () => set(h); $('cvoffer').hidden = false;
+});
 document.addEventListener('visibilitychange', () => { if ($('camv').hidden || !$('cvfail').hidden) return; if (document.hidden) camStop(); else camStart(Z.base < 1 ? Z.uw : null); });      // the camera is let go while the app is behind
 
 // ---- "Item" (was "Type"; user, 12/23/26: "type in a construction item and location and you can give me the direct stationing"; "Proceed with this design implementation"):
@@ -1666,10 +1684,12 @@ function nearRecs(all, o) {      // o: {list, lim: feet along, acc: the phone's 
   return out.sort((x, y) => x.score - y.score || x.r.t.localeCompare(y.r.t));
 }
 const nearSay = g => { const d = Math.round(g.along); return d < 1 ? 'Here' : `${d} ft ${g.s < g.lo ? 'ahead' : 'back'}`; };
-function pinSay(r, all) {      // Begin 20 ft back · End 455 ft ahead; an item with one station on the plans shows that one, with no note about the other
-  const g = recGauge(r, all); if (!g) return recSta(r);
-  const one = (name, at) => { const d = Math.round(at - g.s); return `${name} ${Math.abs(d) < 1 ? 'here' : `${Math.abs(d)} ft ${d > 0 ? 'ahead' : 'back'}`}`.trim(); };
-  return g.sp.z === undefined ? one(g.sp.end || '', g.sp.a).replace(/^h/, 'H') : `${one('Begin', g.sp.a)} · ${one('End', g.sp.z)}`;
+// The picked item in the camera shows its plan begin and end and nothing worked out from the phone (user, 12/23/26: "There should just be the per plan
+// beggining and ending station for the particular construction item"). A diagram the station list has no entry for has only its title's stations (decimals dropped).
+const noDec = t => t.replace(/(\+\d\d)\.00\b/g, '$1');
+const pinSta = r => r.k === 'dg' ? noDec(recSta(r)) : recSta(r);
+function planLim(r, k) {      // that end's plan station, as the camera's Begin or End starts out: null for a work location (its stations are scaled, not called out) and for an end the plans do not give
+  if (!r || !r.b) return null; const p = k === 'b' ? (r.one === 'END' ? null : r.b) : r.one === 'END' ? r.b : r.e, t = p && `"${p[0]}" ${f2(p[1])}`; return p ? {t: r.k === 'dg' ? noDec(t) : t, plan: 1, auto: 1} : null;
 }
 const mySide = all => { const c = all.find(x => x[0] === 'A'); return !c ? null : Math.abs(c[2]) < 30 ? 'M' : c[2] < 0 ? 'Lt' : 'Rt'; };
 // The list the ranking reads: the station list (a work location only while it is in the day's activities or has a diagram: an old activity is not a suggestion)
@@ -1716,9 +1736,9 @@ function pinTick() {
   if (g.along > Math.max(200, 3 * LV.acc)) PIN = null;
 }
 function camNear() {
-  if ($('camv').hidden) return; pinTick(); const rows = PIN ? [] : nearNow('cam', 'auto') || [], key = PIN ? 'pin' : (CVFOLD ? 'f|' : 'o|') + rows.map(x => x.r.t + x.td + x.r.ok).join('|');
+  if ($('camv').hidden) return; pinTick(); pinLim(); $('camv').classList.toggle('pin', !!PIN); const rows = PIN ? [] : nearNow('cam', 'auto') || [], key = PIN ? 'pin' : (CVFOLD ? 'f|' : 'o|') + rows.map(x => x.r.t + x.td + x.r.ok).join('|');
   $('cvpin').hidden = !PIN; $('cvfold').hidden = !!PIN; $('cvfold').setAttribute('aria-expanded', !CVFOLD); $('cvlist').hidden = !!PIN || CVFOLD; $('cvother').hidden = !!PIN || CVFOLD;
-  if (PIN) { $('cvpt').innerHTML = nearName({r: PIN.r, td: PIN.r.td}); $('cvpd').textContent = lvFresh() ? pinSay(PIN.r, LV.r.all) : recSta(PIN.r); return; }
+  if (PIN) { $('cvpt').innerHTML = nearName({r: PIN.r, td: PIN.r.td}); $('cvpd').textContent = pinSta(PIN.r); return; }
   if (key !== CVKEY) { CVKEY = key; $('cvlist').innerHTML = rows.map((x, i) => `<button type="button" class="cvr" data-cn="${i}"><b>${nearName(x)}</b><span></span></button>`).join(''); }
   rows.forEach((x, i) => { const s = $('cvlist').children[i]; if (s) s.lastElementChild.textContent = nearSay(x.g); });
 }
