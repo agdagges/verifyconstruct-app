@@ -207,6 +207,11 @@ const VF = (() => {
   const openRq = id => allRq().find(x => x.id === id && OPEN.includes(x.status));
   function putWait(x, p) { const e = add(dayOf(p.at), WAITS, 0, 'wait:' + p.id, JSON.stringify({id: p.id, k: waitKey(x), at: p.at, where: p.where || '', taken: p.taken || '', ...(p.more || {})})); e.title = 'Photo for a diagram being built'; e.label = String(x.item).slice(0, 200); keep(); sync(); }
   async function saveWait(rid, url, where, taken, at, more) { const x = allRq().find(q => q.id === rid); if (!x) throw new Error('The request is gone.'); const id = uid('ph'), t = at || Date.now(); await put('blobs', id, await (await fetch(url)).blob()); putWait(x, {id, at: t, where, taken, more}); drawWork(); return {id, day: dayOf(t)}; }
+  async function saveWaits(rid, l) {      // the photos of a set for one build; back come the ones that were stored. The request is looked up once: it can leave the phone meanwhile
+    const x = allRq().find(q => q.id === rid), ok = []; if (!l.length) return ok; if (!x) throw new Error('The request is gone.');
+    for (const p of l) { const id = uid('ph'); try { await put('blobs', id, await (await fetch(p.url)).blob()); } catch (e) { continue; } putWait(x, {id, at: p.at || Date.now(), where: p.where, taken: p.taken, more: p.head}); ok.push(p); }
+    drawWork(); return ok;
+  }
   function dropWait(id) { const e = Object.values(R.cur).find(e => e.item === WAITS && e.v && e.f === 'wait:' + id); if (e) { add(e.day, WAITS, 0, e.f, ''); keep(); sync(); } }
   const joinTo = x => isStop(x) ? openRqs().find(y => y.id !== x.id && y.item === x.item && y.item && !/^Field photo /.test(y.item)) : null;      // the same item is being built from another photo
   function join(id) { const x = allRq().find(q => q.id === id), y = x && joinTo(x); if (!y) return; for (const p of unplaced(x)) putWait(y, p); drawWork(); }
@@ -277,12 +282,25 @@ const VF = (() => {
     if (!c || !c.ph.length) { if (box) box.remove(); return; }
     if (!box) { const v = d.querySelector('.card.vw'); if (!v) return; box = d.createElement('div'); box.id = 'vc-photos'; box.className = 'card'; v.before(box); }
     const key = JSON.stringify([day, item, stage, c.ph.map(p => p.id), c.pdf]); if (box.dataset.k === key) return; box.dataset.k = key;
-    box.innerHTML = `<div class="vph"><b>${us(day)}${c.ph.length > 1 ? ` · ${c.ph.length} photos` : ''}</b><button type="button" class="vpl" data-a="move">Change stage</button></div><div class="vpg">` + c.ph.map(p => `<button type="button" class="vpi" data-p="${esc(p.id)}" aria-label="Field photo, ${clock(p.at)}"><img alt="" data-ph="${esc(p.id)}"><span>${clock(p.at)}</span></button>`).join('') +
+    box.innerHTML = `<div class="vph"><b>${us(day)}${c.ph.length > 1 ? ` · ${c.ph.length} photos` : ''}</b><button type="button" class="vpl" data-a="move">Change stage</button></div><div class="vpg">` + c.ph.map(p => `<div class="vpw"><button type="button" class="vpi" data-p="${esc(p.id)}" aria-label="Field photo, ${clock(p.at)}"><img alt="" data-ph="${esc(p.id)}"><span>${clock(p.at)}</span></button><button type="button" class="vpx" data-d="${esc(p.id)}" aria-label="Delete field photo, ${clock(p.at)}">${TRASH}</button></div>`).join('') +
       `<button type="button" class="vpi vpa" data-a="add"><b aria-hidden="true">+</b>Add photo</button></div>` + (c.pdf.ask ? `<button type="button" class="vc-btn alt vpo" data-a="ask">Answer needed</button>` : c.pdf.label && !c.pdf.ok ? `<div class="vps">${c.pdf.label}</div>` : '');
-    box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (b.dataset.p) return onePhoto(c.ph.find(p => p.id === b.dataset.p)); if (a === 'add') addPage(c); else if (a === 'ask') request(); else if (a === 'move') movePage(day, item, stage); };
+    box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (b.dataset.d) return photoAsk(c, c.ph.find(p => p.id === b.dataset.d)); if (b.dataset.p) return onePhoto(c.ph.find(p => p.id === b.dataset.p), c); if (a === 'add') addPage(c); else if (a === 'ask') request(); else if (a === 'move') movePage(day, item, stage); };
     thumbs(box);
   }
-  function onePhoto(p) { page(`Field photo · ${clock(p.at)}`, `<img class="big" alt="Field photo" data-ph="${esc(p.id)}">${p.where ? `<p class="hint">${esc(p.where)}</p>` : ''}`); thumbs(); }
+  function onePhoto(p, c) { page(`Field photo · ${clock(p.at)}`, `<img class="big" alt="Field photo" data-ph="${esc(p.id)}">${p.where ? `<p class="hint">${esc(p.where)}</p>` : ''}<div class="row"><button type="button" class="btn stp" id="phdel">Delete photo</button></div>`); $('phdel').onclick = () => photoAsk(c, p); thumbs(); }
+  // Delete one field photo of an Item Stage (user, 12/23/26: "Give me the option to delete field photos in item stages on the diary report section"): the bin on the photo, or "Delete
+  // photo" under the opened one, with one question. Written as an empty entry for the photo, so it leaves the card on every device; the Item Stage PDF is made again from the photos that stay
+  // (settle). With the last photo the card leaves the day; the checks stay in the record. A photo still waiting on this phone is not uploaded any more.
+  const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.2 10.5v5.5M13.8 10.5v5.5"/></svg>';
+  function photoAsk(c, p) {
+    if (!p) return; const D = document.createElement('dialog'), last = stagePhotos(c.day, c.item, c.stage).filter(id => id !== p.id).length === 0; D.className = 'stopd'; D.setAttribute('aria-labelledby', 'phd-t');
+    D.innerHTML = `<b id="phd-t">Delete this field photo?</b><span class="hint">${clock(p.at)}${last ? ' · the only photo on this Item Stage, so its card is removed from the day' : ''}</span><div class="vtwo"><button type="button" class="btn alt" data-k="0">Keep</button><button type="button" class="btn stp" data-k="1">Delete</button></div>`;
+    D.addEventListener('close', () => D.remove()); D.addEventListener('click', e => { if (e.target === D) return D.close(); const b = e.target.closest('button'); if (!b) return; D.close(); if (b.dataset.k === '1') photoDel(c, p.id); });
+    document.body.appendChild(D); D.showModal();
+  }
+  function photoDel(c, id) {
+    add(c.day, c.item, c.stage, 'photo:' + id, ''); del('blobs', id).catch(() => {}); settle(c.day, c.item, c.stage); drawWork(); if (!$('page').hidden) closePage(); else redraw();
+  }
   const DOWN = '<path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/>', CAM = '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/>';
   const icon = p => `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   function waitPage(id) {      // the photos of a diagram that is being built, and "Add photo"
@@ -629,5 +647,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {unremove, saveWait, waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).some(x => x.status !== 'cancelled'), stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {unremove, saveWait, saveWaits, settle, waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).some(x => x.status !== 'cancelled'), stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
