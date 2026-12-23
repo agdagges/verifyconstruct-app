@@ -1,6 +1,6 @@
 // VerifyConstruct: field-check record, sheet viewer and diagram requests (12/21/26). Used by the installed app only: it needs the
 // vc-stage-match service (meta vc-match) and the access code. index.html calls VF.* and works without them on the Claude page.
-// Shares index.html's globals: ITEMS, MEM, TODAY, DAYS, GPS, APPCODE, MATCH_URL, $, esc, copyFrom, shrink, position, exifGps, openItem, pendRun, stakeMerge.
+// Shares index.html's globals: ITEMS, MEM, TODAY, DAYS, GPS, APPCODE, MATCH_URL, $, esc, copyFrom, shrink, camRead, readWhere, stampLines, stampPhoto, position, exifGps, openItem, pendRun, stakeMerge.
 const VF = (() => {
   const on = () => !!(MATCH_URL && APPCODE), base = () => MATCH_URL.replace(/\/+$/, '');
   const call = async (path, opt = {}) => {
@@ -194,9 +194,9 @@ const VF = (() => {
     const at0 = new Set(Object.values(R.cur).filter(e => e.v && e.item === c.item && e.stage === c.stage && e.f.startsWith('photo:')).map(e => e.at));
     for (const f of files) {
       let url, g = null, when = new Date(); try { url = await shrink(f, 1568); } catch (e) { bad++; continue; }
-      if (cam) { say('Getting your position…'); g = await position(); } else try { const h = await f.slice(0, 262144).arrayBuffer(); try { g = exifGps(h); } catch (e) {} when = exifDate(h) || (f.lastModified ? new Date(f.lastModified) : when); } catch (e) {}
+      if (cam) { say('Getting your position…'); g = await camRead(); } else try { const h = await f.slice(0, 262144).arrayBuffer(); try { g = exifGps(h); if (g) g.src = 'the photo'; } catch (e) {} when = exifDate(h) || (f.lastModified ? new Date(f.lastModified) : when); } catch (e) {}
       if (when > new Date()) when = new Date(); if (!cam && at0.has(when.getTime())) { had++; continue; } at0.add(when.getTime());
-      const r = g && GPS ? GPS.station(g.lat, g.lon) : null; L.push({url, at: when.getTime(), where: r && r.primary ? `approx. ${GPS.fmtOne(r.primary)} (${cam ? 'your position' : 'the photo'})` : '', far: !!(r && c.it && offItem(c.it, r)),
+      const r = g && GPS ? g.r || GPS.station(g.lat, g.lon) : null; try { url = await stampPhoto(url, stampLines(g, when, null)); } catch (e) {} L.push({url, at: when.getTime(), where: readWhere(g), far: !!(r && c.it && offItem(c.it, r)),
         taken: when.toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'})}); }
     const save = async list => { say('Adding…'); const days = {}; for (const p of list) { try { const s = await savePhoto(p.url, c.item, c.stage, null, p.where, p.taken, p.at); days[s.day] = (days[s.day] || 0) + 1; } catch (e) { full = true; } } drawWork(); finish(days); };
     const finish = days => { if ($('page').hidden || !$('apm')) return; const away = Object.entries(days).filter(([d]) => d !== c.day), t = [...away.map(([d, n]) => `${n > 1 ? n + ' photos were' : '1 photo was'} taken on ${us(d)}, so ${n > 1 ? 'they are' : 'it is'} on that day's card.`), ...(had ? [`${had > 1 ? had + ' photos were' : '1 photo was'} already on this card.`] : []), ...(bad ? [`${bad > 1 ? bad + ' photos' : '1 photo'} could not be read.`] : []), ...(full ? ['Not every photo could be stored on this phone. Free some space and try again.'] : [])];

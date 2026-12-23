@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="f8ecdd9b0d54">
+<meta name="vc-build" content="3619d1c4fa54">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -298,7 +298,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #result b{font:600 22px/1.2 var(--display);letter-spacing:.01em;display:block}
 #result .err{color:var(--accent);font-weight:500}
 #herelist{display:flex;flex-direction:column;gap:8px}
-#matchbox img{width:100%;max-height:150px;object-fit:cover;border-radius:8px;display:block}
+#matchbox img{width:100%;max-height:150px;object-fit:cover;object-position:bottom;border-radius:8px;display:block}
 #matchbox .mt{font:600 20px/1.2 var(--display);letter-spacing:.01em}
 #matchbox .ev{font-size:14px;line-height:1.45}
 .stg{display:flex;flex-direction:column;gap:6px}
@@ -473,7 +473,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=5803d8c57a46"></script>
+<script src="field.js?v=405e4d738f4d"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -1219,6 +1219,40 @@ async function shrink(file, edge) {      // JPEG, long side at most edge pixels,
   c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.85);
 }
+// ---- the station stamp on every field photo (user, 12/23/26: a photo that goes into the diary "always has the live stationing stamp from the verify section").
+// The reading the Verify bar shows (station, offset, side and streets, layout sheet, accuracy, direction) with the date and time is drawn onto the picture itself,
+// so it goes wherever the photo goes: its card in Daily Report, the Item Stage PDF, the Field Checks PDF, the diary. With the live station off, the phone is asked
+// for its position when the photo is taken. The match service gets the picture without the stamp. STAMPED in the JPEG's comment tells the filing tools it is there. ----
+const STAMPED = 'VC-STAMP';
+function fixBest() {      // the phone's position now: the first fix within 35 ft, or the best one in 8 seconds
+  return new Promise(res => { if (!('geolocation' in navigator)) return res(null); let best = null, id = null, over = false; const end = () => { if (over) return; over = true; clearTimeout(t); if (id !== null) navigator.geolocation.clearWatch(id); res(best); }, t = setTimeout(end, 8000);
+    id = navigator.geolocation.watchPosition(p => { const ft = Math.round(p.coords.accuracy * 3.28084); if (!best || ft <= best.acc) best = {lat: p.coords.latitude, lon: p.coords.longitude, acc: ft}; if (ft <= 35) end(); }, e => { if (e.code === 1 || best) end(); }, {enableHighAccuracy: true, maximumAge: 5000}); if (over) navigator.geolocation.clearWatch(id); });
+}
+const liveRead = () => lvFresh() ? {lat: LV.pos.lat, lon: LV.pos.lon, r: LV.r, acc: LV.acc, how: LV.how, src: 'live station'} : null;
+async function camRead() {      // the reading for a photo just taken: the live station's, or one made the same way (stake corrections included)
+  const l = liveRead(); if (l) return l; const p = await fixBest(); if (!p) return null; if (!GPS) return {...p, src: 'your position'};
+  const [n, e] = GPS.ll2ne(p.lat, p.lon), c = STK.apply(n, e, Date.now()); return {...p, r: GPS.stationNE(c.N, c.E), how: c.how, src: 'your position'};
+}
+function readWhere(g, head) {      // the same reading as one line, for the photo's record
+  if (!g || !GPS) return ''; const r = g.r || GPS.station(g.lat, g.lon); return r.primary ? `approx. ${GPS.fmtOne(r.primary)}` + (g.acc ? `, ± ${g.acc} ft` : '') + (g.how ? ', corrected' : '') + (head ? `, facing ${head.pt}` : '') + ` (${g.src})` : '';
+}
+function stampLines(g, when, head) {
+  const at = when.toLocaleString('en-US', {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}).replace(',', ''), r = g && GPS ? g.r || GPS.station(g.lat, g.lon) : null, w = r && r.primary ? GPS.where(r) : null;
+  const top = r && r.primary ? GPS.label(r.primary[0], r.primary[1]) + ', ' + GPS.offOne(r.primary) : g ? 'Outside the stationed lines' : 'No GPS position';
+  const mid = w ? (r.A !== r.primary ? `${GPS.label(r.A[0], r.A[1])}, ${GPS.offOne(r.A)} · ` : '') + `${w.route} ${w.dir}` + (w.streets ? ' ' + w.streets : '') + (w.sheet ? ` (${w.sheet})` : '') : g && !(r && r.primary) ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}` : '';
+  return [top, mid, [at, g && g.acc ? `± ${g.acc} ft` : '', g && g.how ? 'corrected' : '', head ? 'facing ' + head.pt : ''].filter(Boolean).join(' · ')].filter(Boolean);
+}
+async function stampPhoto(url, lines) {      // a band along the bottom edge, large enough to read in the diary's two-column photo grid
+  const im = new Image(); await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = url; });
+  const W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d'), u = Math.min(W, H), pad = Math.round(u * 0.03), F = '-apple-system, "Helvetica Neue", Arial, sans-serif'; c.width = W; c.height = H; x.drawImage(im, 0, 0);
+  const rows = []; lines.forEach((l, i) => { let fs = Math.round(u * (i ? 0.038 : 0.066)); const font = () => { x.font = `${i ? 600 : 700} ${fs}px ${F}`; }; font();
+    if (!i) { while (x.measureText(l).width > W - 2 * pad && fs > 10) { fs--; font(); } rows.push([l, fs, 700]); return; }
+    let cur = ''; for (const w of l.split(' ')) { const n = cur ? cur + ' ' + w : w; if (cur && x.measureText(n).width > W - 2 * pad) { rows.push([cur, fs, 600]); cur = w; } else cur = n; } rows.push([cur, fs, 600]); });
+  const h = Math.round(rows.reduce((s, r) => s + r[1] * 1.25, 0) + pad * 1.3); x.fillStyle = 'rgba(10, 22, 34, .62)'; x.fillRect(0, H - h, W, h); x.fillStyle = '#fff'; x.textBaseline = 'top';
+  let y = H - h + pad * 0.7; for (const [l, fs, b] of rows) { x.font = `${b} ${fs}px ${F}`; x.fillText(l, pad, y + fs * 0.1); y += fs * 1.25; }
+  const bin = atob(c.toDataURL('image/jpeg', 0.88).split(',')[1]), t = unescape(encodeURIComponent(STAMPED + ' ' + lines.join(' | '))), n = t.length + 2, at = bin.charCodeAt(3) === 0xE0 ? 4 + bin.charCodeAt(4) * 256 + bin.charCodeAt(5) : 2;
+  return 'data:image/jpeg;base64,' + btoa(bin.slice(0, at) + '\xFF\xFE' + String.fromCharCode(n >> 8, n & 255) + t + bin.slice(at));
+}
 function stageList(cands, best) {
   return cands.map(i => `<div class="grp" style="margin:4px 0 0">${esc(i.title)}</div><div class="stg">` +
     i.stages.map((n, k) => `<button type="button" data-open="${esc(i.key)}" data-stage="${k}"${best && best.item_key === i.key && best.stage === k + 1 ? ' class="best"' : ''}>Stage ${k + 1} · ${esc(n)}</button>`).join('') + `</div>`).join('');
@@ -1263,22 +1297,21 @@ async function pickBuild(s) {      // the item pinned in the camera has no diagr
 }
 async function askMatch(s, cands, all) {      // {m, model} from the stage match service, {err} when it refuses, {off} when it cannot be reached
   if (navigator.onLine === false) return {off: true};
-  const payload = {image: s.url.split(',')[1], where: s.where, candidates: cands.slice(0, 8).map(i => ({key: i.key, title: i.title, loc: i.loc.join(' · '), look: i.look || '',
+  const payload = {image: (s.raw || s.url).split(',')[1], where: s.where, candidates: cands.slice(0, 8).map(i => ({key: i.key, title: i.title, loc: i.loc.join(' · '), look: i.look || '',
     stages: i.stages.map((n, k) => ({name: n, checks: all ? [] : ((i.checks || [])[k] || []).map(c => c[1])}))}))};
   try { const r = await fetch(MATCH_URL, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-VC-Code': APPCODE}, body: JSON.stringify(payload)}), j = await r.json().catch(() => ({}));
     return r.ok ? {m: j.match, model: j.model} : {err: j.error || `The match service answered ${r.status}.`}; }
   catch (e) { return {off: true}; }
 }
 async function matchPhoto(file, fromCamera, head) {      // head = the compass reading when the photo was taken in the app
-  let url = ''; try { url = await shrink(file, 1568); } catch (e) { return vsay('This photo could not be read. Try another one.'); }
+  const now = fromCamera ? camRead() : null; let url = ''; try { url = await shrink(file, 1568); } catch (e) { return vsay('This photo could not be read. Try another one.'); }
   vsay(''); mbShow(`<img alt="Field photo" src="${url}"><span class="vst"><span class="spin" aria-hidden="true"></span>Finding the item</span>`);
   let g = null, when = new Date(); if (!fromCamera) { try { const hd = await file.slice(0, 262144).arrayBuffer(), e = exifGps(hd); if (e) g = {...e, src: 'the photo'}; when = exifDate(hd) || (file.lastModified ? new Date(file.lastModified) : when); } catch (e) {} }
   if (when > new Date()) when = new Date();
-  const live = fromCamera && lvFresh() ? {r: LV.r, acc: LV.acc, how: LV.how} : null;      // a photo taken with the live station on carries that reading and its accuracy
-  if (!g && live) g = {lat: LV.pos.lat, lon: LV.pos.lon, src: 'live station'};
-  if (!g) g = await position();
-  let where = ''; if (g && GPS) { const r = live ? live.r : GPS.station(g.lat, g.lon); if (r.primary) where = `approx. ${GPS.fmtOne(r.primary)}` + (live ? `, ± ${live.acc} ft${live.how ? ', corrected' : ''}` : '') + (head ? `, facing ${head.pt}` : '') + ` (${g.src})`; }
-  const s = SHOT = {url, where, m: null, at: when.getTime(), day: mdy(when), taken: when.toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}),
+  if (now) g = await now;
+  const own = !!g; if (!g && !fromCamera) g = await position();      // an old photo without a location: where the phone is now helps to find the item, but it is not put on the photo
+  const where = readWhere(g, head), raw = url; try { url = await stampPhoto(raw, stampLines(own ? g : null, when, head)); } catch (e) {}      // never lose the photo over its stamp: without one the filing tools add it
+  const s = SHOT = {url, raw, where, m: null, at: when.getTime(), day: mdy(when), taken: when.toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}),
     gps: g ? `${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}${where ? ' · ' + where : ''}` : '', ll: g ? [g.lat, g.lon] : null, lim: fromCamera ? takeLim() : null, head: head ? {heading: head.deg, hacc: head.acc} : null,
     pick: fromCamera && PIN ? {t: recTitle(PIN.r), name: PIN.r.t, sta: [recSta(PIN.r), recSide(PIN.r), recAt(PIN.r)].filter(Boolean).join(', '), key: (recDia(PIN.r) || {}).key || ''} : null}, shown = () => SHOT === s;
   const pit = s.pick && s.pick.key ? ITEMS.find(i => i.key === s.pick.key) || null : null;      // the item pinned in the camera: its diagram, when it has one
@@ -1320,7 +1353,7 @@ $('matchbox').addEventListener('click', async e => {      // picking a stage sav
 
 // ---- photos waiting for signal (12/22/26): kept on the phone (VF.pend*), matched one by one when the service answers again; a match puts the photo
 // on its card as it does with signal, no match sends it to the builder. The line on Verify opens the first one so the inspector can choose the item. ----
-const pendOf = s => ({id: s.pend || (s.pend = 'pd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), url: s.url, where: s.where, at: s.at, day: s.day, taken: s.taken, gps: s.gps, ll: s.ll, lim: s.lim || null, head: s.head || null, pick: s.pick || null});
+const pendOf = s => ({id: s.pend || (s.pend = 'pd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), url: s.url, raw: s.raw, where: s.where, at: s.at, day: s.day, taken: s.taken, gps: s.gps, ll: s.ll, lim: s.lim || null, head: s.head || null, pick: s.pick || null});
 let PBUSY = false;
 async function pendPaint() { let n = 0; try { n = (await VF.pendAll()).length; } catch (e) {} const b = $('vpend'); b.hidden = !n; b.textContent = n ? `${plural(n, 'photo')} waiting for signal` : ''; fitVerify(); }
 async function pendRun() {
