@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="cc7352dd5742">
+<meta name="vc-build" content="fdf5c3cd8de6">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1261,7 +1261,7 @@ async function shrink(file, edge) {      // JPEG, long side at most edge pixels,
 // The reading the Verify bar shows (station, offset, side and streets, layout sheet, accuracy, direction) with the date and time is drawn onto the picture itself,
 // so it goes wherever the photo goes: its card in Daily Report, the Item Stage PDF, the Field Checks PDF, the diary. With the live station off, the phone is asked
 // for its position when the photo is taken. The match service gets the picture without the stamp. STAMPED in the JPEG's comment tells the filing tools it is there. ----
-const STAMPED = 'VC-STAMP';
+const STAMPED = 'VC-STAMP2';      // 2 = the panel at the top (12/23/26, 11 AM); VC-STAMP alone was the band along the bottom
 function fixBest() {      // the phone's position now: the first fix within 35 ft, or the best one in 8 seconds
   return new Promise(res => { if (!('geolocation' in navigator)) return res(null); let best = null, id = null, over = false; const end = () => { if (over) return; over = true; clearTimeout(t); if (id !== null) navigator.geolocation.clearWatch(id); res(best); }, t = setTimeout(end, 8000);
     id = navigator.geolocation.watchPosition(p => { const ft = Math.round(p.coords.accuracy * 3.28084); if (!best || ft <= best.acc) best = {lat: p.coords.latitude, lon: p.coords.longitude, acc: ft}; if (ft <= 35) end(); }, e => { if (e.code === 1 || best) end(); }, {enableHighAccuracy: true, maximumAge: 5000}); if (over) navigator.geolocation.clearWatch(id); });
