@@ -109,10 +109,11 @@ const VF = (() => {
     keep(); sync();
   }
   function dropPhoto(w) { add(w.day, w.item, w.stage, 'photo:' + w.id, ''); keep(); sync(); }      // taken off its card (the inspector named another item)
+  const limOf = s => s && s.lim ? limText(s.lim.b, s.lim.e) : '', limNote = s => limOf(s) ? ` Begin and end set by the inspector: ${limOf(s)}.` : '';      // (plan) = he took the plan station; without a mark he typed it
   async function autoRequest(shot, name, sta) {      // no diagram matched the photo: it goes to the builder as a request. sta = the plan stations of an item picked from the list in the camera
     const id = uid('ph'); await put('blobs', id, await (await fetch(shot.url)).blob());
-    const rq = {id: uid('rq'), at: shot.at || Date.now(), item: name ? name.slice(0, 120) : `Field photo ${shot.taken || ''} (no diagram matched)`.replace('  ', ' '), stations: sta || shot.gps || '', gps: shot.gps || '', photos: [id],
-      note: (sta ? `Sent from Verify: the inspector picked this item in the camera for the photo taken ${shot.taken || ''}. Plan stations from the app's station list: ${sta}. No diagram on the phone has it.` : name ? `Sent from Verify: the inspector typed this item for the photo taken ${shot.taken || ''}; no diagram on the phone has it.` : 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.') + (shot.m && shot.m.evidence ? ' Match service: ' + String(shot.m.evidence).slice(0, 1000) : '') + TAPPED};
+    const rq = {id: uid('rq'), at: shot.at || Date.now(), item: name ? name.slice(0, 120) : `Field photo ${shot.taken || ''} (no diagram matched)`.replace('  ', ' '), stations: [sta || shot.gps, limOf(shot)].filter(Boolean).join(' · ').slice(0, 300), gps: shot.gps || '', photos: [id],
+      note: (sta ? `Sent from Verify: the inspector picked this item in the camera for the photo taken ${shot.taken || ''}. Plan stations from the app's station list: ${sta}. No diagram on the phone has it.` : name ? `Sent from Verify: the inspector typed this item for the photo taken ${shot.taken || ''}; no diagram on the phone has it.` : 'Sent from Verify: no existing diagram matched this photo. Work out the construction item from the photo and its location.') + (shot.m && shot.m.evidence ? ' Match service: ' + String(shot.m.evidence).slice(0, 1000) : '') + limNote(shot) + TAPPED};
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
   // A Ready item (stored facts, tools/facts): the builder generates it in about 20 seconds. Asked for by the Build button and by
@@ -175,7 +176,7 @@ const VF = (() => {
     const was = fastOf(s.id).find(x => x.held && !shot); if (was) return again(was.id);
     const n = fastOf(s.id), live = n.find(x => ['phone', 'new', 'building', 'needs info', 'waiting for Mac'].includes(x.status)); if (live) return live.id;
     const rq = {id: 'fast-' + s.id + (n.length ? '-' + (n.length + 1) : ''), at: (shot && shot.at) || Date.now(), item: s.t, stations: [s.sta, s.w].filter(Boolean).join(' · '), gps: (shot && shot.gps) || '', photos: [],
-      note: `Build from stored facts: ${s.id} (tools/facts/status.py find). Build it with every RFI point stated on it.` + (shot ? ` Field photo taken ${shot.taken || ''}.` : '') + TAPPED};
+      note: `Build from stored facts: ${s.id} (tools/facts/status.py find). Build it with every RFI point stated on it.` + (shot ? ` Field photo taken ${shot.taken || ''}.` + limNote(shot) : '') + TAPPED};
     if (shot) { const id = uid('ph'); await put('blobs', id, await (await fetch(shot.url)).blob()); rq.photos = [id]; }
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
