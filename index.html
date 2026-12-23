@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="bc54641efed7">
+<meta name="vc-build" content="33fac530614a">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -127,7 +127,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .key{display:flex;gap:14px;font-size:12.5px;color:var(--muted);padding:6px 6px 0}.key span{display:flex;align-items:center;gap:5px}
 .dayh{display:flex;align-items:center;justify-content:space-between;min-height:32px}.dayh h3{font:600 19px/1.2 var(--display);letter-spacing:.02em;margin:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}.seg button{background:none;border:0;min-height:44px;cursor:pointer;font-weight:500;font-size:15px}.seg button[aria-pressed="true"]{background:var(--btn);color:#fff}
-.cib{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px}.cib>span{min-width:0}.cib b{display:block;font-weight:500}.cib .btn{flex:none}#cires,#cinear{display:flex;flex-direction:column;gap:6px}#cinear[hidden]{display:none}.cis{display:block;padding-bottom:6px}.cick{display:flex;align-items:center;gap:10px;min-height:44px}.cick input{width:22px;height:22px;flex:none}.mvp{position:relative;display:block}.mvp input{position:absolute;top:4px;right:4px;width:22px;height:22px}
+.mvp{position:relative;display:block}.mvp input{position:absolute;top:4px;right:4px;width:22px;height:22px}
 .tb{padding:10px;display:flex;flex-direction:column;gap:3px;flex:1;width:100%;box-sizing:border-box}
 .st{font-size:13px;color:var(--muted);margin-top:auto;padding-top:5px}.st.y{color:var(--ok);font-weight:600}.st.a{color:var(--accent);font-weight:600}
 .lt{cursor:default}.lt>.tb{background:none;border:0;text-align:left;cursor:pointer;min-height:104px}
@@ -348,7 +348,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
     <p class="hint">Saves every diagram on this phone (about 53 MB). Do it once on a good connection, and again after an update.</p>
     <div class="row"><button class="btn sm" id="saveall" type="button">Save everything</button><span class="hint" id="savemsg" role="status" aria-live="polite"></span></div>
   </div>
-  <div class="cardx"><b>Field photos</b><p class="hint" id="photonote">A field photo is matched to its construction item and stage and saved under the day it was taken, in Daily Report under Item Stage. "Add photo" on a card puts more photos on the same stage. The match is made by AI from what is visible: check it, and use "Change item" or "Change stage" if it is wrong. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p></div>
+  <div class="cardx"><b>Field photos</b><p class="hint" id="photonote">A field photo is matched to its construction item and stage and saved under the day it was taken, in Daily Report under Item Stage. "Add photo" on a card puts more photos on the same stage. The match is made by AI from what is visible: check it, and use "Change stage" if it is wrong. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p></div>
   <div class="cardx"><b>Coordinates to station</b>
     <div class="row"><label class="sr" for="latlon">Latitude and longitude</label><input class="txt" id="latlon" inputmode="text" placeholder="34.0712, -117.5489" autocomplete="off"><button class="btn alt" id="go" type="button">Find</button></div>
     <div id="result" role="status" aria-live="polite"></div>
@@ -491,7 +491,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=83bb07ca324c"></script>
+<script src="field.js?v=929d811c7b6e"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -759,7 +759,7 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (x.inhome) { Object.assign(IV.v, {cx: IV.home.cx, cy: IV.home.cy, k: IV.home.k}); return drawIn(); }
   if (x.dci) return VF.openDocs(rowOf(LOPEN), +x.dci);
   if (x.big) return openBig(x.big, c);
-  if (x.ci || x.card || x.sheet || x.attach || x.rqs || x.stop || x.again || x.rqadd || x.join || x.rm) return VF.cardClick(c); if (x.map) return VF.openMap(x.map);
+  if (x.card || x.sheet || x.attach || x.rqs || x.stop || x.again || x.rqadd || x.join || x.rm) return VF.cardClick(c); if (x.map) return VF.openMap(x.map);
   if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
 $('rqbtn').addEventListener('click', () => VF.request({item: $('q').value.trim()})); $('rqbtn2').addEventListener('click', () => VF.request()); $('fcopen').addEventListener('click', () => VF.history());
 $('vhist').addEventListener('click', () => { const k = $('frame').dataset.key; if (k) VF.history(k); });
@@ -1880,7 +1880,7 @@ $('upbar').children[1].addEventListener('click', upLoad);
 $('upnow').addEventListener('click', async () => { if (!navigator.onLine) return void ($('upmsg').textContent = 'No signal. Try again with signal.'); $('upnow').disabled = true; $('upmsg').textContent = 'Checking…'; try { if (UPNEW || await upFind()) return upLoad(); $('upmsg').textContent = 'You have the latest version.'; } catch (e) { $('upmsg').textContent = 'No signal. Try again with signal.'; } $('upnow').disabled = false; });
 async function start() {
   VF.wire(); load(); route();
-  if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its construction item and stage, then saved in your record under the day it was taken. The match is made by AI from what is visible: check it, and use "Change item" or "Change stage" if it is wrong. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
+  if (MATCH_URL) $('photonote').textContent = 'A field photo is sent to the stage match service (and to Claude) to name its construction item and stage, then saved in your record under the day it was taken. The match is made by AI from what is visible: check it, and use "Change stage" if it is wrong. Its location is read on your phone. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.';
   if (!ENC) return loadAll();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   let saved = ''; try { saved = localStorage.getItem(CODE_AT) || ''; } catch (e) {}
