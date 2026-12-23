@@ -21,7 +21,7 @@ const VF = (() => {
   // fields: c:<check no.> and xc:<text> = checked; m:<check no.> and xm:<text> = measured value; note; photo:<id>
   let SH = {}; const PU = {};      // SH = stored Item Stage PDFs, location maps and their pictures; PU = field photos already loaded
   let R = {dev: '', since: 0, cur: {}, q: [], rq: [], bad: 0}, ready = false, err = '', busy = false, timer = 0;
-  const K = e => `${e.day}|${e.item}|${e.stage}|${e.f}`, STAKE = '_stake', RFI = '_rfi';
+  const K = e => `${e.day}|${e.item}|${e.stage}|${e.f}`, STAKE = '_stake', RFI = '_rfi', WAITS = '_wait';
   const keep = () => put('kv', 'rec', R).catch(() => { err = 'This phone could not store the record. Free some space.'; });
   function info(item, stage, f) {
     const it = ITEMS.find(i => i.key === item) || {}, k = f.match(/^[cm]:(\d+)$/), c = k && ((it.checks || [])[stage] || [])[+k[1]];
@@ -168,9 +168,30 @@ const VF = (() => {
   const stakes = () => Object.values(R.cur).filter(e => e.item === STAKE && e.f.startsWith('stake:')).map(e => { let c = null; try { c = e.v ? JSON.parse(e.v) : null; } catch (x) {} return {id: e.f.slice(6), gone: !c, c}; });
   const rqPhotos = x => { try { return Array.isArray(x.photos) ? x.photos : JSON.parse(x.photos || '[]'); } catch (e) { return []; } };
   const inRecord = id => Object.values(R.cur).some(e => e.f === 'photo:' + id);      // the photo has (or had) a card, on this device or another
-  const photoRqs = () => allRq().filter((x, i, l) => !x.id.startsWith('ss-') && !(R.drop || []).includes(x.id) && (x.status !== 'cancelled' || isStop(x) && !l.some(y => y.id !== x.id && rqPhotos(y).some(p => rqPhotos(x).includes(p)) && (y.status !== 'cancelled' || isStop(y) && y.upd > x.upd))) && rqPhotos(x).length && (/^Field photo /.test(x.item) || String(x.note || '').startsWith('Sent from Verify')) && !inRecord(rqPhotos(x)[0]));
+  // ---- photos added while the diagram is being built (user 12/23/26: "Allow me to add field photos to a stage while a diagram is being built"): kept in the shared
+  // record as item "_wait", field wait:<photo id>, value {id, k, at, where, taken}; k = the build they belong to (waitKey: the same after a stop and a new Build).
+  // When the diagram is ready they go onto the stage of the build's first photo, each under the day it was taken (autoStage, attach). ----
+  const waitKey = x => isFast(x.id) ? 'fast-' + fastSid(x.id) : rqPhotos(x)[0] || 'item:' + String(x.item || '').trim().toLowerCase();
+  const waits = k => Object.values(R.cur).filter(e => e.item === WAITS && e.v).map(e => { try { return {...JSON.parse(e.v), day: e.day}; } catch (x) { return null; } }).filter(w => w && (!k || w.k === k)).sort((a, b) => a.at - b.at);
+  const ownPhoto = x => rqPhotos(x).length && (isFast(x.id) || /^Field photo /.test(x.item) || String(x.note || '').startsWith('Sent from Verify')) ? [{id: rqPhotos(x)[0], at: x.at, where: x.stations || '', taken: '', own: true}] : [];
+  const rqShots = x => { const k = waitKey(x), own = ownPhoto(x).filter(p => !waits().some(w => w.id === p.id && w.k !== k)); return [...own, ...waits(k).filter(w => !own.some(p => p.id === w.id))]; };      // a photo moved to another build is no longer this one's
+  const unplaced = x => rqShots(x).filter(p => !inRecord(p.id));
+  const placed = x => { for (const p of rqShots(x)) { const e = Object.values(R.cur).find(e => e.v && e.f === 'photo:' + p.id); if (e) return e; } return null; };
+  const openRq = id => allRq().find(x => x.id === id && OPEN.includes(x.status));
+  function putWait(x, p) { const e = add(dayOf(p.at), WAITS, 0, 'wait:' + p.id, JSON.stringify({id: p.id, k: waitKey(x), at: p.at, where: p.where || '', taken: p.taken || '', ...(p.more || {})})); e.title = 'Photo for a diagram being built'; e.label = String(x.item).slice(0, 200); keep(); sync(); }
+  async function saveWait(rid, url, where, taken, at, more) { const x = allRq().find(q => q.id === rid); if (!x) throw new Error('The request is gone.'); const id = uid('ph'), t = at || Date.now(); await put('blobs', id, await (await fetch(url)).blob()); putWait(x, {id, at: t, where, taken, more}); drawWork(); return {id, day: dayOf(t)}; }
+  function dropWait(id) { const e = Object.values(R.cur).find(e => e.item === WAITS && e.v && e.f === 'wait:' + id); if (e) { add(e.day, WAITS, 0, e.f, ''); keep(); sync(); } }
+  const joinTo = x => isStop(x) ? openRqs().find(y => y.id !== x.id && y.item === x.item && y.item && !/^Field photo /.test(y.item)) : null;      // the same item is being built from another photo
+  function join(id) { const x = allRq().find(q => q.id === id), y = x && joinTo(x); if (!y) return; for (const p of unplaced(x)) putWait(y, p); drawWork(); }
+  // The builds a new photo can go to instead of starting another one: the pinned item's, or with nothing pinned those asked for within 250 ft of the photo.
+  function buildsFor(name, ll) {
+    const l = openRqs(), w = words(name); if (name) return l.filter(x => w.length && w.every(k => words(x.item).includes(k))).slice(0, 1); if (!ll) return [];
+    return l.map(x => { const m = String(x.gps || '').match(/(-?\d+\.\d{3,}), (-?\d+\.\d{3,})/); return m && [Math.hypot((m[1] - ll[0]) * 364000, (m[2] - ll[1]) * 364000 * Math.cos(ll[0] * Math.PI / 180)), x]; }).filter(d => d && d[0] <= 250).sort((a, b) => a[0] - b[0]).slice(0, 3).map(d => d[1]);
+  }
+  const rqName = x => /^Field photo /.test(x.item) ? `the diagram asked for at ${clock(x.at)}` : x.item;
+  const photoRqs = () => allRq().filter((x, i, l) => !x.id.startsWith('ss-') && !(R.drop || []).includes(x.id) && (x.status !== 'cancelled' || isStop(x) && !l.some(y => y.id !== x.id && rqPhotos(y).some(p => rqPhotos(x).includes(p)) && (y.status !== 'cancelled' || isStop(y) && y.upd > x.upd))) && unplaced(x).length);
   function photoDays() {
-    const d = new Set(); for (const e of Object.values(R.cur)) if (e.f.startsWith('photo:') && e.v) d.add(us(e.day)); for (const x of photoRqs()) d.add(mdy(new Date(x.at))); return [...d];
+    const d = new Set(); for (const e of Object.values(R.cur)) if (e.f.startsWith('photo:') && e.v) d.add(us(e.day)); for (const x of photoRqs()) d.add(mdy(new Date(unplaced(x)[0].at))); return [...d];
   }
   // One card per item and stage photographed on a day, with its checks and its Item Stage PDF; then the filed PDFs whose photos are not in the record; and the photos no diagram matched yet.
   function pdf(sid) {      // {open: it can be opened, label, ask: the builder has a question}
@@ -186,7 +207,7 @@ const VF = (() => {
   function dayCards(d) {
     if (!on()) return []; const day = iso(d), seen = new Set(), out = [];
     for (const e of Object.values(R.cur)) if (e.day === day && e.v && e.f.startsWith('photo:') && !seen.has(e.item + '|' + e.stage)) { seen.add(e.item + '|' + e.stage); out.push(stageCard(day, e.item, e.stage)); }
-    for (const x of photoRqs()) if (mdy(new Date(x.at)) === d) out.push({kind: 'rq', at: x.at, x});
+    for (const x of photoRqs()) { const l = unplaced(x); if (mdy(new Date(l[0].at)) === d) out.push({kind: 'rq', at: l[0].at, x, l}); }
     return [...out.sort((a, b) => a.at - b.at), ...sheetsOf(d).filter(s => !seen.has(s.item + '|' + s.stage)).map(s => ({kind: 'pdf', s}))];
   }
   const todo = () => dayCards(TODAY).filter(c => c.kind === 'stage' && c.it && c.all && !c.done).length;      // cards of today with checks left: the number on the Daily Report tab
@@ -195,9 +216,10 @@ const VF = (() => {
     return dayCards(d).map(c => {
       if (c.kind === 'pdf') { const s = c.s; return `<div class="scard"><button type="button" class="scm"${s.ready ? ` data-sheet="${esc(s.id)}"` : s.ask ? ' data-rqs="1"' : ' disabled'}><span class="im" data-th="${esc(s.id)}">${SHEETICON}</span><span class="tb"><b>${esc(s.title)}</b><span class="l">Stage ${s.stage + 1}${s.sname ? ' · ' + esc(s.sname) : ''}</span></span></button><div class="scf"><span></span>${s.ready ? '<span class="g">✓ PDF ready</span>' : `<span>${esc(s.label)}</span>`}</div></div>`; }
       if (c.kind === 'rq') { const x = c.x, it = x.status === 'ready' && x.item_key && ITEMS.find(i => i.key === x.item_key);
-        return `<div class="scard"><div class="scm">${pic(rqPhotos(x)[0])}<span class="tb"><b>${esc(it ? it.title : /^Field photo /.test(x.item) ? 'No diagram for this photo yet' : x.item)}</b><span class="l">${clock(x.at)} · ${esc(x.stations || 'no location in the photo')}</span></span></div><div class="scf">` +
-          (it ? (STG[x.id] === 1 ? '<span>Finding the stage</span>' : `<span></span><button type="button" class="btn sm" data-attach="${esc(x.id)}">Pick its stage</button>`) : x.status === 'needs info' ? '<span></span><button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' :
-            `<span>${x.status === 'phone' ? 'Waiting for signal' : x.status === 'building' ? 'Diagram being built' + (x.msg ? ': ' + esc(x.msg) : '') : x.status === 'ready' ? 'Diagram ready' : isStop(x) ? 'Stopped' : 'Sent to the builder'}</span>` + (isStop(x) ? `<button type="button" class="btn sm" data-again="${esc(x.id)}">Build</button>` : canStop(x) ? `<button type="button" class="btn sm stp" data-stop="${esc(x.id)}">Stop</button>` : '')) + `</div></div>`; }
+        const op = OPEN.includes(x.status), jo = joinTo(x);
+        return `<div class="scard"><${op ? `button type="button" data-rqadd="${esc(x.id)}"` : 'div'} class="scm">${pic(c.l[0].id)}${c.l.length > 1 ? `<span class="nph">${c.l.length} photos</span>` : ''}<span class="tb"><b>${esc(it ? it.title : /^Field photo /.test(x.item) ? 'No diagram for this photo yet' : x.item)}</b><span class="l">${clock(c.at)} · ${esc(x.stations || c.l[0].where || 'no location in the photo')}</span></span></${op ? 'button' : 'div'}><div class="scf">` +
+          (it ? (STG[x.id] === 1 ? '<span>Finding the stage</span>' : `<span></span><button type="button" class="btn sm" data-attach="${esc(x.id)}">Pick its stage</button>`) : x.status === 'needs info' ? `<button type="button" class="lnk sm" data-rqs="1">Answer needed</button><button type="button" class="btn alt sm" data-rqadd="${esc(x.id)}">Add photo</button>` :
+            `<span>${x.status === 'phone' ? 'Waiting for signal' : x.status === 'building' ? 'Diagram being built' + (x.msg ? ': ' + esc(x.msg) : '') : x.status === 'ready' ? 'Diagram ready' : isStop(x) ? 'Stopped' : 'Sent to the builder'}</span>` + (jo ? `<button type="button" class="btn sm" data-join="${esc(x.id)}">Add to the one being built</button>` : isStop(x) ? `<button type="button" class="btn sm" data-again="${esc(x.id)}">Build</button>` : '') + (op ? `<button type="button" class="btn alt sm" data-rqadd="${esc(x.id)}">Add photo</button>` : '') + (canStop(x) ? `<button type="button" class="btn sm stp" data-stop="${esc(x.id)}">Stop</button>` : '')) + `</div></div>`; }
       return `<div class="scard${c.done ? ' ok' : ''}"><button type="button" class="scm" data-card="${esc([c.day, c.item, c.stage].join('|'))}">${pic(c.ph[0].id)}${c.ph.length > 1 ? `<span class="nph">${c.ph.length} photos</span>` : ''}<span class="tb"><b>${esc(c.title)}</b><span class="l">Stage ${c.stage + 1}${c.sname ? ' · ' + esc(c.sname) : ''}</span></span></button>` +
         `<div class="scf"><span${c.done ? ' class="g"' : ''}>${!c.it ? (CLD ? 'Diagram not on this phone yet' : 'Loading the diagram…') : c.done ? `✓ Verified ${c.n} of ${c.all}` : c.all ? `${c.n} of ${c.all} checked` : ''}</span>` + (c.low && !c.pdf.ask ? '<span class="a">Check the stage</span>' : '') +
         (c.pdf.ask ? '<button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' : c.pdf.label ? `<span${c.pdf.ok ? ' class="g"' : ''}>${c.pdf.ok ? '✓ ' : ''}${c.pdf.label}</span>` : '') + `</div></div>`; }).join('');
@@ -216,23 +238,28 @@ const VF = (() => {
   function onePhoto(p) { page(`Field photo · ${clock(p.at)}`, `<img class="big" alt="Field photo" data-ph="${esc(p.id)}">${p.where ? `<p class="hint">${esc(p.where)}</p>` : ''}`); thumbs(); }
   const DOWN = '<path d="M12 4v11"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/>', CAM = '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/>';
   const icon = p => `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  function waitPage(id) {      // the photos of a diagram that is being built, and "Add photo"
+    const x = openRq(id); if (!x) return; const l = unplaced(x), t = /^Field photo /.test(x.item) ? 'Diagram being built' : x.item;
+    addPage({wait: id, title: t, item: WAITS, stage: 0, day: '', sub: 'The photos go onto their stage when the diagram is ready.', top: l.length ? `<div class="phs">${l.map(p => `<span class="wph"><img alt="Field photo, ${clock(p.at)}" data-ph="${esc(p.id)}">${p.own ? '' : `<button type="button" class="lnk sm" data-wdrop="${esc(p.id)}">Remove</button>`}</span>`).join('')}</div>` : ''}); thumbs();
+  }
   function addPage(c) {
-    page('Add photo', `<b>${esc(c.title)}</b><p class="hint" style="margin:0 0 8px">Stage ${c.stage + 1}${c.sname ? ' · ' + esc(c.sname) : ''}</p><div id="apb" style="display:flex;flex-direction:column;gap:10px"><div class="row"><label class="btn camb" for="apcam">${icon(CAM)}Take a field photo</label><input class="sr" type="file" id="apcam" accept="image/*" capture="environment"></div>` +
+    page('Add photo', `<b>${esc(c.title)}</b><p class="hint" style="margin:0 0 8px">${c.sub ? esc(c.sub) : `Stage ${c.stage + 1}${c.sname ? ' · ' + esc(c.sname) : ''}`}</p>${c.top || ''}<div id="apb" style="display:flex;flex-direction:column;gap:10px"><div class="row"><label class="btn camb" for="apcam">${icon(CAM)}Take a field photo</label><input class="sr" type="file" id="apcam" accept="image/*" capture="environment"></div>` +
       `<div class="row"><label class="btn alt camb" for="appick">${icon(DOWN)}Choose field photos</label><input class="sr" type="file" id="appick" accept="image/jpeg,image/*" multiple></div></div><div id="apm" role="status" aria-live="polite" style="display:flex;flex-direction:column;gap:10px"></div>`);
+    if (c.wait) { const u = onClose; onClose = () => { if (u) u(); draw(); }; }
     for (const id of ['apcam', 'appick']) $(id).onchange = e => { const f = [...e.target.files]; if (f.length) addPhotos(f, id === 'apcam', c); };
   }
   async function addPhotos(files, cam, c) {      // each photo goes under the day it was taken; one far from the item's limits is asked about first
     const M = $('apm'), say = t => { M.innerHTML = `<span class="hint"><span class="spin" aria-hidden="true"></span>${t}</span>`; }, L = []; let bad = 0, had = 0, full = false; $('apb').style.display = 'none'; say(files.length > 1 ? `Reading ${files.length} photos…` : 'Reading the photo…');
-    const at0 = new Set(Object.values(R.cur).filter(e => e.v && e.item === c.item && e.stage === c.stage && e.f.startsWith('photo:')).map(e => e.at));
+    const wx = c.wait && allRq().find(x => x.id === c.wait), at0 = new Set(c.wait ? (wx ? rqShots(wx) : []).map(p => p.at) : Object.values(R.cur).filter(e => e.v && e.item === c.item && e.stage === c.stage && e.f.startsWith('photo:')).map(e => e.at));
     for (const f of files) {
       let url, g = null, when = new Date(); try { url = await shrink(f, 1568); } catch (e) { bad++; continue; }
       if (cam) { say('Getting your position…'); g = await camRead(); } else try { const h = await f.slice(0, 262144).arrayBuffer(); try { g = exifGps(h); if (g) g.src = 'the photo'; } catch (e) {} when = exifDate(h) || (f.lastModified ? new Date(f.lastModified) : when); } catch (e) {}
       if (when > new Date()) when = new Date(); if (!cam && at0.has(when.getTime())) { had++; continue; } at0.add(when.getTime());
       const r = g && GPS ? g.r || GPS.station(g.lat, g.lon) : null; try { url = await stampPhoto(url, stampLines(g, when, null)); } catch (e) {} L.push({url, at: when.getTime(), where: readWhere(g), far: !!(r && c.it && offItem(c.it, r)),
         taken: when.toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'})}); }
-    const save = async list => { say('Adding…'); const days = {}; for (const p of list) { try { const s = await savePhoto(p.url, c.item, c.stage, null, p.where, p.taken, p.at); days[s.day] = (days[s.day] || 0) + 1; } catch (e) { full = true; } } drawWork(); finish(days); };
-    const finish = days => { if ($('page').hidden || !$('apm')) return; const away = Object.entries(days).filter(([d]) => d !== c.day), t = [...away.map(([d, n]) => `${n > 1 ? n + ' photos were' : '1 photo was'} taken on ${us(d)}, so ${n > 1 ? 'they are' : 'it is'} on that day's card.`), ...(had ? [`${had > 1 ? had + ' photos were' : '1 photo was'} already on this card.`] : []), ...(bad ? [`${bad > 1 ? bad + ' photos' : '1 photo'} could not be read.`] : []), ...(full ? ['Not every photo could be stored on this phone. Free some space and try again.'] : [])];
-      if (!t.length) return closePage(); M.innerHTML = t.map(x => `<span>${x}</span>`).join('') + '<div class="row"><button type="button" class="btn" id="apok">Done</button></div>'; $('apok').onclick = closePage; };
+    const save = async list => { say('Adding…'); const days = {}; for (const p of list) { try { const s = c.wait ? await saveWait(c.wait, p.url, p.where, p.taken, p.at) : await savePhoto(p.url, c.item, c.stage, null, p.where, p.taken, p.at); days[s.day] = (days[s.day] || 0) + 1; } catch (e) { full = true; } } drawWork(); finish(days); };
+    const finish = days => { if ($('page').hidden || !$('apm')) return; const away = c.wait ? [] : Object.entries(days).filter(([d]) => d !== c.day), t = [...away.map(([d, n]) => `${n > 1 ? n + ' photos were' : '1 photo was'} taken on ${us(d)}, so ${n > 1 ? 'they are' : 'it is'} on that day's card.`), ...(had ? [`${had > 1 ? had + ' photos were' : '1 photo was'} already on this card.`] : []), ...(bad ? [`${bad > 1 ? bad + ' photos' : '1 photo'} could not be read.`] : []), ...(full ? ['Not every photo could be stored on this phone. Free some space and try again.'] : [])];
+      if (!t.length) { closePage(); if (c.wait) autoStage(); return; } M.innerHTML = t.map(x => `<span>${x}</span>`).join('') + '<div class="row"><button type="button" class="btn" id="apok">Done</button></div>'; $('apok').onclick = closePage; };
     const far = L.filter(p => p.far); if (!far.length) return save(L);
     M.innerHTML = `<b>Is this the right item?</b><span>${far.length > 1 ? far.length + ' photos were' : 'This photo was'} taken outside the limits of ${esc(c.title)}: ${esc([...new Set(far.map(p => p.where || 'outside the stationed lines'))].join('; '))}.</span><div class="phs">${far.map(p => `<img alt="Field photo" src="${p.url}">`).join('')}</div>` +
       `<div class="row"><button type="button" class="btn" id="apyes">Add ${far.length > 1 ? 'them' : 'it'} anyway</button><button type="button" class="btn alt" id="apno">Leave ${far.length > 1 ? 'them' : 'it'} out</button></div>`;
@@ -276,20 +303,21 @@ const VF = (() => {
   const STG = {};      // request id: 1 = finding the stage, 2 = no stage could be told
   let synced = false, staging = false;
   const stagePhotos = (day, item, stage) => Object.values(R.cur).filter(e => e.v && e.day === day && e.item === item && e.stage === +stage && e.f.startsWith('photo:')).map(e => e.f.slice(6));
-  function attach(q, key, stage, how) {
-    const id = rqPhotos(q)[0], t = q.at, day = dayOf(t); if (inRecord(id)) return;
-    add(day, key, stage, 'photo:' + id, JSON.stringify({id, at: t, where: q.stations || '', taken: '', by: 'picked', confidence: '', evidence: '', ...how}), t); sheetRq(day, key, stage, t); keep(); sync();
+  function attach(q, key, stage, how) {      // how = why this stage, for the photo it was read from; the others were put with it by the inspector
+    const l = unplaced(q); l.forEach((p, i) => { const day = dayOf(p.at), {id, k, at, own, day: d0, ...rest} = p;
+      add(day, key, stage, 'photo:' + id, JSON.stringify({id, at, by: 'picked', confidence: '', evidence: '', ...rest, ...(i ? {} : how)}), at); sheetRq(day, key, stage, at); });
+    if (l.length) { keep(); sync(); }
   }
   const toURL = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
   const saidStage = msg => +(String(msg || '').match(/\byour photo (?:is|shows) Stage (\d+)\b/i) || [])[1] || 0;
   async function autoStage() {
     if (staging || !synced || err || !ITEMS.length) return; staging = true;      // synced: a stage already chosen on another device is known
     try { for (const q of photoRqs()) {
-      const it = q.status === 'ready' && q.item_key && ITEMS.find(i => i.key === q.item_key); if (!it || STG[q.id]) continue;
+      const it = q.status === 'ready' && q.item_key && ITEMS.find(i => i.key === q.item_key); if (!it) continue; const pl = placed(q); if (pl) { attach(q, pl.item, pl.stage); continue; } if (STG[q.id]) continue;      // its first photo already has a stage: the ones added later go with it
       let n = saidStage(q.msg), how = {by: 'matched', confidence: 'high', evidence: 'Named by the diagram builder.'};
       if (!(n >= 1 && n <= it.stages.length)) { STG[q.id] = 1; drawWork();
-        try { const id = rqPhotos(q)[0], b = await get('blobs', id) || await (await docFetch(`field-photos/${id}.jpg`, '1')).blob(), url = await shrink(b, 1568).catch(() => toURL(b));
-          const r = await call('/', {method: 'POST', json: {image: url.split(',')[1], where: q.stations || '', candidates: [{key: it.key, title: it.title, loc: it.loc.join(' · '), look: it.look || '', stages: it.stages.map((s, k) => ({name: s, checks: ((it.checks || [])[k] || []).map(c => c[1])}))}]}});
+        try { const id = unplaced(q)[0].id, b = await get('blobs', id) || await (await docFetch(`field-photos/${id}.jpg`, '1')).blob(), url = await shrink(b, 1568).catch(() => toURL(b));
+          const r = await call('/', {method: 'POST', json: {image: url.split(',')[1], where: unplaced(q)[0].where || q.stations || '', candidates: [{key: it.key, title: it.title, loc: it.loc.join(' · '), look: it.look || '', stages: it.stages.map((s, k) => ({name: s, checks: ((it.checks || [])[k] || []).map(c => c[1])}))}]}});
           const m = r.match || {}, a = m.item_key === it.key && m.stage ? m : (m.alternatives || []).find(a => a.item_key === it.key && a.stage); n = a ? a.stage : 0; how = {by: 'matched', confidence: a === m ? m.confidence || 'low' : 'low', evidence: m.evidence || ''}; STG[q.id] = 2; }
         catch (e) { if (e.status) STG[q.id] = 2; else delete STG[q.id]; break; } }      // no signal: tried again later
       if (n >= 1 && n <= it.stages.length) attach(q, it.key, n - 1, how);
@@ -302,7 +330,7 @@ const VF = (() => {
     page('Change stage', (ph.length > 1 ? `<div class="phs">${ph.map((id, i) => `<label class="mvp"><img alt="Photo ${i + 1}" data-ph="${esc(id)}"><input type="checkbox" data-mv="${esc(id)}" aria-label="Move photo ${i + 1}" checked></label>`).join('')}</div>` : '') + `<div id="matchpick">${stageList(it ? [it] : [], {item_key: item, stage: +stage + 1})}<details><summary class="hint" style="cursor:pointer;min-height:40px;display:flex;align-items:center">It is a different item</summary>${stageList(ITEMS.filter(i => i.key !== item))}</details></div>`, () => { PICK = null; });
   }
   function cardClick(b) {
-    if (b.dataset.stop) return stopAsk(b.dataset.stop); if (b.dataset.again) { b.disabled = true; return again(b.dataset.again); }
+    if (b.dataset.stop) return stopAsk(b.dataset.stop); if (b.dataset.again) { b.disabled = true; return again(b.dataset.again); } if (b.dataset.rqadd) return waitPage(b.dataset.rqadd); if (b.dataset.join) return join(b.dataset.join);
     const x = b.dataset;
     if (x.card) { const [day, item, stage] = x.card.split('|'), c = stageCard(day, item, +stage); if (!c.it && !CLD) { WANT = [day, item, +stage]; return; } return c.it ? openCard(day, item, +stage) : c.pdf.open ? openSheet(c.sid) : undefined; }
     if (x.rqs) return request();
@@ -489,9 +517,10 @@ const VF = (() => {
     const x = rqFor(item); if (x) return x.id; const was = stopFor(item); if (was) return again(was.id); const rq = {id: uid('rq'), at: Date.now(), item, stations: stations || '', gps: '', photos: [], note: 'Sent from Item status (Build).'};
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
+  const addText = x => { const n = unplaced(x).length; return n > 1 ? `${n} photos` : 'Add photo'; }, waitText = id => { const x = openRq(id); return x ? addText(x) : ''; };
   const rqCard = x => `<div class="cardx"><b>${esc(x.item)}</b><span class="hint">${esc([x.stations, new Date(x.at).toLocaleDateString([], {month: '2-digit', day: '2-digit', year: '2-digit'})].filter(Boolean).join(' · '))}</span><span class="row"><span class="pill ${x.status === 'ready' ? 'done' : x.status === 'needs info' ? 'todo' : ''}">${x.status === 'phone' ? 'On this phone, waiting for signal' : isStop(x) ? 'Stopped' : ST[x.status] || esc(x.status)}</span></span>` +
       (x.msg && !isStop(x) ? (x.msg.length > 220 ? `<details class="rqm"><summary class="ev">${esc(x.msg.slice(0, (x.msg.slice(0, 180).lastIndexOf('. ') + 1) || 150))} <span class="lnk">more</span></summary><p class="ev">${esc(x.msg)}</p></details>` : `<p class="ev">${esc(x.msg)}</p>`) : '') + (x.status === 'needs info' ? `<textarea class="txt" rows="2" aria-label="Your answer" data-ans="${esc(x.id)}" placeholder="Your answer"></textarea><div class="row"><button type="button" class="btn sm" data-send="${esc(x.id)}">Send answer</button></div>` : '') +
-      (x.status === 'ready' && x.item_key ? `<div class="row"><button type="button" class="btn sm" data-ready="${esc(x.item_key)}">Open diagram</button></div>` : '') + (canStop(x) ? `<div class="row"><button type="button" class="btn sm stp" data-stop="${esc(x.id)}">Stop</button></div>` : stops().some(y => y.id === x.id) ? `<div class="row"><button type="button" class="btn alt sm" data-again="${esc(x.id)}">Build</button></div>` : '') + `</div>`;
+      (x.status === 'ready' && x.item_key ? `<div class="row"><button type="button" class="btn sm" data-ready="${esc(x.item_key)}">Open diagram</button></div>` : '') + (OPEN.includes(x.status) && !x.id.startsWith('ss-') || canStop(x) ? `<div class="row">${x.id.startsWith('ss-') ? '' : `<button type="button" class="btn alt sm" data-rqadd="${esc(x.id)}">${addText(x)}</button>`}${canStop(x) ? `<button type="button" class="btn sm stp" data-stop="${esc(x.id)}">Stop</button>` : ''}</div>` : stops().some(y => y.id === x.id) ? `<div class="row"><button type="button" class="btn alt sm" data-again="${esc(x.id)}">Build</button></div>` : '') + `</div>`;
   function rqList() {
     const all = allRq().filter(x => !x.id.startsWith('ss-') || x.status === 'needs info'); if (!all.length) return '<p class="hint">No requests yet.</p>';
     const old = all.filter(x => ['ready', 'cancelled'].includes(x.status) && Date.now() - (x.upd || x.at) > 7 * 864e5), cur = all.filter(x => !old.includes(x));
@@ -523,6 +552,7 @@ const VF = (() => {
     $('pbody').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
       if (PICK && x.open !== undefined) return picked(x.open, +x.stage); if (x.hist) history(x.hist); else if (x.fix) fix(b); else if (x.ready) { closePage(); await refresh(); openItem(x.ready, -1); }
       else if (x.send) { const t = $('pbody').querySelector(`[data-ans="${x.send}"]`).value.trim(); if (!t) return; b.disabled = true; try { await call(`/requests/${x.send}/answer`, {method: 'POST', json: {answer: t}}); document.activeElement.blur(); await pullRq(); } catch (er) { b.disabled = false; b.after(Object.assign(document.createElement('span'), {className: 'hint', textContent: er.status ? er.message : 'No signal. Try again.'})); } }
+      else if (x.rqadd) waitPage(x.rqadd); else if (x.wdrop) { dropWait(x.wdrop); b.closest('.wph').remove(); drawWork(); draw(); }
       else if (x.stop) stopAsk(x.stop); else if (x.again) { b.disabled = true; await again(x.again); const l = $('rqlist'); if (l) l.innerHTML = rqList(); draw(); } });
     $('shq').addEventListener('input', drawSheets); $('shchips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { FILTER = b.dataset.f; drawSheets(); } });
     $('shlist').addEventListener('click', async e => { const b = e.target.closest('[data-doc]'); if (b) return openDoc(S.D[+b.dataset.doc]); if (e.target.id === 'shsave') { const l = todays(); let bad = 0, n = 0; e.target.disabled = true; pdfjs().catch(() => {}); for (const d of l) { try { await docFetch(d.key, d.v); } catch (x) { bad++; } $('shmsg').textContent = `${++n} of ${l.length}`; } if ($('shmsg')) $('shmsg').textContent = bad ? `${bad} did not save. Try again with signal.` : 'Saved on this phone.'; } });
@@ -544,5 +574,5 @@ const VF = (() => {
     ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
-  return {stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).length > 0 || !!(R.nofast || {})[id], stops, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+  return {saveWait, waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).length > 0 || !!(R.nofast || {})[id], stops, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
