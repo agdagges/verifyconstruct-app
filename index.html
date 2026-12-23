@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="81b9d2e8444a">
+<meta name="vc-build" content="bc54641efed7">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1261,7 +1261,7 @@ async function shrink(file, edge) {      // JPEG, long side at most edge pixels,
 // The reading the Verify bar shows (station, offset, side and streets, layout sheet, accuracy, direction) with the date and time is drawn onto the picture itself,
 // so it goes wherever the photo goes: its card in Daily Report, the Item Stage PDF, the Field Checks PDF, the diary. With the live station off, the phone is asked
 // for its position when the photo is taken. The match service gets the picture without the stamp. STAMPED in the JPEG's comment tells the filing tools it is there. ----
-const STAMPED = 'VC-STAMP2';      // 2 = the panel at the top (12/23/26, 11 AM); VC-STAMP alone was the band along the bottom
+const STAMPED = 'VC-STAMP3';      // 3 = the small station at the top left; VC-STAMP2 = the wide panel at the top (12/23/26, 11 AM), VC-STAMP alone = the band along the bottom
 function fixBest() {      // the phone's position now: the first fix within 35 ft, or the best one in 8 seconds
   return new Promise(res => { if (!('geolocation' in navigator)) return res(null); let best = null, id = null, over = false; const end = () => { if (over) return; over = true; clearTimeout(t); if (id !== null) navigator.geolocation.clearWatch(id); res(best); }, t = setTimeout(end, 8000);
     id = navigator.geolocation.watchPosition(p => { const ft = Math.round(p.coords.accuracy * 3.28084); if (!best || ft <= best.acc) best = {lat: p.coords.latitude, lon: p.coords.longitude, acc: ft}; if (ft <= 35) end(); }, e => { if (e.code === 1 || best) end(); }, {enableHighAccuracy: true, maximumAge: 5000}); if (over) navigator.geolocation.clearWatch(id); });
@@ -1274,12 +1274,11 @@ async function camRead() {      // the reading for a photo just taken: the live 
 function readWhere(g, head) {      // the same reading as one line, for the photo's record
   if (!g || !GPS) return ''; const r = g.r || GPS.station(g.lat, g.lon); return r.primary ? `approx. ${GPS.fmtOne(r.primary)}` + (g.acc ? `, ± ${g.acc} ft` : '') + (g.how ? ', corrected' : '') + (head ? `, facing ${head.pt}` : '') + ` (${g.src})` : '';
 }
-// Laid out like the panel over the Verify camera (user, 12/23/26: "makesure stationing in these field photos that's filed in the daily reports is the same layout as the verify
-// screen stationing on photo capture"): the same dark rounded panel at the top, "Your position", the station and offset, then the accuracy (red when over 30 ft), "corrected",
-// freeway side, layout sheet and the direction faced. Only the date and time are added, at the right of the first line. A change to the camera's panel (.cvtop, lvPaint) is made here too.
+// Only the station with the accuracy under it, small, at the top left (user, 12/23/26: "Strictly put the stationing on these field photos with the plus or minus fr underneath showing
+// the accuracy. Put it on the top left to where it is not covering the field photo too much"). The rest of the reading and the time stay in the photo's record and in the JPEG's comment.
 function stampLines(g, when, head) {
   const at = when.toLocaleString('en-US', {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}).replace(',', ''), r = g && GPS ? g.r || GPS.station(g.lat, g.lon) : null, w = r && r.primary ? GPS.where(r) : null;
-  return {at, you: g ? 'Your position' : '', sta: r && r.primary ? GPS.label(r.primary[0], r.primary[1]) + ', ' + GPS.offOne(r.primary) : g ? 'Outside the stationed lines' : 'No GPS position', bad: !!(g && g.acc > 30),
+  return {at, acc: g && g.acc ? `± ${g.acc} ft` : '', sta: r && r.primary ? GPS.label(r.primary[0], r.primary[1]) + ', ' + GPS.offOne(r.primary) : g ? 'Outside the stationed lines' : 'No GPS position',
     sub: [g && g.acc ? `± ${g.acc} ft` : '', g && g.how ? 'corrected' : '', ...(w ? [w.route + ' ' + w.dir, w.sheet] : g && !(r && r.primary) ? [`${g.lat.toFixed(6)}, ${g.lon.toFixed(6)}`] : []), head ? 'facing ' + head.pt : ''].filter(Boolean)};
 }
 // The picture on a canvas, looked at before it is used. On 12/23/26 five photos were saved black behind their stamp: the iPhone says a picture is loaded before it is
@@ -1292,18 +1291,12 @@ async function drawn(url) {
     catch (e) {} finally { if (u) URL.revokeObjectURL(u); if (im && im.close) im.close(); } }
   throw new Error('The picture could not be drawn.');
 }
-async function stampPhoto(url, L) {      // sizes: the camera panel's own on a screen 393 points wide, scaled to the photo's short side
-  const c = await drawn(url), x = c.getContext('2d'), W = c.width, k = Math.min(W, c.height) / 393, css = getComputedStyle(document.documentElement), D = css.getPropertyValue('--display') || 'sans-serif', B = css.getPropertyValue('--body') || 'sans-serif';
-  const F = (w, px, f) => `${w} ${px * k}px ${f}`, m = 12 * k, px = 14 * k, py = 10 * k, IW = W - 2 * m - 2 * px; try { await Promise.all([document.fonts.load(F(600, 33, D)), document.fonts.load(F(600, 14, B)), document.fonts.load(F(400, 14, B))]); } catch (e) {}
-  let fs = 33.4; x.font = F(600, fs, D); while (x.measureText(L.sta).width > IW && fs > 12) { fs -= 0.5; x.font = F(600, fs, D); }
-  x.font = F(400, 14.5, B); const SEP = ' · ', rows = [[]]; for (const t of L.sub) { const r = rows[rows.length - 1]; if (r.length && x.measureText([...r, t].join(SEP)).width > IW) rows.push([t]); else r.push(t); } if (!rows[0].length) rows.pop();
-  const h1 = 13.5 * 1.4 * k, h2 = fs * 1.1 * k, h3 = 14.5 * 1.45 * k, H = 2 * py + h1 + 2 * k + h2 + (rows.length ? 3 * k + rows.length * h3 : 0), box = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.fill(); };
-  x.fillStyle = 'rgba(0,0,0,.72)'; box(m, m, W - 2 * m, H, 12 * k); x.fillStyle = '#fff'; x.textBaseline = 'middle'; let y = m + py; const X = m + px;
-  x.font = F(600, 13.5, B); x.fillText(L.you, X, y + h1 / 2); x.textAlign = L.you ? 'right' : 'left'; x.fillText(L.at, L.you ? X + IW : X, y + h1 / 2); x.textAlign = 'left'; y += h1 + 2 * k;
-  x.font = F(600, fs, D); x.fillText(L.sta, X, y + h2 / 2); y += h2 + 3 * k;
-  rows.forEach((r, i) => { let at = X, t = r; x.font = F(400, 14.5, B);
-    if (!i && L.bad) { x.font = F(600, 14.5, B); const w = x.measureText(r[0]).width; x.fillStyle = '#b3261e'; box(at, y + 1 * k, w + 10 * k, h3 - 2 * k, 5 * k); x.fillStyle = '#fff'; x.fillText(r[0], at + 5 * k, y + h3 / 2); at += w + 10 * k; t = r.slice(1); x.font = F(400, 14.5, B); if (t.length) t = ['', ...t]; }
-    x.fillText(t.join(SEP), at, y + h3 / 2); y += h3; });
+async function stampPhoto(url, L) {      // sizes for a photo 393 wide, scaled to its short side; stamped() in tools/field_checks/file_checks.py draws the same
+  const c = await drawn(url), x = c.getContext('2d'), k = Math.min(c.width, c.height) / 393, css = getComputedStyle(document.documentElement), D = css.getPropertyValue('--display') || 'sans-serif', B = css.getPropertyValue('--body') || 'sans-serif', SEP = ' · ';
+  const f1 = `600 ${22 * k}px ${D}`, f2 = `600 ${13.5 * k}px ${B}`; try { await Promise.all([document.fonts.load(f1), document.fonts.load(f2)]); } catch (e) {}
+  x.font = f1; let w = x.measureText(L.sta).width; x.font = f2; w = Math.max(w, x.measureText(L.acc).width) + 16 * k; const m = 8 * k, h = (L.acc ? 51 : 34) * k, r = 7 * k;
+  x.beginPath(); x.moveTo(m + r, m); x.arcTo(m + w, m, m + w, m + h, r); x.arcTo(m + w, m + h, m, m + h, r); x.arcTo(m, m + h, m, m, r); x.arcTo(m, m, m + w, m, r); x.fillStyle = 'rgba(0,0,0,.72)'; x.fill();
+  x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = f1; x.fillText(L.sta, m + 8 * k, m + 17.5 * k); if (L.acc) { x.font = f2; x.fillText(L.acc, m + 8 * k, m + 38 * k); }
   const bin = atob(c.toDataURL('image/jpeg', 0.88).split(',')[1]), t = unescape(encodeURIComponent(STAMPED + ' ' + [L.sta, L.sub.join(SEP), L.at].filter(Boolean).join(' | '))), n = t.length + 2, at = bin.charCodeAt(3) === 0xE0 ? 4 + bin.charCodeAt(4) * 256 + bin.charCodeAt(5) : 2;
   return 'data:image/jpeg;base64,' + btoa(bin.slice(0, at) + '\xFF\xFE' + String.fromCharCode(n >> 8, n & 255) + t + bin.slice(at));
 }
