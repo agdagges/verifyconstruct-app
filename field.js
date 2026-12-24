@@ -592,7 +592,9 @@ const VF = (() => {
     return /^(L|D|G|PD|PP|EC|S|E|SC|R\d*|U|T)-?\d/.test(t) ? 'p' : 's'; };
   const refCode = t => { t = String(t).trim(); let m = /^(Std Specs?|SP)\s+(\S+)\s*(.*)$/i.exec(t); if (m) return {code: (/^SP/i.test(m[1]) ? 'SP ' : 'Std Spec ') + m[2], key: 'spec:' + (/^SP/i.test(m[1]) ? 'sp' : 'ss') + m[2], what: m[3]};
     m = /^(Std Plan|RSP)\s+(\S+)\s*(.*)$/i.exec(t); if (m) return {code: (/^RSP/i.test(m[1]) ? 'RSP ' : 'Std Plan ') + m[2], key: 'std:' + m[2], what: m[3]};
-    m = /^([A-Z]{1,3}\d*[a-z]?-\d+[a-z]?)(?=$|[\s,/])\s*(.*)$/.exec(t); return m ? {code: m[1], key: 'plan:' + m[1], what: m[2].replace(/^[/,]\s*/, '')} : {code: '', key: 'x:' + t, what: t}; };
+    m = /^([A-Z]{1,3}\d*[a-z]?-\d+[a-z]?(?:\s*\/\s*[A-Z]{1,3}\d*[a-z]?-\d+[a-z]?)*)(?=$|[\s,])\s*(.*)$/.exec(t); return m ? {code: m[1].replace(/\s+/g, ''), key: 'plan:' + m[1].split('/')[0].trim(), what: m[2].replace(/^,\s*/, '')} : {code: '', key: 'x:' + t, what: t}; };
+  // the bid items of a stage, one each: {n, name, unit, more} (more = how it is measured and the plan quantity), or {text} when a part does not read as number, name (UNIT)
+  const bidRows = b => { b = String(b || '').trim(); return !b || /^none$/i.test(b) ? [] : b.split(/\s+·\s+(?=\d+[A-Z]?\s+[^·]*?\([A-Z]{1,5}\)(?:\s+·|$))/).map(p => { const m = /^(\d+[A-Z]?)\s+(.*?)\s*\(([A-Z]{1,5})\)\s*(?:·\s*([\s\S]*))?$/.exec(p); return m ? {n: m[1], name: m[2], unit: m[3], more: (m[4] || '').trim()} : {text: p}; }); };
   const docKey = x => x.t === 'spec' ? 'spec:' + (x.book === 'sp' ? 'sp' : 'ss') + x.code : x.t === 'std' ? 'std:' + x.code : 'plan:' + x.code;
   async function refButtons(d, refsEl, item, stage) {
     if (!refsEl) return; let box = d.getElementById('vc-sheets'); if (!box) { box = d.createElement('div'); box.id = 'vc-sheets'; box.className = 'vc-ref'; refsEl.after(box); }
@@ -607,10 +609,11 @@ const VF = (() => {
         for (const r of l) { const go = r.at >= 0 || r.doc, e = d.createElement(go ? 'button' : 'div'); e.className = 'vc-rr'; if (go) { e.type = 'button'; e.onclick = () => tap(r); }
           if (r.code) { const c = d.createElement('b'); c.textContent = r.code; e.appendChild(c); } const w = d.createElement('span'); w.textContent = r.what; e.appendChild(w); if (go) { const a = d.createElement('i'); a.textContent = '›'; a.setAttribute('aria-hidden', 'true'); e.appendChild(a); } box.appendChild(e); } }
       const m = /^(\d+[A-Z]?)\s+(.*?)\s*\(([A-Z]{1,4})\)\s*(?:·\s*([\s\S]*))?$/.exec(bid);      // "295 Concrete (Ditch Lining) (CY) · measured: ... · 53.0 CY (b, see RFI)"
-      if (bid && !/^none$/i.test(bid)) { const h = d.createElement('div'); h.className = 'vc-shl'; h.textContent = 'Bid item'; box.appendChild(h);
-        if (m && (bid.match(/measured:/g) || []).length < 2) { const more = (m[4] || '').trim(), e = d.createElement(more ? 'button' : 'div'); e.className = 'vc-rr'; const c = d.createElement('b'); c.textContent = m[1]; const w = d.createElement('span'); w.textContent = m[2] + ' · ' + m[3]; e.append(c, w);
-          box.appendChild(e); if (more) { e.type = 'button'; e.setAttribute('aria-expanded', 'false'); const a = d.createElement('i'); a.textContent = '›'; a.setAttribute('aria-hidden', 'true'); e.appendChild(a); const x = d.createElement('div'); x.className = 'vc-rd'; x.textContent = more; x.hidden = true; box.appendChild(x); e.onclick = () => { x.hidden = !x.hidden; e.setAttribute('aria-expanded', !x.hidden); a.textContent = x.hidden ? '›' : '⌄'; }; } }
-        else { const x = d.createElement('div'); x.className = 'vc-rd'; x.textContent = bid; box.appendChild(x); } } };
+      const br = bidRows(bid); if (br.length) { const h = d.createElement('div'); h.className = 'vc-shl'; h.textContent = 'Bid item' + (br.length > 1 ? 's' : ''); box.appendChild(h); }
+      for (const q of br) { if (q.text) { const x = d.createElement('div'); x.className = 'vc-rd'; x.textContent = q.text; box.appendChild(x); continue; }
+        const e = d.createElement(q.more ? 'button' : 'div'); e.className = 'vc-rr'; const c = d.createElement('b'); c.textContent = q.n; const w = d.createElement('span'); w.textContent = q.name + ' · ' + q.unit; e.append(c, w); box.appendChild(e);
+        if (q.more) { e.type = 'button'; e.setAttribute('aria-expanded', 'false'); const a = d.createElement('i'); a.textContent = '›'; a.setAttribute('aria-hidden', 'true'); e.appendChild(a); const x = d.createElement('div'); x.className = 'vc-rd'; x.textContent = q.more; x.hidden = true; box.appendChild(x);
+          e.onclick = () => { x.hidden = !x.hidden; e.setAttribute('aria-expanded', !x.hidden); a.textContent = x.hidden ? '›' : '⌄'; }; } } };
     draw(); if (!on()) return; try { await sheets(); } catch (e) { return; } if (box.dataset.sig !== sig) return;
     const seen = []; for (const r of (item.refs || [])[stage] || []) for (const x of find(r)) if (!seen.includes(x)) seen.push(x);
     for (const x of seen) { const k = docKey(x), r = rows.find(r => r.key === k); if (r) r.doc = r.doc || x; else rows.push({code: (x.t === 'spec' ? (x.book === 'sp' ? 'SP ' : 'Std Spec ') : x.t === 'std' ? 'Std Plan ' : '') + x.code, key: k, what: '', kind: refKind(x.code, x), at: -1, label: '', doc: x}); }
