@@ -347,7 +347,7 @@ const VD = (() => {
   const btn = (a, label, cls, more) => `<button type="button" class="btn ${cls || ''}" data-a="${a}"${more || ''}>${label}</button>`;
   const fld = (label, f, v, more) => `<label class="dvf">${label}<input class="dvi" data-f="${f}" value="${esc(v == null ? '' : v)}"${more || ''}></label>`;
   const thumb = id => `<img class="dvt" data-ph="${esc(id)}" alt="">`;
-  // The section on the Daily Diary tab (index.html drawWork): one row per part of the diary, nothing explained
+  // Diary Input on the Daily Diary tab (index.html drawWork): one row per part of the diary, nothing explained
   function html(day) {
     const D = dayOf(day), items = colsOf(D), names = D.crews.reduce((n, c) => n + c.p.length, 0), eq = D.crews.reduce((n, c) => n + c.e.length, 0), ta = items.filter(i => i.ta), wd = dParts(day).dt.toLocaleDateString('en-US', {weekday: 'short'});
     let h = `<button type="button" class="dvr" data-a="head"><span class="m"><b>${D.no ? 'Report No. ' + esc(D.no) : 'Report No.'} · ${wd}</b><small>${esc(D.start)} to ${esc(D.stop)} · ${esc(D.weather)}</small></span><span class="go">Edit</span></button>`;
@@ -358,7 +358,7 @@ const VD = (() => {
     h += `<button type="button" class="dvr" data-a="ticket"><span class="m"><b>Extra work</b>${ta.length ? `<small>${esc(ta.map(taTitle).join(' · '))}</small>` : ''}</span><span class="go">Add ticket</span></button>`;
     return h;
   }
-  // The section beside it, Report (user, 12/23/26: "Put the diary template, diary report generation, and instructions on a seperate section"): the form as it fills, what is filled in, the instructions, the Word file
+  // The section beside it, Diary Report (user, 12/23/26: "Put the diary template, diary report generation, and instructions on a seperate section"): the form as it fills, what is filled in, the instructions, the Word file
   function report(day) {
     const D = dayOf(day), S = load().set, names = D.crews.some(c => c.p.some(p => plain(p.n))), eq = D.crews.some(c => c.e.some(e => plain(e.x)));
     const parts = [['head', 'Report', !!plain(D.no)], [D.items.length ? '' : 'additem', 'Work', D.items.length > 0 && D.items.every(i => plain(i.text) && (i.own.text || plain(i.did)))], ['crew', 'Crew', names], ['equip', 'Equipment', eq], ['', 'Photos', D.items.some(i => i.ph.some(p => p.on))]];
