@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="bb8011ee6d6b">
+<meta name="vc-build" content="fb9c64a8ae14">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -101,12 +101,13 @@ body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[dat
 .rfb{background:none;border:1px solid var(--accent);border-radius:999px;padding:0 9px;min-height:28px;font:inherit;font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer;white-space:nowrap;position:relative}.rfb::after{content:"";position:absolute;inset:-9px -4px}
 .isa{flex:none;display:flex;align-items:center;gap:8px;padding:8px 0;max-width:56%}.isa:empty{display:none}.isa .ago{color:var(--muted);font-size:18px}.btn.bld{border-color:var(--ok);color:var(--ok);font-weight:600;white-space:nowrap;min-height:36px;padding:6px 10px;font-size:13.5px}.wt{background:none;border:0;padding:4px 0;font:inherit;font-size:12.5px;color:var(--muted);text-align:right}button.wt{text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
 .cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
-#upbar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;background:var(--navy);color:#fff;border-radius:10px;padding:8px 8px 8px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;font-size:15px}
+#upbar{position:fixed;left:12px;right:12px;bottom:calc(76px + var(--tabpad));z-index:6;background:var(--navy);color:#fff;border-radius:10px;padding:8px 8px 8px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;font-size:15px}
 #upbar[hidden],#upbar button[hidden]{display:none}
 #upbar button{background:#fff;color:#18324e;border:0;border-radius:8px;min-height:40px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
 body.locked #upbar,body.viewing #upbar{display:none}
-#tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-@media (display-mode:standalone){#tabbar{padding-bottom:max(env(safe-area-inset-bottom),22px)}}
+#tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:var(--tabpad);z-index:5}
+:root{--tabpad:env(safe-area-inset-bottom)}
+@media (display-mode:standalone){:root{--tabpad:max(calc(env(safe-area-inset-bottom) - 12px),22px)}html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}      /* iOS 26 lays the installed app out one status bar short while the page is shorter than the screen (WebKit 301108): the tab bar floated 59 pt above the bottom (12/24/26). A page as tall as the screen gets the whole screen. */
 #tabbar button{background:none;border:0;padding:8px 0 7px;font-size:12px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px}
 #tabbar button{position:relative}#tabbar button.dot::after{content:"";position:absolute;top:7px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:var(--accent)}
 #tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -166,7 +167,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .swx{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}.swx>.scard,.swx>.isr,.swx>.cardx{position:relative;z-index:1;transition:transform .18s ease-out;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.swx.drag>:first-child{transition:none}.swx.open>:first-child{transform:translateX(-104px)}
 .isg .swx{border-radius:0;border-top:1px solid var(--line)}.isg .swx:first-child,.swx>.isr{border-top:0}.swx>.isr{background:var(--card)}
 .swr{position:absolute;top:0;right:0;bottom:0;width:116px;padding:0 0 0 12px;border:0;background:#b3261e;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;visibility:hidden}.swx.drag .swr,.swx.open .swr{visibility:visible}
-#undobar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],body.viewing #undobar,body.locked #undobar{display:none}#undobar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
+#undobar{position:fixed;left:12px;right:12px;bottom:calc(76px + var(--tabpad));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],body.viewing #undobar,body.locked #undobar{display:none}#undobar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.swx>:first-child{transition:none}}
 .scard{background:var(--card)}.acts+.isarea{margin-top:16px}.seg+.isarea{margin-top:12px}
 div.scm,.scm[disabled]{cursor:default}.scm .im,.sth{flex:none;width:52px;height:44px;border-radius:7px;border:1px solid var(--line);box-sizing:border-box;object-fit:cover;background:var(--paper)}.sth{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#8a96a3}.sth svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}.sth img{width:100%;height:100%;object-fit:contain}.sth.amap{width:72px;height:60px}.sth.amap img{object-fit:cover}
@@ -572,7 +573,7 @@ body.viewing #view{display:flex}
 
 <script src="gps_station.js?v=be850294d492"></script>
 <script src="field.js?v=ea05ad096021"></script>
-<script src="diary.js?v=d845fedf9d9f"></script>
+<script src="diary.js?v=f54b70fb5d0e"></script>
 <script src="docs.js?v=a853bf8dbcf4"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
@@ -1610,6 +1611,7 @@ function fitVerify() {
 function vvFit() { const v = window.visualViewport, d = document.documentElement.style; if (v) { d.setProperty('--vvh', v.height + 'px'); d.setProperty('--vvt', v.offsetTop + 'px'); } fitVerify(); }
 addEventListener('resize', vvFit); if (window.visualViewport) { visualViewport.addEventListener('resize', vvFit); visualViewport.addEventListener('scroll', vvFit); }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitVerify);
+for (const e of ['pageshow', 'orientationchange']) addEventListener(e, () => { for (const t of [0, 150, 600, 1500]) setTimeout(vvFit, t); });      // iOS can give the page its full height a moment after the start, with no resize event
 
 // ---- field photo -> construction item and stage ----
 // Candidates come from the photo's GPS, or the phone's position when the photo has none. With the stage match service

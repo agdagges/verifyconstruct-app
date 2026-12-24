@@ -872,7 +872,7 @@ const VD = (() => {
   function toast(msg, D, snap, recs, gone, go) {      // go: a View button in place of Undo (what was filled in is on the diary report)      // gone: files of what was removed, deleted only once Undo has passed
     let e = $('dvtoast'); if (UNDO) { clearTimeout(UNDO.t); for (const id of UNDO.gone || []) bdel(id).catch(() => {}); } UNDO = null; if (!msg) { if (e) e.remove(); return; }
     if (!e) { e = document.createElement('div'); e.id = 'dvtoast'; e.setAttribute('role', 'status'); document.body.appendChild(e); e.addEventListener('click', ev => { if (!ev.target.closest('button')) return; const u = UNDO; if (u && u.go) { toast(''); u.go(); } else undo(); }); }
-    e.style.bottom = `calc(${top() ? 74 : 142}px + env(safe-area-inset-bottom))`; e.innerHTML = `<span>${esc(msg)}</span>` + (snap ? '<button type="button">Undo</button>' : go ? '<button type="button">View</button>' : '');
+    e.style.bottom = top() ? 'calc(74px + env(safe-area-inset-bottom))' : 'calc(142px + var(--tabpad))'; e.innerHTML = `<span>${esc(msg)}</span>` + (snap ? '<button type="button">Undo</button>' : go ? '<button type="button">View</button>' : '');
     UNDO = {day: D.day, snap, recs: recs || [], gone: gone || [], go, t: setTimeout(() => toast(''), 6000)};
   }
   const removed = (D, snap, what) => { const now = new Set(blobsOf(D)); put(D); paint(true); toast(`${what} removed`, D, snap, [], blobsOf(JSON.parse(snap)).filter(id => !now.has(id))); };      // after a removal: the screen again, and Undo for 6 seconds
