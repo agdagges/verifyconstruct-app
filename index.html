@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="b3e38b297431">
+<meta name="vc-build" content="566aa0ef1312">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -354,7 +354,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
     <p class="hint">Saves every diagram on this phone (about 53 MB). Do it once on a good connection, and again after an update.</p>
     <div class="row"><button class="btn sm" id="saveall" type="button">Save everything</button><span class="hint" id="savemsg" role="status" aria-live="polite"></span></div>
   </div>
-  <div class="cardx"><b>Field photos</b><p class="hint" id="photonote">A field photo is matched to its construction item and stage and saved under the day it was taken, in Daily Diary under Item Stage. "Add photo" on a card puts more photos on the same stage. The match is made by AI from what is visible: check it, and use "Change stage" if it is wrong. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p></div>
+  <div class="cardx"><b>Field photos</b><p class="hint" id="photonote">A field photo is matched to its construction item and stage and saved under the day it was taken, in Daily Diary under Item Work. "Add photo" on a card puts more photos on the same stage. The match is made by AI from what is visible: check it, and use "Change stage" if it is wrong. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p></div>
   <div class="cardx"><b>Coordinates to station</b>
     <div class="row"><label class="sr" for="latlon">Latitude and longitude</label><input class="txt" id="latlon" inputmode="text" placeholder="34.0712, -117.5489" autocomplete="off"><button class="btn alt" id="go" type="button">Find</button></div>
     <div id="result" role="status" aria-live="polite"></div>
@@ -438,7 +438,7 @@ body.viewing #view{display:flex}
 #lvbody .row{margin-top:10px}#lvlist{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .lvstrip{display:block;width:100%;border:0;background:var(--accent);color:#fff;font:600 19px/1.2 var(--display);letter-spacing:.02em;font-variant-numeric:tabular-nums;padding:8px 16px;text-align:left;cursor:pointer;flex:none}.lvstrip[hidden]{display:none}.lvstrip.stale{opacity:.6}
 </style>
-<div id="undobar" role="status" hidden><span>Item Stage removed</span><button type="button" id="undogo">Undo</button></div>
+<div id="undobar" role="status" hidden><span>Item Work removed</span><button type="button" id="undogo">Undo</button></div>
 <div id="live" hidden>
   <div class="maph"><b>Live station</b><button type="button" id="lvhide">Hide</button><button type="button" id="lvstop">Stop</button></div>
   <div id="lvbody">
@@ -513,7 +513,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=25b3960e18d7"></script>
+<script src="field.js?v=bd113738a8b4"></script>
 <script src="diary.js?v=37c5eb6ef579"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
@@ -705,7 +705,7 @@ function wireBig() {
 function locTile(r, id, sheets, date) {
   const it = itemFor(r), rq = !it && VF.on() && VF.rqFor(r.feature), mine = it ? sheets.filter(s => s.item === it.key) : [], got = mine.filter(s => s.ready).length, open = LOPEN === id;
   // title, stationing with Lt / Rt, description, always in this order (user 12/22/26); the map only in the open activity; a mark only when the day has an Item Stage for it
-  const mark = !VF.on() || ymd(date) > ymd(TODAY) || !mine.length ? '' : got ? `<span class="st y">✓ ${got > 1 ? got + ' Item Stage' : 'Item Stage'}</span>` : `<span class="st">Item Stage: ${esc(mine[0].label.toLowerCase())}</span>`;
+  const mark = !VF.on() || ymd(date) > ymd(TODAY) || !mine.length ? '' : got ? `<span class="st y">✓ ${got > 1 ? got + ' Item Work' : 'Item Work'}</span>` : `<span class="st">Item Work: ${esc(mine[0].label.toLowerCase())}</span>`;
   const sta = (r.sta || []).length ? r.sta : [r.loc || r.cross].filter(Boolean), head = `<button type="button" class="acth" data-lo="${esc(id)}" aria-expanded="${open}"><span class="m"><span class="w">${esc(r.feature || r.work)}</span>${sta.map(s => `<span class="s">${esc(s).replace(/(≈ )?[\d.]+(?:'|&#39;)(?:–[\d.]+(?:'|&#39;))? (?:Lt|Rt)/g, '<span style="white-space:nowrap">$&</span>')}</span>`).join('')}${r.short ? `<span class="f">${esc(r.short)}</span>` : ''}${mark}</span></button>`;
   if (!open) return `<div class="act">${head}</div>`;
   let act = rq ? `<span class="pill ${rq.status === 'needs info' ? 'todo' : ''}">${esc(rq.label)}</span><button type="button" class="btn alt sm" data-rqs1="1">${rq.status === 'needs info' ? 'Answer' : 'Requests'}</button>` : (VF.on() ? `<button type="button" class="btn alt sm" data-rq="${esc(r.feature || r.work)}" data-rqs="${esc([r.fwy, r.loc, r.side].filter(Boolean).join(' · '))}">Request diagram</button>` : '');
@@ -723,10 +723,10 @@ function calendar(all, locs, shs) {
   const lo = ymd(all[all.length - 1]), hi = [ymd(all[0]), ymd(TODAY)].sort()[1]; let h = '';
   if (!CFOLD) h += '<span></span>'.repeat(first.getDay());
   for (let k = 0; k < n; k++) { const x = new Date(first.getFullYear(), first.getMonth(), first.getDate() + k), d = mdy(x), L = locs[d] || 0, S = shs[d] || 0;
-    h += `<button type="button" class="cd${d === TODAY ? ' td' : ''}" data-day="${d}" aria-pressed="${d === DAY}" aria-label="${x.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}, ${L} ${L === 1 ? 'activity' : 'activities'}, ${S + ' Item Stage'}${VD.mark(d) ? ', ' + VD.mark(d) : ''}"${L || S || d === TODAY || VD.dot(d) ? '' : ' disabled'}>${x.getDate()}<span class="dt">${L ? '<b></b>' : ''}${S ? '<b class="s"></b>' : ''}${VD.dot(d)}</span></button>`; }
+    h += `<button type="button" class="cd${d === TODAY ? ' td' : ''}" data-day="${d}" aria-pressed="${d === DAY}" aria-label="${x.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}, ${L} ${L === 1 ? 'activity' : 'activities'}, ${S + ' Item Work'}${VD.mark(d) ? ', ' + VD.mark(d) : ''}"${L || S || d === TODAY || VD.dot(d) ? '' : ' disabled'}>${x.getDate()}<span class="dt">${L ? '<b></b>' : ''}${S ? '<b class="s"></b>' : ''}${VD.dot(d)}</span></button>`; }
   return `<div class="cal"><div class="calh"><button type="button" class="mo" id="calfold" aria-expanded="${!CFOLD}">${CV.toLocaleDateString('en-US', {month: 'long', year: 'numeric'})}</button>` +
     `<button type="button" data-cal="-1" aria-label="Earlier"${ymd(mdy(first)) <= lo ? ' disabled' : ''}>◀</button><button type="button" data-cal="1" aria-label="Later"${ymd(mdy(last)) >= hi ? ' disabled' : ''}>▶</button></div>` +
-    `<div class="calg">${[...'SMTWTFS'].map(c => `<i aria-hidden="true">${c}</i>`).join('')}${h}</div>` + (CFOLD ? '' : `<div class="key dt" style="height:auto"><span><b></b>Activities</span><span><b class="s"></b>Item Stage</span><span><b class="dm"></b>Diary</span></div>`) + `</div>`;
+    `<div class="calg">${[...'SMTWTFS'].map(c => `<i aria-hidden="true">${c}</i>`).join('')}${h}</div>` + (CFOLD ? '' : `<div class="key dt" style="height:auto"><span><b></b>Activities</span><span><b class="s"></b>Item Work</span><span><b class="dm"></b>Diary</span></div>`) + `</div>`;
 }
 function drawWork() {
   if (IV && IV.pts.size) { IV.wait = true; return; }      // not under a finger that is moving the map
@@ -739,13 +739,13 @@ function drawWork() {
   $('minelist').innerHTML = mine.map(i => `<div class="it"><button type="button" data-open="${esc(i.key)}" data-stage="${lastStage(i.key)}">${esc(i.title)}</button><span class="pill done">✓ ${doneCount(i.key)} checked</span></div>`).join('');
   const locs = Object.fromEntries(DAYS.map(d => [d.date, d.rows.length])), shs = {}; for (const d of VF.sheetDays()) shs[d] = VF.dayCards(d).length;
   const all = [...new Set([...Object.keys(locs), ...Object.keys(shs)])].sort((a, b) => ymd(b).localeCompare(ymd(a)));
-  if (!all.length) { $('work').innerHTML = '<p class="hint">No activities or Item Stage on file yet.</p>'; return; }
+  if (!all.length) { $('work').innerHTML = '<p class="hint">No activities or Item Work on file yet.</p>'; return; }
   if (!DAY) DAY = all.includes(TODAY) ? TODAY : all[0];
   if (!CV) CV = dOf(DAY);
   const rows = (DAYS.find(x => x.date === DAY) || {rows: []}).rows, sheets = VF.sheetsOf(DAY), nc = VF.dayCards(DAY).length, map = VF.mapOf(DAY), part = PART === 'diary' || PART === 'report' ? PART : PART === 'loc' ? (rows.length || !nc ? 'loc' : 'sheet') : nc || !rows.length ? 'sheet' : 'loc';      // Diary (user, 12/23/26: "I want to start creating daily diary reports on this application"): app/diary.js
   $('work').innerHTML = calendar(all, locs, shs) + `<div class="dayh"><h3>${DAY === TODAY ? 'Today' : wkday(DAY)} ${DAY}</h3>${map ? `<button type="button" class="lnk sm" data-map="${esc(map)}">Location map</button>` : ''}</div>` +
-    `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Activities</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Stage</button><button type="button" data-part="diary" aria-pressed="${part === 'diary'}">Diary Input</button><button type="button" data-part="report" aria-pressed="${part === 'report'}">Diary Report</button></div>` +
-    (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? (rows.length ? `<div class="acts">${rows.map((r, i) => locTile(r, DAY + '|' + i, sheets, DAY)).join('')}</div>` : '<p class="hint">No activities for this day.</p>') : nc ? `<div class="scards">${VF.cardsHTML(DAY)}</div>` : '<p class="hint">No Item Stage for this day.</p>');
+    `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Activities</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Work</button><button type="button" data-part="diary" aria-pressed="${part === 'diary'}">Diary Input</button><button type="button" data-part="report" aria-pressed="${part === 'report'}">Diary Report</button></div>` +
+    (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? (rows.length ? `<div class="acts">${rows.map((r, i) => locTile(r, DAY + '|' + i, sheets, DAY)).join('')}</div>` : '<p class="hint">No activities for this day.</p>') : nc ? `<div class="scards">${VF.cardsHTML(DAY)}</div>` : '<p class="hint">No Item Work for this day.</p>');
   VF.sheetThumbs($('work')); VF.thumbs($('work')); swShow(); if (part === 'diary' || part === 'report') VD.section();
   if (part !== 'sheet' || DAY !== TODAY) $('mine').style.display = 'none';
 }
