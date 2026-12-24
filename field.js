@@ -577,17 +577,23 @@ const VF = (() => {
   async function openDocs(r, i) { try { await sheets(); } catch (e) { return; } const L = r.docs.map(t => { const [c, n] = t.split(' | '), d = docOf(c); return d && {...d, what: n}; }); if (L[i]) openDoc(L[i], L.filter(Boolean), r.map); }
 
   // ---- open the full sheet from a stage's references ----
-  // References of a stage, in two groups (user, 12/24/26: "On the references drop down separate the spec references with Visuals and then requirement text to keep everything organized"):
-  // "Visuals" = plan sheets, details and Standard Plans (what is looked at), "Requirement text" = Standard Specifications and Special Provisions sections (what is read). Each group has the
-  // diagram's own references first (a tap opens the part the diagram cites, through the diagram page's own button) and under them the whole sheet or page from the stored documents.
-  // The diagram page's own reference line is hidden (index.html, vc-gone). Drawn again when the stage's references change.
+  // References of a stage, in three groups (user, 12/24/26: "On the references drop down separate the spec references with Visuals and then requirement text to keep everything organized";
+  // forty minutes later: "You should seperate the requirement references by plan views, section views, and requirement text"): "Plan views" = layouts, drainage plans, contour grading,
+  // delineation, planting and wall plan sheets; "Section views" = typical sections, construction and drainage details, profiles, elevations and Standard Plans; "Requirement text" =
+  // Standard Specifications and Special Provisions sections, and the quantity sheets (tables, not views). A reference is placed by what its own words say (plan, layout, contour; section,
+  // detail, profile, elevation), else by its sheet letters. Each group has the diagram's own references first (a tap opens the part the diagram cites, through the diagram page's own
+  // button) and under them the whole sheet or page from the stored documents. The diagram page's own reference line is hidden (index.html, vc-gone).
+  const refKind = (t, doc) => { t = String(t).trim();
+    if (doc ? doc.t === 'spec' : /^(Std Specs?|Standard Spec|Spec|SP|SSP|Special Prov)\b/i.test(t)) return 't'; if (/^[A-Z]{0,2}Q-?\d|quantit/i.test(t)) return 't'; if (doc ? doc.t === 'std' : /^(Std Plan|RSP|Standard Plan)\b/i.test(t)) return 's';
+    const p = t.search(/\b(plan|layouts?|contour|grading|callouts?)\b/i), v = t.search(/\b(sections?|details?|profiles?|elevations?|typical)\b/i); if (p >= 0 || v >= 0) return v < 0 || (p >= 0 && p < v) ? 'p' : 's';
+    return /^(L|D|G|PD|PP|EC|S|E|SC|R\d*|U|T)-?\d/.test(t) ? 'p' : 's'; };
   async function refButtons(d, refsEl, item, stage) {
     if (!refsEl) return; let box = d.getElementById('vc-sheets'); if (!box) { box = d.createElement('div'); box.id = 'vc-sheets'; box.className = 'vc-ref'; refsEl.after(box); }
     const sig = stage + '|' + refsEl.textContent; if (box.dataset.sig === sig) return; box.dataset.sig = sig;
-    const isText = t => /^\s*(Std Specs?|Standard Spec|Spec|SP|SSP|Special Prov)/i.test(t), G = {v: [], t: []};
-    [...refsEl.children].forEach((el, i) => { const tap = el.tagName === 'BUTTON', b = d.createElement(tap ? 'button' : 'span'); b.textContent = el.textContent; if (tap) { b.type = 'button'; b.onclick = () => { const o = refsEl.children[i]; if (o && o.textContent === b.textContent) o.click(); }; } G[isText(el.textContent) ? 't' : 'v'].push(b); });
+    const G = {p: [], s: [], t: []};
+    [...refsEl.children].forEach((el, i) => { const tap = el.tagName === 'BUTTON', b = d.createElement(tap ? 'button' : 'span'); b.textContent = el.textContent; if (tap) { b.type = 'button'; b.onclick = () => { const o = refsEl.children[i]; if (o && o.textContent === b.textContent) o.click(); }; } G[refKind(el.textContent)].push(b); });
     const draw = docs => { box.textContent = '';
-      for (const [k, name, whole] of [['v', 'Visuals', 'Full sheet'], ['t', 'Requirement text', 'Full page']]) { const full = docs.filter(x => (x.t === 'spec') === (k === 't')); if (!G[k].length && !full.length) continue;
+      for (const [k, name, whole] of [['p', 'Plan views', 'Full sheet'], ['s', 'Section views', 'Full sheet'], ['t', 'Requirement text', 'Full page']]) { const full = docs.filter(x => refKind(x.code, x) === k); if (!G[k].length && !full.length) continue;
         const l = d.createElement('div'); l.className = 'vc-shl'; l.textContent = name; box.appendChild(l); if (G[k].length) { const c = d.createElement('div'); c.className = 'chips'; G[k].forEach(b => c.appendChild(b)); box.appendChild(c); }
         if (full.length) { const f = d.createElement('div'); f.className = 'vc-shf'; const t = d.createElement('span'); t.className = 'vc-sht'; t.textContent = whole; f.appendChild(t);
           for (const x of full) { const b = d.createElement('button'); b.type = 'button'; b.className = 'vc-sh'; b.textContent = (x.t === 'spec' ? (x.book === 'sp' ? 'SP ' : 'Spec ') : x.t === 'std' ? 'Std Plan ' : '') + x.code; b.onclick = () => openDoc(x); f.appendChild(b); } box.appendChild(f); } } };
