@@ -570,10 +570,10 @@ const VD = (() => {
 .dvi{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;font:inherit;font-size:16px;color:var(--ink)}textarea.dvi{min-height:150px;line-height:1.45;resize:vertical}
 .dvf{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted);min-width:0}.dvg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dvg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dvc{display:flex;gap:6px;flex-wrap:wrap}.dvc button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font:inherit;font-size:14.5px;color:inherit;cursor:pointer;min-height:38px}.dvc button[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
-.dvrp{display:flex;align-items:center;gap:10px}.dvrp .dvpr{flex:1;min-width:0}.dvfx{flex:none;background:none;border:0;font:inherit;font-size:14.5px;font-weight:600;color:var(--accent);padding:6px 0 6px 4px;min-height:36px;cursor:pointer}
-.dvfs{display:block;margin:8px 0 0 auto;background:none;border:0;font:inherit;font-size:13.5px;font-weight:600;color:#a84a10;cursor:pointer;padding:6px 0;min-height:34px}.dvsv .z.fl{animation:dvfl 2.4s ease-out}@keyframes dvfl{0%,30%{fill:rgba(245,170,80,.38)}100%{fill:rgba(245,170,80,0)}}
+.dvrp .dvfx{flex:none;background:none;border:0;font:inherit;font-size:14.5px;font-weight:600;color:var(--accent);padding:6px 0 6px 4px;min-height:36px;cursor:pointer}
+.dvsv .z.fl{animation:dvfl 2.4s ease-out}@keyframes dvfl{0%,30%{fill:rgba(245,170,80,.38)}100%{fill:rgba(245,170,80,0)}}
 .dvpk .m{flex:1;min-width:0;display:flex;flex-direction:column}.dvpk small{font-weight:400;font-size:13.5px;color:var(--muted)}.dvaddw .btn svg{flex:none;margin-right:8px}
-#dvfull{position:fixed;inset:0;z-index:30;background:#3a4450;display:flex;flex-direction:column}#dvfull[hidden]{display:none}#dvfull .tp{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}#dvfull .tp button{background:transparent;border:1px solid #9fb0c2;color:#fff;border-radius:8px;padding:8px 14px;min-height:40px;font:inherit;cursor:pointer}#dvfull .pg{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}#dvfull .pg>*{flex-shrink:0}#dvfull canvas{width:100%;height:auto;display:block;background:#fff}
+
 .dvo{display:grid;gap:8px}.dvo button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer;text-align:center;min-height:52px;line-height:1.3;font-variant-numeric:tabular-nums}.dvo button b{display:block;font-weight:600}.dvo button[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
 .dvx{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;font-size:15px;line-height:1.4;cursor:pointer}.dvx input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--btn)}.dvx.no span{color:var(--muted)}
 .dvp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dvp figure{margin:0;position:relative}.dvp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--line);display:block}.dvp .off img{opacity:.35}
@@ -587,7 +587,7 @@ const VD = (() => {
 .dvat{display:flex;flex-direction:column;gap:8px}.dvat>span{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}.dvat img{flex:1;min-width:0;width:100%;max-height:34vh;object-fit:contain;border-radius:6px}.dvat a{flex:1;min-width:0;padding:8px;color:inherit;overflow-wrap:anywhere}.dvat .x{flex:none;width:40px;height:40px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}#camv.add{z-index:25}
 .dvck{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--muted);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#fff}.dvck.y{background:var(--btn);border-color:var(--btn)}
 .dvtag{font-size:12px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}.dvgo{flex:none;color:var(--muted);font-size:22px;line-height:1}.dvlb{font-size:13.5px;color:var(--muted);margin:2px 2px -4px}
-.dvpr{display:flex;align-items:center;gap:10px;background:none;border:0;padding:2px;font:inherit;color:inherit;width:100%;cursor:pointer;min-height:32px}.dvpr b{font-weight:600;flex:none}.dvpr span{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.dvpr i{display:block;height:100%;background:var(--btn)}
+
 .dvbn{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;border:1px solid var(--accent);background:var(--card);border-radius:10px;padding:10px 12px;font:inherit;color:inherit;cursor:pointer;min-height:48px}.dvbn span{flex:1}.dvbn b{color:var(--accent);font-weight:600}
 .dvaddw{position:sticky;bottom:var(--dvtab,58px);background:var(--paper);padding:8px 0 10px;z-index:3}.dvaddw .btn{justify-content:center;width:100%}#dvfoot{background:var(--paper);border-top:1px solid var(--line);padding:8px 16px calc(10px + env(safe-area-inset-bottom));max-width:720px;width:100%;margin:0 auto;box-sizing:border-box}#dvfoot:empty{display:none}#dvfoot .btn{justify-content:center;width:100%}
 .dvkd{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.dvkd.need{border-color:var(--accent)}.dvkd>span:first-child{font-size:13.5px;color:var(--muted)}
@@ -608,18 +608,24 @@ const VD = (() => {
 .dvadd{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;background:none;border:1px dashed var(--muted);border-radius:10px;padding:10px 12px;font:inherit;color:var(--muted);cursor:pointer;min-height:48px;text-align:left}
 .dvnh{display:flex;align-items:center;justify-content:space-between}.dvnh .x{margin:-6px -6px -6px 0}#dvnote{min-height:72px}
 .dvth{display:flex;flex-wrap:wrap;gap:6px}.dvth img,.dvth button{width:48px;height:48px;border-radius:7px;object-fit:cover;background:var(--line);border:1px solid var(--line);box-sizing:border-box;cursor:pointer;display:block}.dvth button{background:none;border:1px dashed var(--muted);font:inherit;font-size:22px;line-height:1;color:var(--muted);padding:0}
-.dvtpk{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font:inherit;color:inherit;cursor:pointer;min-height:54px}.dvtpk svg{color:var(--accent);flex:none}.dvtpk .m{flex:1;min-width:0;display:flex;flex-direction:column}.dvtpk small{font-size:13px;color:var(--muted)}.dvtpk b{font-weight:600;overflow-wrap:anywhere}.dvdn{flex:none;color:var(--muted);font-size:16px}
-.dvfr{display:flex;align-items:center;gap:10px;min-height:34px;font-size:13.5px;color:var(--muted)}.dvfrom{flex:1;min-width:0}.dvfrom span{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card);color:var(--ink);overflow-wrap:anywhere}.dvzm{flex:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 12px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;min-height:34px}.dvzm[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
-.dvpgs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}.dvpgs::-webkit-scrollbar{display:none}.dvpp{position:relative;flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden}.dvpgs.z{scroll-snap-type:none}.dvpgs.z .dvpp{flex-basis:230%}.dvpp img{position:absolute;object-fit:contain;pointer-events:none}
+
+
+.dvpp img{position:absolute;object-fit:contain;pointer-events:none}
 .dvsv{display:block;width:100%;height:auto}.dvsv rect,.dvsv path{fill:none;stroke:#111}.dvsv text{fill:#111;stroke:none}.dvsv text.q{fill:#a84a10;font-weight:700}.dvsv .z{stroke:none;fill:rgba(245,170,80,0);cursor:pointer}
 .dvchg{display:flex;align-items:center;gap:7px;margin:0 0 7px;font-size:13.5px;font-weight:600;color:var(--accent)}.dvchg i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
-.dvdots{display:flex;justify-content:center;gap:6px;padding:2px 0}.dvdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dvdots i.on{background:var(--btn)}
+
 .dvrd{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--muted);box-sizing:border-box}.dvrd.on{border:6px solid var(--btn)}#dvplus .pn{max-height:calc(100vh - 28px);overflow-y:auto}#dvplus .dvl .dvr{min-height:50px;padding:8px 12px}#dvplus .dvl .dvrw{border:0;border-radius:0}#dvplus .dvl>*+.dvr,#dvplus .dvl>*+.dvrw{border-top:1px solid var(--line)}
 .dvcal{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.dvcal .hd{display:flex;align-items:center;justify-content:space-between;font:600 18px/1.1 var(--display);letter-spacing:.02em}.dvcal .hd button{border:0;background:none;color:inherit;font:inherit;width:44px;height:40px;cursor:pointer}
 .dvcal .gr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin:6px 0}.dvcal .gr span{font-size:13.5px;color:var(--muted);padding:9px 0}.dvcal .gr button{border:1px solid var(--line);background:var(--card);border-radius:8px;font:inherit;font-weight:700;color:var(--ink);min-height:40px;cursor:pointer;padding:0}.dvcal .gr button[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}.dvcal small{font-size:13px;color:var(--muted)}
-@media (prefers-reduced-motion:reduce){.dvfo .dvgo{transition:none}.dvsv .z.fl{animation:none;fill:rgba(245,170,80,.38)}}
+.dvone{display:flex;align-items:center;gap:8px;min-height:40px}.dvtn{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:40px}.dvtn svg{flex:none;color:var(--accent)}.dvtn b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dvtn span{flex:none;color:var(--muted)}
+.dvdo{flex:none;background:none;border:0;padding:6px 0;font:inherit;font-size:14.5px;color:inherit;cursor:pointer;min-height:36px}
+.dvrr{background:var(--line);border-radius:8px;padding:8px;touch-action:pan-x pan-y}.dvpgs{width:100%}.dvpp{position:relative;box-sizing:border-box;background:#fff;border:1px solid #cfd6de;margin-bottom:1.6%;overflow:hidden}.dvpp:last-child{margin-bottom:0}
+.dvrr.on{position:fixed;inset:0;z-index:12;border-radius:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(58px + env(safe-area-inset-top)) 8px calc(20px + env(safe-area-inset-bottom))}
+.dvrb{position:fixed;top:0;left:0;right:0;z-index:13;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 8px;pointer-events:none}.dvrb[hidden]{display:none}.dvrb button{pointer-events:auto;border:0;border-radius:999px;background:rgba(22,32,44,.86);color:#fff;font:inherit;font-weight:600;padding:8px 18px;min-height:40px;cursor:pointer}.dvrb button[hidden]{display:none}.dvrb span{flex:1;text-align:center}
+.dvpl2{display:inline-block;border-radius:999px;background:rgba(22,32,44,.86);color:#fff;font-size:13.5px;font-weight:600;padding:4px 12px;opacity:0;transition:opacity .25s}.dvpl2.s{opacity:1}#dvpn{position:fixed;right:12px;bottom:calc(var(--dvtab,58px) + 84px);z-index:13;pointer-events:none}#dvpn.r{bottom:calc(16px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){.dvpl2{transition:none}.dvfo .dvgo{transition:none}.dvsv .z.fl{animation:none;fill:rgba(245,170,80,.38)}}
 @media (prefers-color-scheme:dark){.dt b.dd{border-color:#9fc0e6}.dt b.dm{background:#9fc0e6}}`;
-  let ST = [], BUSY = '', MSG = '', MSGD = '', OUT = null, SH = null, PREP = null; const SIG = {}, FL = {}, PG = {}, TPL = {}; let ZOOM = 0;      // PG = the page of the form each day shows; TPL = the templates added on this phone, once read; ST = the screens open over the app, the last one showing; OUT = the files made for Export {day, t, pdf, docx, tk}; SH = the sheet over Diary Report (export or menu); SIG, FL = what the template showed last, and what lights up
+  let ST = [], BUSY = '', MSG = '', MSGD = '', OUT = null, SH = null, PREP = null; const SIG = {}, FL = {}, TPL = {}, RV = {on: 0, z: 1, day: '', cx: 0.5, cy: 0};      // RV = the reader of Diary Report: zoomed over the screen or not, how far, and the point of the form at the middle of the screen; TPL = the templates added on this phone, once read; ST = the screens open over the app, the last one showing; OUT = the files made for Export {day, t, pdf, docx, tk}; SH = the sheet over Diary Report (export or menu); SIG, FL = what the template showed last, and what lights up
   const top = () => ST[ST.length - 1] || null, D0 = () => dayOf(top() ? top().day : DAY);
   const btn = (a, label, cls, more) => `<button type="button" class="btn ${cls || ''}" data-a="${a}"${more || ''}>${label}</button>`;
   const fld = (label, f, v, more) => `<label class="dvf">${label}<input class="dvi" data-f="${f}" value="${esc(v == null ? '' : v)}"${more || ''}></label>`;
@@ -649,6 +655,7 @@ const VD = (() => {
   // The section beside it, Diary Report (user, 12/23/26: "Put the diary template, diary report generation, and instructions on a seperate section").
   // Kept to three things (user, 12/24/26: "makesure it stays simple", then "Proceed with this implementation"): the progress line of Diary Input with what is
   // left to fix, the template as it fills ("Keep the idea of me seeing the template being filled out this is good"), and Export over the tabs.
+  // One line above the form (user, 12/24/26, "limit all friction and preserve simplicity"): the form's name, which opens the Template sheet, and "N of M done · N to fix".
   // The Template line names the form in use and opens one sheet: the form, what to copy from (nothing, the last diary, a chosen date) and the instructions
   // (user, 12/24/26: "The Diary Report should match the exact template selected. Also when I select a template I should have the option to to copy from last diary or select a date for the copy").
   const sigOf = D => { const rows = tableRows(D), o = {head: [D.no, D.start, D.stop, D.weather, D.insp, D.reg, D.ot, D.dt].join('|'), crew: JSON.stringify(rows.map(r => [r.tr, r.n, r.h])), equip: JSON.stringify(rows.map(r => r.e).filter(Boolean)), pics: JSON.stringify(D.items.map(i => i.ph.filter(p => p.on).map(p => [p.id, p.cap])))}; for (const i of D.items) o['i:' + i.id] = [taTitle(i), taHead(i), withNote(i), i.refs].join('|'); return o; };
@@ -660,8 +667,8 @@ const VD = (() => {
   function report(day) {
     const D = dayOf(day), rows = rowsOf(D), ok = rows.filter(r => r.ok).length, L = lint(D, load().set), stale = !!D.exp && (D.t || 0) > D.exp.at;      // exported, then changed: said on the report itself, not only in the Export sheet
     return (SAVED ? `<p class="dvs dvflag" role="status" style="margin:0">${esc(SAVED)}</p>` : '') +
-      `<div class="dvrp"><button type="button" class="dvpr" data-a="nextopen" aria-label="${ok} of ${rows.length} done${ok < rows.length ? ', open the next one' : ''}"><b>${ok} of ${rows.length} done</b><span><i style="width:${Math.round(ok / rows.length * 100)}%"></i></span></button>${L.length ? `<button type="button" class="dvfx" data-a="fix">${L.length} to fix<span aria-hidden="true"> ›</span></button>` : ''}</div>` +
-      `<button type="button" class="dvtpk" data-a="menu" aria-label="Template: ${esc(tplOf(D).name)}. Change the form, copy from a diary, instructions">${svg('doc')}<span class="m"><small>Template</small><b>${esc(tplOf(D).name)}</b></span><span class="dvdn" aria-hidden="true">▾</span></button>` + formHTML(D, flash(D)) +
+      `<div class="dvone"><button type="button" class="dvtn" data-a="menu" aria-label="Template: ${esc(tplOf(D).name)}. Change the form, copy from a diary, instructions">${svg('doc')}<b>${esc(tplOf(D).name)}</b><span aria-hidden="true">▾</span></button>` +
+      `<button type="button" class="dvdo" data-a="nextopen" aria-label="${ok} of ${rows.length} done${ok < rows.length ? ', open the next one' : ''}">${ok} of ${rows.length} done</button>${L.length ? `<button type="button" class="dvfx" data-a="fix"><span aria-hidden="true">· </span>${L.length} to fix<span aria-hidden="true"> ›</span></button>` : ''}</div>` + formHTML(D, flash(D)) +
       `<div class="dvaddw">${stale ? `<p class="dvchg" role="status"><i aria-hidden="true"></i>Changed since export · ${esc(when(D.exp.at))}</p>` : ''}<button type="button" class="btn" data-a="export">${svg('exp')}${stale ? 'Export again' : 'Export'}</button></div>`;
   }
   const dot = day => { const D = load().days[day]; return !D || !touched(D) ? '' : `<b class="${D.made && D.made >= D.t ? 'dm' : 'dd'}"></b>`; };      // on the calendar: a diary started or changed since its export (outline), or exported (filled)
@@ -777,12 +784,14 @@ const VD = (() => {
     return `<div class="dvl">${RULES.map(([id, t]) => `<label class="dvx${S.off[id] ? ' no' : ''}"><input type="checkbox" data-a="rule" data-v="${id}"${S.off[id] ? '' : ' checked'}><span>${esc(t)}</span></label>`).join('')}</div>
       <div class="dvh">Your instructions</div><div class="dvl">${S.custom.map(c => `<div class="swx" data-sw="r:${c.id}"><div class="dvw"><input type="checkbox" data-a="crule" data-v="${c.id}"${c.on === 0 ? '' : ' checked'} aria-label="In use" style="width:24px;height:24px;flex:none;accent-color:var(--btn)"><input class="dvi" data-f="rule" data-v="${c.id}" value="${esc(c.t)}" aria-label="Instruction"><button type="button" class="x" data-a="rulex" data-v="${c.id}" aria-label="Remove">×</button></div><button type="button" class="swr" data-a="rulex" data-v="${c.id}">Remove</button></div>`).join('')}<button type="button" class="dvr" data-a="ruleadd"><span class="go">+ Add instruction</span></button></div>`;
   }
-  function formHTML(D, fl) {      // the selected form itself, page by page as Export writes it (sheetDraw): a tap on a part opens where it is filled in, an empty part says what to add
+  // The form is read like a PDF in Acrobat (user, 12/24/26: "making the zoom feature feel like an adobe acrobat zoom experience"): the pages run top to bottom at
+  // the width of the screen; two fingers zoom from that width to five times it, around the fingers; a double tap zooms to its spot and back; one finger moves
+  // the page. A zoomed page takes the whole screen (Done, the percent while the fingers move, Fit); the pages are drawn (SVG), so they stay sharp. A tap on a part
+  // still opens where it is filled in, an empty part says what to add. The reader's own code is in init() (rdSet, rdEnter, rdExit).
+  function formHTML(D, fl) {
     const ph = []; for (const i of colsOf(D)) for (const p of i.ph.filter(p => p.on)) ph.push({id: p.id, b: p.b, cap: plain(p.cap)});
-    const pg = sheetSvg(sheetOf(D, ph, load().set), tplOf(D).form, fl), at = Math.min(PG[D.day] || 0, pg.length - 1), from = D.from ? `Copied from ${D.from.day || D.from.file}` : ''; PG[D.day] = at;
-    return `<div class="dvfr"><span class="dvfrom">${from ? `<span>${esc(from)}</span>` : ''}</span><span id="dvpn" role="status">Page ${at + 1} of ${pg.length}</span><button type="button" class="dvzm" data-a="zoom" aria-pressed="${!!ZOOM}">${ZOOM ? 'Fit' : 'Zoom'}</button></div>
-      <div class="dvpgs${ZOOM ? ' z' : ''}" id="dvpgs" data-day="${D.day}">${pg.join('')}</div><div class="dvdots" id="dvdots" aria-hidden="true">${pg.map((_, i) => `<i${i === at ? ' class="on"' : ''}></i>`).join('')}</div>
-      <button type="button" class="dvfs" data-a="full">Full size</button>`;
+    return `<div class="dvrr" id="dvrr" data-day="${D.day}"><div class="dvpgs" id="dvpgs">${sheetSvg(sheetOf(D, ph, load().set), tplOf(D).form, fl).join('')}</div></div>
+      <div class="dvrb" id="dvrb" hidden><button type="button" data-a="rdone">Done</button><span><b class="dvpl2" id="dvzp" role="status"></b></span><button type="button" data-a="rfit" id="dvfit" hidden>Fit</button></div><b class="dvpl2" id="dvpn" aria-hidden="true"></b>`;
   }
   function checkHTML(D) {      // what does not follow the instructions that are on; a tap opens the place
     const S = load().set, L = lint(D, S), own = S.custom.filter(c => c.on !== 0 && plain(c.t));
@@ -834,7 +843,7 @@ const VD = (() => {
       const cur = tplId(D), prev = prevDay(D.day), from = SH.from || 'none', rd = on => `<span class="dvrd${on ? ' on' : ''}" aria-hidden="true"></span>`, pickRow = (a, v, on, t, sub, end) => `<button type="button" class="dvr" role="radio" aria-checked="${!!on}" data-a="${a}" data-v="${esc(v)}">${rd(on)}<span class="m">${on ? `<b>${esc(t)}</b>` : esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${end || ''}</button>`;
       e.innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="Template"><div class="hd"><span>Template</span>${x}</div>
         <span class="dvlb">Form</span><div class="dvl" role="radiogroup" aria-label="Form">${tplList().map(t => t.id ? `<div class="dvrw">${pickRow('tplpick', t.id, t.id === cur, t.name, t.sub)}<button type="button" class="dvq" data-a="tplx" data-v="${esc(t.id)}" aria-label="Remove ${esc(t.name)}" style="color:var(--muted);font-size:22px">×</button></div>` : pickRow('tplpick', '', !cur, t.name, t.sub)).join('')}<button type="button" class="dvr" data-a="tpladd"><span class="go">+ Add a template (Word file)</span></button></div>
-        <span class="dvlb">Copy from</span><div class="dvl" role="radiogroup" aria-label="Copy from">${pickRow('frompick', 'none', from === 'none', 'Nothing (blank form)')}${prev ? pickRow('frompick', 'last', from === 'last', 'Last diary', '', `<small style="flex:none">${esc(prev)}</small>`) : ''}<button type="button" class="dvr" data-a="same">${rd(false)}<span class="m">Choose a date</span><span class="dvgo" aria-hidden="true">›</span></button></div>
+        <span class="dvlb">Copy from${D.from ? ` · copied from ${esc(D.from.day || D.from.file)}` : ''}</span><div class="dvl" role="radiogroup" aria-label="Copy from">${pickRow('frompick', 'none', from === 'none', 'Nothing (blank form)')}${prev ? pickRow('frompick', 'last', from === 'last', 'Last diary', '', `<small style="flex:none">${esc(prev)}</small>`) : ''}<button type="button" class="dvr" data-a="same">${rd(false)}<span class="m">Choose a date</span><span class="dvgo" aria-hidden="true">›</span></button></div>
         ${row('rules', 'rule', 'Instructions')}${btn('tpluse', 'Use this template', '', ' style="justify-content:center"')}<p class="dvs" id="dvmsg" role="status" aria-live="polite" style="margin:0;min-height:1.3em">${esc(BUSY || (MSGD === D.day ? MSG : ''))}</p></div>`; return; }
     e.innerHTML =
       `<div class="pn" role="dialog" aria-modal="true" aria-label="Export the diary"><div class="hd"><span>Export diary ${esc(D.day)}</span>${x}</div>` + row('xpdf', 'pdf', 'PDF') + row('xword', 'doc', 'Word document') +
@@ -858,10 +867,11 @@ const VD = (() => {
     put(before); ST = ST.filter(s => s.k !== 'found' && (!s.id || before.items.some(i => i.id === s.id)) && (!s.ta || before.items.some(i => i.id === s.ta))); paint(true);
   }
   const section = () => { const e = document.getElementById('dsec'), tb = $('tabbar'); if (tb && tb.offsetHeight) document.documentElement.style.setProperty('--dvtab', tb.offsetHeight + 'px'); if (e) pics(e); if (UNDO && UNDO.go && !onList()) toast('');      // the line that offers View goes once the report itself is showing
-    const g = document.getElementById('dvpgs'), v = VIEW; VIEW = null; if (!g || !g.firstElementChild) return;
-    if (v && v.day === g.dataset.day) { const item = v.k.startsWith('i:'), sel = item ? `.z[data-a="word"][data-id="${v.k.slice(2)}"]` : `.z[data-a="${v.k}"]`, pgs = [...g.children]; let k = pgs.findIndex((p, n) => (!item || n > 0) && p.querySelector(sel)); if (k < 0) k = pgs.findIndex(p => p.querySelector(sel)); if (k >= 0) pageMark(g, k); }
-    if (PG[g.dataset.day]) g.scrollLeft = PG[g.dataset.day] * (g.firstElementChild.offsetWidth + 8); };
-  const pageMark = (g, k) => { PG[g.dataset.day] = k; const pn = $('dvpn'), dots = $('dvdots'); if (pn) pn.textContent = `Page ${k + 1} of ${g.children.length}`; if (dots) [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k)); };
+    const g = document.getElementById('dvpgs'), v = VIEW; VIEW = null; if (!g || !g.firstElementChild) { RV.on = 0; RV.z = 1; return; }
+    if (v && v.day === $('dvrr').dataset.day) { const item = v.k.startsWith('i:'), sel = item ? `.z[data-a="word"][data-id="${v.k.slice(2)}"]` : `.z[data-a="${v.k}"]`, pgs = [...g.children]; let k = pgs.findIndex((p, n) => (!item || n > 0) && p.querySelector(sel)); if (k < 0) k = pgs.findIndex(p => p.querySelector(sel));
+      if (k >= 0) return READER.to(pgs[k].querySelector(sel)); }      // View: the report opens zoomed on that part, so it reads without a pinch
+    READER.back(); };      // a part was filled in from the zoomed page: back on the same spot
+  const READER = {to() {}, back() {}, exit() {}, fit() {}};      // filled in by init(), where the page is
 
   // ---- photos: upright 3:4, 900 x 1200; a tall photo is trimmed at the bottom only, so the station at its top left stays; a wide one goes in whole [P-1, P-6]
   async function fit34(blob) {
@@ -951,17 +961,6 @@ const VD = (() => {
   const saveFile = f => { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 60000); };
   function exported(D, what) {      // the calendar's square fills, and the sheet says what went out and when; a later change says "Changed since export"
     D.made = Date.now(); if (!D.t) { D.t = D.made; if (OUT && OUT.day === D.day) OUT.t = D.t; } D.exp = {at: D.made, f: what}; load().days[D.day] = D; keep(); MSG = ''; drawPlus(); if (!top() && typeof drawWork === 'function') drawWork();
-  }
-  async function full(D) {      // "Full size": the PDF itself, page by page, as Export hands it over
-    let e = $('dvfull'); if (!e) { e = document.createElement('div'); e.id = 'dvfull'; document.body.appendChild(e); e.addEventListener('click', ev => { if (ev.target.closest('button')) { e.hidden = true; e.innerHTML = ''; } }); }
-    e.hidden = false; e.innerHTML = '<div class="tp"><span id="dvfp" role="status">Getting the pages ready</span><button type="button">Close</button></div><div class="pg"></div>'; const say = m => { const q = $('dvfp'); if (q) q.textContent = m; };
-    try {
-      await prep(D); if (!ready(D)) throw new Error(MSG || 'The pages could not be made.');
-      let P; try { P = await VF.pdfjs(); } catch (x) { throw new Error('The pages open in the installed app.'); }
-      const doc = await P.getDocument({data: await OUT.pdf.arrayBuffer(), standardFontDataUrl: new URL('pdfjs/standard_fonts/', location.href).href, isEvalSupported: false}).promise, box = e.querySelector('.pg');
-      for (let i = 1; i <= doc.numPages && !e.hidden; i++) { const pg = await doc.getPage(i), v = pg.getViewport({scale: Math.min(3, Math.max(1.5, (window.devicePixelRatio || 1) * box.clientWidth / 612))}), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Page ${i} of ${doc.numPages}`); box.appendChild(c); await pg.render({canvasContext: c.getContext('2d'), viewport: v}).promise; }
-      say(`${doc.numPages} pages`);
-    } catch (x) { say(x.message || 'The pages could not be shown.'); }
   }
   const MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   function pickFile(accept, capture, many) { return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (capture) i.capture = 'environment'; if (many) i.multiple = true; i.style.display = 'none'; document.body.appendChild(i); i.onchange = () => { res([...i.files]); i.remove(); }; i.addEventListener('cancel', () => { res([]); i.remove(); }); i.click(); }); }
@@ -1078,7 +1077,8 @@ const VD = (() => {
     if (a === 'back') return back();
     if (a === 'shx') { SH = null; MSG = ''; return drawPlus(); }
     if (a === 'menu') { SH = {k: 'menu', day: D.day, from: 'none'}; MSG = ''; return drawPlus(); }
-    if (a === 'zoom') { ZOOM = ZOOM ? 0 : 1; return redraw(); }
+    if (a === 'rdone') return READER.exit();
+    if (a === 'rfit') return READER.fit();
     if (a === 'frompick') { SH.from = x.v; return drawPlus(); }
     if (a === 'tplpick') { if (tplId(D) !== x.v) { D.tpl = x.v; load().set.tpl = x.v; put(D); redraw(); } return drawPlus(); }      // the form changes at once, behind the sheet
     if (a === 'tpladd') { const [f] = await pickFile('.docx,' + MIME); if (!f) return; BUSY = 'Reading the form'; MSG = ''; drawPlus();
@@ -1088,7 +1088,6 @@ const VD = (() => {
     if (a === 'camo') { s.mo += +x.v; return paint(true); }
     if (a === 'caday') { s.pick = x.v; return paint(true); }
     if (a === 'export') { SH = {k: 'export', day: D.day}; MSG = ''; drawPlus(); prep(D); return; }
-    if (a === 'full') return full(D);
     if (a === 'fix') { const L = lint(D, load().set); if (L.length !== 1) return L.length ? open('fix') : undefined; const l = L[0]; return l.id === 'cap' ? open('pics') : l.at ? open('word', {id: l.at}) : open(l.id === 'hours' ? 'crew' : 'head'); }
     if (['xpdf', 'xword', 'xod', 'xshare'].includes(a)) {      // a row of the Export sheet: the files are ready (prep), so the share sheet opens on this tap
       if (!ready(D)) { if (!BUSY) prep(D); return; }
@@ -1210,7 +1209,40 @@ const VD = (() => {
     d.addEventListener('click', click); d.addEventListener('change', e => { if (e.target.matches('input[type=checkbox][data-a]')) click(e); else if (e.target.matches('select[data-f]')) typed(e.target); });
     d.addEventListener('input', e => { if (e.target.matches('input[data-f],textarea[data-f]')) typed(e.target); });
     document.addEventListener('click', e => { const el = e.target.closest('#dsec [data-a]'); if (el) click(e); });
-    document.addEventListener('scroll', e => { const g = e.target; if (!g || g.id !== 'dvpgs' || !g.firstElementChild) return; const k = Math.max(0, Math.min(g.children.length - 1, Math.round(g.scrollLeft / (g.firstElementChild.offsetWidth + 8)))); if (PG[g.dataset.day] !== k) pageMark(g, k); }, true);      // a swipe to another page of the form
+    // ---- the reader of Diary Report. z = 1 is the width of the screen; the pages' block (#dvpgs) is z times as wide as its frame (#dvrr), which scrolls both
+    // ways once it is over the screen, so one finger moves the page by itself. (u, v) is a point of the block as a share of its width and height.
+    const rd = () => $('dvrr'), rg = () => $('dvpgs'), zc = z => Math.max(1, Math.min(5, z)), at = (x, y) => { const q = rg().getBoundingClientRect(); return [(x - q.left) / q.width, (y - q.top) / q.height]; };
+    let PT = null, ZT = 0, RAF = 0, P2 = null, TAP = null, WY = 0;
+    const pill = (id, t, ms) => { const e = $(id); if (!e) return; e.textContent = t; e.classList.add('s'); clearTimeout(e._t); if (ms) e._t = setTimeout(() => e.classList.remove('s'), ms); };
+    const pageNo = () => { const g = rg(); if (!g) return; const mid = innerHeight / 2, n = g.children.length; let k = 0; [...g.children].forEach((p, i) => { if (p.getBoundingClientRect().top <= mid) k = i; }); const e = $('dvpn'); if (e) e.classList.toggle('r', !!RV.on); pill('dvpn', `${k + 1} / ${n}`, 1300); };
+    const keep = () => { if (RV.on && rg()) [RV.cx, RV.cy] = at(innerWidth / 2, innerHeight / 2); };
+    const show = () => { const e = rd(); if (!e) return; e.classList.toggle('on', !!RV.on); const b = $('dvrb'), f = $('dvfit'); if (b) b.hidden = !RV.on; if (f) f.hidden = RV.z <= 1.01; };
+    function rdSet(z, x, y, u, v, quiet) {      // zoom to z with the point (u, v) of the form under the screen point (x, y)
+      const e = rd(), g = rg(); if (!e || !g) return; RV.z = zc(z); g.style.width = RV.z === 1 ? '' : RV.z * 100 + '%'; const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      e.scrollLeft = parseFloat(cs.paddingLeft) + u * g.offsetWidth - (x - r.left); e.scrollTop = parseFloat(cs.paddingTop) + v * g.offsetHeight - (y - r.top); show(); keep(); if (!quiet) pill('dvzp', Math.round(RV.z * 100) + '%', 900);
+    }
+    function rdEnter(z, x, y, u, v) { const e = rd(); if (!e) return; if (u == null) [u, v] = at(x, y); if (!RV.on) { RV.on = 1; RV.day = e.dataset.day; WY = window.scrollY; } show(); rdSet(z, x, y, u, v); }
+    function rdExit() {      // Done: the normal screen again, on the same place of the form
+      const g = rg(); if (!RV.on) return; const v = g ? at(0, innerHeight / 2)[1] : 0; if (g) g.style.width = ''; RV.on = 0; RV.z = 1; show(); const e = $('dvpn'); if (e) e.classList.remove('r', 's');
+      if (g) { const q = g.getBoundingClientRect(); window.scrollTo(0, Math.max(0, window.scrollY + q.top + v * q.height - innerHeight / 2)); }
+    }
+    READER.exit = rdExit; READER.fit = () => { const [u, v] = at(innerWidth / 2, innerHeight / 2); rdSet(1, innerWidth / 2, innerHeight / 2, u, v); };
+    READER.back = () => { const e = rd(); if (!RV.on) return; if (!e || e.dataset.day !== RV.day) { RV.on = 0; RV.z = 1; return; } const c = [RV.cx, RV.cy]; show(); rdSet(RV.z, innerWidth / 2, innerHeight / 2, c[0], c[1], 1); };
+    READER.to = z => { const g = rg().getBoundingClientRect(), q = z.getBoundingClientRect(), w = q.width / g.width; rdEnter(Math.max(2.2, Math.min(3.2, 0.92 / w)), 14, Math.round(innerHeight * 0.22), (q.left - g.left) / g.width, (q.top - g.top) / g.height); };
+    // two fingers: the zoom follows them, around the point between them. Past the width of the screen the page takes the screen; a pinch that ends where it began leaves it.
+    document.addEventListener('touchstart', e => { if (e.touches.length !== 2 || !e.target.closest || !e.target.closest('#dvrr')) return; const [a, b] = e.touches, x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2, [u, v] = at(x, y);
+      PT = {d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, z: RV.on ? RV.z : 1, u, v, new: !RV.on}; if (!RV.on) rdEnter(1, x, y, u, v); }, {passive: true});
+    document.addEventListener('touchmove', e => { if (!PT || e.touches.length !== 2) return; e.preventDefault(); const [a, b] = e.touches; P2 = {z: PT.z * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / PT.d, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2};
+      if (!RAF) RAF = requestAnimationFrame(() => { RAF = 0; if (PT && P2) rdSet(P2.z, P2.x, P2.y, PT.u, PT.v); }); }, {passive: false});
+    const lift = e => { if (!PT || e.touches.length > 1) return; const fresh = PT.new; PT = null; P2 = null; ZT = Date.now(); if (fresh && RV.z <= 1.02) rdExit(); };
+    document.addEventListener('touchend', lift, {passive: true}); document.addEventListener('touchcancel', lift, {passive: true});
+    document.addEventListener('gesturestart', e => { if (e.target.closest && e.target.closest('#dvrr')) e.preventDefault(); });      // the phone's own page zoom stays out of it
+    // one tap opens the part under it, a second tap within a moment zooms instead: to that spot, or back to the width of the screen
+    document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#dvrr')) return; e.stopPropagation(); e.preventDefault(); if (Date.now() - ZT < 350) return; const z = e.target.closest('.z'), x = e.clientX, y = e.clientY;
+      if (TAP && Date.now() - TAP.t < 300 && Math.hypot(x - TAP.x, y - TAP.y) < 40) { clearTimeout(TAP.h); TAP = null; if (RV.on && RV.z > 1.01) { const [u, v] = at(x, y); return rdSet(1, x, y, u, v); } return rdEnter(2.5, x, y); }
+      TAP = {t: Date.now(), x, y, h: setTimeout(() => { TAP = null; if (z) click({target: z, type: 'click', preventDefault() {}}); }, 280)}; }, true);
+    document.addEventListener('scroll', e => { if (e.target && e.target.id === 'dvrr') { keep(); pageNo(); } }, true);
+    window.addEventListener('scroll', () => { if (!RV.on && rg() && !top()) pageNo(); }, {passive: true});
     tplLoad().then(n => { if (n) redraw(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
