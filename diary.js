@@ -612,6 +612,7 @@ const VD = (() => {
 .dvfr{display:flex;align-items:center;gap:10px;min-height:34px;font-size:13.5px;color:var(--muted)}.dvfrom{flex:1;min-width:0}.dvfrom span{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card);color:var(--ink);overflow-wrap:anywhere}.dvzm{flex:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 12px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;min-height:34px}.dvzm[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
 .dvpgs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}.dvpgs::-webkit-scrollbar{display:none}.dvpp{position:relative;flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden}.dvpgs.z{scroll-snap-type:none}.dvpgs.z .dvpp{flex-basis:230%}.dvpp img{position:absolute;object-fit:contain;pointer-events:none}
 .dvsv{display:block;width:100%;height:auto}.dvsv rect,.dvsv path{fill:none;stroke:#111}.dvsv text{fill:#111;stroke:none}.dvsv text.q{fill:#a84a10;font-weight:700}.dvsv .z{stroke:none;fill:rgba(245,170,80,0);cursor:pointer}
+.dvchg{display:flex;align-items:center;gap:7px;margin:0 0 7px;font-size:13.5px;font-weight:600;color:var(--accent)}.dvchg i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .dvdots{display:flex;justify-content:center;gap:6px;padding:2px 0}.dvdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dvdots i.on{background:var(--btn)}
 .dvrd{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--muted);box-sizing:border-box}.dvrd.on{border:6px solid var(--btn)}#dvplus .pn{max-height:calc(100vh - 28px);overflow-y:auto}#dvplus .dvl .dvr{min-height:50px;padding:8px 12px}#dvplus .dvl .dvrw{border:0;border-radius:0}#dvplus .dvl>*+.dvr,#dvplus .dvl>*+.dvrw{border-top:1px solid var(--line)}
 .dvcal{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.dvcal .hd{display:flex;align-items:center;justify-content:space-between;font:600 18px/1.1 var(--display);letter-spacing:.02em}.dvcal .hd button{border:0;background:none;color:inherit;font:inherit;width:44px;height:40px;cursor:pointer}
@@ -650,18 +651,18 @@ const VD = (() => {
   // left to fix, the template as it fills ("Keep the idea of me seeing the template being filled out this is good"), and Export over the tabs.
   // The Template line names the form in use and opens one sheet: the form, what to copy from (nothing, the last diary, a chosen date) and the instructions
   // (user, 12/24/26: "The Diary Report should match the exact template selected. Also when I select a template I should have the option to to copy from last diary or select a date for the copy").
-  const sigOf = D => { const rows = tableRows(D), o = {head: [D.no, D.start, D.stop, D.weather, D.insp, D.reg, D.ot, D.dt].join('|'), crew: JSON.stringify(rows.map(r => [r.tr, r.n, r.h])), equip: JSON.stringify(rows.map(r => r.e)), pics: JSON.stringify(D.items.map(i => i.ph.filter(p => p.on).map(p => [p.id, p.cap])))}; for (const i of D.items) o['i:' + i.id] = [taTitle(i), taHead(i), withNote(i), i.refs].join('|'); return o; };
+  const sigOf = D => { const rows = tableRows(D), o = {head: [D.no, D.start, D.stop, D.weather, D.insp, D.reg, D.ot, D.dt].join('|'), crew: JSON.stringify(rows.map(r => [r.tr, r.n, r.h])), equip: JSON.stringify(rows.map(r => r.e).filter(Boolean)), pics: JSON.stringify(D.items.map(i => i.ph.filter(p => p.on).map(p => [p.id, p.cap])))}; for (const i of D.items) o['i:' + i.id] = [taTitle(i), taHead(i), withNote(i), i.refs].join('|'); return o; };
   function flash(D) {      // the parts of the template that changed since it was last drawn light up for a moment
     const now = sigOf(D), was = SIG[D.day], t = Date.now(), F = FL[D.day] || (FL[D.day] = {}); SIG[D.day] = now;
     if (was) for (const k of Object.keys(now)) if (now[k] !== was[k]) F[k] = t + 2600;
     return Object.fromEntries(Object.entries(F).filter(e => e[1] > t).map(e => [e[0], 1]));
   }
   function report(day) {
-    const D = dayOf(day), rows = rowsOf(D), ok = rows.filter(r => r.ok).length, L = lint(D, load().set);
+    const D = dayOf(day), rows = rowsOf(D), ok = rows.filter(r => r.ok).length, L = lint(D, load().set), stale = !!D.exp && (D.t || 0) > D.exp.at;      // exported, then changed: said on the report itself, not only in the Export sheet
     return (SAVED ? `<p class="dvs dvflag" role="status" style="margin:0">${esc(SAVED)}</p>` : '') +
       `<div class="dvrp"><button type="button" class="dvpr" data-a="nextopen" aria-label="${ok} of ${rows.length} done${ok < rows.length ? ', open the next one' : ''}"><b>${ok} of ${rows.length} done</b><span><i style="width:${Math.round(ok / rows.length * 100)}%"></i></span></button>${L.length ? `<button type="button" class="dvfx" data-a="fix">${L.length} to fix<span aria-hidden="true"> ›</span></button>` : ''}</div>` +
       `<button type="button" class="dvtpk" data-a="menu" aria-label="Template: ${esc(tplOf(D).name)}. Change the form, copy from a diary, instructions">${svg('doc')}<span class="m"><small>Template</small><b>${esc(tplOf(D).name)}</b></span><span class="dvdn" aria-hidden="true">▾</span></button>` + formHTML(D, flash(D)) +
-      `<div class="dvaddw"><button type="button" class="btn" data-a="export">${svg('exp')}Export</button></div>`;
+      `<div class="dvaddw">${stale ? `<p class="dvchg" role="status"><i aria-hidden="true"></i>Changed since export · ${esc(when(D.exp.at))}</p>` : ''}<button type="button" class="btn" data-a="export">${svg('exp')}${stale ? 'Export again' : 'Export'}</button></div>`;
   }
   const dot = day => { const D = load().days[day]; return !D || !touched(D) ? '' : `<b class="${D.made && D.made >= D.t ? 'dm' : 'dd'}"></b>`; };      // on the calendar: a diary started or changed since its export (outline), or exported (filled)
   const mark = day => { const D = load().days[day]; return !D || !touched(D) ? '' : D.made && D.made >= D.t ? 'diary exported' : 'diary started'; };
@@ -711,6 +712,7 @@ const VD = (() => {
     const ck = it ? (it.checks || [])[s.s] || [] : [];
     if (ck.length) h += `<span class="dvlb">Checklist</span>` + [['m', 'Measurements'], ['o', 'Observations']].map(([g, t]) => { const l = ck.map((c, k) => [c, k]).filter(([c]) => kindOf(c[0]) === g);
       return l.length ? fold(S, 'ck' + g, t, `${l.filter(([, k]) => i.use[k] === 1).length} of ${l.length} checked`, `<div class="dvl">${l.map(([c, k]) => `<div class="dvcx"><input type="checkbox" id="dvc${k}" data-a="use" data-v="${k}"${i.use[k] === 1 ? ' checked' : ''}><span><label for="dvc${k}">${esc(sent(c[1]))}</label>${g === 'm' ? `<input class="dvi" data-f="mv" data-v="${k}" value="${esc(measured(D.day, s.key, s.s, k))}" placeholder="measured value" aria-label="Measured value" autocomplete="off">` : ''}</span></div>`).join('')}</div>`) : ''; }).join('');
+    if (ck.length) { const n = ck.filter((c, k) => i.use[k] === 1).length; h += `<p class="dvs${n < ck.length ? ' dvflag' : ''}" style="margin:0">${n} of ${ck.length} checked. ${n === ck.length ? 'All are written as verified.' : n ? 'Only checked ones are written as verified.' : 'Nothing is written as verified yet.'}</p>`; }      // what the Description of Work will say [A-3]
     if (i.ta) h += xwRows(D, i, S);
     if (!i.ta) h += kept(D, i.id);
     h += S.note || plain(i.note) ? `<div class="swx" data-sw="note:${i.id}"><div class="dvkd"><span class="dvnh">Note<button type="button" class="x" data-a="notex" aria-label="Remove the note">×</button></span><textarea class="dvi" data-f="i.note" id="dvnote" aria-label="Note">${esc(i.note || '')}</textarea></div><button type="button" class="swr" data-a="notex">Remove</button></div>` : `<button type="button" class="dvadd" data-a="noteon">+ Add note</button>`;
@@ -788,10 +790,26 @@ const VD = (() => {
   }
   async function pics(root) { if (!root) return; if (VF.on()) VF.thumbs(root); for (const im of root.querySelectorAll('img[data-b]:not([src])')) try { im.src = await burl(im.dataset.b); } catch (e) {} for (const a of root.querySelectorAll('a[data-bf]:not([href])')) try { a.href = await burl(a.dataset.bf); } catch (e) {} }
   function paint(keepY) {
-    const el = $('dv'), s = top(); if (!s) { el.hidden = true; if (typeof drawWork === 'function') drawWork(); return; }
+    const el = $('dv'), s = top(); if (!s) { el.hidden = true; if (typeof drawWork === 'function') drawWork(); landed(); return; }
     const D = D0(), [t, body, foot] = screen(s, D), b = $('dvb'), y = b.scrollTop; $('dvfoot').innerHTML = foot || ''; const to = s.k === 'item' && D.items.some(i => i.id === s.id) ? s.id : s.k === 'crew' ? (s.ta ? 'crew:' + s.ta : 'crew') : s.k === 'head' || s.k === 'equip' ? s.k : ''; $('dvtitle').textContent = t; $('dvtools').innerHTML = to ? two(to, t) : ''; b.innerHTML = body; el.hidden = false; b.scrollTop = keepY ? y : 0; pics(b);
   }
-  const open = (k, a) => { ST.push({k, day: top() ? top().day : DAY, ...(a || {})}); MSG = ''; paint(); };
+  // What is filled in on Diary Input is on the Diary Report at once (user, 12/24/26: "this information will automatically be generated in the diary report right?").
+  // Back on the list one line says so ("Crew is on the diary report"), and View opens the report on the page of that part, lit up. LEFT = the day as it was
+  // when the list was left; VIEW = the part the report opens on.
+  let LEFT = null, VIEW = null;
+  const partSig = D => ({...sigOf(D), crew: JSON.stringify(D.crews.map(c => c.p.filter(p => plain(p.n)).map(p => [p.n, p.tr, p.h]))), equip: JSON.stringify(D.crews.map(c => c.e.filter(e => plain(e.x)).map(e => e.x)))});
+  const onList = () => typeof PART !== 'undefined' && PART === 'diary';
+  const open = (k, a) => { if (!top() && onList()) { const D = dayOf(DAY); LEFT = {day: D.day, sig: partSig(D)}; } ST.push({k, day: top() ? top().day : DAY, ...(a || {})}); MSG = ''; paint(); };
+  function landed() {
+    const L = LEFT; LEFT = null; if (!L || !onList() || (UNDO && UNDO.snap)) return; const D = load().days[L.day]; if (!D) return; const now = partSig(D), on = [];
+    for (const k of Object.keys(now)) { if (now[k] === L.sig[k]) continue; const it = k.startsWith('i:') && D.items.find(i => i.id === k.slice(2));
+      if (k === 'head') on.push([k, 'Shift and weather']); else if (k === 'crew') { if (D.crews.some(c => c.p.some(p => plain(p.n)))) on.push([k, 'Crew']); } else if (k === 'equip') { if (D.crews.some(c => c.e.some(e => plain(e.x)))) on.push([k, 'Equipment']); } else if (it) on.push([k, shortOf(it, D.items)]); }
+    if (!on.length && now.pics !== L.sig.pics && D.items.some(i => i.ph.some(p => p.on))) on.push(['pics', 'Photos']);
+    if (!on.length) return; const names = on.map(q => q[1]);
+    toast(names.length === 1 ? `${names[0]} ${['Shift and weather', 'Photos'].includes(names[0]) ? 'are' : 'is'} on the diary report` : names.length === 2 ? `${names[0]} and ${names[1]} are on the diary report` : `${names.length} parts are on the diary report`, D, null, null, null,
+      () => { const F = FL[L.day] || (FL[L.day] = {}); for (const [k] of on) F[k] = Date.now() + 4000; VIEW = {day: L.day, k: on[0][0]}; PART = 'report'; drawWork(); });
+  }
+
   const back = () => { ST.pop(); MSG = ''; paint(); };
   // The Add sheet: what is being added (work, crew, equipment, an extra work ticket), then how (a photo, a document, typed, or as in the last diary)
   let PLUS = null; const KINDS = [['work', 'Work'], ['crew', 'Crew'], ['equip', 'Equipment'], ['ticket', 'Extra work']];
@@ -826,11 +844,11 @@ const VD = (() => {
   // "5 names added to Crew · Undo": after every photo or import, for 6 seconds. Undo puts the day back as it was before it (snap) and takes the photos off their stage again (recs).
   let UNDO = null; const snapOf = D => JSON.stringify(strip(D));
   const blobsOf = d => [...(d.att || []).map(q => q.id), ...d.items.flatMap(i => [...i.tk, ...i.ph.filter(p => p.b).map(p => p.id)]), ...d.crews.flatMap(c => c.e.map(e => e.ph).filter(Boolean))];
-  function toast(msg, D, snap, recs, gone) {      // gone: files of what was removed, deleted only once Undo has passed
+  function toast(msg, D, snap, recs, gone, go) {      // go: a View button in place of Undo (what was filled in is on the diary report)      // gone: files of what was removed, deleted only once Undo has passed
     let e = $('dvtoast'); if (UNDO) { clearTimeout(UNDO.t); for (const id of UNDO.gone || []) bdel(id).catch(() => {}); } UNDO = null; if (!msg) { if (e) e.remove(); return; }
-    if (!e) { e = document.createElement('div'); e.id = 'dvtoast'; e.setAttribute('role', 'status'); document.body.appendChild(e); e.addEventListener('click', ev => { if (ev.target.closest('button')) undo(); }); }
-    e.style.bottom = `calc(${top() ? 74 : 142}px + env(safe-area-inset-bottom))`; e.innerHTML = `<span>${esc(msg)}</span>` + (snap ? '<button type="button">Undo</button>' : '');
-    UNDO = {day: D.day, snap, recs: recs || [], gone: gone || [], t: setTimeout(() => toast(''), 6000)};
+    if (!e) { e = document.createElement('div'); e.id = 'dvtoast'; e.setAttribute('role', 'status'); document.body.appendChild(e); e.addEventListener('click', ev => { if (!ev.target.closest('button')) return; const u = UNDO; if (u && u.go) { toast(''); u.go(); } else undo(); }); }
+    e.style.bottom = `calc(${top() ? 74 : 142}px + env(safe-area-inset-bottom))`; e.innerHTML = `<span>${esc(msg)}</span>` + (snap ? '<button type="button">Undo</button>' : go ? '<button type="button">View</button>' : '');
+    UNDO = {day: D.day, snap, recs: recs || [], gone: gone || [], go, t: setTimeout(() => toast(''), 6000)};
   }
   const removed = (D, snap, what) => { const now = new Set(blobsOf(D)); put(D); paint(true); toast(`${what} removed`, D, snap, [], blobsOf(JSON.parse(snap)).filter(id => !now.has(id))); };      // after a removal: the screen again, and Undo for 6 seconds
   function undo() {
@@ -839,7 +857,11 @@ const VD = (() => {
     for (const r of u.recs) try { VF.dropPhoto(r); } catch (e) {}
     put(before); ST = ST.filter(s => s.k !== 'found' && (!s.id || before.items.some(i => i.id === s.id)) && (!s.ta || before.items.some(i => i.id === s.ta))); paint(true);
   }
-  const section = () => { const e = document.getElementById('dsec'), tb = $('tabbar'); if (tb && tb.offsetHeight) document.documentElement.style.setProperty('--dvtab', tb.offsetHeight + 'px'); if (e) pics(e); const g = document.getElementById('dvpgs'); if (g && g.firstElementChild && PG[g.dataset.day]) g.scrollLeft = PG[g.dataset.day] * (g.firstElementChild.offsetWidth + 8); };
+  const section = () => { const e = document.getElementById('dsec'), tb = $('tabbar'); if (tb && tb.offsetHeight) document.documentElement.style.setProperty('--dvtab', tb.offsetHeight + 'px'); if (e) pics(e); if (UNDO && UNDO.go && !onList()) toast('');      // the line that offers View goes once the report itself is showing
+    const g = document.getElementById('dvpgs'), v = VIEW; VIEW = null; if (!g || !g.firstElementChild) return;
+    if (v && v.day === g.dataset.day) { const item = v.k.startsWith('i:'), sel = item ? `.z[data-a="word"][data-id="${v.k.slice(2)}"]` : `.z[data-a="${v.k}"]`, pgs = [...g.children]; let k = pgs.findIndex((p, n) => (!item || n > 0) && p.querySelector(sel)); if (k < 0) k = pgs.findIndex(p => p.querySelector(sel)); if (k >= 0) pageMark(g, k); }
+    if (PG[g.dataset.day]) g.scrollLeft = PG[g.dataset.day] * (g.firstElementChild.offsetWidth + 8); };
+  const pageMark = (g, k) => { PG[g.dataset.day] = k; const pn = $('dvpn'), dots = $('dvdots'); if (pn) pn.textContent = `Page ${k + 1} of ${g.children.length}`; if (dots) [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k)); };
 
   // ---- photos: upright 3:4, 900 x 1200; a tall photo is trimmed at the bottom only, so the station at its top left stays; a wide one goes in whole [P-1, P-6]
   async function fit34(blob) {
@@ -1188,8 +1210,7 @@ const VD = (() => {
     d.addEventListener('click', click); d.addEventListener('change', e => { if (e.target.matches('input[type=checkbox][data-a]')) click(e); else if (e.target.matches('select[data-f]')) typed(e.target); });
     d.addEventListener('input', e => { if (e.target.matches('input[data-f],textarea[data-f]')) typed(e.target); });
     document.addEventListener('click', e => { const el = e.target.closest('#dsec [data-a]'); if (el) click(e); });
-    document.addEventListener('scroll', e => { const g = e.target; if (!g || g.id !== 'dvpgs' || !g.firstElementChild) return; const k = Math.max(0, Math.min(g.children.length - 1, Math.round(g.scrollLeft / (g.firstElementChild.offsetWidth + 8)))); if (PG[g.dataset.day] === k) return; PG[g.dataset.day] = k;
-      const pn = $('dvpn'), dots = $('dvdots'); if (pn) pn.textContent = `Page ${k + 1} of ${g.children.length}`; if (dots) [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k)); }, true);      // a swipe to another page of the form
+    document.addEventListener('scroll', e => { const g = e.target; if (!g || g.id !== 'dvpgs' || !g.firstElementChild) return; const k = Math.max(0, Math.min(g.children.length - 1, Math.round(g.scrollLeft / (g.firstElementChild.offsetWidth + 8)))); if (PG[g.dataset.day] !== k) pageMark(g, k); }, true);      // a swipe to another page of the form
     tplLoad().then(n => { if (n) redraw(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
