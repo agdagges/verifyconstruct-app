@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="32de903fbbe6">
+<meta name="vc-build" content="4919c36c9249">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -197,6 +197,12 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .vshh button{width:48px;height:48px;margin-right:-12px;background:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}.vshh svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
 .vin{min-height:52px;width:100%;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:10px;padding:0 12px;font-size:16px;background:var(--card);color:var(--ink);-webkit-appearance:none;appearance:none}.vin[hidden]{display:none}
 .verr{margin:0;color:#b3261e;font-weight:600;font-size:15px}.verr:empty{display:none}
+/* the item box (user, 12/24/26: "extremely simple and straight to the design"; "Proceed with this design implementation"): one box on Verify in place of the Item button; it opens the same box at the top of the screen, above the keyboard */
+.vfind{display:flex;align-items:center;gap:10px;min-height:58px;width:100%;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:12px;padding:0 14px;font:inherit;font-size:17px;background:var(--card);color:var(--muted);text-align:left;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
+.vfind svg,.tqrow svg{width:23px;height:23px;flex:none;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.vlone{flex:none}
+.tqrow{display:flex;align-items:center;gap:2px;margin-top:6px}#tq::-webkit-search-cancel-button{display:none}.tqrow .vin{flex:1;min-width:0}.tqrow button{width:48px;height:52px;margin-right:-10px;flex:none;background:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tsug .use{font-weight:600;font-size:15px;min-height:46px;overflow-wrap:anywhere}#tgo[hidden]{display:none}
 #tsheet{z-index:8}      /* the map and the plan sheets open over it */
 #tcard{display:flex;flex-direction:column;gap:10px;border:1.5px solid var(--ink);border-radius:10px;padding:12px;background:var(--card)}#tcard[hidden]{display:none}#tcard .ts{font-size:19px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#tcard .tw{font-size:14.5px;line-height:1.35}#tcard .tr,.tsug .tr{color:#c5221f;font-size:14px;font-weight:600;line-height:1.35}
 #tcard .tm{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}#tcard .tkb{display:flex;flex-wrap:wrap;gap:8px}#tcard .tkb>*{min-height:44px;padding:0 13px;border:1.5px solid var(--ink);border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;box-sizing:border-box}
@@ -226,7 +232,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .tdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2a6ab5;margin-right:7px;vertical-align:1px}.cvr .tdot{background:#7fb6ff}.tok{font-style:normal;margin-left:7px;color:#1a7f4b;font-weight:700}.cvr .tok{color:#8fe3b0}
 #cvother{display:flex;width:100%;min-height:46px;align-items:center;justify-content:center;gap:8px;font-size:15.5px!important;font-weight:600!important;border-top:1px solid rgba(255,255,255,.28)!important}
 #cvpin{display:flex;align-items:center;gap:8px;padding:9px 0}#cvpin[hidden]{display:none}#cvpin>div{flex:1;min-width:0}#cvpt{display:block;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#cvpd{display:block;font-size:16.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:3px;overflow-wrap:anywhere}#cvpx{width:46px;height:46px;margin-right:-10px;display:flex;align-items:center;justify-content:center;flex:none}
-#tsheet.over{z-index:12}#tsheet.over .vtwo,#tsheet.over #tgo,#tsheet.over #tstage,#tsheet.over #toffer,#tsheet.over #tcard{display:none}
+#tsheet.over{z-index:12}#tsheet.over .vtwo,#tsheet.over #tgo,#tsheet.over #toffer,#tsheet.over #tcard{display:none}
 #tside{grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink)}#tside[hidden]{display:none}#tside button{min-height:46px;font-weight:600;color:var(--ink)}#tside button[aria-pressed="true"]{color:#fff}
 @media (prefers-color-scheme:dark){.tdot{background:#7fb6ff}.tok{color:#8fe3b0}}
 .cvpill{position:absolute;bottom:12px;min-height:44px;border-radius:12px;background:rgba(0,0,0,.72);color:#fff;border:1.5px solid #fff;font-size:15px;font-weight:600;padding:0 14px;cursor:pointer}.cvrow{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.cvrow .cvpill{position:static}#cvclose.on{background:#fff;color:#000}
@@ -264,10 +270,8 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
     <button type="button" class="vpend" id="vpend" hidden></button>
     <p id="vmsg" role="status" aria-live="polite"></p>
   </div>
-  <div class="vtwo">
-    <label class="vbtn" for="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>Upload</label>
-    <button type="button" class="vbtn" id="vtype"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Item</button>
-  </div>
+  <button type="button" class="vfind" id="vtype" aria-label="Construction item and location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Item and location</button>
+  <label class="vbtn vlone" for="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>Upload</label>
   <input class="sr" type="file" id="cam" accept="image/*" capture="environment" aria-label="Take a field photo with the phone camera"><input class="sr" type="file" id="photo" accept="image/jpeg,image/*" multiple aria-label="Upload field photos">
 </section>
 <section class="tab" id="t-daily" aria-labelledby="h-daily">
@@ -454,18 +458,16 @@ body.viewing #view{display:flex}
   <div class="vshh"><b id="vsht">Field photo</b><button type="button" id="vshx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div id="matchbox" aria-live="polite"></div>
 </div></div>
-<div id="tsheet" class="veil top" hidden><div class="vsh" role="dialog" aria-modal="true" aria-labelledby="tsht">
-  <div class="vshh"><b id="tsht">Item</b><button type="button" id="tshx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <input class="vin" id="tq" type="search" placeholder="Item and location" autocomplete="off" enterkeyhint="done" aria-label="Construction item and location" aria-describedby="terr">
+<div id="tsheet" class="veil top" hidden><div class="vsh" role="dialog" aria-modal="true" aria-label="Item">
+  <div class="tqrow"><input class="vin" id="tq" type="search" placeholder="Item and location" autocomplete="off" enterkeyhint="done" aria-label="Construction item and location" aria-describedby="terr"><button type="button" id="tshx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="seg" id="tside" role="group" aria-label="Side of the freeway" hidden><button type="button" data-sd="Lt" aria-pressed="false">Lt</button><button type="button" data-sd="M" aria-pressed="false">Median</button><button type="button" data-sd="Rt" aria-pressed="false">Rt</button></div>
   <div class="tsug" id="tsug"></div>
-  <select class="vin" id="tstage" aria-label="Stage" hidden></select>
-  <div class="vtwo"><input class="vin" id="tb" placeholder="Begin station" autocomplete="off" aria-label="Begin station" aria-describedby="terr"><input class="vin" id="te" placeholder="End (optional)" autocomplete="off" aria-label="End station, optional" aria-describedby="terr"></div>
+  <div id="tcard" hidden></div>
+  <div class="vtwo" id="tlim" hidden><input class="vin" id="tb" placeholder="Begin station" autocomplete="off" aria-label="Begin station" aria-describedby="terr"><input class="vin" id="te" placeholder="End (optional)" autocomplete="off" aria-label="End station, optional" aria-describedby="terr"></div>
   <div class="vtwo" id="there" hidden><button type="button" class="vbtn sm" id="tbh">Begin here</button><button type="button" class="vbtn sm" id="teh">End here</button></div>
   <div id="toffer" hidden><p id="toft" role="status"></p><div class="vtwo"><button type="button" class="vact sm" id="topl"></button><button type="button" class="vbtn sm" id="tohr"></button></div></div>
-  <div id="tcard" hidden></div>
   <p class="verr" id="terr" aria-live="polite"></p>
-  <button type="button" class="vact" id="tgo">Verify</button>
+  <button type="button" class="vact" id="tgo" hidden>Verify</button>
 </div></div>
 <div id="camv" role="dialog" aria-modal="true" aria-label="Camera with the live station" hidden>
   <div class="cvv">
@@ -1926,7 +1928,7 @@ function nearList() {
 const NEARS = {cam: {at: null, key: '', rows: []}, item: {at: null, key: '', rows: []}};
 function nearNow(which, side) {
   if (!lvFresh() || !STN || !LV.ne) return null; const N = NEARS[which], all = LV.r.all, poor = LV.acc > 30, lim = which === 'cam' ? (poor ? 400 : 200) : 500, key = [side, lim, NKEY].join('|'), list = nearList();
-  if (N.key !== key || !N.at || Math.hypot(LV.ne[0] - N.at[0], LV.ne[1] - N.at[1]) >= 25) { N.rows = nearRecs(all, {list, lim, acc: LV.acc, side, today: r => r.td}).slice(0, which === 'cam' ? 3 : 8); N.at = LV.ne.slice(); N.key = [side, lim, NKEY].join('|'); }
+  if (N.key !== key || !N.at || Math.hypot(LV.ne[0] - N.at[0], LV.ne[1] - N.at[1]) >= 25) { N.rows = nearRecs(all, {list, lim, acc: LV.acc, side, today: r => r.td}).slice(0, 3); N.at = LV.ne.slice(); N.key = [side, lim, NKEY].join('|'); }
   else for (const x of N.rows) { const y = recBest(x.r, all); if (y) { x.r = y.r; x.g = y.g; } }
   return N.rows;
 }
@@ -1971,7 +1973,7 @@ function typeHits() {
   return ITEMS.filter(i => { const t = (i.title + ' ' + i.loc.join(' ') + ' ' + (i.type || '')).toLowerCase(); return w.every(x => t.includes(x)); }).map(i => [far(i), i]).filter(x => w.length || x[0] <= 600)
     .sort((a, b) => a[0] - b[0] || a[1].title.localeCompare(b[1].title, undefined, {numeric: true})).slice(0, 4).map(x => x[1]);
 }
-let THITS = [], TNEAR = null, TNKEY = '', TSIDE = null;
+let THITS = [], TNEAR = null, TNKEY = '', TSIDE = null, TTYPED = false, TKEEP = false;      // TTYPED: "Use as typed" was tapped; TKEEP: opened with limits set in the camera
 const nearText = x => [nearSay(x.g), x.r.it ? '' : recSide(x.r)].filter(Boolean).join(', ');
 function typeLive() {      // the list on the Item screen follows the reading: drawn again when its rows change, otherwise only the distances
   if ($('tsheet').hidden || $('tq').value.trim() || TSEL || TREC) return; const side = lvFresh() && STN ? TSIDE || mySide(LV.r.all) : null, near = lvFresh() && STN ? nearNow('item', side) : null;
@@ -1980,15 +1982,16 @@ function typeLive() {      // the list on the Item screen follows the reading: d
 }
 $('tside').addEventListener('click', e => { const b = e.target.closest('[data-sd]'); if (!b) return; TSIDE = b.dataset.sd; typeDraw(); });
 const rfLine = r => r.rf ? `<span class="tr">RFI: ${r.rf.map(esc).join(' · ')}</span>` : '';
-function typeDraw() {
-  const q = $('tq').value.trim(), S = $('tstage'), picked = TSEL || TREC, recs = picked || !q ? [] : recHits(q), linked = new Set(recs.map(recItem).filter(Boolean)); THITS = recs;
+function typeDraw() {      // the item box (user, 12/24/26): three matches, a tap opens the item; Begin, End and the button show only for an item typed as it is, or with limits brought from the camera
+  const q = $('tq').value.trim(), picked = TSEL || TREC, typed = TTYPED && !picked, recs = picked || typed || !q ? [] : recHits(q), linked = new Set(recs.map(recItem).filter(Boolean)); THITS = recs;
   const side = !q && !picked && lvFresh() && STN ? TSIDE || mySide(LV.r.all) : null, near = !q && !picked && lvFresh() && STN ? nearNow('item', side) : null; TNEAR = near; TNKEY = near ? near.map(x => x.r.t + x.td + x.r.ok).join('|') : '';
   $('tside').hidden = !near || !LV.r.all.some(c => c[0] === 'A'); for (const b of $('tside').children) b.setAttribute('aria-pressed', b.dataset.sd === side);
-  const nums = q.match(/(?:^|\s)\d+(?=\s|$)/g) || [], dia = picked || near ? [] : typeHits().filter(i => !linked.has(i) && (!recs.length || nums.every(x => i.title.split(/\s+/).includes(x.trim())))), n = TALL ? recs.length : recs.length > 7 ? 6 : recs.length;
-  $('tsug').innerHTML = (near || []).map((x, i) => `<button type="button" data-n="${i}"><b>${nearName(x)}</b><span class="tn">${esc(nearText(x))}</span>${rfLine(x.r)}</button>`).join('') + dia.map(i => `<button type="button" data-k="${esc(i.key)}"><b>${esc(i.title)}</b><span>${esc(i.loc[0] || '')}</span></button>`).join('') +
-    recs.slice(0, n).map((r, i) => `<button type="button" data-r="${i}"><b>${esc(r.t)}</b><span class="tn">${esc(recSta(r))}${recSide(r) ? ', ' + esc(recSide(r)) : ''}</span><span>${esc(recAt(r))}</span>${rfLine(r)}</button>`).join('') + (n < recs.length ? `<button type="button" class="all" data-all="1">All ${recs.length}</button>` : '');
-  S.hidden = !TSEL; if (TSEL && S.dataset.k !== TSEL.key) { S.dataset.k = TSEL.key; S.innerHTML = TSEL.stages.map((n, k) => `<option value="${k}">Stage ${k + 1} · ${esc(n)}</option>`).join(''); S.value = Math.max(0, lastStage(TSEL.key)); }
-  $('tgo').textContent = TSEL || !q || !TREC && dia.length + recs.length || !VF.on() ? 'Verify' : 'Request a diagram'; $('tgo').hidden = !!TREC && !TSEL && !VF.on(); $('there').hidden = LV.id === null; typeCard();
+  const nums = q.match(/(?:^|\s)\d+(?=\s|$)/g) || [], dia = picked || typed || near ? [] : typeHits().filter(i => !linked.has(i) && (!recs.length || nums.every(x => i.title.split(/\s+/).includes(x.trim())))), tot = dia.length + recs.length, cap = TALL ? tot : 3, d2 = dia.slice(0, cap), n = Math.min(recs.length, cap - d2.length);
+  $('tsug').innerHTML = (near || []).map((x, i) => `<button type="button" data-n="${i}"><b>${nearName(x)}</b><span class="tn">${esc(nearText(x))}</span>${rfLine(x.r)}</button>`).join('') + d2.map(i => `<button type="button" data-k="${esc(i.key)}"><b>${esc(i.title)}</b><span>${esc(i.loc[0] || '')}</span></button>`).join('') +
+    recs.slice(0, n).map((r, i) => `<button type="button" data-r="${i}"><b>${esc(r.t)}</b><span class="tn">${esc(recSta(r))}${recSide(r) ? ', ' + esc(recSide(r)) : ''}</span><span>${esc(recAt(r))}</span>${rfLine(r)}</button>`).join('') + (d2.length + n < tot ? `<button type="button" class="all" data-all="1">All ${tot}</button>` : '') +
+    (q && !picked && !typed && !TKEEP && !CAMPICK && VF.on() ? `<button type="button" class="use" data-use="1">Use “${esc(q)}” as typed</button>` : '');
+  const lims = typed || TKEEP; $('tlim').hidden = !lims; $('there').hidden = !lims || LV.id === null;
+  $('tgo').textContent = TSEL || !q || !typed && !TREC && tot || !VF.on() ? 'Verify' : 'Build diagram'; $('tgo').hidden = !(lims || TREC && !TSEL) || !!TREC && !TSEL && !VF.on(); typeCard();
 }
 function typeCard() {
   const r = TREC, C = $('tcard'); C.hidden = !r; if (!r) { C.innerHTML = ''; return; } const m = r.m && workMap({map: r.m, fwy: r.w, feature: r.t}), p = r.m && llOf(midOf(r.m));
@@ -1996,14 +1999,15 @@ function typeCard() {
     `<div class="tkb">${VF.on() ? r.d.map((c, i) => `<button type="button" data-td="${i}">${esc(c.replace(/^#/, 'Sheet '))}</button>`).join('') : ''}<button type="button" data-tc="1">Copy</button>${p ? `<a href="https://www.google.com/maps/search/?api=1&query=${p[1].toFixed(6)},${p[0].toFixed(6)}" target="_blank" rel="noopener noreferrer">Directions</a>` : ''}</div>`;
 }
 const recCopy = r => [r.t, recSta(r), recSide(r), recAt(r)].filter(Boolean).join(', ') + ` (${r.d.map(c => c.replace(/^#/, 'Sheet ')).join(', ')})` + (r.rf ? ` RFI: ${r.rf.join('; ')}` : '');
-function typePick(r) {      // the plan stations go into Begin and End; one end alone goes into its own box
+function typePick(r) {      // an item with a diagram opens at once; one without shows its card (plan stations, map, sheets) and Build diagram
   if (CAMPICK) { typeClose(); return pinSet(r, 'o'); }
-  TREC = r; TSEL = recItem(r); TALL = false; $('tq').value = r.t; TLIM = {b: null, e: null}; const end = (p, o) => ({t: `"${p[0]}" ${f2(p[1])}`, plan: 1, auto: 1});
-  if (r.b) { if (r.one === 'END') TLIM.e = end(r.b); else TLIM.b = end(r.b); if (r.e) TLIM.e = end(r.e); }
+  TREC = r; TSEL = recItem(r); TALL = false; TTYPED = false; $('tq').value = r.t; const end = (p, o) => ({t: `"${p[0]}" ${f2(p[1])}`, plan: 1, auto: 1}), keep = k => TKEEP && TLIM[k] && !TLIM[k].auto ? TLIM[k] : null; TLIM = {b: keep('b'), e: keep('e')};      // limits set in the camera stay; the plan stations fill the rest
+  if (r.b) { if (r.one === 'END') TLIM.e = TLIM.e || end(r.b); else TLIM.b = TLIM.b || end(r.b); if (r.e) TLIM.e = TLIM.e || end(r.e); }
   $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true; typeDraw(); $('tq').blur(); $('tsheet').querySelector('.vsh').scrollTop = 0;
+  if (TSEL) typeGo();
 }
 function typeOpen(lim) {
-  TSEL = TREC = null; TALL = false; TLIM = lim && (lim.b || lim.e) ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true;
+  TSEL = TREC = null; TALL = TTYPED = false; TKEEP = !!(lim && (lim.b || lim.e)); TLIM = TKEEP ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true;
   $('tsheet').classList.toggle('over', CAMPICK); TSIDE = null; NEARS.item.at = null;
   $('tsheet').hidden = false; typeDraw(); if (!TLIM.b && !TLIM.e && !TNEAR) $('tq').focus();      // with items near listed, the keyboard stays down until the box is tapped
 }
@@ -2013,18 +2017,18 @@ function typeGo() {
   if (!q) { say('Enter a construction item'); return $('tq').focus(); }
   const lim = {}; for (const k of ['b', 'e']) { const v = $('t' + k).value.trim(); lim[k] = !v ? null : TLIM[k] && TLIM[k].t === v ? TLIM[k] : {t: v}; if (v && !/\d\+\d\d/.test(v)) { say('Enter a station like 198+84'); return $('t' + k).focus(); } }
   if (lim.e && !lim.b && !lim.e.auto) { say('Enter the begin station'); return $('tb').focus(); }
-  let it = TSEL; if (!it && !TREC) { const h = typeHits(); if (THITS.length || h.length > 1) return say('Pick one of the items'); if (h.length) it = h[0]; }
+  let it = TSEL; if (!it && !TREC && !TTYPED) { const h = typeHits(); if (THITS.length || h.length > 1) return say('Pick one of the items'); if (h.length) it = h[0]; }
   const plan = TREC && ['b', 'e'].every(k => !lim[k] || lim[k].auto), text = limText(lim.b, lim.e);
-  if (it) { const stg = TSEL ? +$('tstage').value : Math.max(0, lastStage(it.key)); if (!plan) noteLimits(it.key, stg, lim.b, lim.e); typeClose(); return openItem(it.key, stg); }      // plan stations left as they are are not written down as the day's limits
+  if (it) { const stg = Math.max(0, lastStage(it.key)); if (!plan) noteLimits(it.key, stg, lim.b, lim.e); typeClose(); return openItem(it.key, stg); }      // plan stations left as they are are not written down as the day's limits
   if (!VF.on()) return say('No diagram with that name');
   typeClose(); VF.request({item: q, stations: plan ? [recSta(TREC), recSide(TREC), recAt(TREC)].filter(Boolean).join(', ') : text.replace(/^(Limits|Station|End station): /, ''), gps: !TREC && lvFresh() ? `${LV.pos.lat.toFixed(6)}, ${LV.pos.lon.toFixed(6)} · ${LV.text}` : '', form: 1});
 }
 $('vtype').addEventListener('click', () => typeOpen()); $('tshx').addEventListener('click', typeClose); $('tgo').addEventListener('click', typeGo);
-$('tq').addEventListener('input', () => { if (TREC) for (const k of ['b', 'e']) if (TLIM[k] && TLIM[k].auto) { TLIM[k] = null; $('t' + k).value = ''; } TSEL = TREC = null; TALL = false; $('terr').textContent = ''; typeDraw(); });
+$('tq').addEventListener('input', () => { if (TREC) for (const k of ['b', 'e']) if (TLIM[k] && TLIM[k].auto) { TLIM[k] = null; $('t' + k).value = ''; } TSEL = TREC = null; TALL = false; if (TTYPED && !$('tq').value.trim()) { TTYPED = false; if (!TKEEP) { TLIM = {b: null, e: null}; $('tb').value = $('te').value = ''; } } $('terr').textContent = ''; typeDraw(); });
 $('tq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('tq').blur(); } });
 for (const k of ['b', 'e']) { $('t' + k).addEventListener('input', () => { $('terr').textContent = ''; }); $('t' + k + 'h').addEventListener('click', () => { $('terr').textContent = limPick(TSEL, {b: 'toffer', t: 'toft', p: 'topl', h: 'tohr'}, x => { TLIM[k] = x; $('t' + k).value = x.t; }) ? '' : 'No current position. Wait for the station to show.'; }); }
-$('tsug').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.all) { TALL = true; return typeDraw(); } if (b.dataset.r) return typePick(THITS[+b.dataset.r]); const nr = b.dataset.n && TNEAR && TNEAR[+b.dataset.n]; if (b.dataset.n && !nr) return; if (nr && !nr.r.it) return typePick(nr.r);
-  const it = nr ? nr.r.it : ITEMS.find(i => i.key === b.dataset.k); if (!it) return; if (CAMPICK) { typeClose(); return pinSet(pseudo(it), 'o'); } TSEL = it; $('tq').value = it.title; $('terr').textContent = ''; typeDraw(); });
+$('tsug').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.all) { TALL = true; return typeDraw(); } if (b.dataset.use) { TTYPED = true; typeDraw(); return $('tb').focus(); } if (b.dataset.r) return typePick(THITS[+b.dataset.r]); const nr = b.dataset.n && TNEAR && TNEAR[+b.dataset.n]; if (b.dataset.n && !nr) return; if (nr && !nr.r.it) return typePick(nr.r);
+  const it = nr ? nr.r.it : ITEMS.find(i => i.key === b.dataset.k); if (!it) return; if (CAMPICK) { typeClose(); return pinSet(pseudo(it), 'o'); } TSEL = it; $('tq').value = it.title; $('terr').textContent = ''; typeDraw(); typeGo(); });
 $('tcard').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b || !TREC) return; if (b.dataset.tm) return openBig('st', b); if (b.dataset.td) return VF.openDocs(rowOf('st'), +b.dataset.td);
   let ok = false; try { await navigator.clipboard.writeText(recCopy(TREC)); ok = true; } catch (x) {} b.textContent = ok ? 'Copied' : 'Could not copy'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copy'; }, 1800); });
 
