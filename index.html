@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="d3bbee3c3710">
+<meta name="vc-build" content="99752cb3021b">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -566,7 +566,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=3fc7f59a9d8a"></script>
+<script src="field.js?v=05c216518fa5"></script>
 <script src="diary.js?v=7f57da5ff570"></script>
 <script src="docs.js?v=a853bf8dbcf4"></script>
 <script>
@@ -1059,7 +1059,7 @@ function isRows() {      // every item: the diagrams the app holds, the stored i
 }
 // One row for every item, in two lines: the name, the stationing (user, 12/24/26, after the drawn screens: "Proceed with this design implementation"). The mark in front
 // says where it stands: a navy check = Built, an empty ring = Not built, a part ring = Building. A built row opens on a tap (›); one that is not built has "Build · N min";
-// one being built says so on a third line with the time left over a thin bar (swipe left to remove). RFI points are a small orange tag at the right; a tap names them.
+// one being built says so on a third line with the time left over a thin bar (swipe left to remove). No RFI tag on a row (user, 12/24/26: "Remove the RFI symbol on the dropdown list under the diagrams section"): the points are at their stage in the diagram and in the RFI log.
 const ISM = {built: 'Built', building: 'Building', not: 'Not built'}, isMark = k => `<i class="ism m-${k}" aria-hidden="true">${k === 'built' ? '✓' : ''}</i><span class="sr">${ISM[k]}. </span>`;
 function isBar(q, w) {      // how far a build is, from how long builds of its kind have taken; nothing for one that waits
   if (!q || !/^(about|taking)/.test(w)) return ''; const p = (Date.now() - (q.t0 || q.at)) / 60000 / VF.est(q.fast); return `<div class="ispb" aria-hidden="true"><i style="width:${Math.round(Math.min(.95, Math.max(.04, p)) * 100)}%"></i></div>`; }
@@ -1068,7 +1068,7 @@ function isRow(r, h) {
   const body = `<span class="t">${esc(r.title)}</span>${r.sub ? `<span class="l">${staHTML(r.sub)}</span>` : ''}${h && h.t ? `<span class="hit">${esc(h.t)}</span>` : ''}${r.state === 'building' ? `<span class="l" data-run>${esc(['Building', w].filter(Boolean).join(' · '))}</span>` : r.stopped ? '<span class="l">Stopped</span>' : ''}`;
   const main = r.it ? `<button type="button" class="isw" data-key="${esc(r.key)}" data-stage="${h && h.s !== undefined ? h.s : 0}">${body}</button>` : `<div class="isw"${r.state === 'building' ? ' tabindex="0" aria-keyshortcuts="Delete"' : ''}>${body}</div>`;
   const act = r.state === 'not' && VF.on() ? `<button type="button" class="btn alt sm bld" data-ask="${esc(r.ask[0])}" data-asks="${esc(r.ask[1])}">Build · ${VF.est(r.st && r.st.state === 'ready')} min</button>` : r.rq && r.rq.status === 'needs info' ? '<button type="button" class="btn alt sm" data-rqs1="1">Answer</button>' : '', stop = r.state !== 'building' || !VF.on() ? '' : r.rq ? (r.rq.status === 'waiting for Mac' ? '' : r.rq.id) : '';
-  const row = `<div class="isr${r.it ? ' go' : ''}">${isMark(r.state)}<div class="isc">${main}</div><span class="isa">${r.rf.length ? `<button type="button" class="rfb" data-rfi="${esc(r.key)}" aria-label="${pts(r.rf.length)}">RFI ${r.rf.length}</button>` : ''}${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}${r.it ? '<span class="ago" aria-hidden="true">›</span>' : ''}</span>${isBar(r.rq, w)}</div>`;
+  const row = `<div class="isr${r.it ? ' go' : ''}">${isMark(r.state)}<div class="isc">${main}</div><span class="isa">${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}${r.it ? '<span class="ago" aria-hidden="true">›</span>' : ''}</span>${isBar(r.rq, w)}</div>`;
   return stop ? `<div class="swx" data-sw="is:${esc(stop)}">${row}<button type="button" class="swr" data-stop="${esc(stop)}" data-stopt="${esc(r.title)}">Remove</button></div>` : row;
 }
 const isGrp = l => `<div class="isg">${l.join('')}</div>`;

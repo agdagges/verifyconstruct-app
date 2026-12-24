@@ -594,9 +594,9 @@ const VF = (() => {
     const G = {p: [], s: [], t: []};
     [...refsEl.children].forEach((el, i) => { const tap = el.tagName === 'BUTTON', b = d.createElement(tap ? 'button' : 'span'); b.textContent = el.textContent; if (tap) { b.type = 'button'; b.onclick = () => { const o = refsEl.children[i]; if (o && o.textContent === b.textContent) o.click(); }; } G[refKind(el.textContent)].push(b); });
     const draw = docs => { box.textContent = '';
-      for (const [k, name, whole] of [['p', 'Plan views', 'Full sheet'], ['s', 'Section views', 'Full sheet'], ['t', 'Requirement text', 'Full page']]) { const full = docs.filter(x => refKind(x.code, x) === k); if (!G[k].length && !full.length) continue;
+      for (const [k, name] of [['p', 'Plan views'], ['s', 'Section views'], ['t', 'Requirement text']]) { const full = docs.filter(x => refKind(x.code, x) === k); if (!G[k].length && !full.length) continue;
         const l = d.createElement('div'); l.className = 'vc-shl'; l.textContent = name; box.appendChild(l); if (G[k].length) { const c = d.createElement('div'); c.className = 'chips'; G[k].forEach(b => c.appendChild(b)); box.appendChild(c); }
-        if (full.length) { const f = d.createElement('div'); f.className = 'vc-shf'; const t = d.createElement('span'); t.className = 'vc-sht'; t.textContent = whole; f.appendChild(t);
+        if (full.length) { const f = d.createElement('div'); f.className = 'vc-shf';      // no "Full sheet" title before them (user, 12/24/26: "Remove the full sheet titling in the reference section")
           for (const x of full) { const b = d.createElement('button'); b.type = 'button'; b.className = 'vc-sh'; b.textContent = (x.t === 'spec' ? (x.book === 'sp' ? 'SP ' : 'Spec ') : x.t === 'std' ? 'Std Plan ' : '') + x.code; b.onclick = () => openDoc(x); f.appendChild(b); } box.appendChild(f); } } };
     draw([]); if (!on()) return; try { await sheets(); } catch (e) { return; } if (box.dataset.sig !== sig) return;
     const seen = []; for (const r of (item.refs || [])[stage] || []) for (const x of find(r)) if (!seen.includes(x)) seen.push(x);
