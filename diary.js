@@ -214,7 +214,7 @@ const VD = (() => {
   function lint(D, S) {      // [{id, at: item id or '', what}]: what does not follow the instructions that are on, and what the form cannot hold
     const off = (S && S.off) || {}, on = k => !off[k], out = [], add = (id, at, what) => out.push({id, at, what}), cols = colsOf(D);
     for (const i of cols) {
-      const name = taTitle(i) || 'Work item';
+      const name = plain(i.title) ? taTitle(i) : i.ta ? 'Extra work ticket' : 'Work item'; if (!plain(i.title).replace(/^CCO \d*\s*–?\s*/, '')) add('', i.id, `No title: ${name}`);
       if (on('loc') && (LOC.test(i.title) || LOC.test(i.hdr))) add('loc', i.id, `Location in the title: ${name}`);
       if (on('fit') && !fits(taHead(i))) add('fit', i.id, `Column header too long for its cell: ${taHead(i)}`);
       const t = String(i.text || ''); if (!plain(t)) { add('', i.id, `No description: ${name}`); continue; }
@@ -255,7 +255,82 @@ const VD = (() => {
       D.items.push({id: uid(), src: '', title: t, hdr: hdr || headOf(t), own: {title: 1, hdr: 1}, ta: 0, cco: '', signed: 1, why: '', tk: [], rng: 'own', sta: '', did: '', text: '', prev: f.text || '', use: {}, refs: f.refs || '', ph: [], carried: 1}); });
     return D;
   }
-  const core = {prime: p => { PRIME = p; }, fits, linesOf, crc32, unzip, zip, inflate, docx, readDocx, fileName, bare, bidOf, titleOf, headOf, planOf, ranges, whereOf, reqPlain, draft, refsOf, capOf, colsOf, tableRows, descOf, textOf, lint, sheetOf, carry, RULES, taTitle, taHead, contractors};
+
+  // ---------------------------------------------------------------- what an imported document holds (user, 12/23/26: "take a photo for each input or import a document")
+  // Every reader gives rows of cells {t: text, x: place across}; foundIn picks out names, equipment, the ticket and the shift. Nothing goes into the diary until the
+  // inspector ticks it, and none of this leaves the phone.
+  const row = l => l.map((t, x) => ({t: plain(t), x})).filter(c => c.t), unx = s => s.replace(/&#(x?)([0-9a-f]+);/gi, (m, h, n) => String.fromCodePoint(parseInt(n, h ? 16 : 10))).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  function rowsCsv(s) {
+    s = String(s).replace(/^\uFEFF/, ''); const h = s.split('\n')[0] || '', d = h.includes('\t') ? '\t' : (h.match(/;/g) || []).length > (h.match(/,/g) || []).length ? ';' : ',', out = []; let r = [], c = '', q = false;
+    for (let i = 0; i < s.length; i++) { const k = s[i]; if (q) { if (k === '"') { if (s[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += k; } else if (k === '"' && !c) q = true; else if (k === d) { r.push(c); c = ''; } else if (k === '\n') { r.push(c); out.push(row(r)); r = []; c = ''; } else if (k !== '\r') c += k; }
+    r.push(c); out.push(row(r)); return out;
+  }
+  const rowsText = s => String(s).replace(/^\uFEFF/, '').split(/\r?\n/).map(l => row(l.split(/\t| {3,}/)));
+  async function part(list, name) { const e = list.find(x => x.name === name); return e ? dec(await inflate(e)) : ''; }
+  async function rowsXlsx(u8) {
+    const z = unzip(u8), ss = ((await part(z, 'xl/sharedStrings.xml')).match(/<si>.*?<\/si>|<si\/>/gs) || []).map(x => unx((x.replace(/<rPh.*?<\/rPh>/gs, '').match(/<t(?: [^>]*)?>[^<]*<\/t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join(''))), out = [];
+    const sh = z.map(e => e.name).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => +a.match(/\d+/)[0] - +b.match(/\d+/)[0]); if (!sh.length) throw new Error('This is not an Excel file.');
+    for (const n of sh) for (const r of (await part(z, n)).match(/<row[ >].*?<\/row>/gs) || []) { const l = [];
+      for (const m of r.matchAll(/<c ([^>]*?)(?:\/>|>(.*?)<\/c>)/gs)) { const at = (m[1].match(/r="([A-Z]+)\d+"/) || [])[1], ty = (m[1].match(/\bt="(\w+)"/) || [])[1], b = m[2] || '', v = (b.match(/<v>([^<]*)<\/v>/) || [])[1];
+        const t = ty === 's' ? ss[+v] || '' : ty === 'inlineStr' ? unx((b.match(/<t(?: [^>]*)?>[^<]*<\/t>/g) || []).map(q => q.replace(/<[^>]+>/g, '')).join('')) : v === undefined ? '' : unx(v); if (plain(t)) l.push({t: plain(t), x: at ? [...at].reduce((k, c) => k * 26 + c.charCodeAt(0) - 64, 0) : l.length}); }
+      out.push(l); if (out.length > 1500) return out; }
+    return out;
+  }
+  async function rowsDocx(u8) {
+    const x = (await part(unzip(u8), 'word/document.xml')).replace(/<mc:Fallback>.*?<\/mc:Fallback>/gs, ''); if (!x) throw new Error('This is not a Word file.');
+    const text = s => unx((s.replace(/<w:(?:tab|br)\/>/g, '<w:t> </w:t>').match(/<w:t(?: [^>]*)?>[^<]*<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join('')), out = [];
+    for (const m of x.matchAll(/<w:tbl>.*?<\/w:tbl>|<w:p[ >].*?<\/w:p>/gs)) if (m[0].startsWith('<w:tbl>')) for (const r of m[0].split(/<w:tr[ >]/).slice(1)) out.push(row(r.split(/<w:tc>/).slice(1).map(c => c.split('</w:p>').map(text).join(' ')))); else out.push(row([text(m[0])]));
+    return out;
+  }
+  function rowsPdf(items) {      // the text pieces of one page (PDF.js): the same line within 3 points; a gap wider than a letter starts a new cell
+    const l = items.filter(i => plain(i.str)).map(i => ({t: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.abs(i.transform[3]) || i.height || 9})).sort((a, b) => b.y - a.y || a.x - b.x), lines = [];
+    for (const i of l) { const k = lines.find(q => Math.abs(q.y - i.y) < 3); if (k) k.l.push(i); else lines.push({y: i.y, l: [i]}); }
+    return lines.map(k => { const o = []; for (const i of k.l.sort((a, b) => a.x - b.x)) { const p = o[o.length - 1], gap = p ? i.x - p.e : 99; if (p && gap < i.h * .9) { p.t += (gap > i.h * .12 && !/\s$/.test(p.t) ? ' ' : '') + i.t; p.e = i.x + i.w; } else o.push({t: i.t, x: i.x, e: i.x + i.w}); } return o.map(c => ({t: plain(c.t), x: c.x})).filter(c => c.t); });
+  }
+  const KNOWN = [[/^(for|fmn?|frmn?|foreman|forman|foreperson)\b/i, 'Foreman'], [/^(op|opr|oper|oe|operator|operating engineer|equipment operator)\b/i, 'Operator'], [/^(lab|lbr|labr|laborer|labourer)\b/i, 'Laborer'], [/^(superintendent|carpenter|cement mason|mason|finisher|iron ?worker|teamster|truck driver|driver|surveyor|electrician|pile ?driver|oiler|welder|painter)\b/i, '']];
+  const tradeOf = t => { t = plain(t).replace(/^\d+\s*/, '').replace(/\./g, ''); if (!t || t.length > 40) return ''; for (const [re, n] of KNOWN) { const m = t.match(re); if (m && (m[0].length > 4 || m[0].length === t.length || /^\W/.test(t.slice(m[0].length).trim()))) return n || m[0][0].toUpperCase() + m[0].slice(1).toLowerCase(); } return ''; };
+  const NOTNAME = /^(the|and|of|for|to|at|on|in|daily|report|force|account|work|worked|date|project|contract|contractor|subcontractor|inspector|description|total|subtotal|hours?|hrs|equipment|labor|labour|signature|signed|approved|bid|items?|quantity|unit|rate|regular|overtime|days?|shift|start|stop|street|st|ave|avenue|blvd|pkwy|road|rd|freeway|county|concrete|grading|steel|pipe|job|no|names?|employee|title|class|classification|trade|notes?|remarks|superintendent|foreman|operator|laborer|change|order|extra|agreement|tentative|truck|loader|excavator|backhoe|roller|dozer|grader|crane|paver|water|dump|inc|llc|corp|company|construction|page|number|materials?|weather|sunny|cloudy|location|station|north|south|east|west|monday|tuesday|wednesday|thursday|friday|saturday|sunday|drainage|system|wall|barrier|excavation|backfill|cat|deere|john|express|lanes?|corridor)$/i;
+  const EQUIP = /\b(excavator|mini ?ex|loader|backhoe|dozer|bulldozer|grader|blade|roller|compactor|scraper|truck|water (?:buffalo|wagon|pull)|fork ?lift|telehandler|reach ?lift|crane|paver|sweeper|skid ?steer|trencher|drill rig|light (?:tower|plant)|generator|compressor|message board|concrete saw|concrete pump|(?:man|scissor|boom) ?lift|gradall)\b/i;
+  const casing = t => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s'’.-])\p{L}/gu, m => m.toUpperCase()) : t;
+  const turned = t => { const m = t.match(/^([^,]+),\s*([^,]+)$/); return m && !/^(jr|sr|ii|iii)\.?$/i.test(m[2]) ? `${m[2]} ${m[1]}` : t; };
+  const nameOf = t => { t = turned(plain(t).replace(/^\d+[.)]?\s+/, '')); const w = t.split(' '); return t.length > 40 || w.length < 2 || w.length > 4 || !w.every(x => /^\p{Lu}[\p{L}'’.-]*$/u.test(x)) || w.filter(x => x.length > 2).length < 2 || w.filter(x => NOTNAME.test(x)).length > (/^john /i.test(t) ? 1 : 0) ? '' : casing(t); };
+  const loose = t => { t = turned(plain(t).replace(/^\d+[.)]?\s+/, '')); return t && t.length <= 40 && /^\p{L}/u.test(t) && !/\d/.test(t) && !/^(total|subtotal|remarks|name|employee|n\/a|none)\b/i.test(t) ? casing(t) : ''; };
+  function foundIn(rows) {      // {head: {start, stop, weather, contractor}, crew: [{n, tr, h}], equip: [text], ticket: {cco, why}, lines: [text], dates: [m/d/yy]}
+    const o = {head: {}, crew: [], equip: [], ticket: {}, lines: [], dates: []}, all = rows.map(r => r.map(c => c.t).join(' ')), names = new Set(), eqs = new Set(); let H = null, blank = 0;
+    const addN = (n, tr, h) => { const k = n.toLowerCase(); if (!n || names.has(k)) return; names.add(k); o.crew.push({n, tr: tr || '', h: h || ''}); }, addE = t => { t = plain(t); const k = t.toLowerCase(); if (!t || eqs.has(k)) return; eqs.add(k); o.equip.push(t); };
+    const kind = t => t.length > 34 ? '' : /\b(name|employee|worker|personnel)s?\b/i.test(t) && !/equip|project|contractor|inspector/i.test(t) ? 'n' : /\b(class|classification|trade|craft|occupation|position)\b/i.test(t) ? 'tr' : /\b(unit|equip(?:ment)?|eq)\.? ?(no|id|number|#)|^#$|^unit$|^id$/i.test(t) ? 'u' : /\b(make|model|size)\b/i.test(t) && !/equip/i.test(t) ? 'mk' : /\bequipment\b/i.test(t) ? 'e' : /\btotal\b/i.test(t) ? 'ht' : /\b(hours?|hrs|reg|regular|ot|overtime|dt|st)\b/i.test(t) ? 'h' : /^description$/i.test(t) ? 'd' : '-';
+    rows.forEach((r, i) => {
+      const t = all[i]; if (!r.length) { if (H && ++blank > 2) H = null; return; }
+      const ks = r.map(c => kind(c.t)), isN = ks.includes('n') && (ks.includes('tr') || ks.includes('h') || ks.includes('ht')), isE = (ks.includes('e') || ks.includes('d')) && (ks.includes('u') || ks.includes('mk'));
+      if (r.length > 1 && (isN || isE)) { H = {c: r.map((c, k) => ({x: c.x, k: ks[k] === 'd' ? (isE && !ks.includes('e') ? 'e' : '-') : ks[k]})), n: isN, e: isE}; blank = 0; return; }
+      if (H && /^(total|subtotal|remarks|signature|materials?|description of work|work performed)\b/i.test(t)) H = null;
+      let used = false;
+      if (H) { const g = {}; let hN = 0, hT = 0;      // hours of a name: its total column, else its regular and overtime hours together
+         const near = c => H.c.reduce((a, b) => Math.abs(b.x - c.x) < Math.abs(a.x - c.x) ? b : a); for (const c of r) { const q = near(c); if (q.k === 'h' || q.k === 'ht') { const left = H.c.filter(b => b.x < q.x && 'neu'.includes(b.k)).pop(); if (left && left.k === 'n' && /^\d{1,2}(\.\d+)?$/.test(c.t) && +c.t > 0 && +c.t <= 24) { if (q.k === 'ht') hT = +c.t; else hN += +c.t; } } else if (q.k !== '-') g[q.k] = (g[q.k] ? g[q.k] + ' ' : '') + c.t; }
+        if (H.n && g.n && loose(g.n) && (H.c.some(c => c.k === 'tr') ? g.tr || nameOf(g.n) : true)) { addN(loose(g.n), tradeOf(g.tr) || plain(g.tr), String(hT || hN || '')); used = true; }
+        if (H.e && g.e && !/^(total|none|n\/a)\b/i.test(g.e)) { addE([g.mk, g.e].filter(Boolean).join(' ') + (g.u ? ` #${plain(g.u).replace(/^#/, '')}` : '')); used = true; } }
+      if (used) return;
+      const ti = r.findIndex(c => tradeOf(c.t)), ni = r.findIndex((c, k) => k !== ti && nameOf(c.t));
+      if (ti >= 0 && ni >= 0) return addN(nameOf(r[ni].t), tradeOf(r[ti].t), (r.slice(Math.max(ti, ni) + 1).map(c => c.t).find(x => /^\d{1,2}(\.\d+)?$/.test(x) && +x > 0 && +x <= 24)) || '');
+      const tail = t.match(/^(.{4,40}?)\s*[-–,:(]\s*([A-Za-z ]{2,24})\)?$/); if (tail && tradeOf(tail[2]) && nameOf(tail[1])) return addN(nameOf(tail[1]), tradeOf(tail[2]));
+      if (t.length <= 70 && EQUIP.test(t) && !/[.:]$/.test(t) && !/\b(was|were|with|using|placed|graded|compacted|backfilled|excavated|the)\b/i.test(t)) return addE(t);
+      if (r.length === 1 && nameOf(t)) return addN(nameOf(t), '');
+      if (/[A-Za-z]{3}/.test(t) && t.length >= 6) o.lines.push(t);
+    });
+    const T = all.join('\n'), tm = '(\\d{1,2}(?::\\d{2})?\\s*[ap]\\.?\\s?m\\.?)', get = re => (T.match(re) || [])[1] || '', tidy = v => v.toLowerCase().replace(/[\s.]/g, '');
+    o.head.start = tidy(get(new RegExp(`\\bstart(?:ed)?(?: time)?\\W{0,4}${tm}`, 'i'))); o.head.stop = tidy(get(new RegExp(`\\b(?:stop|end|finish)(?:ed)?(?: time)?\\W{0,4}${tm}`, 'i')));
+    if (!o.head.start) { const m = T.match(new RegExp(`${tm}\\s*(?:to|-|–)\\s*${tm}`, 'i')); if (m) { o.head.start = tidy(m[1]); o.head.stop = tidy(m[2]); } }
+    const w = get(/\bweather\W{0,4}([A-Za-z]+(?: [a-z]+)?)/i) || get(/^(sunny|clear|cloudy|windy|rain|overcast)$/im); if (w && /sun|clear|cloud|wind|rain|overcast|fog|hot|warm|cold/i.test(w)) o.head.weather = w[0].toUpperCase() + w.slice(1).toLowerCase();
+    for (const r of rows) for (const [k, c] of r.entries()) { const m = c.t.match(/^(?:sub)?contractors?(?:\(s\))?\s*:\s*(.*)$/i); if (m && !o.head.contractor) o.head.contractor = plain((m[1] || (r[k + 1] || {t: ''}).t).split(/\. |\.$/)[0]).slice(0, 50); }
+    o.ticket.cco = get(/\b(?:CCO|C\.C\.O\.|CO|change order)\s*(?:no\.?|number|#)?\s*[:#]?\s*(\d{1,4})\b/i);
+    const di = all.findIndex(t => /\b(description of (?:the )?(?:extra )?work|work (?:performed|description)|description)\b\s*:?/i.test(t) && t.length < 400 && !/unit|equip|hours/i.test(t));
+    if (di >= 0) { const l = [all[di].replace(/^.*?\b(description of (?:the )?(?:extra )?work|work (?:performed|description)|description)\b\s*:?\s*/i, '')]; for (const t of all.slice(di + 1, di + 8)) { if (!t || /^(labor|equipment|materials?|name|total|signature|contractor|inspector|date|cco|co)\b/i.test(t)) { if (l.join('').trim()) break; continue; } l.push(t); } o.ticket.why = plain(l.join(' ')).slice(0, 600); }
+    o.dates = [...new Set([...all.slice(0, 40).join('\n').matchAll(/\b(\d{1,2})[/-](\d{1,2})[/-](?:20)?(\d{2})\b/g)].filter(m => +m[1] <= 12 && +m[2] <= 31).map(m => `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3]}`))]; o.lines = o.lines.slice(0, 60);
+    return o;
+  }
+  const mergeFound = l => l.reduce((a, b) => ({head: {...a.head, ...Object.fromEntries(Object.entries(b.head || {}).filter(e => e[1]))}, crew: [...a.crew, ...(b.crew || []).filter(x => !a.crew.some(y => y.n.toLowerCase() === x.n.toLowerCase()))], equip: [...a.equip, ...(b.equip || []).filter(x => !a.equip.includes(x))], ticket: {...a.ticket, ...Object.fromEntries(Object.entries(b.ticket || {}).filter(e => e[1]))}, lines: [...a.lines, ...(b.lines || [])], dates: [...a.dates, ...(b.dates || [])]}), {head: {}, crew: [], equip: [], ticket: {}, lines: [], dates: []});
+  const fromDiary = d => ({head: {start: d.start, stop: d.stop, weather: d.weather, contractor: d.contractor || ''}, crew: d.crews.flatMap(c => c.p.map(p => ({n: p.n, tr: p.tr, h: ''}))), equip: d.crews.flatMap(c => c.e), ticket: {}, lines: d.items.flatMap(i => i.text ? i.text.split('\n') : []), dates: []});
+  const core = {rowsCsv, rowsText, rowsXlsx, rowsDocx, rowsPdf, foundIn, mergeFound, fromDiary, entry, prime: p => { PRIME = p; }, fits, linesOf, crc32, unzip, zip, inflate, docx, readDocx, fileName, bare, bidOf, titleOf, headOf, planOf, ranges, whereOf, reqPlain, draft, refsOf, capOf, colsOf, tableRows, descOf, textOf, lint, sheetOf, carry, RULES, taTitle, taHead, contractors};
   if (typeof document === 'undefined') return core;
 
   // ================================================================ the screens
@@ -282,7 +357,7 @@ const VD = (() => {
     const o = i.own || (i.own = {}), s = i.src ? srcOf(i) : null, it = s && s.it;
     if (it) {
       if (!o.title) i.title = titleOf(it, s.s); if (!o.hdr) i.hdr = headOf(taTitle(i));
-      const r = ranges(it, i.ph.map(p => p.rec).filter(Boolean), noteOf(D.day, s.key, s.s)); i.rs = r; i.flag = r.flag || '';
+      const r = ranges(it, i.ph.map(p => p.rec || (p.b && p.where ? p : null)).filter(Boolean), noteOf(D.day, s.key, s.s)); i.rs = r; i.flag = r.flag || '';
       if (!['set', 'photos', 'plan', 'own'].includes(i.rng) || (i.rng !== 'own' && !r[i.rng])) i.rng = r.set ? 'set' : r.photos && / to /.test(r.photos) ? 'photos' : 'plan';
       if (i.rng !== 'own') i.sta = r[i.rng];
       if (!o.refs) i.refs = refsOf((it.refs || [])[s.s]);
@@ -302,13 +377,13 @@ const VD = (() => {
       if (c.kind === 'rq') { D.wait.push({id: c.x.id, name: bare(c.x.item || ''), ph: c.l}); continue; } if (c.kind !== 'stage') continue;
       const src = `${c.item}|${c.stage}`; seen.add(src); if (D.gone[src]) continue;
       let i = D.items.find(x => x.src === src); if (!i) D.items.push(i = {id: uid(), src, name: bare(c.title), sname: c.sname || '', title: '', hdr: '', own: {}, ta: 0, cco: '', signed: 1, why: '', tk: [], rng: '', sta: '', did: '', text: '', use: {}, refs: '', ph: []});
-      const dup = dupOf(c.ph), old = Object.fromEntries(i.ph.map(p => [p.id, p]));
-      i.ph = c.ph.map(p => ({id: p.id, at: p.at, on: old[p.id] ? old[p.id].on : dup.has(p.id) ? 0 : 1, cap: old[p.id] && old[p.id].own ? old[p.id].cap : capOf(c.sname, bare(c.title)), own: old[p.id] ? old[p.id].own : 0, dup: dup.has(p.id) ? 1 : 0, rec: p}));
+      const dup = dupOf(c.ph), old = Object.fromEntries(i.ph.map(p => [p.id, p])), own = i.ph.filter(p => p.b);
+      i.ph = c.ph.map(p => ({id: p.id, at: p.at, on: old[p.id] ? old[p.id].on : dup.has(p.id) ? 0 : 1, cap: old[p.id] && old[p.id].own ? old[p.id].cap : capOf(c.sname, bare(c.title)), own: old[p.id] ? old[p.id].own : 0, dup: dup.has(p.id) ? 1 : 0, rec: p})); if (own.length) i.ph = [...i.ph, ...own].sort((a, b) => a.at - b.at);
     }
-    for (const w of D.wait) { const i = D.items.find(x => x.rq === w.id); if (i) { const old = Object.fromEntries(i.ph.map(p => [p.id, p])); i.ph = w.ph.map(p => ({id: p.id, at: p.at, on: old[p.id] ? old[p.id].on : 1, cap: old[p.id] ? old[p.id].cap : '', own: old[p.id] ? old[p.id].own : 0, rec: p})); } }
+    for (const w of D.wait) { const i = D.items.find(x => x.rq === w.id); if (i) { const old = Object.fromEntries(i.ph.map(p => [p.id, p])), own = i.ph.filter(p => p.b); i.ph = [...w.ph.map(p => ({id: p.id, at: p.at, on: old[p.id] ? old[p.id].on : 1, cap: old[p.id] ? old[p.id].cap : '', own: old[p.id] ? old[p.id].own : 0, rec: p})), ...own]; } }
     D.wait = D.wait.filter(w => !D.items.some(x => x.rq === w.id) && !D.gone['rq|' + w.id]);
-    D.items = D.items.filter(i => !i.src || seen.has(i.src) || Object.keys(i.own || {}).length || i.ta);
-    for (const i of D.items) { if (i.src && !seen.has(i.src)) i.ph = []; redraft(D, i); }
+    D.items = D.items.filter(i => !i.src || seen.has(i.src) || Object.keys(i.own || {}).length || i.ta || i.ph.some(p => p.b));
+    for (const i of D.items) { if (i.src && !seen.has(i.src)) i.ph = i.ph.filter(p => p.b); redraft(D, i); }
     return D;
   }
   const dayOf = day => { const A = load(), D = A.days[day] || (A.days[day] = fresh(day)); if (!D.no && DDR && DDR.days && DDR.days[day]) D.no = String(DDR.days[day]); if (!D.insp && DDR && DDR.insp) D.insp = DDR.insp; D.gone = D.gone || {}; return sync(D); };
@@ -341,21 +416,32 @@ const VD = (() => {
 .dvpg{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:12px;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}.dvpg p{margin:0}.dvpg p.g{height:.8em}
 .dvlint{display:flex;gap:9px;align-items:flex-start;padding:10px 12px;font-size:14.5px;line-height:1.35;width:100%;box-sizing:border-box;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.dvlint i{flex:none;font-style:normal;font-weight:700;color:var(--accent)}.dvlint.ok i{color:var(--ok)}
 .dvbig{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding-bottom:env(safe-area-inset-bottom)}.dvbig img{max-width:100%;max-height:82%;min-height:0}.dvbig .btn{background:#fff;color:#111;justify-content:center;min-width:240px}.dt b.dd{background:none;border:1.5px solid var(--navy);border-radius:2px;box-sizing:border-box}.dt b.dm{background:var(--navy);border-radius:2px}.cd[aria-pressed="true"] .dt b.dd{border-color:#fff;box-shadow:none}
+.dvrw{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}.dvrw .dvr{flex:1;min-width:0;border:0;border-radius:0}.dvl>.dvrw{border-left:0;border-right:0;border-bottom:0;border-radius:0}.dvl>.dvrw:first-child{border-top:0}
+.dvq{flex:none;width:46px;min-height:52px;border:0;background:none;color:var(--accent);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.dvq:last-child{width:50px;padding-right:4px}.dvtw{justify-content:center;gap:8px;min-height:54px;padding-left:8px;padding-right:8px;text-align:center;line-height:1.15}.dvtw svg{flex:none}
+.dvat{display:flex;flex-direction:column;gap:8px}.dvat>span{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}.dvat img{flex:1;min-width:0;width:100%;max-height:34vh;object-fit:contain;border-radius:6px}.dvat a{flex:1;min-width:0;padding:8px;color:inherit;overflow-wrap:anywhere}.dvat .x{flex:none;width:40px;height:40px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}#camv.add{z-index:25}
 @media (prefers-color-scheme:dark){.dt b.dd{border-color:#9fc0e6}.dt b.dm{background:#9fc0e6}}`;
   let ST = [], BUSY = '', MSG = '', MSGD = '', OUT = null;      // ST = the screens open over the app, the last one showing; OUT = the Word file just made {day, file}
   const top = () => ST[ST.length - 1] || null, D0 = () => dayOf(top() ? top().day : DAY);
   const btn = (a, label, cls, more) => `<button type="button" class="btn ${cls || ''}" data-a="${a}"${more || ''}>${label}</button>`;
   const fld = (label, f, v, more) => `<label class="dvf">${label}<input class="dvi" data-f="${f}" value="${esc(v == null ? '' : v)}"${more || ''}></label>`;
-  const thumb = id => `<img class="dvt" data-ph="${esc(id)}" alt="">`;
+  const pat = p => `data-${p.b ? 'b' : 'ph'}="${esc(p.id)}"`, thumb = p => `<img class="dvt" ${pat(p)} alt="">`;
+  // Take a photo and Import a document, on every part of Diary Input: two icons on its row, two buttons on top of its screen
+  const IC = {shot: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/>', imp: '<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/><path d="M12 11.5v6"/><path d="m9.3 15 2.7 2.7 2.7-2.7"/>'};
+  const svg = k => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+  const two = (to, what) => `<button type="button" class="dvq" data-a="shot" data-to="${esc(to)}" aria-label="Take a photo: ${esc(what)}">${svg('shot')}</button><button type="button" class="dvq" data-a="imp" data-to="${esc(to)}" aria-label="Import a document: ${esc(what)}">${svg('imp')}</button>`;
+  const nm = i => plain(i.title) ? taTitle(i) : i.ta ? 'Extra work ticket' : 'Work item';
+  const line = (body, a, id, to, what) => `<div class="dvrw"><button type="button" class="dvr" data-a="${a}"${id ? ` data-id="${id}"` : ''}>${body}</button>${two(to, what)}</div>`;
+  const pair = (to, a, b) => `<div class="dvg">${['shot', 'imp'].map((k, n) => `<button type="button" class="btn${n ? ' alt' : ''} dvtw" data-a="${k}" data-to="${esc(to)}">${svg(k)}${n ? b || 'Import a document' : a || 'Take a photo'}</button>`).join('')}</div>`;
+  const kept = (D, to) => { const l = (D.att || []).filter(x => x.to === to); return l.length ? `<div class="dvat">${l.map(x => `<span>${x.img ? `<img data-b="${esc(x.id)}" data-a="big" alt="${esc(x.n || 'Photo')}">` : `<a data-bf="${esc(x.id)}" target="_blank" rel="noopener">${esc(x.n)}</a>`}<button type="button" class="x" data-a="atx" data-v="${esc(x.id)}" aria-label="Remove ${esc(x.n || 'the photo')}">×</button></span>`).join('')}</div>` : ''; };
   // Diary Input on the Daily Diary tab (index.html drawWork): one row per part of the diary, nothing explained
   function html(day) {
     const D = dayOf(day), items = colsOf(D), names = D.crews.reduce((n, c) => n + c.p.length, 0), eq = D.crews.reduce((n, c) => n + c.e.length, 0), ta = items.filter(i => i.ta), wd = dParts(day).dt.toLocaleDateString('en-US', {weekday: 'short'});
-    let h = `<button type="button" class="dvr" data-a="head"><span class="m"><b>${D.no ? 'Report No. ' + esc(D.no) : 'Report No.'} · ${wd}</b><small>${esc(D.start)} to ${esc(D.stop)} · ${esc(D.weather)}</small></span><span class="go">Edit</span></button>`;
-    h += `<div class="dvl">${items.map(i => { const n = i.ph.filter(p => p.on).length, f = i.flag || (i.rs && i.rs.out ? 'Photo outside the plan limits' : ''); return `<button type="button" class="dvr" data-a="item" data-id="${i.id}">${i.ph[0] ? thumb(i.ph[0].id) : ''}<span class="m"><b>${esc(taTitle(i) || 'Work item')}</b>${f ? `<small class="flag">${esc(f)}</small>` : n ? `<small>${plural(n, 'photo')}</small>` : ''}</span></button>`; }).join('')}<button type="button" class="dvr" data-a="additem"><span class="go">+ Add work</span></button></div>`;
-    for (const w of D.wait) h += `<button type="button" class="dvr" data-a="take" data-id="${esc(w.id)}">${w.ph[0] ? thumb(w.ph[0].id) : ''}<span class="m"><b>Photos not in the diary yet</b><small>${plural(w.ph.length, 'photo')} · ${clock(w.ph[0].at)}${w.ph.length > 1 ? ' to ' + clock(w.ph[w.ph.length - 1].at) : ''}${w.name ? ' · ' + esc(w.name) : ''}</small></span><span class="go">Add</span></button>`;
-    h += `<button type="button" class="dvr" data-a="crew"><span class="m"><b>Crew</b>${names ? `<small>${plural(names, 'name')}</small>` : ''}</span><span class="go">${names ? 'Edit' : 'Add'}</span></button>`;
-    h += `<button type="button" class="dvr" data-a="equip"><span class="m"><b>Equipment</b>${eq ? `<small>${eq} listed</small>` : ''}</span><span class="go">${eq ? 'Edit' : 'Add'}</span></button>`;
-    h += `<button type="button" class="dvr" data-a="ticket"><span class="m"><b>Extra work</b>${ta.length ? `<small>${esc(ta.map(taTitle).join(' · '))}</small>` : ''}</span><span class="go">Add ticket</span></button>`;
+    let h = line(`<span class="m"><b>${D.no ? 'Report No. ' + esc(D.no) : 'Report No.'} · ${wd}</b><small>${esc(D.start)} to ${esc(D.stop)} · ${esc(D.weather)}</small></span>`, 'head', '', 'head', 'report');
+    h += `<div class="dvl">${items.map(i => { const n = i.ph.filter(p => p.on).length, f = i.flag || (i.rs && i.rs.out ? 'Photo outside the plan limits' : ''); return line(`${i.ph[0] ? thumb(i.ph[0]) : ''}<span class="m"><b>${esc(nm(i))}</b>${f ? `<small class="flag">${esc(f)}</small>` : n ? `<small>${plural(n, 'photo')}</small>` : ''}</span>`, 'item', i.id, i.id, nm(i)); }).join('')}${line('<span class="go">+ Add work</span>', 'additem', '', 'work', 'new work')}</div>`;
+    for (const w of D.wait) h += `<button type="button" class="dvr" data-a="take" data-id="${esc(w.id)}">${w.ph[0] ? thumb(w.ph[0]) : ''}<span class="m"><b>Photos not in the diary yet</b><small>${plural(w.ph.length, 'photo')} · ${clock(w.ph[0].at)}${w.ph.length > 1 ? ' to ' + clock(w.ph[w.ph.length - 1].at) : ''}${w.name ? ' · ' + esc(w.name) : ''}</small></span><span class="go">Add</span></button>`;
+    h += line(`<span class="m"><b>Crew</b>${names ? `<small>${plural(names, 'name')}</small>` : ''}</span>`, 'crew', '', 'crew', 'crew');
+    h += line(`<span class="m"><b>Equipment</b>${eq ? `<small>${eq} listed</small>` : ''}</span>`, 'equip', '', 'equip', 'equipment');
+    h += line(`<span class="m"><b>Extra work</b>${ta.length ? `<small>${esc(ta.map(nm).join(' · '))}</small>` : ''}</span>`, 'ticket', '', 'ticket', 'extra work ticket');
     return h;
   }
   // The section beside it, Diary Report (user, 12/23/26: "Put the diary template, diary report generation, and instructions on a seperate section"): the form as it fills, what is filled in, the instructions, the Word file
@@ -371,7 +457,8 @@ const VD = (() => {
   const seg = (f, cur, list) => `<div class="dvc" role="group">${list.map(([v, t]) => `<button type="button" data-a="set" data-f="${f}" data-v="${esc(v)}" aria-pressed="${cur === v}">${esc(t)}</button>`).join('')}</div>`;
   function screen(s, D) {
     const it = s.id && D.items.find(i => i.id === s.id);
-    if (s.k === 'head') return ['Report', `<div class="dvg">${fld('Report No.', 'D.no', D.no, ' inputmode="numeric"')}${fld('Inspector', 'D.insp', D.insp)}</div><div class="dvg">${fld('Shift start', 'D.start', D.start)}${fld('Shift stop', 'D.stop', D.stop)}</div>
+    if (s.k === 'found') return ['Add to the diary', foundHTML(s, D)];
+    if (s.k === 'head') return ['Report', pair('head') + kept(D, 'head') + `<div class="dvg">${fld('Report No.', 'D.no', D.no, ' inputmode="numeric"')}${fld('Inspector', 'D.insp', D.insp)}</div><div class="dvg">${fld('Shift start', 'D.start', D.start)}${fld('Shift stop', 'D.stop', D.stop)}</div>
       <div class="dvh">Weather</div>${seg('D.weather', D.weather, ['Sunny', 'Clear', 'Cloudy', 'Windy', 'Rain'].map(w => [w, w]))}${fld('', 'D.weather', D.weather, ' aria-label="Weather"')}
       <div class="dvh">Inspector hours</div><div class="dvg3">${fld('Reg', 'D.reg', D.reg)}${fld('OT', 'D.ot', D.ot)}${fld('DT', 'D.dt', D.dt)}</div>${fld('Contractor(s)', 'D.contractor', D.contractor, ` placeholder="${esc(contractors({...D, contractor: ''}))}"`)}`];
     if (s.k === 'item' && it) return [it.ta ? 'Extra work' : 'Work item', itemHTML(D, it)];
@@ -384,10 +471,9 @@ const VD = (() => {
   }
   function itemHTML(D, i) {
     const s = i.src ? srcOf(i) : null, it = s && s.it, r = i.rs || {}, opts = it ? [['set', 'Limits set', r.set], ['photos', 'Photos', r.photos], ['plan', 'Plan', r.plan]].filter(o => o[2]) : [];
-    let h = fld('Title', 'i.title', i.title) + fld('Column header', 'i.hdr', i.hdr, ` maxlength="46"`);
+    let h = pair(i.id, i.ta ? 'Photo of the ticket' : '', i.ta ? 'Import the ticket' : '') + (i.ta && i.tk.length ? `<div class="dvat">${i.tk.map(k => `<span><img data-b="${esc(k)}" alt="Extra work ticket" data-a="big"><button type="button" class="x" data-a="tkx" data-v="${esc(k)}" aria-label="Remove the ticket photo">×</button></span>`).join('')}</div>` : '') + kept(D, i.id) + fld('Title', 'i.title', i.title) + fld('Column header', 'i.hdr', i.hdr, ` maxlength="46"`);
     h += `<label class="dvx" style="padding:4px 0"><input type="checkbox" data-a="ta"${i.ta ? ' checked' : ''}><span><b style="font-weight:600">Extra work ticket (TA)</b></span></label>`;
     if (i.ta) h += `<div class="dvg">${fld('CCO no.', 'i.cco', i.cco, ' inputmode="numeric"')}<label class="dvf">Inspector signature${seg('i.signed', i.signed ? '1' : '0', [['1', 'Signed'], ['0', 'Not signed']])}</label></div><label class="dvf">Why it was extra work (the ticket's description)<textarea class="dvi" data-f="i.why" style="min-height:90px">${esc(i.why)}</textarea></label>
-      <div class="dvh">Ticket<button type="button" data-a="tk">Photograph</button></div><div class="dvp">${i.tk.map(k => `<figure><img data-b="${esc(k)}" alt="Extra work ticket" data-a="big"><button type="button" data-a="tkx" data-v="${esc(k)}" aria-label="Remove the ticket photo" style="background:#5d6b7a">×</button></figure>`).join('')}</div>
       <div class="dvh">Ticket crew and hours<button type="button" data-a="tcrew">${D.crews.some(c => c.ta === i.id) ? 'Edit' : 'Add'}</button></div>${D.crews.filter(c => c.ta === i.id).map(c => `<div class="dvs">${esc(c.p.map(p => `${p.n} ${p.h[i.id] || ''}`.trim()).join(' · '))}</div>`).join('')}`;
     h += `<div class="dvh">Station range</div>`;
     if (opts.length) h += `<div class="dvo" style="grid-template-columns:repeat(${opts.length},minmax(0,1fr))">${opts.map(([k, t, v]) => `<button type="button" data-a="rng" data-v="${k}" aria-pressed="${i.rng === k}"><b>${t}</b>${esc(v.replace(/^"[^"]*"\s*/, ''))}</button>`).join('')}</div>`;
@@ -397,15 +483,16 @@ const VD = (() => {
     if (i.prev) h += `<details><summary class="dvk">Previous diary's text</summary><div class="dvs" style="padding:4px 0 6px">${esc(i.prev)}</div>${btn('useprev', 'Use this text', 'alt sm')}</details>`;
     if (it && ((it.checks || [])[s.s] || []).length) h += `<div class="dvh">Verified</div><div class="dvl">${it.checks[s.s].map(([how, t], k) => `<label class="dvx${i.use[k] === 1 ? '' : ' no'}"><input type="checkbox" data-a="use" data-v="${k}"${i.use[k] === 1 ? ' checked' : ''}><span>${esc(sent(reqPlain(how, t, measured(D.day, s.key, s.s, k))))}</span></label>`).join('')}</div>`;
     h += `<label class="dvf">References<textarea class="dvi" data-f="i.refs" style="min-height:70px">${esc(i.refs)}</textarea></label>`;
-    if (i.ph.length) h += `<div class="dvh">Photos<span class="dvs">${i.ph.filter(p => p.on).length} of ${i.ph.length} in the diary</span></div><div class="dvp">${i.ph.map(p => `<figure class="${p.on ? '' : 'off'}"><img data-ph="${esc(p.id)}" alt="Field photo" data-a="bigp" data-v="${esc(p.id)}"><button type="button" data-a="pon" data-v="${esc(p.id)}" aria-pressed="${!!p.on}" aria-label="${p.on ? 'In the diary' : 'Left out'}">${p.on ? '✓' : '–'}</button><figcaption>${clock(p.at)}${p.dup && !p.on ? ' · same as the one before' : ''}</figcaption></figure>`).join('')}</div>
-      ${i.ph.filter(p => p.on).map(p => `<div class="dvw" style="padding:0"><span data-wrap>${thumb(p.id)}</span><input class="dvi" data-f="cap" data-v="${esc(p.id)}" value="${esc(p.cap)}" aria-label="Caption" placeholder="Caption, 3 to 8 words"></div>`).join('')}`;
+    if (i.ta) h += `<div class="dvh">Field photos</div>${pair('field:' + i.id, '', 'Choose photos')}`;
+    if (i.ph.length) h += `<div class="dvh">${i.ta ? '' : 'Photos'}<span class="dvs">${i.ph.filter(p => p.on).length} of ${i.ph.length} in the diary</span></div><div class="dvp">${i.ph.map(p => `<figure class="${p.on ? '' : 'off'}"><img ${pat(p)} alt="Field photo" data-a="bigp" data-v="${esc(p.id)}"><button type="button" data-a="pon" data-v="${esc(p.id)}" aria-pressed="${!!p.on}" aria-label="${p.on ? 'In the diary' : 'Left out'}">${p.on ? '✓' : '–'}</button><figcaption>${clock(p.at)}${p.dup && !p.on ? ' · same as the one before' : ''}</figcaption></figure>`).join('')}</div>
+      ${i.ph.filter(p => p.on).map(p => `<div class="dvw" style="padding:0"><span data-wrap>${thumb(p)}</span><input class="dvi" data-f="cap" data-v="${esc(p.id)}" value="${esc(p.cap)}" aria-label="Caption" placeholder="Caption, 3 to 8 words"></div>`).join('')}`;
     return h + `<div class="row" style="margin-top:8px">${btn('up', 'Move up', 'alt sm')}${btn('drop', 'Remove from the diary', 'alt sm')}</div>`;
   }
   const person = (c, p, D, tacol) => `<div class="dvw"><input class="dvi" data-f="p.n" data-c="${c.id}" data-v="${p.id}" value="${esc(p.n)}" placeholder="Name" aria-label="Name" autocapitalize="words"><select class="dvi" data-f="p.tr" data-c="${c.id}" data-v="${p.id}" aria-label="Trade">${['', ...TRADES, ...(p.tr && !TRADES.includes(p.tr) ? [p.tr] : [])].map(t => `<option${t === p.tr ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${tacol ? `<input class="dvi" style="width:64px;flex:none;text-align:center" data-f="p.h" data-c="${c.id}" data-v="${p.id}" data-i="${tacol}" value="${esc(p.h[tacol] || '')}" inputmode="decimal" placeholder="h" aria-label="Hours">` : `<button type="button" class="x" data-a="ph" data-c="${c.id}" data-v="${p.id}" aria-label="Hours" style="font-size:15px">h</button>`}<button type="button" class="x" data-a="px" data-c="${c.id}" data-v="${p.id}" aria-label="Remove">×</button></div>` +
     (top() && top().hr === p.id ? colsOf(D).slice(0, 7).map(i => `<div class="dvhr"><span>${esc(taHead(i) || taTitle(i))}</span><input class="dvi" data-f="p.h" data-c="${c.id}" data-v="${p.id}" data-i="${i.id}" value="${esc(p.h[i.id] || '')}" inputmode="decimal" aria-label="Hours"></div>`).join('') : '');
   function crewHTML(D) {
     const s = top(), only = s.ta, R = roster(D), list = D.crews.filter(c => only ? c.ta === only : true);
-    let h = only ? '' : `${btn('samecrew', 'Same as last diary', '', ' style="justify-content:center"')}<div class="dvg">${btn('word', 'From a Word diary', 'alt', ' style="justify-content:center"')}${btn('crewadd', '+ Crew', 'alt', ' style="justify-content:center"')}</div>`;
+    let h = pair(only ? 'crew:' + only : 'crew') + kept(D, only || 'crew') + (only ? '' : `<div class="dvg">${btn('samecrew', 'Same as last diary', 'alt', ' style="justify-content:center"')}${btn('crewadd', '+ Crew', 'alt', ' style="justify-content:center"')}</div>`);
     for (const c of list) { const t = c.ta && D.items.find(i => i.id === c.ta);
       h += `${t ? `<div class="dvh">${esc(taTitle(t) || 'Extra work')}</div>` : ''}<div class="dvl"><div class="dvw"><input class="dvi" data-f="c.name" data-c="${c.id}" value="${esc(c.name)}" placeholder="Contractor or crew" aria-label="Contractor or crew" style="font-weight:600"><button type="button" class="x" data-a="cx" data-c="${c.id}" aria-label="Remove the crew">×</button></div>${c.p.map(p => person(c, p, D, c.ta)).join('')}<button type="button" class="dvr" data-a="padd" data-c="${c.id}"><span class="go">+ Name</span></button></div>`;
       if (c.ta) h += `<div class="dvl">${c.e.map(e => `<div class="dvw"><input class="dvi" data-f="e.x" data-c="${c.id}" data-v="${e.id}" value="${esc(e.x)}" placeholder="Type, make, unit no." aria-label="Equipment on the ticket"><button type="button" class="x" data-a="ex" data-c="${c.id}" data-v="${e.id}" aria-label="Remove">×</button></div>`).join('')}<button type="button" class="dvr" data-a="eadd" data-c="${c.id}"><span class="go">+ Equipment on the ticket</span></button></div>`; }
@@ -414,8 +501,8 @@ const VD = (() => {
   }
   function equipHTML(D) {
     const R = roster(D), all = D.items.flatMap(i => i.ph).sort((a, b) => a.at - b.at), seen = new Set(), ph = all.filter(p => !seen.has(p.id) && seen.add(p.id));
-    let h = btn('eshot', 'Equipment photo', '', ' style="justify-content:center"');
-    if (ph.length) h += `<div class="dvh">${D.day === TODAY ? "Today's" : 'The day\'s'} photos</div><div class="dvp" style="grid-template-columns:repeat(4,minmax(0,1fr))">${ph.map(p => `<figure><img data-ph="${esc(p.id)}" alt="Field photo" data-a="bige" data-v="${esc(p.id)}"><figcaption>${clock(p.at)}</figcaption></figure>`).join('')}</div>`;
+    let h = pair('equip') + kept(D, 'equip');
+    if (ph.length) h += `<div class="dvh">${D.day === TODAY ? "Today's" : 'The day\'s'} photos</div><div class="dvp" style="grid-template-columns:repeat(4,minmax(0,1fr))">${ph.map(p => `<figure><img ${pat(p)} alt="Field photo" data-a="bige" data-v="${esc(p.id)}"><figcaption>${clock(p.at)}</figcaption></figure>`).join('')}</div>`;
     if (!D.crews.length) D.crews.push({id: uid(), name: '', ta: '', p: [], e: []});
     for (const c of D.crews) { const eq = [...c.e].sort((a, b) => (a.at || 9e15) - (b.at || 9e15));
       h += `<div class="dvh">${esc(c.name || (D.crews.length > 1 ? 'Crew' : 'Equipment used'))}</div><div class="dvl">${eq.map(e => `<div class="dvw">${e.ph ? `<img class="dvt" data-b="${esc(e.ph)}" data-a="big" alt="Equipment photo">` : ''}<input class="dvi" data-f="e.x" data-c="${c.id}" data-v="${e.id}" value="${esc(e.x)}" placeholder="Type, make, unit no." aria-label="Equipment"><small>${e.at ? clock(e.at) : ''}</small><button type="button" class="x" data-a="ex" data-c="${c.id}" data-v="${e.id}" aria-label="Remove">×</button></div>`).join('')}<button type="button" class="dvr" data-a="eadd" data-c="${c.id}"><span class="go">+ Add</span></button></div>`; }
@@ -424,7 +511,7 @@ const VD = (() => {
   }
   function addHTML(D) {
     const rows = ((DAYS.find(x => x.date === D.day) || {}).rows || []).filter(r => !D.items.some(i => plain(i.title) === plain(r.feature || r.work))), q = top().q || '';
-    return fld('Bid item number or your own title', 'q', q, ' id="dvq" autocapitalize="words"') + `<div id="dvsug" style="display:flex;flex-direction:column">${sug(q)}</div>` + btn('new', 'Add', '', ' style="justify-content:center"') +
+    return pair('work') + fld('Bid item number or your own title', 'q', q, ' id="dvq" autocapitalize="words"') + `<div id="dvsug" style="display:flex;flex-direction:column">${sug(q)}</div>` + btn('new', 'Add', '', ' style="justify-content:center"') +
       (rows.length ? `<div class="dvh">The day's activities</div><div class="dvl">${rows.map((r, k) => `<button type="button" class="dvr" data-a="newact" data-v="${k}"><span class="m"><b>${esc(r.feature || r.work)}</b><small>${esc((r.sta || []).join(' · '))}</small></span></button>`).join('')}</div>` : '');
   }
   const sug = q => { q = String(q).trim(); const bid = /^\d+$/.test(q) && DDR && DDR.bids && DDR.bids[q]; return bid ? btn('newbid', `${q} – ${esc(bid[0])}`, 'alt', ` data-v="${esc(q)}" style="justify-content:center"`) : ''; };      // a bid item number typed: its title offered [I-2]
@@ -456,7 +543,7 @@ const VD = (() => {
     return `<p class="dvs" id="dvmsg" role="status" aria-live="polite" style="margin:0">${esc(msg)}</p>` + (ready ? btn('send', 'Send or open in Word', '', ' style="justify-content:center"') + `<a class="btn alt" id="dvdl" style="justify-content:center" download="${esc(OUT.name)}" href="${OUT.url}">Save ${esc(OUT.name)}</a>` : btn('word1', BUSY || 'Make the Word diary', '', ` style="justify-content:center"${BUSY ? ' disabled' : ''}`)) +
       btn('copy', 'Copy the text', 'alt', ' style="justify-content:center"') + `<textarea id="dvcopy" class="sr" readonly aria-hidden="true" tabindex="-1"></textarea>`;
   }
-  async function pics(root) { if (!root) return; if (VF.on()) VF.thumbs(root); for (const im of root.querySelectorAll('img[data-b]:not([src])')) try { im.src = await burl(im.dataset.b); } catch (e) {} }
+  async function pics(root) { if (!root) return; if (VF.on()) VF.thumbs(root); for (const im of root.querySelectorAll('img[data-b]:not([src])')) try { im.src = await burl(im.dataset.b); } catch (e) {} for (const a of root.querySelectorAll('a[data-bf]:not([href])')) try { a.href = await burl(a.dataset.bf); } catch (e) {} }
   function paint(keepY) {
     const el = $('dv'), s = top(); if (!s) { el.hidden = true; if (typeof drawWork === 'function') drawWork(); return; }
     const D = D0(), [t, body] = screen(s, D), b = $('dvb'), y = b.scrollTop; $('dvtitle').textContent = t; b.innerHTML = body; el.hidden = false; b.scrollTop = keepY ? y : 0; pics(b);
@@ -475,8 +562,8 @@ const VD = (() => {
   async function photoBytes(id) { const tmp = document.createElement('div'); tmp.innerHTML = `<img data-ph="${esc(id)}">`; await VF.thumbs(tmp); const im = tmp.firstChild; if (!im.src) throw new Error('A photo needs signal to load. Try again with signal.'); return fit34(await (await fetch(im.src)).blob()); }
   async function makeWord(D) {
     if (!DDR || !DDR.tpl) throw new Error('The diary form is not on this phone yet. Open the app once with signal.');
-    const list = []; for (const i of colsOf(D)) for (const p of i.ph.filter(p => p.on)) list.push({id: p.id, cap: plain(p.cap)});
-    const photos = []; for (const [k, p] of list.entries()) { BUSY = `Photo ${k + 1} of ${list.length}`; const b = document.querySelector('[data-a="word1"]'); if (b) b.textContent = BUSY; photos.push({jpeg: await photoBytes(p.id), cap: p.cap}); }
+    const list = []; for (const i of colsOf(D)) for (const p of i.ph.filter(p => p.on)) list.push({id: p.id, b: p.b, cap: plain(p.cap)});
+    const photos = []; for (const [k, p] of list.entries()) { BUSY = `Photo ${k + 1} of ${list.length}`; const b = document.querySelector('[data-a="word1"]'); if (b) b.textContent = BUSY; photos.push({jpeg: p.b ? await fit34(await bget(p.id)) : await photoBytes(p.id), cap: p.cap}); }
     return docx(DDR.tpl, sheetOf(D, photos, load().set));
   }
   const MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -486,11 +573,110 @@ const VD = (() => {
   function big(src, label, fn) {      // a photo large; with a label, one button under it (equipment read off a field photo takes the photo's time)
     const d = document.createElement('div'); d.className = 'dvbig'; d.innerHTML = `<img alt="Photo" src="${src}">` + (label ? `<button type="button" class="btn">${esc(label)}</button>` : ''); d.onclick = e => { d.remove(); if (fn && e.target.tagName === 'BUTTON') fn(); }; document.body.appendChild(d); }
 
+  // ---- a photo or a document for one part of the diary. to = head, crew, crew:<ticket>, equip, ticket, work (new work), field:<item>, or a work item's id
+  const GROUPS = {head: 'Report', ticket: 'Extra work ticket', crew: 'Crew', equip: 'Equipment', lines: 'Text'};
+  const itemOf = (D, to) => D.items.find(i => i.id === String(to).replace(/^(crew|field):/, '')) || null;
+  const mainOf = (D, to) => /^crew/.test(to) ? 'crew' : ['head', 'equip', 'work', 'ticket'].includes(to) ? to : (itemOf(D, to) || {}).ta ? 'ticket' : 'text';
+  function choices(D, to, F) {      // what was found as rows to tick: the part it was brought in for is ticked, the rest is offered
+    const m = mainOf(D, to), it = itemOf(D, to), out = [], has = new Set(D.crews.flatMap(c => c.p.map(p => plain(p.n).toLowerCase()))), hasE = new Set(D.crews.flatMap(c => c.e.map(e => plain(e.x).toLowerCase()))), push = (g, t, v, on) => out.push({g, t, v, on: on ? 1 : 0});
+    if (m === 'head') { for (const [k, n] of [['start', 'Shift start'], ['stop', 'Shift stop'], ['weather', 'Weather'], ['contractor', 'Contractor(s)']]) if (F.head[k] && F.head[k] !== D[k] && F.head[k] !== PRIME) push('head', `${n}: ${F.head[k]}`, {k, v: F.head[k]}, 1); }
+    if (m === 'ticket') { if (F.ticket.cco && !(it && it.cco)) push('ticket', `CCO no. ${F.ticket.cco}`, {k: 'cco', v: F.ticket.cco}, 1); if (F.ticket.why && !(it && it.why)) push('ticket', F.ticket.why, {k: 'why', v: F.ticket.why}, 1); }
+    if (m !== 'work' && m !== 'text' && m !== 'head') {
+      for (const c of F.crew) if (m === 'ticket' || /^crew:/.test(to) || !has.has(c.n.toLowerCase())) push('crew', [c.n, c.tr, (m === 'ticket' || /^crew:/.test(to)) && c.h ? c.h + ' h' : ''].filter(Boolean).join(' · '), c, m !== 'equip' && (c.tr || F.crew.length < 25));
+      for (const e of F.equip) if (m === 'ticket' || !hasE.has(e.toLowerCase())) push('equip', e, e, m !== 'crew'); }
+    if (m === 'text' || m === 'work') for (const t of F.lines) push('lines', t, t, 0);
+    if ((m === 'crew' && !out.some(o => o.g === 'crew')) || (m === 'equip' && !out.some(o => o.g === 'equip'))) for (const t of F.lines) if (t.length <= 60) push('lines', t, t, 0);
+    return out;
+  }
+  function foundHTML(s, D) {
+    const gs = Object.keys(GROUPS).filter(g => s.l.some(o => o.g === g)), n = s.l.filter(o => o.on).length, off = s.dates && s.dates.length && !s.dates.includes(D.day);
+    return (s.name ? `<span class="dvs">${esc(s.name)}</span>` : '') + (off ? `<span class="dvflag">Dated ${esc(s.dates[0])}, this diary is ${esc(D.day)}</span>` : '') + gs.map(g => `<div class="dvh">${s.to === 'work' && g === 'lines' ? 'Work items' : GROUPS[g]}</div><div class="dvl">${s.l.map((o, k) => o.g === g ? `<label class="dvx"><input type="checkbox" data-a="fpick" data-v="${k}"${o.on ? ' checked' : ''}><span>${esc(o.t)}</span></label>` : '').join('')}</div>`).join('') +
+      btn('fadd', n ? `Add ${n}` : 'Add', '', ` id="dvfadd" style="justify-content:center;position:sticky;bottom:0"${n ? '' : ' disabled'}`);
+  }
+  function take(D, to, l) {      // the ticked rows into the diary
+    const m = mainOf(D, to), it = itemOf(D, to), ta = it && it.ta ? it.id : '', P = l.filter(o => o.g === 'crew').map(o => o.v), E = l.filter(o => o.g === 'equip').map(o => o.v), T = l.filter(o => o.g === 'lines').map(o => o.v);
+    if (m === 'crew') P.push(...T.map(n => ({n, tr: ''}))); if (m === 'equip') E.push(...T);
+    for (const o of l) if (o.g === 'head') D[o.v.k] = o.v.v; else if (o.g === 'ticket' && it) { it[o.v.k] = o.v.v; if (o.v.k === 'cco') ccoTitle(it); }
+    if (P.length || E.length) { let c = ta ? D.crews.find(c => c.ta === ta) : P.length ? D.crews.find(c => !c.ta && !c.p.some(p => plain(p.n))) : mainCrew(D);
+      if (!c) { c = {id: uid(), name: '', ta, p: [], e: []}; if (ta) D.crews.unshift(c); else D.crews.push(c); } c.p = c.p.filter(p => plain(p.n));
+      for (const p of P) if (!c.p.some(q => plain(q.n).toLowerCase() === plain(p.n).toLowerCase())) c.p.push({id: uid(), n: plain(p.n), tr: p.tr || '', h: ta && p.h ? {[ta]: p.h} : {}}); for (const x of E) if (!c.e.some(q => plain(q.x).toLowerCase() === plain(x).toLowerCase())) c.e.push({id: uid(), x: plain(x), at: 0}); }
+    if (m === 'work') for (const t of T) D.items.push(blank(t.slice(0, 120)));
+    if (m === 'text' && it && T.length) { it.text = [plain(it.text), ...T.map(sent)].filter(Boolean).join(' '); it.own.text = 1; }
+    if (it) redraft(D, it);
+  }
+  const blank = (t, more) => ({id: uid(), src: '', title: t, hdr: t ? headOf(t) : '', own: {title: 1, ...(t ? {hdr: 1} : {})}, ta: 0, cco: '', signed: 1, why: '', tk: [], rng: 'own', sta: '', did: '', text: '', use: {}, refs: '', ph: [], ...(more || {})});
+  const ccoTitle = it => { if (it.ta && String(it.cco).trim() && !/^CCO \S/.test(it.title.replace(/^CCO \d* – /, ''))) { it.title = `CCO ${String(it.cco).trim()} – ${it.title.replace(/^CCO \d* – /, '')}`; if (!it.own.hdr) it.hdr = headOf(taTitle(it)); } };
+  const attach = async (D, to, blob, n, img) => { const id = 'dv-' + uid() + Date.now().toString(36); await bput(id, blob); (D.att = D.att || []).push({id, to, n: n || '', img: img ? 1 : 0, at: Date.now()}); return id; };
+  // A field photo of a work item: taken with the live station over the picture. For today's Item Stage it goes onto that stage, like "Add photo" there; otherwise it stays in this diary on the phone.
+  async function fieldPhoto(D, it, file, head, g, now) {
+    let p; try { p = await prepShot(file, now ? {at: now, g: Promise.resolve(g || camRead())} : null, head, null, async () => null); } catch (e) { throw new Error('A photo could not be read.'); }
+    const s = it.src ? srcOf(it) : null, own = p.day === D.day; if (!now && !own && !confirm(`This photo was taken on ${p.day}. Add it to the diary of ${D.day}?`)) return;
+    if (s && s.it && p.ll && GPS && offItem(s.it, GPS.station(p.ll[0], p.ll[1])) && !confirm(`This photo was taken outside the limits of ${s.it.title}. Add it anyway?`)) return;
+    if (s && own && VF.on() && VF.ready()) { if (await VF.savePhoto(p.url, s.key, s.s, null, p.where, p.taken, p.at, p.head || undefined)) return; }
+    const id = 'dv-' + uid() + Date.now().toString(36); await bput(id, await (await fetch(p.url)).blob()); it.ph.push({id, b: 1, at: p.at, on: 1, cap: it.sname ? capOf(it.sname, it.name) : '', own: 0, where: p.where || ''}); it.ph.sort((a, b) => a.at - b.at);
+  }
+  const live = () => new Promise(res => { let got = false; const ok = typeof camFor === 'function' && camFor((b, head, g) => { got = true; res({b, head, g}); }); if (!ok) return res(null);
+    const t = setInterval(() => { if ($('camv').hidden) { clearInterval(t); setTimeout(() => { if (!got) res({}); }, 400); } }, 300); });      // closed without a photo
+  // Reading a photo or a scan is the service's part (/read, services/stage_match). Until it is there the picture is kept beside the fields and the inspector types from it.
+  let RD = null; const svc = () => MATCH_URL.replace(/\/+$/, '') + '/read';
+  async function reader() { if (RD !== null) return RD; if (!VF.on() || navigator.onLine === false) return false; try { const r = await fetch(svc(), {headers: {'X-VC-Code': APPCODE}}), j = await r.json(); RD = !!(r.ok && j.read); } catch (e) { return false; } return RD; }
+  const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  async function readPics(D, to, blobs) { if (!blobs.length || !await reader()) return null; wait('Reading the photo'); try { const r = await fetch(svc(), {method: 'POST', headers: {'Content-Type': 'application/json', 'X-VC-Code': APPCODE}, body: JSON.stringify({part: mainOf(D, to), day: D.day, images: await Promise.all(blobs.slice(0, 4).map(b64))})}), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'The photo could not be read.'); return mergeFound([j.found || {}]); } finally { wait(''); } }
+  function wait(t) { let e = $('dvwait'); if (!t) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.id = 'dvwait'; e.setAttribute('role', 'status'); e.style.cssText = 'position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:var(--navy);color:#fff;border-radius:999px;padding:11px 18px;font-size:15px'; document.body.appendChild(e); } e.textContent = t; }
+  async function pages(blob) {      // a PDF: its text, or the pages as pictures when it is a scan
+    let P; try { P = await VF.pdfjs(); } catch (e) { throw new Error('PDF files open in the installed app only.'); } const doc = await P.getDocument({data: await blob.arrayBuffer(), isEvalSupported: false}).promise, rows = [], pics = [];
+    for (let n = 1; n <= Math.min(doc.numPages, 12); n++) rows.push(...rowsPdf((await (await doc.getPage(n)).getTextContent()).items), []);
+    if (rows.reduce((k, r) => k + r.length, 0) < 4) for (let n = 1; n <= Math.min(doc.numPages, 4); n++) { const pg = await doc.getPage(n), v0 = pg.getViewport({scale: 1}), v = pg.getViewport({scale: 1800 / Math.max(v0.width, v0.height)}), c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height); await pg.render({canvasContext: c.getContext('2d'), canvas: c, viewport: v}).promise; pics.push(await new Promise(r => c.toBlob(r, 'image/jpeg', .85))); }
+    return {rows, pics};
+  }
+  const isPic = f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name), ACC = '.pdf,.docx,.xlsx,.xlsm,.csv,.txt,image/*,application/pdf,text/csv,text/plain,' + 'application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  async function readFile(f) {      // {F, pics}: what a document holds
+    const n = f.name.toLowerCase(), u8 = async () => new Uint8Array(await f.arrayBuffer());
+    if (/\.docx$/.test(n)) { const b = await u8(); try { const d = await readDocx(b); return {F: fromDiary(d), D: d, pics: []}; } catch (e) { return {F: foundIn(await rowsDocx(b)), pics: []}; } }
+    if (/\.xls[xm]$/.test(n)) return {F: foundIn(await rowsXlsx(await u8())), pics: []}; if (/\.csv$/.test(n)) return {F: foundIn(rowsCsv(await f.text())), pics: []}; if (/\.txt$/.test(n)) return {F: foundIn(rowsText(await f.text())), pics: []};
+    if (/\.pdf$/.test(n) || f.type === 'application/pdf') { const r = await pages(f); return {F: foundIn(r.rows), pics: r.pics}; }
+    if (/\.(doc|xls)$/.test(n)) throw new Error(`Save ${f.name} as .docx or .xlsx, then import it.`); throw new Error(`${f.name} is not a file the diary can read.`);
+  }
+  // Where a photo or a document lands. Returns the part it now belongs to (new work and a new ticket get their item here).
+  const place = (D, to) => { if (to === 'ticket') { const i = blank('', {ta: 1}); D.items.push(i); return i.id; } return to; };
+  const goTo = (D, to) => { const s = top(), it = itemOf(D, to); if (/^crew:/.test(to) || ['head', 'crew', 'equip'].includes(to)) { const k = /^crew/.test(to) ? 'crew' : to; if (!(s && s.k === k)) ST.push({k, day: D.day, ...(/^crew:/.test(to) ? {ta: it.id} : {})}); } else if (it) { if (s && s.k === 'add') ST.pop(); if (!(top() && top().k === 'item' && top().id === it.id)) ST.push({k: 'item', id: it.id, day: D.day}); } };
+  const show = (D, to, name, F) => { goTo(D, to); if (F) { const l = choices(D, to, F); if (l.length) ST.push({k: 'found', day: D.day, to, name, l, dates: F.dates}); } put(D); paint(); };
+  async function shot(D, to0) {
+    const m = mainOf(D, to0), field = /^field:/.test(to0) || m === 'text' || to0 === 'work'; let to = to0;
+    if (field) { const r = await live(); if (r && !r.b) return; let f = r && r.b, now = Date.now(); if (!f) { [f] = await pickFile('image/*', true); if (!f) return; now = Date.now(); } wait('Adding the photo');
+      try { let it = itemOf(D, to); if (!it) D.items.push(it = blank('')); await fieldPhoto(D, it, f, r && r.head, r && await r.g, now); to = it.id; } finally { wait(''); } goTo(D, to); put(D); return paint(top() && top().k === 'item' ? 1 : 0); }
+    const p = await snap(); if (!p) return; to = place(D, to); const it = itemOf(D, to), blob = await bget(p.id);
+    if (m === 'equip') { const id = uid(), e = {id, x: '', at: p.at, ph: p.id}; mainCrew(D).e.push(e); goTo(D, to); put(D); paint(); const F = await readPics(D, to, [blob]).catch(x => { alert(x.message); return null; }); if (F && F.equip.length) { e.x = F.equip[0]; put(D); } paint(true); const i = $('dvb').querySelector(`input[data-f="e.x"][data-v="${id}"]`); return i && !e.x && i.focus(); }
+    if (m === 'ticket' && !/^crew:/.test(to)) it.tk.push(p.id); else (D.att = D.att || []).push({id: p.id, to: /^crew:/.test(to) ? it.id : to, n: '', img: 1, at: p.at});
+    goTo(D, to); put(D); paint(); const F = await readPics(D, to, [blob]).catch(x => { alert(x.message); return null; }); if (F) return show(D, to, '', F);
+    if (m === 'crew' && !D.crews.some(c => /^crew:/.test(to) ? c.ta === it.id : !c.ta)) { const c = {id: uid(), name: '', ta: /^crew:/.test(to) ? it.id : '', p: [{id: uid(), n: '', tr: 'Foreman', h: {}}], e: []}; D.crews.push(c); put(D); paint(true); }      // a name to type beside the photo
+  }
+  async function imp(D, to0) {
+    const field = /^field:/.test(to0), fs = await pickFile(field ? 'image/*' : ACC, false, true); if (!fs.length) return; const m = mainOf(D, to0), work = field || m === 'text' || to0 === 'work', bad = [], F = [], pics = []; let to = to0, dd = null; wait('Reading ' + (fs.length > 1 ? fs.length + ' files' : fs[0].name));
+    try {
+      if (to === 'ticket') to = place(D, to);
+      for (const f of fs) try {
+        if (isPic(f)) { if (work) { let it = itemOf(D, to); if (!it) { D.items.push(it = blank('')); to = it.id; } await fieldPhoto(D, it, f, null, null, 0); continue; } const b = await (await fetch(await shrink(f, 2000))).blob(); pics.push(b);
+          if (m === 'ticket' && !/^crew:/.test(to)) { const id = 'dv-' + uid() + Date.now().toString(36); await bput(id, b); itemOf(D, to).tk.push(id); } else await attach(D, (itemOf(D, to) || {}).id || to, b, f.name, 1); continue; }
+        const r = await readFile(f); F.push(r.F); if (r.D) dd = r.D; const at = (itemOf(D, to) || {}).id || to; if (to !== 'work') { await attach(D, at, f, f.name, 0); for (const [k, b] of r.pics.entries()) { const id = await attach(D, at, b, `${f.name}, page ${k + 1}`, 1); D.att.find(x => x.id === id).pv = 1; } } pics.push(...r.pics); if (!r.pics.length && !r.F.crew.length && !r.F.equip.length && !r.F.lines.length) bad.push(`No text was found in ${f.name}.`);
+      } catch (e) { bad.push(e.message || String(e)); }
+    } finally { wait(''); }
+    if (bad.length) alert(bad.join('\n'));
+    if (dd && to === 'work') { carry(D, {items: dd.items}, {head: 0, crew: 0, equip: 0}); put(D); if (top() && top().k === 'add') ST.pop(); return paint(); }      // a Word diary for new work: its work items, as in "Same as previous diary"
+    if (dd && to === 'crew') F.forEach(x => { x.lines = []; });
+    if (pics.length) { goTo(D, to); put(D); paint(); const R = await readPics(D, to, pics).catch(x => { alert(x.message); return null; }); if (R) F.push(R); }
+    show(D, to, fs.length === 1 ? fs[0].name : `${fs.length} files`, F.length ? mergeFound(F) : null);
+  }
+
   async function act(a, x, el) {
     const s = top(), D = D0(), it = s && s.id ? D.items.find(i => i.id === s.id) : null, done = (y) => { put(D); paint(y !== 0); };
     if (a === 'back') return back();
     if (['head', 'crew', 'equip', 'rules'].includes(a)) return open(a);
     if (a === 'item') return x.id ? open('item', {id: x.id}) : open('head');
+    if (a === 'shot' || a === 'imp') { try { return await (a === 'shot' ? shot : imp)(D, x.to); } catch (e) { alert(e.message || String(e)); return paint(true); } }
+    if (a === 'fpick') { s.l[+x.v].on = el.checked ? 1 : 0; const n = s.l.filter(o => o.on).length, b = $('dvfadd'); b.disabled = !n; b.textContent = n ? `Add ${n}` : 'Add'; return; }
+    if (a === 'fadd') { take(D, s.to, s.l.filter(o => o.on)); put(D); ST.pop(); if (s.to === 'work' && top() && top().k === 'add') ST.pop(); return paint(); }
+    if (a === 'atx') { D.att = (D.att || []).filter(q => q.id !== x.v); bdel(x.v).catch(() => {}); return done(); }
     if (a === 'additem') return open('add');
     if (a === 'same') return open('same');
     if (a === 'set') { const [o, f] = x.f.split('.'); if (o === 'D') D[f] = x.v; else if (it) { it[f] = f === 'signed' ? +x.v : x.v; redraft(D, it); } return done(); }
@@ -503,7 +689,7 @@ const VD = (() => {
     if (a === 'cpick') { s.c[x.v] = el.checked ? 1 : 0; return; }
     if (a === 'carry') { carry(D, strip(load().days[x.v]), s.c); put(D); ST.pop(); return paint(); }
     if (a === 'word') { const [f] = await pickFile('.docx,' + MIME); if (!f) return; try { const o = await readDocx(new Uint8Array(await f.arrayBuffer())); if (s.k === 'crew') carry(D, {crews: o.crews}, {head: 0, equip: 0, items: 0}); else carry(D, o, s.c); put(D); if (s.k === 'same') ST.pop(); paint(); } catch (e) { MSG = e.message; alert(e.message); } return; }
-    if (a === 'samecrew') { const p = prevDay(D.day); if (!p) return act('word', x, el); carry(D, {crews: strip(load().days[p]).crews}, {head: 0, equip: 0, items: 0}); return done(); }
+    if (a === 'samecrew') { const p = prevDay(D.day); if (!p) return imp(D, 'crew'); carry(D, {crews: strip(load().days[p]).crews}, {head: 0, equip: 0, items: 0}); return done(); }
     if (a === 'crewadd') { D.crews.push({id: uid(), name: '', ta: '', p: [{id: uid(), n: '', tr: 'Foreman', h: {}}], e: []}); return done(); }
     if (a === 'tcrew') { if (!D.crews.some(c => c.ta === it.id)) { D.crews.unshift({id: uid(), name: '', ta: it.id, p: [{id: uid(), n: '', tr: '', h: {}}], e: []}); put(D); } return open('crew', {ta: it.id}); }
     if (a === 'cx') { D.crews = D.crews.filter(c => c.id !== x.c); return done(); }
@@ -514,9 +700,8 @@ const VD = (() => {
     if (a === 'eadd') { crewFor(D, x.c).e.push({id: uid(), x: '', at: 0}); put(D); paint(true); const l = $('dvb').querySelectorAll(`input[data-f="e.x"][data-c="${x.c}"]`); return l.length && l[l.length - 1].focus(); }
     if (a === 'ex') { const c = crewFor(D, x.c), e = c.e.find(q => q.id === x.v); if (e && e.ph) bdel(e.ph).catch(() => {}); c.e = c.e.filter(q => q.id !== x.v); return done(); }
     if (a === 'epick') { mainCrew(D).e.push({id: uid(), x: x.v, at: 0}); return done(); }
-    if (a === 'eshot') { const p = await snap(); if (!p) return; const id = uid(); mainCrew(D).e.push({id, x: '', at: p.at, ph: p.id}); put(D); paint(true); const i = $('dvb').querySelector(`input[data-f="e.x"][data-v="${id}"]`); return i && i.focus(); }
     if (a === 'bige') { const p = D.items.flatMap(i => i.ph).find(q => q.id === x.v); if (!el.src) return; return big(el.src, p ? `Add equipment at ${clock(p.at)}` : '', () => { const id = uid(); mainCrew(D).e.push({id, x: '', at: p.at}); put(D); paint(true); const i = $('dvb').querySelector(`input[data-f="e.x"][data-v="${id}"]`); if (i) i.focus(); }); }
-    if (a === 'big' || a === 'bigp') return el.src && big(el.src);
+    if (a === 'big' || a === 'bigp') { const p = a === 'bigp' && it && it.ph.find(q => q.id === x.v && q.b); return el.src && big(el.src, p ? 'Delete this photo' : '', () => { it.ph = it.ph.filter(q => q !== p); bdel(p.id).catch(() => {}); done(); }); }
     if (a === 'rule') { const S = load().set; if (el.checked) delete S.off[x.v]; else S.off[x.v] = 1; keep(); return paint(true); }
     if (a === 'crule') { const c = load().set.custom.find(q => q.id === x.v); if (c) c.on = el.checked ? 1 : 0; keep(); return; }
     if (a === 'ruleadd') { const id = uid(); load().set.custom.push({id, t: '', on: 1}); keep(); paint(true); const i = $('dvb').querySelector(`input[data-f="rule"][data-v="${id}"]`); return i && i.focus(); }
@@ -526,11 +711,11 @@ const VD = (() => {
       try { const u8 = await makeWord(D), name = fileName(D.day), blob = new Blob([u8], {type: MIME}); if (OUT) URL.revokeObjectURL(OUT.url); D.made = Date.now(); D.t = D.made; load().days[D.day] = D; keep(); OUT = {day: D.day, at: D.made, name, blob, url: URL.createObjectURL(blob)}; MSG = `${name} is ready.`; }
       catch (e) { MSG = e.message || 'The Word diary could not be made.'; } BUSY = ''; return paint(true); }
     if (a === 'send') { const f = new File([OUT.blob], OUT.name, {type: MIME}), tk = []; for (const i of D.items.filter(i => i.ta)) for (const [n, k] of i.tk.entries()) try { const p = dParts(D.day); tk.push(new File([await bget(k)], `TA - ${i.cco ? 'CO ' + i.cco + ' - ' : ''}${plain(i.title).replace(/^CCO \d+ – /, '').replace(/\s*\(TA\)$/, '').replace(/[\\/:*?"<>|]/g, '')} - ${p.m}-${p.d}-${String(p.y).slice(2)}${n ? ' ' + (n + 1) : ''}.jpg`, {type: 'image/jpeg'})); } catch (e) {}
+      for (const [n, q] of (D.att || []).filter(q => !q.pv && !q.img && D.items.some(i => i.ta && i.id === q.to)).entries()) try { const i = D.items.find(i => i.id === q.to), p = dParts(D.day), b = await bget(q.id); tk.push(new File([b], `TA - ${i.cco ? 'CO ' + i.cco + ' - ' : ''}${plain(i.title).replace(/^CCO \d+ – /, '').replace(/\s*\(TA\)$/, '').replace(/[\\/:*?"<>|]/g, '')} - ${p.m}-${p.d}-${String(p.y).slice(2)}${n ? ' ' + (n + 1) : ''}${(q.n.match(/\.\w+$/) || [''])[0]}`, {type: b.type || 'application/octet-stream'})); } catch (e) {}
       try { if (navigator.canShare && navigator.canShare({files: [f, ...tk]})) return await navigator.share({files: [f, ...tk]}); if (navigator.canShare && navigator.canShare({files: [f]})) return await navigator.share({files: [f]}); } catch (e) { if (e.name === 'AbortError') return; }
       return $('dvdl').click(); }
     if (!it) return;
     if (a === 'ta') { it.ta = el.checked ? 1 : 0; if (!it.ta) D.crews = D.crews.filter(c => c.ta !== it.id || c.p.some(p => p.n)); redraft(D, it); return done(); }
-    if (a === 'tk') { const p = await snap(); if (!p) return; it.tk.push(p.id); return done(); }
     if (a === 'tkx') { it.tk = it.tk.filter(k => k !== x.v); bdel(x.v).catch(() => {}); return done(); }
     if (a === 'rng') { it.rng = x.v; redraft(D, it); return done(); }
     if (a === 'again') { delete it.own.text; redraft(D, it); return done(); }
@@ -539,7 +724,7 @@ const VD = (() => {
       if (el.checked && D.day === TODAY && typeof st === 'function') { st(q.key, q.s, true).c[k] = true; save(); } redraft(D, it); return done(); }
     if (a === 'pon') { const p = it.ph.find(q => q.id === x.v); p.on = p.on ? 0 : 1; return done(); }
     if (a === 'up') { const k = D.items.indexOf(it); if (k > 0) { D.items.splice(k, 1); D.items.splice(k - 1, 0, it); } put(D); return back(); }
-    if (a === 'drop') { if (it.src) D.gone[it.src] = 1; if (it.rq) D.gone['rq|' + it.rq] = 1; D.crews = D.crews.filter(c => c.ta !== it.id); D.items = D.items.filter(i => i !== it); put(D); return back(); }
+    if (a === 'drop') { if (it.src) D.gone[it.src] = 1; if (it.rq) D.gone['rq|' + it.rq] = 1; D.crews = D.crews.filter(c => c.ta !== it.id); D.items = D.items.filter(i => i !== it); for (const q of (D.att || []).filter(q => q.to === it.id)) bdel(q.id).catch(() => {}); D.att = (D.att || []).filter(q => q.to !== it.id); put(D); return back(); }
   }
   function typed(el) {      // a field changed: into the day, without drawing the screen again (the keyboard stays)
     const f = el.dataset.f, x = el.dataset, s = top(); if (!f || !s) return; const D = D0(), it = s.id ? D.items.find(i => i.id === s.id) : null, v = el.value;
