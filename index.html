@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="dab32d81464c">
+<meta name="vc-build" content="0dfa6f3c9b99">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -65,7 +65,11 @@ body.locked #lock{display:flex}
 <style>
 #home{max-width:720px;margin:0 auto;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .bar{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
-.bar h1{font:600 24px/1 var(--display);letter-spacing:.02em;margin:0}
+.bar h1{font:600 24px/1 var(--display);letter-spacing:.02em;margin:0}#home>.bar{display:flex;align-items:center;gap:10px;min-height:28px}#home>.bar h1{flex:1;min-width:0}
+.secf{display:none;position:relative;flex:none;width:44px;height:44px;margin:-10px -8px -10px 0;background:none;border:0;padding:0;color:#fff;cursor:pointer;align-items:center;justify-content:center}body[data-tab="daily"] .secf{display:flex}.secf svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.secf.on::after{content:"";position:absolute;top:8px;right:6px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid var(--navy)}
+.secd .sech{display:flex;align-items:center;justify-content:space-between}.secd .sech button{background:none;border:0;font-size:26px;line-height:1;color:var(--muted);width:44px;height:44px;margin:-8px -10px -8px 0;cursor:pointer}
+.secr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-size:16px;border-top:1px solid var(--line)}.secr .vsw{width:auto}.secd .secn{font-size:13.5px;color:var(--muted);min-height:18px;margin:0}
 .bar p{margin:3px 0 0;font-size:12.5px;color:#c9d6e3}
 .tab{display:none;flex-direction:column;gap:10px;padding:14px 16px 0}
 body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[data-tab="daily"] #t-daily,body[data-tab="more"] #t-more{display:flex}
@@ -112,6 +116,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 <div id="home">
 <header class="bar">
   <h1>VerifyConstruct</h1>
+  <button type="button" id="secf" class="secf" aria-haspopup="dialog" aria-label="Sections shown on Daily Diary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>
 </header>
 <button type="button" class="lvstrip" hidden></button>
 
@@ -833,6 +838,22 @@ function calendar(all, locs, shs) {
 const calDays = () => [...new Set([...DAYS.map(d => d.date), ...Object.keys(ACTS).filter(d => ACTS[d].length), ...VF.sheetDays(), ...VD.days(), TODAY])].sort((a, b) => ymd(a).localeCompare(ymd(b)));
 function dateBar() { const l = calDays(), i = l.indexOf(DAY);
   return `<div class="dbar"><button type="button" data-step="-1" aria-label="Day before"${i > 0 ? '' : ' disabled'}>◀</button><button type="button" class="dd" id="calfold" aria-expanded="${!CFOLD}">${DAY === TODAY ? 'Today' : wkday(DAY)} ${DAY} <span aria-hidden="true">${CFOLD ? '▾' : '▴'}</span></button><button type="button" data-step="1" aria-label="Day after"${i >= 0 && i < l.length - 1 ? '' : ' disabled'}>▶</button></div>`; }
+// ---- Sections of Daily Diary he can switch off (user 12/24/26: "if I don't want to see the activities section or one of the sections in the diary report. Basically a
+// filter if I want to toggle one of the sections off on the daily diary section"): the button at the right of the header, on this tab only, opens a sheet with one
+// switch per section. A section that is off leaves the bar; its content stays as it is (hiding Diary Input does not empty the report). Kept on the phone (PREF
+// 'secoff'); the last section that is on cannot be switched off; a dot on the button says that something is hidden.
+const SECS = [['loc', 'Activities'], ['sheet', 'Item Work'], ['diary', 'Diary Input'], ['report', 'Diary Report']];
+const secOff = () => { const o = PREF.get('secoff', []); return Array.isArray(o) ? SECS.map(x => x[0]).filter(k => o.includes(k)).slice(0, SECS.length - 1) : []; };
+function secSheet() {
+  let d = $('secd'); if (!d) { d = document.createElement('dialog'); d.id = 'secd'; d.className = 'stopd secd'; d.setAttribute('aria-labelledby', 'secdt'); document.body.appendChild(d);
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-secx]')) return d.close(); const b = e.target.closest('[data-sec]'); if (!b) return;
+      const off = secOff(), k = b.dataset.sec, on = !off.includes(k); if (on && off.length >= SECS.length - 1) { $('secn').textContent = 'One section stays on.'; return; }
+      PREF.set('secoff', on ? [...off, k] : off.filter(x => x !== k)); draw(); drawWork(); });
+    d.addEventListener('close', () => $('secf').focus({preventScroll: true})); }
+  const draw = () => { const off = secOff(), keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.sec : '';
+    d.innerHTML = `<div class="sech"><b id="secdt">Sections</b><button type="button" data-secx="1" aria-label="Close">×</button></div>` + SECS.map(([k, t]) => `<div class="secr"><span id="secl-${k}">${t}</span><button type="button" class="vsw" role="switch" data-sec="${k}" aria-checked="${!off.includes(k)}" aria-labelledby="secl-${k}"><i></i></button></div>`).join('') + '<p class="secn" id="secn" aria-live="polite"></p>';
+    if (keep) { const b = d.querySelector(`[data-sec="${keep}"]`); if (b) b.focus({preventScroll: true}); } };
+  draw(); if (!d.open) d.showModal(); }
 function drawWork() {
   if (IV && IV.pts.size) { IV.wait = true; return; }      // not under a finger that is moving the map
   if (SW.on) { SW.wait = true; return; }      // nor under one that is swiping a card
@@ -847,10 +868,13 @@ function drawWork() {
   if (!all.length) { $('work').innerHTML = '<p class="hint">No activities or Item Work on file yet.</p>'; return; }
   if (!DAY) DAY = all.includes(TODAY) ? TODAY : all[0];
   if (!CV) CV = dOf(DAY);
-  const rows = dayRows(DAY), keepF = (e => e && ['aq', 'apaste'].includes(e.id) ? {id: e.id, a: e.selectionStart, b: e.selectionEnd} : null)(document.activeElement), nc = VF.dayCards(DAY).length, part = PART === 'diary' || PART === 'report' ? PART : PART === 'loc' ? (rows.length || !nc ? 'loc' : 'sheet') : nc || !rows.length ? 'sheet' : 'loc';      // Diary (user, 12/23/26: "I want to start creating daily diary reports on this application"): app/diary.js
+  const rows = dayRows(DAY), keepF = (e => e && ['aq', 'apaste'].includes(e.id) ? {id: e.id, a: e.selectionStart, b: e.selectionEnd} : null)(document.activeElement), nc = VF.dayCards(DAY).length, part0 = PART === 'diary' || PART === 'report' ? PART : PART === 'loc' ? (rows.length || !nc ? 'loc' : 'sheet') : nc || !rows.length ? 'sheet' : 'loc';      // Diary (user, 12/23/26: "I want to start creating daily diary reports on this application"): app/diary.js
+  const off = secOff(), shown = SECS.filter(x => !off.includes(x[0])), part = shown.some(x => x[0] === part0) ? part0 : (SECS.slice(SECS.findIndex(x => x[0] === part0) + 1).find(x => !off.includes(x[0])) || shown[0])[0];      // a section switched off (secf): the next one that is on
+  if (off.includes(part0)) PART = part;      // and it stays there when the section comes back
+  $('secf').classList.toggle('on', off.length > 0); $('secf').setAttribute('aria-label', 'Sections shown on Daily Diary' + (off.length ? `, ${off.length} hidden` : ''));
   const av = part === 'loc' && LOPEN ? actView(LOPEN) : ''; if (!av) LOPEN = '';
   $('work').innerHTML = av || dateBar() + (CFOLD ? '' : calendar(all, locs, shs)) +
-    `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Activities</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Work</button><button type="button" data-part="diary" aria-pressed="${part === 'diary'}">Diary Input</button><button type="button" data-part="report" aria-pressed="${part === 'report'}">Diary Report</button></div>` +
+    `<div class="seg" role="group" aria-label="Show" style="grid-template-columns:repeat(${shown.length},minmax(0,1fr))">${shown.map(([k, t]) => `<button type="button" data-part="${k}" aria-pressed="${part === k}">${t}</button>`).join('')}</div>` +
     (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? actsHTML() : nc ? workHTML(DAY) : '<p class="hint">No Item Work for this day.</p>');
   VF.sheetThumbs($('work')); VF.thumbs($('work')); s3Fill($('work')); swShow(); if (part === 'diary' || part === 'report') VD.section();
   if (keepF) { const e = $(keepF.id); if (e) { e.focus({preventScroll: true}); try { e.setSelectionRange(keepF.a, keepF.b); } catch (x) {} } }      // a redraw while he types in Add activity keeps the box
@@ -893,6 +917,7 @@ wireBig(); wireIn();
 $('work').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
 let ASCR = 0; function actBack() { const id = LOPEN; LOPEN = ''; IV = null; drawWork(); const o = $('work').querySelector(`[data-lo="${CSS.escape(id)}"]`); if (o) o.focus({preventScroll: true}); window.scrollTo(0, ASCR); }
 $('work').addEventListener('keydown', e => { if (e.key === 'Escape' && LOPEN && $('work').querySelector('.av')) { e.preventDefault(); actBack(); } });
+$('secf').addEventListener('click', secSheet);
 $('work').addEventListener('toggle', e => { if (e.target.dataset.ldet) LDET = e.target.open; }, true);
 $('work').addEventListener('click', e => { const c = e.target.closest('button'), x = c ? c.dataset : {};
   const again = sel => { drawWork(); const o = $('work').querySelector(sel); if (o) o.focus({preventScroll: true}); return o; };
