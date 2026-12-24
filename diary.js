@@ -197,9 +197,10 @@ const VD = (() => {
   }
   let PRIME = 'The contractor';      // the prime contractor and the inspector come with the encrypted project data (ddr), never in this public file
   const contractors = D => D.contractor || [...new Set(D.crews.map(c => plain(c.name)).filter(Boolean))].join(', ') || PRIME;
+  const withNote = i => [String(i.text || '').trim(), String(i.note || '').trim()].filter(Boolean).join(' ');      // the inspector's note follows the item's text, as he typed it (user, 12/24/26)
   function descOf(D, S) {      // the Description of Work as paragraphs: {t, b} or null for an empty line [D-1, D-2, R-1 to R-4]
     const c = contractors(D), out = [{t: `Contractor${c.includes(',') ? 's' : ''}: ${c}.${D.weather ? ` Weather was ${plain(D.weather).toLowerCase()}.` : ''}`}], items = colsOf(D);
-    for (const i of items) { out.push(null, {t: taTitle(i) + ':', b: 1}); for (const l of String(i.text || '').split(/\n+/).map(s => s.trim()).filter(Boolean)) out.push({t: l}); }
+    for (const i of items) { out.push(null, {t: taTitle(i) + ':', b: 1, i: i.id}); for (const l of withNote(i).split(/\n+/).map(s => s.trim()).filter(Boolean)) out.push({t: l, i: i.id}); }
     const refs = items.filter(i => plain(i.refs));
     if (refs.length && !((S && S.off) || {}).reflist) { out.push(null, {t: 'References:'}); for (const i of refs) out.push(null, {t: `${taTitle(i)}: ${plain(i.refs)}`}); }
     return out;
@@ -217,8 +218,7 @@ const VD = (() => {
       const name = plain(i.title) ? taTitle(i) : i.ta ? 'Extra work ticket' : 'Work item'; if (!plain(i.title).replace(/^CCO \d*\s*–?\s*/, '')) add('', i.id, `No title: ${name}`);
       if (on('loc') && (LOC.test(i.title) || LOC.test(i.hdr))) add('loc', i.id, `Location in the title: ${name}`);
       if (on('fit') && !fits(taHead(i))) add('fit', i.id, `Column header too long for its cell: ${taHead(i)}`);
-      const t = String(i.text || ''); if (!plain(t)) { add('', i.id, `No description: ${name}`); continue; }
-      if (!(i.own || {}).text && !plain(i.did)) add('', i.id, `What was done is not written: ${name}`);
+      const t = withNote(i); if (!plain(t)) { add('', i.id, `No description: ${name}`); continue; }
       let m;
       if (on('elev') && (m = t.match(/\b(?:elev(?:ation)?s?\.?|EL\.?)\s*(?:of\s*)?\d[\d,.]*|(?<![+\d.])\b\d{3,4}\.\d{2}\b(?!\s*(?:'|′|ft|feet|"|″|CY|LF|SF|%))/i))) add('elev', i.id, `Elevation in the text: "${m[0]}" (${name})`);
       if (on('comp') && (m = t.match(/\d+\s*%\s*(?:relative\s+)?compaction|compact\w*\s+to\s+(?:at least\s+)?\d+\s*%|\d+\s*%\s+RC\b/i))) add('comp', i.id, `Compaction percentage: "${m[0]}" (${name})`);
@@ -227,7 +227,6 @@ const VD = (() => {
       const v = t.slice(t.search(/\bVerified\b/) < 0 ? t.length : t.search(/\bVerified\b/));
       if (on('ltrt') && (m = v.match(/\d[\d.]*\s*(?:'|ft)\s*(?:Lt|Rt)\b/))) add('ltrt', i.id, `Lt / Rt offset in the verified dimensions: "${m[0]}" (${name})`);
       if (on('insp') && (m = t.match(/\bInspector (?:observed|noted|witnessed|verified that)\b/i))) add('insp', i.id, `Inspector summary: "${m[0]}" (${name})`);
-      if (i.flag && !(i.own || {}).rng) add('', i.id, `${i.flag}: ${name}`);
       for (const c of (S && S.custom) || []) if (c.on !== 0) for (const q of (/\b(?:never|no|don't|do not|avoid|without)\b/i.test(c.t) ? c.t.match(/"[^"]{2,}"/g) || [] : [])) if (t.toLowerCase().includes(q.slice(1, -1).toLowerCase())) add('own', i.id, `Your instruction "${c.t}": ${q} is in the text (${name})`);
       if (on('cap')) for (const p of (i.ph || []).filter(p => p.on)) { const w = plain(p.cap).split(' ').filter(Boolean).length; if (w < 3 || w > 8 || LOC.test(p.cap)) { add('cap', i.id, `Caption ${!p.cap ? 'missing' : LOC.test(p.cap) ? 'names the location' : 'not 3 to 8 words'}: ${plain(p.cap) || name}`); break; } }
     }
@@ -335,19 +334,19 @@ const VD = (() => {
   // shortOf: the name of a work item on the list ("DS 147" for "295 – Concrete (Ditch Lining) (DS 147)"); the Word diary keeps the full title. Two items with the same system keep their titles.
   const shortBase = i => { const t = plain(i.title).replace(/\s*\(TA\)\s*$/, ''); if (!t) return ''; const sys = (t.match(/\(([^()]+)\)$/) || [])[1]; return sys && sysOf(sys) ? sys : t.replace(/^\d+[A-Z]?\s*–\s*/, ''); };
   const shortOf = (i, all) => { const b = shortBase(i); if (!b) return i.ta ? 'Extra work ticket' : 'Work item'; return (all || []).some(o => o !== i && shortBase(o) === b) ? plain(i.title).replace(/\s*\(TA\)\s*$/, '').replace(/^\d+[A-Z]?\s*–\s*/, '') : b; };
-  // needOf: what a work item still needs before its row gets the check mark, '' when nothing (the same things Diary Report points out for it)
+  // needOf: the one thing a work item can lack, a title (user, 12/24/26: nothing to confirm on a work item). Its check mark is the inspector's: Next on its screen, or a tap on the circle
   const flagOf = i => i.flag && !(i.own || {}).rng ? i.flag : '';      // limits set on one station: said until the inspector picks or types the range himself
-  const needOf = i => !plain(i.title).replace(/^CCO \d*\s*–?\s*/, '') ? 'Add a title' : /same station/i.test(flagOf(i)) ? 'Set the end station' : flagOf(i) ? flagOf(i) : !plain(i.text) || (!(i.own || {}).text && !plain(i.did)) ? 'Write what was done' : '';
+  const needOf = i => !plain(i.title).replace(/^CCO \d*\s*–?\s*/, '') ? 'Add a title' : '';
   // rowsOf: the rows in their order: the work items as the form's columns, then the day's three parts. nextOf: where "Next" leads from one of them:
   // the next work item; after the last one, the next row that is not checked; {done: 1} when every row is checked; null when only this row is open
-  const rowsOf = D => [...colsOf(D).map(i => ({k: 'item', id: i.id, name: shortOf(i, D.items), need: needOf(i), ta: i.ta ? 1 : 0})),
-    {k: 'head', name: 'Shift and weather', need: plain(D.no) ? '' : 'Add the report number'}, {k: 'crew', name: 'Crew', need: D.crews.some(c => c.p.some(p => plain(p.n))) ? '' : 'Add names'}, {k: 'equip', name: 'Equipment', need: D.crews.some(c => c.e.some(e => plain(e.x))) ? '' : 'Add equipment'}];
+  const rowsOf = D => [...colsOf(D).map(i => { const need = needOf(i); return {k: 'item', id: i.id, name: shortOf(i, D.items), need, ok: !need && !!i.done, ta: i.ta ? 1 : 0, sta: plain(i.sta), note: plain(i.note) ? 1 : 0}; }),
+    ...[{k: 'head', name: 'Shift and weather', need: plain(D.no) ? '' : 'Add the report number'}, {k: 'crew', name: 'Crew', need: D.crews.some(c => c.p.some(p => plain(p.n))) ? '' : 'Add names'}, {k: 'equip', name: 'Equipment', need: D.crews.some(c => c.e.some(e => plain(e.x))) ? '' : 'Add equipment'}].map(r => ({...r, ok: !r.need}))];
   function nextOf(D, s) {
     const q = rowsOf(D), i = q.findIndex(r => r.k === s.k && (r.k !== 'item' || r.id === s.id)); if (i < 0) return null;
     if (s.k === 'item' && q[i + 1] && q[i + 1].k === 'item') return q[i + 1];
-    return [...q.slice(i + 1), ...q.slice(0, i)].find(r => r.need) || (q[i].need ? null : {done: 1});
+    return [...q.slice(i + 1), ...q.slice(0, i)].find(r => !r.ok) || (q[i].ok ? {done: 1} : null);
   }
-  const core = {shortOf, needOf, flagOf, rowsOf, nextOf, rowsCsv, rowsText, rowsXlsx, rowsDocx, rowsPdf, foundIn, mergeFound, fromDiary, entry, prime: p => { PRIME = p; }, fits, linesOf, crc32, unzip, zip, inflate, docx, readDocx, fileName, bare, bidOf, titleOf, headOf, planOf, ranges, whereOf, reqPlain, draft, refsOf, capOf, colsOf, tableRows, descOf, textOf, lint, sheetOf, carry, RULES, taTitle, taHead, contractors};
+  const core = {withNote, shortOf, needOf, flagOf, rowsOf, nextOf, rowsCsv, rowsText, rowsXlsx, rowsDocx, rowsPdf, foundIn, mergeFound, fromDiary, entry, prime: p => { PRIME = p; }, fits, linesOf, crc32, unzip, zip, inflate, docx, readDocx, fileName, bare, bidOf, titleOf, headOf, planOf, ranges, whereOf, reqPlain, draft, refsOf, capOf, colsOf, tableRows, descOf, textOf, lint, sheetOf, carry, RULES, taTitle, taHead, contractors};
   if (typeof document === 'undefined') return core;
 
   // ================================================================ the screens
@@ -365,6 +364,11 @@ const VD = (() => {
   const noteOf = (day, key, s) => day === TODAY && typeof st === 'function' && st(key, s) ? st(key, s).note || '' : VF.on() ? VF.noteOf(iso(day), key, s) : '';
   const ticked = (day, key, s, k) => day === TODAY && typeof st === 'function' && st(key, s) ? !!st(key, s).c[k] : !!((cur()[`${iso(day)}|${key}|${s}|c:${k}`] || {}).v);
   const measured = (day, key, s, k) => day === TODAY && typeof st === 'function' && st(key, s) ? (st(key, s).m || {})[k] || '' : (cur()[`${iso(day)}|${key}|${s}|m:${k}`] || {}).v || '';
+  const known = day => day === TODAY ? typeof st === 'function' : VF.on() && VF.ready();      // the day's checks can be read
+  const putCheck = (day, key, s, k, c, m) => {      // a tick or a measured value into the day's checks, where the Item Work card reads them
+    if (day === TODAY && typeof st === 'function' && typeof save === 'function') { const S = st(key, s, true); if (c !== undefined) S.c[k] = !!c; if (m !== undefined) (S.m || (S.m = {}))[k] = m; save(); }
+    else if (VF.on()) { if (c !== undefined) VF.dayPut(iso(day), key, s, 'c:' + k, c ? '1' : ''); if (m !== undefined) VF.dayPut(iso(day), key, s, 'm:' + k, String(m).trim()); } };
+  const lead = (D, i) => { if (i.rk || !i.src) return; const q = srcOf(i); for (const [k] of ((q.it && (q.it.checks || [])[q.s]) || []).entries()) if (i.use[k] === 1 && !ticked(D.day, q.key, q.s, k)) putCheck(D.day, q.key, q.s, k, true); i.rk = 1; };      // an item from before 12/24/26: what its diary said as verified goes onto the card once; from then on the card's ticks lead
   function fresh(day) {
     const S = load().set, d = dParts(day), wk = d.dt.getDay(), no = DDR && DDR.days ? DDR.days[day] : '';
     return {day, v: 1, t: 0, no: no ? String(no) : '', start: (S.last || {}).start || '6:30am', stop: (S.last || {}).stop || '2:30pm', weather: (S.last || {}).weather || 'Sunny', contractor: '', insp: S.insp || (DDR && DDR.insp) || '', reg: '8 hours', ot: '', dt: '', items: [], crews: [], gone: {}, off: {}, wk};
@@ -378,7 +382,7 @@ const VD = (() => {
       if (!['set', 'photos', 'plan', 'own'].includes(i.rng) || (i.rng !== 'own' && !r[i.rng])) i.rng = r.set ? 'set' : r.photos && / to /.test(r.photos) ? 'photos' : 'plan';
       if (i.rng !== 'own') i.sta = r[i.rng];
       if (!o.refs) i.refs = refsOf((it.refs || [])[s.s]);
-      for (const [k] of ((it.checks || [])[s.s] || []).entries()) if (!(k in i.use) && ticked(D.day, s.key, s.s, k)) i.use[k] = 1;
+      for (const [k] of ((it.checks || [])[s.s] || []).entries()) { const on = ticked(D.day, s.key, s.s, k); if (i.rk && known(D.day)) i.use[k] = on ? 1 : 0; else if (!(k in i.use) && on) i.use[k] = 1; }
     }
     if (s && !it) { if (!o.title) i.title = i.name || 'Work item'; if (!o.hdr) i.hdr = headOf(taTitle(i)); }
     if (!o.text) {
@@ -393,7 +397,7 @@ const VD = (() => {
     for (const c of cards) {
       if (c.kind === 'rq') { D.wait.push({id: c.x.id, name: bare(c.x.item || ''), ph: c.l}); continue; } if (c.kind !== 'stage') continue;
       const src = `${c.item}|${c.stage}`; seen.add(src); if (D.gone[src]) continue;
-      let i = D.items.find(x => x.src === src); if (!i) D.items.push(i = {id: uid(), src, name: bare(c.title), sname: c.sname || '', title: '', hdr: '', own: {}, ta: 0, cco: '', signed: 1, why: '', tk: [], rng: '', sta: '', did: '', text: '', use: {}, refs: '', ph: []});
+      let i = D.items.find(x => x.src === src); if (!i) D.items.push(i = {id: uid(), src, name: bare(c.title), sname: c.sname || '', title: '', hdr: '', own: {}, ta: 0, cco: '', signed: 1, why: '', tk: [], rng: '', sta: '', did: '', text: '', use: {}, rk: 1, refs: '', ph: []});
       const dup = dupOf(c.ph), old = Object.fromEntries(i.ph.map(p => [p.id, p])), own = i.ph.filter(p => p.b);
       i.ph = c.ph.map(p => ({id: p.id, at: p.at, on: old[p.id] ? old[p.id].on : dup.has(p.id) ? 0 : 1, cap: old[p.id] && old[p.id].own ? old[p.id].cap : capOf(c.sname, bare(c.title)), own: old[p.id] ? old[p.id].own : 0, dup: dup.has(p.id) ? 1 : 0, rec: p})); if (own.length) i.ph = [...i.ph, ...own].sort((a, b) => a.at - b.at);
     }
@@ -449,6 +453,14 @@ const VD = (() => {
 .dvpk{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:inherit;font-weight:600;color:inherit;cursor:pointer;min-height:54px}.dvpk svg{color:var(--accent);flex:none}
 #dvtoast{position:fixed;left:12px;right:12px;z-index:41;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600;min-height:48px;box-sizing:border-box}#dvtoast button{border:0;background:none;color:#f6b48a;font:inherit;font-weight:700;padding:10px 12px;cursor:pointer;min-height:44px;flex:none}
 #dvtitle{flex:1}#dvtools{display:flex;flex:none}#dvtop .dvq{border:0;color:#fff;width:44px;min-height:44px;padding:0}
+.dvtk{flex:none;display:flex;align-items:center;justify-content:flex-start;width:44px;box-sizing:border-box;background:var(--card);border:0;padding:0 0 0 12px;cursor:pointer;color:inherit}.dvrw .dvtk+.dvr{padding-left:0}.dvni{display:inline-block;vertical-align:-2px;margin-left:6px;color:var(--btn)}
+.dvsta{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}.dvsr{display:flex;align-items:center;gap:8px}.dvpl{font-size:13.5px;font-weight:600;padding:3px 8px;border-radius:6px;color:var(--accent);border:1px solid var(--accent)}.dvpl.y{color:var(--ok);border-color:var(--ok)}
+.dvcg{margin-left:auto;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 14px;font:inherit;font-size:15px;color:inherit;cursor:pointer;min-height:40px}.dvcg[aria-expanded="true"]{border-color:var(--btn)}
+.dvo1{display:flex;flex-direction:column;gap:8px}.dvo1 button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:48px;line-height:1.3}.dvo1 button b{font-weight:600}.dvo1 button small{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}.dvo1 button[aria-pressed="true"]{border-color:var(--btn);box-shadow:inset 0 0 0 1px var(--btn)}
+.dvcx{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;font-size:15px;line-height:1.4}.dvcx>input{width:24px;height:24px;margin:0;flex:none;accent-color:#1f7a4d}.dvcx>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.dvcx label{cursor:pointer}.dvcx .dvi{min-height:38px;padding:6px 10px;font-size:15px}
+.dvadd{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;background:none;border:1px dashed var(--muted);border-radius:10px;padding:10px 12px;font:inherit;color:var(--muted);cursor:pointer;min-height:48px;text-align:left}
+.dvnh{display:flex;align-items:center;justify-content:space-between}.dvnh .x{margin:-6px -6px -6px 0}#dvnote{min-height:72px}
+.dvth{display:flex;flex-wrap:wrap;gap:6px}.dvth img,.dvth button{width:48px;height:48px;border-radius:7px;object-fit:cover;background:var(--line);border:1px solid var(--line);box-sizing:border-box;cursor:pointer;display:block}.dvth button{background:none;border:1px dashed var(--muted);font:inherit;font-size:22px;line-height:1;color:var(--muted);padding:0}
 @media (prefers-reduced-motion:reduce){.dvfo .dvgo{transition:none}}
 @media (prefers-color-scheme:dark){.dt b.dd{border-color:#9fc0e6}.dt b.dm{background:#9fc0e6}}`;
   let ST = [], BUSY = '', MSG = '', MSGD = '', OUT = null;      // ST = the screens open over the app, the last one showing; OUT = the Word file just made {day, file}
@@ -461,13 +473,16 @@ const VD = (() => {
   const svg = k => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
   const two = (to, what) => `<button type="button" class="dvq" data-a="shot" data-to="${esc(to)}" aria-label="Take a photo: ${esc(what)}">${svg('shot')}</button><button type="button" class="dvq" data-a="imp" data-to="${esc(to)}" aria-label="Import a document: ${esc(what)}">${svg('imp')}</button>`;
   const nm = i => plain(i.title) ? taTitle(i) : i.ta ? 'Extra work ticket' : 'Work item';
-  const rowHTML = (r, sub, a) => `<button type="button" class="dvr" data-a="${a || r.k}"${r.id ? ` data-id="${r.id}"` : ''}><span class="dvck${r.need ? '' : ' y'}" aria-hidden="true">${r.need ? '' : '✓'}</span><span class="m"><b>${esc(r.name)}${r.ta ? '<span class="dvtag">TA</span>' : ''}</b>${r.need && r.k === 'item' ? `<small class="flag">${esc(r.need)}</small>` : sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="sr">${r.need ? 'Not done' : 'Done'}</span><span class="dvgo" aria-hidden="true">›</span></button>`;
+  const NOTE = '<svg class="dvni" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Has a note"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/></svg>';
+  const rowHTML = (r, sub, a) => { const ck = `<span class="dvck${r.ok ? ' y' : ''}" aria-hidden="true">${r.ok ? '✓' : ''}</span>`, work = r.k === 'item' && !a,
+    main = `<button type="button" class="dvr" data-a="${a || r.k}"${r.id ? ` data-id="${r.id}"` : ''}>${work ? '' : ck}<span class="m"><b>${esc(r.name)}${r.ta ? '<span class="dvtag">TA</span>' : ''}${r.note ? NOTE : ''}</b>${r.need && r.k === 'item' ? `<small class="flag">${esc(r.need)}</small>` : sub ? `<small>${esc(sub)}</small>` : ''}</span>${work ? '' : `<span class="sr">${r.ok ? 'Done' : 'Not done'}</span>`}<span class="dvgo" aria-hidden="true">›</span></button>`;
+    return work ? `<div class="dvrw"><button type="button" class="dvtk" data-a="tick" data-id="${r.id}" aria-pressed="${!!r.ok}" aria-label="${esc(r.name)}: done">${ck}</button>${main}</div>` : main; };      // a work row's circle is his to tap
   const pair = (to, a, b) => `<div class="dvg">${['shot', 'imp'].map((k, n) => `<button type="button" class="btn${n ? ' alt' : ''} dvtw" data-a="${k}" data-to="${esc(to)}">${svg(k)}${n ? b || 'Import a document' : a || 'Take a photo'}</button>`).join('')}</div>`;
   const kept = (D, to) => { const l = (D.att || []).filter(x => x.to === to); return l.length ? `<div class="dvat">${l.map(x => `<span>${x.img ? `<img data-b="${esc(x.id)}" data-a="big" alt="${esc(x.n || 'Photo')}">` : `<a data-bf="${esc(x.id)}" target="_blank" rel="noopener">${esc(x.n)}</a>`}<button type="button" class="x" data-a="atx" data-v="${esc(x.id)}" aria-label="Remove ${esc(x.n || 'the photo')}">×</button></span>`).join('')}</div>` : ''; };
   // Diary Input on the Daily Diary tab (index.html drawWork): one row per part of the diary, nothing explained
   function html(day) {
-    const D = dayOf(day), rows = rowsOf(D), ok = rows.filter(r => !r.need).length, names = D.crews.reduce((n, c) => n + c.p.filter(p => plain(p.n)).length, 0), eq = D.crews.reduce((n, c) => n + c.e.filter(e => plain(e.x)).length, 0), nw = D.wait.reduce((n, w) => n + w.ph.length, 0);
-    const sub = r => r.k === 'item' ? (i => i.rs && i.rs.out ? 'Photo outside the plan limits' : (n => n ? plural(n, 'photo') : '')(i.ph.filter(p => p.on).length))(D.items.find(i => i.id === r.id)) : r.k === 'head' ? `${D.no ? 'No. ' + D.no + ' · ' : ''}${D.start} to ${D.stop} · ${D.weather}` : r.k === 'crew' ? (names ? plural(names, 'name') : '') : eq ? `${eq} listed` : '';
+    const D = dayOf(day), rows = rowsOf(D), ok = rows.filter(r => r.ok).length, names = D.crews.reduce((n, c) => n + c.p.filter(p => plain(p.n)).length, 0), eq = D.crews.reduce((n, c) => n + c.e.filter(e => plain(e.x)).length, 0), nw = D.wait.reduce((n, w) => n + w.ph.length, 0);
+    const sub = r => r.k === 'item' ? r.sta : r.k === 'head' ? `${D.no ? 'No. ' + D.no + ' · ' : ''}${D.start} to ${D.stop} · ${D.weather}` : r.k === 'crew' ? (names ? plural(names, 'name') : '') : eq ? `${eq} listed` : '';
     let h = `<button type="button" class="dvpr" data-a="nextopen" aria-label="${ok} of ${rows.length} done${ok < rows.length ? ', open the next one' : ''}"><b>${ok} of ${rows.length} done</b><span><i style="width:${Math.round(ok / rows.length * 100)}%"></i></span></button>`;
     if (nw) h += `<button type="button" class="dvbn" data-a="takeall"><span>${plural(nw, 'photo')} not in the diary</span><b>Add</b></button>`;
     const work = rows.filter(r => r.k === 'item'); if (work.length) h += `<span class="dvlb">Work</span><div class="dvl">${work.map(r => rowHTML(r, sub(r))).join('')}</div>`;
@@ -477,7 +492,7 @@ const VD = (() => {
   // The section beside it, Diary Report (user, 12/23/26: "Put the diary template, diary report generation, and instructions on a seperate section"): the form as it fills, what is filled in, the instructions, the Word file
   function report(day) {
     const D = dayOf(day), S = load().set, names = D.crews.some(c => c.p.some(p => plain(p.n))), eq = D.crews.some(c => c.e.some(e => plain(e.x)));
-    const parts = [['head', 'Report', !!plain(D.no)], [D.items.length ? '' : 'additem', 'Work', D.items.length > 0 && D.items.every(i => plain(i.text) && (i.own.text || plain(i.did)))], ['crew', 'Crew', names], ['equip', 'Equipment', eq], ['', 'Photos', D.items.some(i => i.ph.some(p => p.on))]];
+    const parts = [['head', 'Report', !!plain(D.no)], [D.items.length ? '' : 'additem', 'Work', D.items.length > 0 && D.items.every(i => plain(withNote(i)))], ['crew', 'Crew', names], ['equip', 'Equipment', eq], ['pics', 'Photos', D.items.some(i => i.ph.some(p => p.on))]];
     return `<div class="dvh" style="margin-top:0">Template<button type="button" data-a="same">Same as previous diary</button></div>` +
       `<div class="dvc dvst">${parts.map(([a, t, ok]) => a ? `<button type="button" data-a="${a}" class="${ok ? 'y' : ''}">${ok ? '✓ ' : ''}${t}</button>` : `<span class="${ok ? 'y' : ''}">${ok ? '✓ ' : ''}${t}</span>`).join('')}</div>` + formHTML(D) +
       `<div class="dvh">Instructions<button type="button" data-a="rules">Add or remove</button></div>` + checkHTML(D) + `<div class="dvh">Diary report</div>` + makeHTML(D);
@@ -492,6 +507,8 @@ const VD = (() => {
       <div class="dvh">Weather</div>${seg('D.weather', D.weather, ['Sunny', 'Clear', 'Cloudy', 'Windy', 'Rain'].map(w => [w, w]))}${fld('', 'D.weather', D.weather, ' aria-label="Weather"')}
       <div class="dvh">Inspector hours</div><div class="dvg3">${fld('Reg', 'D.reg', D.reg)}${fld('OT', 'D.ot', D.ot)}${fld('DT', 'D.dt', D.dt)}</div>${fld('Contractor(s)', 'D.contractor', D.contractor, ` placeholder="${esc(contractors({...D, contractor: ''}))}"`)}`, nextHTML(D, s)];
     if (s.k === 'item' && it) return [shortOf(it, D.items), itemHTML(D, it), nextHTML(D, s)];
+    if (s.k === 'word' && it) return ['Wording', wordHTML(D, it)];
+    if (s.k === 'pics') return ['Photos', picsHTML(D)];
     if (s.k === 'crew') return ['Crew', crewHTML(D), s.ta ? '' : nextHTML(D, s)];
     if (s.k === 'equip') return ['Equipment', equipHTML(D), nextHTML(D, s)];
     if (s.k === 'add') return ['Add work', addHTML(D)];
@@ -502,27 +519,39 @@ const VD = (() => {
   const nextLabel = (D, s) => { const n = nextOf(D, s); return !n ? 'Done' : n.done ? 'Done · Make the Word diary' : `Next: ${n.name}`; };
   const nextHTML = (D, s) => `<button type="button" class="btn" id="dvnext" data-a="next">${esc(nextLabel(D, s))}</button>`;
   const fold = (s, k, title, sub, body, openFirst) => { const o = s.open || (s.open = {}), on = k in o ? o[k] : (o[k] = openFirst ? 1 : 0); return `<button type="button" class="dvfo" data-a="fold" data-v="${k}" aria-expanded="${!!on}"><span class="m"><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="dvgo" aria-hidden="true">›</span></button>${on ? body : ''}`; };
+  // A work item's screen (user, 12/24/26): the stationing of its Item Work stage, said as per plan or not, with Change; under it the stage's checklist
+  // as Measurements and Observations (a tick here is the tick on the Item Work card); then a note and photos he can add. Nothing on it has to be filled in.
+  const kindOf = how => how === 'measure' || !how ? 'm' : 'o', perOf = (sta, plan) => plain(sta) === plain(plan);
   function itemHTML(D, i) {
-    const s = i.src ? srcOf(i) : null, it = s && s.it, r = i.rs || {}, opts = it ? [['set', 'Limits set', r.set], ['photos', 'Photos', r.photos], ['plan', 'Plan', r.plan]].filter(o => o[2]) : [], S = top(), need = needOf(i);
+    const s = i.src ? srcOf(i) : null, it = s && s.it, r = i.rs || {}, S = top(), o = S.open || (S.open = {}), need = needOf(i);
     if (need === 'Add a title') S.newt = 1;      // stays on top while this screen is open, so it does not move away under the finger
-    let h = (S.newt ? `<div class="dvkd${need === 'Add a title' ? ' need' : ''}"><span>Title</span><input class="dvi" data-f="i.title" value="${esc(i.title)}" aria-label="Title" autocapitalize="words"></div>` : '') + `<div class="dvkd${/station|limits/i.test(need) ? ' need' : ''}"><span>Where</span>${opts.length > 1 ? `<div class="dvo" style="grid-template-columns:repeat(${opts.length},minmax(0,1fr))">${opts.map(([k, t, v]) => `<button type="button" data-a="rng" data-v="${k}" aria-pressed="${i.rng === k}"><b>${t}</b>${esc(v.replace(/^"[^"]*"\s*/, ''))}</button>`).join('')}</div>` : ''}<input class="dvi" data-f="i.sta" value="${esc(i.sta)}" aria-label="Station range" placeholder='"A" 198+84 to 201+10'>${flagOf(i) ? `<span class="dvflag">${esc(i.flag)}</span>` : ''}</div>`;
-    h += `<div class="dvkd${need === 'Write what was done' ? ' need' : ''}"><span>What was done</span><input class="dvi" data-f="i.did" value="${esc(i.did)}" aria-label="What was done" placeholder="${it ? esc('placed … with …') : ''}"></div>`;
+    let h = S.newt ? `<div class="dvkd${need ? ' need' : ''}"><span>Title</span><input class="dvi" data-f="i.title" value="${esc(i.title)}" aria-label="Title" autocapitalize="words"></div>` : '';
+    const opts = it ? [['plan', 'Per plan', r.plan], ['photos', 'From the photos', r.photos], ['set', 'Limits set in the camera', r.set]].filter(q => q[2]) : [], per = it && r.plan ? perOf(i.sta, r.plan) : null;
+    const type = `<input class="dvi" data-f="i.sta" value="${esc(!it || i.rng === 'own' ? i.sta : '')}" aria-label="Station range" placeholder='"A" 198+84 to 201+10'>`;
+    h += `<div class="dvkd"><span>Stationing</span>` + (it ? `<b class="dvsta">${esc(plain(i.sta) || 'Not set')}</b><div class="dvsr"><span class="dvpl${per ? ' y' : ''}"${per === null ? ' hidden' : ''} data-plan="${esc(r.plan || '')}">${per ? '✓ Per plan' : 'Not per plan'}</span><button type="button" class="dvcg" data-a="fold" data-v="chg" aria-expanded="${!!o.chg}">Change</button></div>` +
+      (per === false ? `<small class="dvs">Plan: ${esc(r.plan)}</small>` : '') + (o.chg ? `<div class="dvo1">${opts.map(([k, t, v]) => `<button type="button" data-a="rng" data-v="${k}" aria-pressed="${i.rng === k}"><b>${t}</b><small>${esc(v)}</small></button>`).join('')}<label class="dvf">Type${type}</label></div>` : '') : type) + `</div>`;
+    const ck = it ? (it.checks || [])[s.s] || [] : [];
+    if (ck.length) h += `<span class="dvlb">Checklist</span>` + [['m', 'Measurements'], ['o', 'Observations']].map(([g, t]) => { const l = ck.map((c, k) => [c, k]).filter(([c]) => kindOf(c[0]) === g);
+      return l.length ? fold(S, 'ck' + g, t, `${l.filter(([, k]) => i.use[k] === 1).length} of ${l.length} checked`, `<div class="dvl">${l.map(([c, k]) => `<div class="dvcx"><input type="checkbox" id="dvc${k}" data-a="use" data-v="${k}"${i.use[k] === 1 ? ' checked' : ''}><span><label for="dvc${k}">${esc(sent(c[1]))}</label>${g === 'm' ? `<input class="dvi" data-f="mv" data-v="${k}" value="${esc(measured(D.day, s.key, s.s, k))}" placeholder="measured value" aria-label="Measured value" autocomplete="off">` : ''}</span></div>`).join('')}</div>`) : ''; }).join('');
     if (i.ta) { const crew = D.crews.filter(c => c.ta === i.id), n = crew.reduce((k, c) => k + c.p.filter(p => plain(p.n)).length, 0);
       h += fold(S, 'tk', 'Ticket', [i.cco ? 'CCO ' + i.cco : '', i.signed ? 'signed' : 'not signed', n ? plural(n, 'name') : ''].filter(Boolean).join(' · '), (i.tk.length ? `<div class="dvat">${i.tk.map(k => `<span><img data-b="${esc(k)}" alt="Extra work ticket" data-a="big"><button type="button" class="x" data-a="tkx" data-v="${esc(k)}" aria-label="Remove the ticket photo">×</button></span>`).join('')}</div>` : '') +
         `<div class="dvg">${fld('CCO no.', 'i.cco', i.cco, ' inputmode="numeric"')}<label class="dvf">Inspector signature${seg('i.signed', i.signed ? '1' : '0', [['1', 'Signed'], ['0', 'Not signed']])}</label></div><label class="dvf">Why it was extra work (the ticket's description)<textarea class="dvi" data-f="i.why" style="min-height:90px">${esc(i.why)}</textarea></label>
         <div class="dvh">Ticket crew and hours<button type="button" data-a="tcrew">${crew.length ? 'Edit' : 'Add'}</button></div>${crew.map(c => `<div class="dvs">${esc(c.p.map(p => `${p.n} ${p.h[i.id] || ''}`.trim()).join(' · '))}</div>`).join('')}`, !plain(i.why) && !i.cco); }
     h += kept(D, i.id);
-    const ck = it ? (it.checks || [])[s.s] || [] : [];
-    if (ck.length) h += fold(S, 'ver', 'Verified', `${ck.filter((c, k) => i.use[k] === 1).length} of ${ck.length} checked`, `<div class="dvl">${ck.map(([how, t], k) => `<label class="dvx${i.use[k] === 1 ? '' : ' no'}"><input type="checkbox" data-a="use" data-v="${k}"${i.use[k] === 1 ? ' checked' : ''}><span>${esc(sent(reqPlain(how, t, measured(D.day, s.key, s.s, k))))}</span></label>`).join('')}</div>`);
-    if (i.ph.length || i.ta) h += fold(S, 'ph', 'Photos', i.ph.length ? `${i.ph.filter(p => p.on).length} of ${i.ph.length} in the diary` : 'None yet', (i.ta ? pair('field:' + i.id, '', 'Choose photos') : '') +
-      (i.ph.length ? `<div class="dvp">${i.ph.map(p => `<figure class="${p.on ? '' : 'off'}"><img ${pat(p)} alt="Field photo" data-a="bigp" data-v="${esc(p.id)}"><button type="button" data-a="pon" data-v="${esc(p.id)}" aria-pressed="${!!p.on}" aria-label="${p.on ? 'In the diary' : 'Left out'}">${p.on ? '✓' : '–'}</button><figcaption>${clock(p.at)}${p.dup && !p.on ? ' · same as the one before' : ''}</figcaption></figure>`).join('')}</div>
-      ${i.ph.filter(p => p.on).map(p => `<div class="dvw" style="padding:0"><span data-wrap>${thumb(p)}</span><input class="dvi" data-f="cap" data-v="${esc(p.id)}" value="${esc(p.cap)}" aria-label="Caption" placeholder="Caption, 3 to 8 words"></div>`).join('')}` : ''));
-    h += fold(S, 'more', 'Wording and details', '', (S.newt ? '' : fld('Title', 'i.title', i.title)) + fld('Column header', 'i.hdr', i.hdr, ` maxlength="46"`) +
-      `<label class="dvx" style="padding:4px 0"><input type="checkbox" data-a="ta"${i.ta ? ' checked' : ''}><span><b style="font-weight:600">Extra work ticket (TA)</b></span></label>` +
-      `<div class="dvh">Description of Work<button type="button" data-a="again"${i.own.text ? '' : ' hidden'}>Draft again</button></div><textarea class="dvi" data-f="i.text" id="dvtext">${esc(i.text)}</textarea>` +
-      (i.prev ? `<details><summary class="dvk">Previous diary's text</summary><div class="dvs" style="padding:4px 0 6px">${esc(i.prev)}</div>${btn('useprev', 'Use this text', 'alt sm')}</details>` : '') +
-      `<label class="dvf">References<textarea class="dvi" data-f="i.refs" style="min-height:70px">${esc(i.refs)}</textarea></label><div class="row" style="margin-top:8px">${btn('up', 'Move up', 'alt sm')}${btn('drop', 'Remove from the diary', 'alt sm')}</div>`);
+    h += S.note || plain(i.note) ? `<div class="dvkd"><span class="dvnh">Note<button type="button" class="x" data-a="notex" aria-label="Remove the note">×</button></span><textarea class="dvi" data-f="i.note" id="dvnote" aria-label="Note">${esc(i.note || '')}</textarea></div>` : `<button type="button" class="dvadd" data-a="noteon">+ Add note</button>`;
+    h += i.ph.length ? `<div class="dvkd"><span>Photos</span><div class="dvth">${i.ph.map(p => `<img ${pat(p)} alt="Field photo, ${clock(p.at)}" data-a="bigp" data-v="${esc(p.id)}">`).join('')}<button type="button" data-a="addph" aria-label="Add photo">+</button></div></div>` : `<button type="button" class="dvadd" data-a="addph">+ Add photo</button>`;
     return h;
+  }
+  // Diary Report, a tap on an item's paragraph: its wording (title, column header, text, references), where the app's draft can be replaced
+  const wordHTML = (D, i) => fld('Title', 'i.title', i.title) + fld('Column header', 'i.hdr', i.hdr, ` maxlength="46"`) +
+      `<label class="dvx" style="padding:4px 0"><input type="checkbox" data-a="ta"${i.ta ? ' checked' : ''}><span><b style="font-weight:600">Extra work ticket (TA)</b></span></label>` +
+      `<div class="dvh">Description of Work<button type="button" data-a="again"${i.own.text ? '' : ' hidden'}>Draft again</button></div><textarea class="dvi" data-f="i.text" id="dvtext">${esc(i.text)}</textarea>` + (plain(i.note) ? `<p class="dvs" style="margin:0">Your note follows this text: ${esc(i.note)}</p>` : '') +
+      (i.prev ? `<details><summary class="dvk">Previous diary's text</summary><div class="dvs" style="padding:4px 0 6px">${esc(i.prev)}</div>${btn('useprev', 'Use this text', 'alt sm')}</details>` : '') +
+      `<label class="dvf">References<textarea class="dvi" data-f="i.refs" style="min-height:70px">${esc(i.refs)}</textarea></label><div class="row" style="margin-top:8px">${btn('up', 'Move up', 'alt sm')}${btn('drop', 'Remove from the diary', 'alt sm')}</div>`;
+  function picsHTML(D) {      // Diary Report, Photos: which photos go on the Daily Site Pictures pages, and their captions
+    const l = D.items.filter(i => i.ph.length);
+    return l.length ? l.map(i => `<div class="dvh">${esc(shortOf(i, D.items))}<span class="dvs">${i.ph.filter(p => p.on).length} of ${i.ph.length} in the diary</span></div><div class="dvp">${i.ph.map(p => `<figure class="${p.on ? '' : 'off'}"><img ${pat(p)} alt="Field photo" data-a="bigp" data-it="${i.id}" data-v="${esc(p.id)}"><button type="button" data-a="pon" data-it="${i.id}" data-v="${esc(p.id)}" aria-pressed="${!!p.on}" aria-label="${p.on ? 'In the diary' : 'Left out'}">${p.on ? '✓' : '–'}</button><figcaption>${clock(p.at)}${p.dup && !p.on ? ' · same as the one before' : ''}</figcaption></figure>`).join('')}</div>
+      ${i.ph.filter(p => p.on).map(p => `<div class="dvw" style="padding:0"><span data-wrap>${thumb(p)}</span><input class="dvi" data-f="cap" data-it="${i.id}" data-v="${esc(p.id)}" value="${esc(p.cap)}" aria-label="Caption" placeholder="Caption, 3 to 8 words"></div>`).join('')}`).join('') : '<p class="dvs">No photos yet. Add them on a work item in Diary Input.</p>';
   }
   const person = (c, p, D, tacol) => `<div class="dvw"><input class="dvi" data-f="p.n" data-c="${c.id}" data-v="${p.id}" value="${esc(p.n)}" placeholder="Name" aria-label="Name" autocapitalize="words"><select class="dvi" data-f="p.tr" data-c="${c.id}" data-v="${p.id}" aria-label="Trade">${['', ...TRADES, ...(p.tr && !TRADES.includes(p.tr) ? [p.tr] : [])].map(t => `<option${t === p.tr ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>${tacol ? `<input class="dvi" style="width:64px;flex:none;text-align:center" data-f="p.h" data-c="${c.id}" data-v="${p.id}" data-i="${tacol}" value="${esc(p.h[tacol] || '')}" inputmode="decimal" placeholder="h" aria-label="Hours">` : `<button type="button" class="x" data-a="ph" data-c="${c.id}" data-v="${p.id}" aria-label="Hours" style="font-size:15px">h</button>`}<button type="button" class="x" data-a="px" data-c="${c.id}" data-v="${p.id}" aria-label="Remove">×</button></div>` +
     (top() && top().hr === p.id ? colsOf(D).slice(0, 7).map(i => `<div class="dvhr"><span>${esc(taHead(i) || taTitle(i))}</span><input class="dvi" data-f="p.h" data-c="${c.id}" data-v="${p.id}" data-i="${i.id}" value="${esc(p.h[i.id] || '')}" inputmode="decimal" aria-label="Hours"></div>`).join('') : '');
@@ -567,12 +596,12 @@ const VD = (() => {
     return `<div class="dvpg"><div data-a="head" style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;cursor:pointer"><b>Daily Report</b><span>No. ${esc(D.no)} · ${esc(D.day)}<br>${esc(D.start)} to ${esc(D.stop)}</span></div>
       <table class="dvtb" data-a="crew" style="cursor:pointer"><colgroup><col style="width:17%"><col style="width:24%">${cols.map(() => '<col style="width:7%">').join('')}<col></colgroup><tr class="v"><td class="l">Trade</td><td class="l">Name</td>${cols.map(i => `<td class="${i.ta ? 'ta' : ''}"><span>${esc(taHead(i))}</span></td>`).join('')}<td class="l">Equipment · ${esc(D.weather)}</td></tr>
       ${(rows.length ? rows : [{tr: '', n: '', h: [], e: ''}, {tr: '', n: '', h: [], e: ''}]).map(r => `<tr><td class="l">${esc(r.tr)}</td><td class="l">${esc(r.n)}</td>${cols.map((i, k) => `<td class="${i.ta ? 'ta' : ''}">${esc(r.h[k] || '')}</td>`).join('')}<td class="l">${esc(r.e)}</td></tr>`).join('')}</table>
-      <div style="border-top:1px solid #333;margin-top:10px;padding-top:8px"><b>Description of Work</b></div>${descOf(D, S).map(l => l ? `<p${l.b ? ' style="font-weight:700"' : ''}>${esc(l.t)}</p>` : '<p class="g"></p>').join('')}
-      <div style="border-top:1px solid #333;margin-top:10px;padding-top:8px">${esc(D.insp)} · Reg ${esc(D.reg)}${D.ot ? ' · OT ' + esc(D.ot) : ''}${D.dt ? ' · DT ' + esc(D.dt) : ''}<br>Daily Site Pictures · ${n}</div></div>`;
+      <div style="border-top:1px solid #333;margin-top:10px;padding-top:8px"><b>Description of Work</b></div>${descOf(D, S).map(l => l ? `<p${l.i ? ` data-a="word" data-id="${l.i}"` : ''} style="${l.b ? 'font-weight:700;' : ''}${l.i ? 'cursor:pointer' : ''}">${esc(l.t)}</p>` : '<p class="g"></p>').join('')}
+      <div style="border-top:1px solid #333;margin-top:10px;padding-top:8px">${esc(D.insp)} · Reg ${esc(D.reg)}${D.ot ? ' · OT ' + esc(D.ot) : ''}${D.dt ? ' · DT ' + esc(D.dt) : ''}<br><span data-a="pics" style="cursor:pointer">Daily Site Pictures · ${n}</span></div></div>`;
   }
   function checkHTML(D) {      // what does not follow the instructions that are on; a tap opens the place
     const S = load().set, L = lint(D, S), own = S.custom.filter(c => c.on !== 0 && plain(c.t));
-    return `<div class="dvl">${L.length ? L.map(l => `<button type="button" class="dvlint" data-a="${l.at ? 'item' : l.id === 'hours' ? 'crew' : 'head'}" data-id="${l.at}"><i>!</i><span>${esc(l.what)}</span></button>`).join('') : '<div class="dvlint ok"><i>✓</i><span>Follows your instructions</span></div>'}${own.map(c => `<div class="dvlint"><i style="color:var(--muted)">·</i><span>${esc(c.t)}</span></div>`).join('')}</div>`;
+    return `<div class="dvl">${L.length ? L.map(l => `<button type="button" class="dvlint" data-a="${l.id === 'cap' ? 'pics' : l.at ? 'word' : l.id === 'hours' ? 'crew' : 'head'}" data-id="${l.at}"><i>!</i><span>${esc(l.what)}</span></button>`).join('') : '<div class="dvlint ok"><i>✓</i><span>Follows your instructions</span></div>'}${own.map(c => `<div class="dvlint"><i style="color:var(--muted)">·</i><span>${esc(c.t)}</span></div>`).join('')}</div>`;
   }
   function makeHTML(D) {
     const ready = OUT && OUT.day === D.day && OUT.at >= D.t, msg = MSGD === D.day ? MSG : '';
@@ -730,10 +759,16 @@ const VD = (() => {
   }
 
   async function act(a, x, el) {
-    const s = top(), D = D0(), it = s && s.id ? D.items.find(i => i.id === s.id) : null, done = (y) => { put(D); paint(y !== 0); };
+    const s = top(), D = D0(), it = D.items.find(i => i.id === ((s && s.id) || x.it)) || null, done = (y) => { put(D); paint(y !== 0); };
     if (a === 'back') return back();
     if (['head', 'crew', 'equip', 'rules'].includes(a)) return open(a);
     if (a === 'item') return x.id ? open('item', {id: x.id}) : open('head');
+    if (a === 'word') return open('word', {id: x.id});
+    if (a === 'pics') return open('pics');
+    if (a === 'tick') { const q = D.items.find(i => i.id === x.id); if (q) { q.done = q.done ? 0 : 1; put(D); } return paint(); }
+    if (a === 'noteon') { s.note = 1; paint(true); const n = $('dvnote'); return n && n.focus(); }
+    if (a === 'notex') { const snap = snapOf(D), had = plain(it.note); it.note = ''; s.note = 0; put(D); paint(true); return had ? toast('Note removed', D, snap) : undefined; }
+    if (a === 'addph') { try { return await shot(D, 'field:' + it.id); } catch (e) { alert(e.message || String(e)); return paint(true); } }
     if (a === 'shot' || a === 'imp') { try { return await (a === 'shot' ? shot : imp)(D, x.to); } catch (e) { alert(e.message || String(e)); return paint(true); } }
     if (a === 'fpick') { s.l[+x.v].on = el.checked ? 1 : 0; const n = s.l.filter(o => o.on).length, b = $('dvfadd'); b.disabled = !n; b.textContent = n ? `Add ${n}` : 'Add'; return; }
     if (a === 'fadd') { const l = s.l.filter(o => o.on), n = g => l.filter(o => o.g === g).length, m = mainOf(D, s.to), snap = s.snap || snapOf(D); take(D, s.to, l); put(D); ST.pop(); if (s.to === 'work' && top() && top().k === 'add') ST.pop(); paint();
@@ -747,16 +782,16 @@ const VD = (() => {
       if (k === 'work') return open('add'); if (k === 'ticket') return act('ticket', {}, el);
       if (!(top() && top().k === k)) open(k); const c = k === 'crew' ? [...D.crews].reverse().find(c => !c.ta) : mainCrew(D); return k === 'crew' && !c ? act('crewadd', {}, el) : act(k === 'crew' ? 'padd' : 'eadd', {c: c.id}, el); }
     if (a === 'fold') { s.open[x.v] = s.open[x.v] ? 0 : 1; return paint(true); }
-    if (a === 'nextopen') { const r = rowsOf(D).find(r => r.need); return r ? open(r.k, r.id ? {id: r.id} : {}) : undefined; }
+    if (a === 'nextopen') { const r = rowsOf(D).find(r => !r.ok); return r ? open(r.k, r.id ? {id: r.id} : {}) : undefined; }
     if (a === 'takeall') { const snap = snapOf(D), n = D.wait.reduce((k, w) => k + w.ph.length, 0); for (const w of D.wait) { const t = w.name || 'Work item'; D.items.push(blank(t, {rq: w.id})); } put(D); paint(); return toast(`${plural(n, 'photo')} added`, D0(), snap); }
-    if (a === 'next') { const n = nextOf(D, s); ST = []; if (n && !n.done) return open(n.k, n.id ? {id: n.id} : {}); paint(); if (!n) return;
+    if (a === 'next') { if (s.k === 'item' && it && !needOf(it)) { it.done = 1; put(D); } const n = nextOf(D, s); ST = []; if (n && !n.done) return open(n.k, n.id ? {id: n.id} : {}); paint(); if (!n) return;
       PART = 'report'; drawWork(); const m = $('dvmsg'); if (m) m.scrollIntoView({block: 'center'}); return act('word1', {}, el); }
     if (a === 'atx') { D.att = (D.att || []).filter(q => q.id !== x.v); bdel(x.v).catch(() => {}); return done(); }
     if (a === 'additem') return open('add');
     if (a === 'same') return open('same');
     if (a === 'set') { const [o, f] = x.f.split('.'); if (o === 'D') D[f] = x.v; else if (it) { it[f] = f === 'signed' ? +x.v : x.v; redraft(D, it); } return done(); }
-    if (a === 'ticket') { const id = uid(); D.items.push({id, src: '', title: '', hdr: '', own: {title: 1}, ta: 1, cco: '', signed: 1, why: '', tk: [], rng: 'own', sta: '', did: '', text: '', use: {}, refs: '', ph: []}); put(D); return open('item', {id}); }
-    if (a === 'take') { const w = D.wait.find(q => q.id === x.id); if (!w) return; const id = uid(), t = w.name || 'Work item'; D.items.push({id, src: '', rq: w.id, title: t, hdr: headOf(t), own: {title: 1, hdr: 1}, ta: 0, cco: '', signed: 1, why: '', tk: [], rng: 'own', sta: '', did: '', text: '', use: {}, refs: '', ph: []}); put(D); return open('item', {id}); }
+    if (a === 'ticket') { const id = uid(); D.items.push({id, src: '', title: '', hdr: '', own: {title: 1}, ta: 1, cco: '', signed: 1, why: '', tk: [], rng: 'own', sta: '', did: '', text: '', use: {}, rk: 1, refs: '', ph: []}); put(D); return open('item', {id}); }
+    if (a === 'take') { const w = D.wait.find(q => q.id === x.id); if (!w) return; const id = uid(), t = w.name || 'Work item'; D.items.push({id, src: '', rq: w.id, title: t, hdr: headOf(t), own: {title: 1, hdr: 1}, ta: 0, cco: '', signed: 1, why: '', tk: [], rng: 'own', sta: '', did: '', text: '', use: {}, rk: 1, refs: '', ph: []}); put(D); return open('item', {id}); }
     if (a === 'new' || a === 'newbid' || a === 'newact') { let t = (s.q || '').trim(), sta = '', refs = '';
       if (a === 'newbid') t = `${x.v} – ${DDR.bids[x.v][0]}`;
       if (a === 'newact') { const r = ((DAYS.find(d => d.date === D.day) || {}).rows || []).filter(r => !D.items.some(i => plain(i.title) === plain(r.feature || r.work)))[+x.v]; if (!r) return; t = bare(r.feature || r.work); sta = plain((r.sta || []).join('; ')); }
@@ -792,28 +827,30 @@ const VD = (() => {
     if (!it) return;
     if (a === 'ta') { it.ta = el.checked ? 1 : 0; if (!it.ta) D.crews = D.crews.filter(c => c.ta !== it.id || c.p.some(p => p.n)); redraft(D, it); return done(); }
     if (a === 'tkx') { it.tk = it.tk.filter(k => k !== x.v); bdel(x.v).catch(() => {}); return done(); }
-    if (a === 'rng') { it.rng = x.v; it.own.rng = 1; redraft(D, it); return done(); }
+    if (a === 'rng') { it.rng = x.v; it.own.rng = 1; if (s.open) s.open.chg = 0; redraft(D, it); return done(); }
     if (a === 'again') { delete it.own.text; redraft(D, it); return done(); }
     if (a === 'useprev') { it.text = it.prev; it.own.text = 1; return done(); }
-    if (a === 'use') { const k = +x.v; it.use[k] = el.checked ? 1 : 0; const q = srcOf(it);      // said as verified in the diary = checked on the stage (today only; a tick taken off here stays on the stage)
-      if (el.checked && D.day === TODAY && typeof st === 'function') { st(q.key, q.s, true).c[k] = true; save(); } redraft(D, it); return done(); }
+    if (a === 'use') { const k = +x.v, q = srcOf(it); lead(D, it); it.use[k] = el.checked ? 1 : 0; putCheck(D.day, q.key, q.s, k, el.checked); redraft(D, it); return done(); }      // a tick here is the tick on the Item Work card, both ways
     if (a === 'pon') { const p = it.ph.find(q => q.id === x.v); p.on = p.on ? 0 : 1; return done(); }
     if (a === 'up') { const k = D.items.indexOf(it); if (k > 0) { D.items.splice(k, 1); D.items.splice(k - 1, 0, it); } put(D); return back(); }
     if (a === 'drop') { if (it.src) D.gone[it.src] = 1; if (it.rq) D.gone['rq|' + it.rq] = 1; D.crews = D.crews.filter(c => c.ta !== it.id); D.items = D.items.filter(i => i !== it); for (const q of (D.att || []).filter(q => q.to === it.id)) bdel(q.id).catch(() => {}); D.att = (D.att || []).filter(q => q.to !== it.id); put(D); return back(); }
   }
   function typed(el) {      // a field changed: into the day, without drawing the screen again (the keyboard stays)
-    const f = el.dataset.f, x = el.dataset, s = top(); if (!f || !s) return; const D = D0(), it = s.id ? D.items.find(i => i.id === s.id) : null, v = el.value;
+    const f = el.dataset.f, x = el.dataset, s = top(); if (!f || !s) return; const D = D0(), it = D.items.find(i => i.id === (s.id || x.it)) || null, v = el.value;
     if (f === 'q') { s.q = v; const g = $('dvsug'); if (g) g.innerHTML = sug(v); return; }
     if (f === 'rule') { const c = load().set.custom.find(q => q.id === x.v); if (c) c.t = v; return keep(); }
     if (f.startsWith('D.')) D[f.slice(2)] = v;
     else if (f.startsWith('c.')) crewFor(D, x.c)[f.slice(2)] = v;
     else if (f.startsWith('p.')) { const p = crewFor(D, x.c).p.find(q => q.id === x.v); if (f === 'p.h') { if (v.trim()) p.h[x.i] = v.trim(); else delete p.h[x.i]; } else p[f.slice(2)] = v; }
     else if (f === 'e.x') crewFor(D, x.c).e.find(q => q.id === x.v).x = v;
+    else if (it && f === 'mv') { const q = srcOf(it), k = +x.v, on = it.use[k] === 1, tick = v.trim() && !on; lead(D, it); putCheck(D.day, q.key, q.s, k, tick ? true : undefined, v);      // a measured value ticks its line, as on the stage's own screen
+      if (tick) { it.use[k] = 1; const c = $('dvc' + k); if (c) c.checked = true; } redraft(D, it); }
     else if (it && f === 'cap') { const p = it.ph.find(q => q.id === x.v); p.cap = v; p.own = 1; }
     else if (it && f.startsWith('i.')) { const k = f.slice(2); it[k] = v; if (['title', 'hdr', 'text', 'refs'].includes(k)) it.own[k] = 1; if (k === 'hdr' && !v.trim()) delete it.own.hdr; if (k === 'sta') { it.rng = 'own'; it.own.rng = 1; }
       if (k === 'title' && !it.own.hdr) { it.hdr = headOf(taTitle(it)); const h = $('dvb').querySelector('[data-f="i.hdr"]'); if (h) h.value = it.hdr; }
       if (['sta', 'did', 'why', 'cco'].includes(k)) { if (k === 'cco' && it.ta && v.trim() && !/^CCO /.test(it.title)) { it.title = `CCO ${v.trim()} – ${it.title.replace(/^CCO \d* – /, '')}`; if (!it.own.hdr) it.hdr = headOf(taTitle(it)); for (const n of ['title', 'hdr']) { const e = $('dvb').querySelector(`[data-f="i.${n}"]`); if (e) e.value = it[n]; } }
         redraft(D, it); const t = $('dvtext'); if (t && !it.own.text) t.value = it.text; } }
+    if (it && f === 'i.sta') { const b = $('dvb').querySelector('.dvsta'), pl = $('dvb').querySelector('.dvpl'); if (b) b.textContent = plain(v) || 'Not set'; if (pl && pl.dataset.plan) { const per = perOf(v, pl.dataset.plan); pl.className = 'dvpl' + (per ? ' y' : ''); pl.textContent = per ? '✓ Per plan' : 'Not per plan'; } }
     const kd = el.closest('.dvkd'); if (kd && it && v.trim()) { kd.classList.remove('need'); const fl = kd.querySelector('.dvflag'); if (fl && f === 'i.sta') fl.remove(); }
     put(D); const nb = $('dvnext'); if (nb && !s.ta) nb.textContent = nextLabel(D, s);
   }
