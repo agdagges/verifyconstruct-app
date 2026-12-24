@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="561e42ebd16b">
+<meta name="vc-build" content="b4db2b75c459">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -162,10 +162,10 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .swr{position:absolute;top:0;right:0;bottom:0;width:116px;padding:0 0 0 12px;border:0;background:#b3261e;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;visibility:hidden}.swx.drag .swr,.swx.open .swr{visibility:visible}
 #undobar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],body.viewing #undobar,body.locked #undobar{display:none}#undobar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.swx>:first-child{transition:none}}
-.scards{display:flex;flex-direction:column;gap:12px}.scard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.scard.ok{border-color:var(--ok)}
-.scm{position:relative;display:block;width:100%;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left}button.scm{cursor:pointer}.scm[disabled]{cursor:default}.scm .im{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(150px,34vw,230px);object-fit:cover;object-position:top;background:var(--line);font-size:13px;color:var(--muted)}.scm .im svg{width:34px;height:34px;stroke:var(--muted);fill:none;stroke-width:1.5}
-.scm .nph{position:absolute;top:8px;right:8px;background:rgba(15,25,38,.82);color:#fff;border-radius:8px;padding:3px 9px;font-size:13px;font-weight:500}.scm .tb{display:block;padding:11px 12px 4px}.scm b{display:block;font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.scm .l{display:block;font-size:14px;line-height:1.35;color:var(--muted);margin-top:3px}
-.scf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;padding:0 12px 6px;min-height:36px;font-size:14px;color:var(--muted)}.scf .g{color:var(--ok);font-weight:600}.scf .a,.scf .lnk{color:var(--accent);font-weight:600;font-size:14px}
+.scard{background:var(--card)}.acts+.isarea{margin-top:16px}.seg+.isarea{margin-top:12px}
+.scm{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;background:none;border:0;padding:10px 12px;font:inherit;color:inherit;text-align:left}button.scm{cursor:pointer}.scm[disabled]{cursor:default}.scm .im{flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:8px;border:1px solid var(--line);box-sizing:border-box;object-fit:cover;background:var(--line);font-size:13px;color:var(--muted)}.scm .im svg{width:24px;height:24px;stroke:var(--muted);fill:none;stroke-width:1.5}
+.scm .tb{flex:1;min-width:0;display:block}.scm b{display:block;font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.scm .l{display:block;font-size:14px;line-height:1.35;color:var(--muted);margin-top:2px}
+.scf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;padding:0 12px 8px 76px;font-size:14px;color:var(--muted)}.scf .g{color:var(--ok);font-weight:600}.scf .a,.scf .lnk{color:var(--accent);font-weight:600;font-size:14px}
 #tabbar button[data-n]::before{content:attr(data-n);position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#b8480f;color:#fff;font-size:11.5px;font-weight:600;line-height:18px;text-align:center}
 #pbody img.big{width:100%;border-radius:8px;background:var(--line);min-height:120px}
 .zm{overflow:hidden;border-radius:8px;touch-action:pan-y}.zm img.big{display:block;transform-origin:50% 50%;will-change:transform;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -527,7 +527,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=aeea97908b3a"></script>
+<script src="field.js?v=4497249ac7b8"></script>
 <script src="diary.js?v=7f57da5ff570"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
@@ -573,7 +573,7 @@ async function copyFrom(el, msg) {
 }
 
 // ---- Daily Diary (user 12/22/26: "not in list format"): a calendar picks the day, a switch picks Activities (the contractor's work locations for the day; user's name, 12/22/26) or Item Stage (the day's stage sheets; user's name for them, 12/22/26), Activities as one list, a row each: title, stationing, description (user 12/22/26, replaces the activity tiles); Item Stage as tiles ----
-let DAYS = [], ROADS = [], LDET = false, DAY = null, PART = 'loc', LOPEN = '', CV = null, CFOLD = true;      // DAY = chosen day; LOPEN = the open location tile; CV = a date in the month or week shown; CFOLD = one week
+let DAYS = [], AREAS = null, ROADS = [], LDET = false, DAY = null, PART = 'loc', LOPEN = '', CV = null, CFOLD = true;      // DAY = chosen day; LOPEN = the open location tile; CV = a date in the month or week shown; CFOLD = one week
 const dOf = d => new Date(+('20' + d.slice(6)), d.slice(0, 2) - 1, +d.slice(3, 5));
 const ymd = d => '20' + d.slice(6) + d.slice(0, 2) + d.slice(3, 5);
 const wkday = d => new Date(+('20' + d.slice(6)), d.slice(0, 2) - 1, +d.slice(3, 5)).toLocaleDateString('en-US', {weekday: 'short'});
@@ -738,13 +738,36 @@ function actView(id) {
   return `<div class="av" role="dialog" aria-modal="true" aria-labelledby="avt"><div class="avtop"><button type="button" data-loback="1">◀ Back</button><span>Activities</span><small>${esc(wkday(DAY) + ' ' + DAY)}</small></div><div class="avb"><h3 class="avt" id="avt">${esc(r.feature || r.work)}</h3>${sta.map(s => `<p class="avs">${staHTML(s)}</p>`).join('')}${r.short ? `<p class="avd">${esc(r.short)}</p>` : ''}${thumbMap(r, id)}` +
     (to ? `<a class="btn avgo" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to)}&travelmode=driving" target="_blank" rel="noopener noreferrer">${NAVICON}Directions</a>` : '') + `</div></div>`;
 }
+// ---- One block per location (user 12/24/26: "separating the activities by locations so the list isn't unorganized"; "organizing the Item work section"): Activities and
+// Item Work are drawn under the register's areas (today.json areas: [name, first station, last station] south to north, and the area of each feature's diagram), the
+// label of Item status over the same block of rows. A thing the register does not place goes to the area its station falls in or is within 1,500 ft of; farther out,
+// under the cross streets around it (the names Item status uses); with no known place, under "Other", last.
+const ordOf = f => GPS ? GPS.order(f) : f;
+function areaAt(c) { if (c == null || !isFinite(c)) return 'Other'; let best = '', bd = 1500;
+  for (const [n, lo, hi] of AREAS ? AREAS.list : []) { const a = ordOf(lo), b = ordOf(hi), d = c < a ? a - c : c > b ? c - b : 0; if (d < bd || (d === bd && !best)) { best = n; bd = d; } }
+  return best || (GPS ? GPS.areaOf(c) : 'Other'); }
+function itemPos(it) {      // where a diagram is along I-15, in the order the stations run; a ramp line's stations are carried over to the main line
+  const p = it && parseItem(it); if (!p || !GPS) return null; if (p.line === GPS.lines[0]) return (p.ca + p.cb) / 2;
+  const m = (p.a + p.b) / 2; try { const q = GPS.point(p.line, m), r = q && GPS.stationNE(q[0], q[1]); if (r && r.A) return GPS.order(r.A[1]); } catch (e) {}
+  const near = STN ? STN.items.filter(r => r.a && r.b && r.b[0] === p.line).sort((u, v) => Math.abs(u.b[1] - m) - Math.abs(v.b[1] - m))[0] : null;      // else where the station list puts that line's items
+  return near ? (near.a[0] + near.a[1]) / 2 : null; }
+const itemArea = it => (AREAS && AREAS.keys[it.key]) || areaAt(itemPos(it));
+function rowArea(r) { if (r.area) return r.area; if (r.c != null) return areaAt(r.c); const it = r.key && ITEMS.find(i => i.key === r.key); return it ? itemArea(it) : 'Other'; }
+function byArea(l) {      // l: [{a: area, c: station or null, ...}] in the order to keep inside a block; the blocks run south to north
+  const G = new Map(), at = (a, c) => { const k = AREAS ? AREAS.list.find(x => x[0] === a) : null; return k ? ordOf(k[1]) : a === 'Other' || c == null ? Infinity : c; };
+  for (const o of l) { if (!G.has(o.a)) G.set(o.a, {a: o.a, p: at(o.a, o.c), l: []}); G.get(o.a).l.push(o); }
+  return [...G.values()].sort((u, v) => u.p - v.p); }
+function workHTML(d) {      // Item Work of a day: rows from field.js (cardRow), south to north inside each block
+  const l = VF.dayCards(d).map((card, i) => { const k = card.kind === 'pdf' ? card.s.item : card.kind === 'rq' ? card.x.item_key : card.item, it = (k && ITEMS.find(x => x.key === k)) || (card.kind === 'rq' && card.x.item ? {title: card.x.item, loc: [], key: ''} : null); return {card, i, a: it ? itemArea(it) : 'Other', c: it ? itemPos(it) : null}; });      // a photo with no diagram yet is placed by the item it was sent for
+  return byArea(l).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts scards">${g.l.sort((u, v) => (u.c ?? Infinity) - (v.c ?? Infinity) || u.i - v.i).map(o => VF.cardRow(o.card)).join('')}</div>`).join(''); }
 // ---- Activities the inspector adds himself (what the contractor told him that is not on the day's list): kept on the phone, per day
 let ACTS = {}, AADD = null; try { ACTS = JSON.parse(localStorage.getItem('vc-acts-v1') || '{}') || {}; } catch (e) {}      // AADD: the open Add activity panel {mode: '' | 'same' | 'paste', q}
 const actsKeep = () => { try { localStorage.setItem('vc-acts-v1', JSON.stringify(ACTS)); } catch (e) {} };
 const regRows = d => (DAYS.find(x => x.date === d) || {rows: []}).rows;
 function actRow(a, d) {      // an added activity as a row: its map and plan sheets come from the station list entry or the activity it was copied from
   const base = a.from ? rowOf(a.from) : null, rec = !base && STN && a.rt ? STN.items.find(x => x.t === a.rt && recSta(x) === a.rs) : null;
-  return {feature: a.t, sta: a.sta || [], short: a.short || '', work: a.work || '', key: a.key || (base && base.key) || '', added: a.id, map: base ? base.map : rec ? rec.m : null, docs: base ? base.docs : rec ? rec.d : null, fwy: base ? base.fwy : rec ? rec.w : '', ll: base ? base.ll : ''};
+  const c = rec && rec.a ? (rec.a[0] + rec.a[1]) / 2 : null;
+  return {feature: a.t, sta: a.sta || [], short: a.short || '', work: a.work || '', key: a.key || (base && base.key) || '', added: a.id, area: base ? base.area : '', c, map: base ? base.map : rec ? rec.m : null, docs: base ? base.docs : rec ? rec.d : null, fwy: base ? base.fwy : rec ? rec.w : '', ll: base ? base.ll : ''};
 }
 const northKey = r => { const m = r.map; if (m) for (const g of Object.values(m)) if (Array.isArray(g) && g[0]) { const p = Array.isArray(g[0][0]) ? g[0][0] : g[0]; if (isFinite(+p[0])) return +p[0]; } return Infinity; };      // the map's x runs south to north along I-15
 const dayRows = d => [...regRows(d).map((r, i) => ({r, id: d + '|' + i})), ...(ACTS[d] || []).map(a => ({r: actRow(a, d), id: d + '|a' + a.id}))].map((x, n) => ({...x, n, k: northKey(x.r)})).sort((a, b) => a.k - b.k || a.n - b.n);      // south to north, the order they are driven (user 12/24/26)
@@ -768,7 +791,7 @@ function aaHTML() {
 }
 const aaDraw = () => { const e = $('aares'); if (e && AADD) e.innerHTML = aaHTML(); };
 const actsHTML = () => { const l = dayRows(DAY);
-  return (l.length ? `<div class="acts">${l.map(x => locTile(x.r, x.id, DAY)).join('')}</div>` : '') + (AADD ? `<div class="aadd"><div class="aah"><input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><button type="button" data-aaclose="1" aria-label="Close">×</button></div><div id="aares">${aaHTML()}</div></div>` : `<button type="button" class="dvadd" data-actadd="1">+ Add activity</button>`); };
+  return byArea(l.map(x => ({x, a: rowArea(x.r), c: x.r.c}))).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts">${g.l.map(o => locTile(o.x.r, o.x.id, DAY)).join('')}</div>`).join('') + (AADD ? `<div class="aadd"><div class="aah"><input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><button type="button" data-aaclose="1" aria-label="Close">×</button></div><div id="aares">${aaHTML()}</div></div>` : `<button type="button" class="dvadd" data-actadd="1">+ Add activity</button>`); };
 const SHEETICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4"/></svg>';
 function calendar(all, locs, shs) {
   const y = CV.getFullYear(), m = CV.getMonth(), first = CFOLD ? new Date(y, m, CV.getDate() - CV.getDay()) : new Date(y, m, 1), n = CFOLD ? 7 : new Date(y, m + 1, 0).getDate(), last = new Date(first.getFullYear(), first.getMonth(), first.getDate() + n - 1);
@@ -803,7 +826,7 @@ function drawWork() {
   const av = part === 'loc' && LOPEN ? actView(LOPEN) : ''; if (!av) LOPEN = '';
   $('work').innerHTML = av || dateBar() + (CFOLD ? '' : calendar(all, locs, shs)) +
     `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Activities</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Work</button><button type="button" data-part="diary" aria-pressed="${part === 'diary'}">Diary Input</button><button type="button" data-part="report" aria-pressed="${part === 'report'}">Diary Report</button></div>` +
-    (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? actsHTML() : nc ? `<div class="scards">${VF.cardsHTML(DAY)}</div>` : '<p class="hint">No Item Work for this day.</p>');
+    (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? actsHTML() : nc ? workHTML(DAY) : '<p class="hint">No Item Work for this day.</p>');
   VF.sheetThumbs($('work')); VF.thumbs($('work')); swShow(); if (part === 'diary' || part === 'report') VD.section();
   if (keepF) { const e = $(keepF.id); if (e) { e.focus({preventScroll: true}); try { e.setSelectionRange(keepF.a, keepF.b); } catch (x) {} } }      // a redraw while he types in Add activity keeps the box
   if (part !== 'sheet' || DAY !== TODAY) $('mine').style.display = 'none';
@@ -2218,7 +2241,7 @@ async function tryCode(code) {      // true when the code opens the file index
 }
 function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); liveBoot(); draw(); }).catch(() => {});
-  getJSON('today.json').then(d => { DAYS = d.days || []; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; QTY = d.qty || {}; VD.data(d.ddr); drawWork(); draw(); rfiNote(); nearCard(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
+  getJSON('today.json').then(d => { DAYS = d.days || []; AREAS = d.areas && d.areas.list ? d.areas : null; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; QTY = d.qty || {}; VD.data(d.ddr); drawWork(); draw(); rfiNote(); nearCard(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
     BUNDLE = d; ITEMS = VF.merge(d); upAt(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
     draw(); route(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendHeal().then(pendRun);
