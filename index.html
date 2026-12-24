@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="48d9b14c7088">
+<meta name="vc-build" content="2673162330a6">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -91,7 +91,7 @@ body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[dat
 .isf{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:8px 12px 8px 8px;min-height:60px;font:inherit;font-weight:600;font-size:16px;color:inherit;text-align:left;cursor:pointer;box-sizing:border-box}.isf:first-child,.isr:first-child{border-top:0}
 .isf .sth{width:66px}.isf>span:not(.sth){flex:1;min-width:0}.isf>span:first-child:not(.sth){padding-left:6px}.isf i{color:var(--muted);font-style:normal;font-size:18px;width:14px;text-align:center}.isf[aria-expanded="true"] i{transform:rotate(90deg)}
 .isst{border-top:1px solid var(--line);padding:10px 12px 4px}.isfo .isarea{margin:0;padding:10px 12px 4px;border-top:1px solid var(--line);font-size:13px}.isfo .isf{min-height:48px;padding-left:12px;font-size:15px}.isfo .hint{padding:0 12px 12px}.isfo{border-bottom:2px solid var(--line)}.isg>.isfo:last-child{border-bottom:0}
-.ish{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}.isadd{background:none;border:1px solid var(--ok);color:var(--ok);border-radius:9px;width:44px;height:40px;font:400 24px/1 var(--body);cursor:pointer;align-items:center;justify-content:center;padding:0 0 3px;flex:none}.isdb{margin-bottom:10px}.isdb .dd{cursor:default}
+.ish{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}.isadd{background:none;border:1px solid var(--ok);color:var(--ok);border-radius:9px;width:44px;height:40px;font:400 24px/1 var(--body);cursor:pointer;align-items:center;justify-content:center;padding:0 0 3px;flex:none}
 .isbar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;margin:0 0 6px}.isbar i{display:block;box-sizing:border-box}.b-built{background:var(--btn)}.b-building{background:#8fa3b8}.b-not{background:var(--line)}.b-open{border:1.5px dashed var(--muted);border-radius:0 4px 4px 0}
 .isk{display:flex;flex-wrap:wrap;gap:2px 4px}.isk button,.isk span{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid transparent;border-radius:9px;padding:4px 8px 4px 6px;font:inherit;font-size:13px;color:var(--muted);min-height:36px;box-sizing:border-box}.isk button{cursor:pointer}.isk i{width:10px;height:10px;border-radius:3px;flex:none;box-sizing:border-box}.isk [aria-pressed="true"]{border-color:var(--line);background:var(--paper);color:var(--ink);font-weight:600}
 .isr{display:flex;align-items:center;flex-wrap:wrap;gap:0 10px;border-top:1px solid var(--line);padding:0 12px}.isc{flex:1;min-width:0}.isw{display:flex;flex-direction:column;gap:2px;width:100%;min-height:56px;box-sizing:border-box;text-align:left;background:none;border:0;padding:9px 0;font:inherit;color:inherit;justify-content:center}button.isw,.isr.go{cursor:pointer}
@@ -314,10 +314,9 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 </style>
 <section class="tab" id="t-diagrams" aria-labelledby="h-items">
   <div class="ish"><h2 id="h-items">Diagrams</h2><button type="button" class="isadd" id="rqbtn" aria-label="New diagram" style="display:none">+</button></div>
-  <div class="seg" id="isseg" style="grid-template-columns:repeat(2,minmax(0,1fr))" role="group" aria-label="Which items"><button type="button" data-is="today" aria-pressed="true">Today</button><button type="button" data-is="all" aria-pressed="false">All items</button></div>
-  <div id="isq" hidden></div>
-  <label class="sr" for="q">Search items</label>
+  <label class="sr" for="q">Search diagrams</label>
   <input class="txt" style="flex:none" id="q" type="search" placeholder="Item, station, sheet (D-23) or bid item" autocomplete="off">
+  <div id="isq" hidden></div>
   <div id="list"></div>
   <p id="empty">Nothing matches. Clear the search.</p>
 </section>
@@ -540,7 +539,7 @@ const TABS = ['verify', 'diagrams', 'daily', 'more'];      // user 12/22/26: Ver
 // ---- A switch stays as the inspector left it (user, 12/24/26: "Anytime the inspector makes a toggle save this toggle so they don't have to keep readjusting"): every switch,
 // fold and view choice the inspector sets by hand is written here when it changes and read when its screen is drawn, on this phone, with no end date. PREF.get(name, value before
 // the first change). Names: photos (the field photo collage on a stage, on at first), obs and refs (the two folds of a stage's checklist), rft (RFI log tab), shf (sheet list), rfi and note (the RFI row and the Note row of a full diagram),
-// dv:<fold> (folds of a Diary Input screen). Older switches keep their own entries: vc-live, vc-isv, vc-cvfold. A new switch is added here when it is built (rules/Standing_Rules.md).
+// dv:<fold> (folds of a Diary Input screen). Older switches keep their own entries: vc-live, vc-cvfold (vc-isv, the Today / All items switch of the Diagrams tab, is gone since 12/24/26). A new switch is added here when it is built (rules/Standing_Rules.md).
 const PREF = (() => { let P = {}; try { P = JSON.parse(localStorage.getItem('vc-prefs') || '{}') || {}; } catch (e) {} return {get: (k, d) => Object.prototype.hasOwnProperty.call(P, k) ? P[k] : d, set(k, v) { P[k] = v; try { localStorage.setItem('vc-prefs', JSON.stringify(P)); } catch (e) {} }}; })();
 
 // ---- the last 60 days on this phone (the permanent record is in field.js): MEM[date] = {t, items: {key: {stage: {c: {check: true}, m: {check: value}, x: {text: {c, m}}, note}}}} ----
@@ -965,7 +964,7 @@ function hit(i, q) {      // null = no match; '' = matches the card itself; othe
 // button, isEst). An item with stored facts (tools/facts) builds fast, but like every other only after the inspector's Build tap (12/23/26). "Always build diagrams even if they have RFI
 // points. But mention the part that was an rfi always": each row says how many RFI points it has and a tap names them; the RFI log is in More.
 // today.json carries the list (status, from tools/facts/status.py) and the pictures (pics). ----
-let STATUS = null, ISV = 'today', ISF = '', FAM = PREF.get('isfam', '') || null, ISD = ''; try { ISV = localStorage.getItem('vc-isv') === 'all' ? 'all' : 'today'; } catch (e) {}
+let STATUS = null, ISF = '', FAM = PREF.get('isfam', '') || null;
 const PILL = {built: ['sb', 'Built'], building: ['sg', 'Building'], not: ['', 'Not built']}, FAMS = [
   ['Paving', [['MVP', 'MVP'], ['JPCP', 'JPCP'], ['HMA Dike', 'HMA dike'], ['Access Road', 'Access road']]],
   ['Drainage', [['Drainage System', 'Drainage systems']]],
@@ -1002,36 +1001,22 @@ const ISM = {built: 'Built', building: 'Building', not: 'Not built'}, isMark = k
 function isBar(q, w) {      // how far a build is, from how long builds of its kind have taken; nothing for one that waits
   if (!q || !/^(about|taking)/.test(w)) return ''; const p = (Date.now() - (q.t0 || q.at)) / 60000 / VF.est(q.fast); return `<div class="ispb" aria-hidden="true"><i style="width:${Math.round(Math.min(.95, Math.max(.04, p)) * 100)}%"></i></div>`; }
 function isRow(r, h) {
-  const s = r.it ? lastStage(r.it.key) : -1, w = r.state === 'building' ? isWait(r) : '';
+  const w = r.state === 'building' ? isWait(r) : '';
   const body = `<span class="t">${esc(r.title)}</span>${r.sub ? `<span class="l">${staHTML(r.sub)}</span>` : ''}${h && h.t ? `<span class="hit">${esc(h.t)}</span>` : ''}${r.state === 'building' ? `<span class="l" data-run>${esc(['Building', w].filter(Boolean).join(' · '))}</span>` : r.stopped ? '<span class="l">Stopped</span>' : ''}`;
-  const main = r.it ? `<button type="button" class="isw" data-key="${esc(r.key)}"${h && h.s !== undefined ? ` data-stage="${h.s}"` : s >= 0 ? ` data-stage="${s}"` : ''}>${body}</button>` : `<div class="isw"${r.state === 'building' ? ' tabindex="0" aria-keyshortcuts="Delete"' : ''}>${body}</div>`;
+  const main = r.it ? `<button type="button" class="isw" data-key="${esc(r.key)}" data-stage="${h && h.s !== undefined ? h.s : 0}">${body}</button>` : `<div class="isw"${r.state === 'building' ? ' tabindex="0" aria-keyshortcuts="Delete"' : ''}>${body}</div>`;
   const act = r.state === 'not' && VF.on() ? `<button type="button" class="btn alt sm bld" data-ask="${esc(r.ask[0])}" data-asks="${esc(r.ask[1])}">Build · ${VF.est(r.st && r.st.state === 'ready')} min</button>` : r.rq && r.rq.status === 'needs info' ? '<button type="button" class="btn alt sm" data-rqs1="1">Answer</button>' : '', stop = r.state !== 'building' || !VF.on() ? '' : r.rq ? (r.rq.status === 'waiting for Mac' ? '' : r.rq.id) : '';
   const row = `<div class="isr${r.it ? ' go' : ''}">${isMark(r.state)}<div class="isc">${main}</div><span class="isa">${r.rf.length ? `<button type="button" class="rfb" data-rfi="${esc(r.key)}" aria-label="${pts(r.rf.length)}">RFI ${r.rf.length}</button>` : ''}${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}${r.it ? '<span class="ago" aria-hidden="true">›</span>' : ''}</span>${isBar(r.rq, w)}</div>`;
   return stop ? `<div class="swx" data-sw="is:${esc(stop)}">${row}<button type="button" class="swr" data-stop="${esc(stop)}" data-stopt="${esc(r.title)}">Remove</button></div>` : row;
 }
 const isGrp = l => `<div class="isg">${l.join('')}</div>`;
-const isDays = () => DAYS.filter(x => ymd(x.date) <= ymd(TODAY)).sort((a, b) => ymd(a.date) < ymd(b.date) ? 1 : -1), isDay = () => isDays()[0] || null;      // today's activities, or the latest day that has any
-const isPick = () => { const l = isDays(); return l.find(d => d.date === ISD) || l[0] || null; };      // the day the Today view shows: the latest, until the arrows of its date line pick another
-function todayRows(day) {
-  return (day ? day.rows : []).map(r => { const it = itemFor(r), s = it ? null : stFor(r.feature), rq = !it && VF.on() && VF.rqFor(r.feature);
-    return {key: it ? it.key : s ? s.id : '', title: r.feature || r.work, sub: (r.sta || [])[0] || r.short || '', why: '', state: it ? 'built' : rq ? 'building' : 'not',
-      it, st: s, rq, stopped: !it && !rq && VF.on() && !!VF.stopFor(r.feature), rf: it ? rfBuilt(it.key) : (s && s.rf) || [], ask: [r.feature || r.work, [r.fwy, r.loc, r.side].filter(Boolean).join(' · ')]}; });
-}
 function isTick() { if (TAB === 'diagrams') draw(); }      // called when the requests on the service were read
 setInterval(() => { if (TAB === 'diagrams' && document.visibilityState === 'visible' && $('t-diagrams').querySelector('[data-run]')) draw(); }, 60000);
 function draw() {
   if (SW.on) { SW.wait = true; return; }      // not under a finger that is swiping a row
   queueMicrotask(swShow);      // a row swiped open stays open
-  const all = ISV === 'all', q = all ? $('q').value.trim().toLowerCase() : '';
+  const q = $('q').value.trim().toLowerCase();
   $('isq').innerHTML = VF.runHTML(); $('isq').hidden = !$('isq').innerHTML;      // every build, waiting or running, always at the top (user, 12/24/26)
-  for (const b of $('isseg').children) b.setAttribute('aria-pressed', b.dataset.is === ISV);
-  $('q').style.display = all ? '' : 'none'; $('empty').style.display = 'none'; $('rqbtn').style.display = VF.on() ? 'inline-flex' : 'none';
-  if (!all) {      // the date line of Daily Diary, without the month: the arrows go through the days that have activities
-    const days = isDays(), day = isPick(), i = days.indexOf(day), rows = todayRows(day);
-    $('list').innerHTML = !day ? '<p class="hint">No activities yet.</p>'
-      : `<div class="dbar isdb"><button type="button" data-isd="${i + 1}" aria-label="Day before"${i < days.length - 1 ? '' : ' disabled'}>◀</button><span class="dd" style="display:flex;align-items:center;justify-content:center;min-height:44px">${day.date === TODAY ? 'Today' : wkday(day.date)} ${day.date}</span><button type="button" data-isd="${i - 1}" aria-label="Day after"${i > 0 ? '' : ' disabled'}>▶</button></div>${isGrp(rows.map(r => isRow(r)))}`;
-    return;
-  }
+  $('empty').style.display = 'none'; $('rqbtn').style.display = VF.on() ? 'inline-flex' : 'none';
   const rows = isRows();
   if (q) {      // search looks through every item
     const named = r => r.title.toLowerCase().includes(q) ? 2 : r.sub.toLowerCase().includes(q) ? 1 : 0, top = new Set(rows.filter(named).map(r => r.type));      // items whose own name or station matches come first
@@ -1052,10 +1037,10 @@ const TYPEICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4
 function famHTML(rows, at) {      // the open type: its bar (Built, Building, Not built; a tap on a name filters) and its items south to north under cross-street headings, in the same rows
   const mine = rows.filter(r => r.type === FAM), read = !!(STATUS && STATUS.types.some(t => t.type === FAM)), n = k => mine.filter(r => r.state === k).length, C = [['built', n('built')], ['building', n('building')], ['not', n('not')]];
   const bar = `<div class="isst"><div class="isbar" aria-hidden="true">${C.filter(c => c[1]).map(([k, v]) => `<i class="b-${k}" style="flex:${v}"></i>`).join('')}${read ? '' : `<i class="b-open" style="flex:${Math.max(3, mine.length)}"></i>`}</div><div class="isk">${C.map(([k]) => `<button type="button" data-f="${k}" aria-pressed="${ISF === k}"><i class="b-${k}"></i>${ISM[k]}</button>`).join('')}${read ? '' : '<span><i class="b-open" style="border-radius:3px"></i>Plans not read</span>'}</div></div>`;
-  const day = isDay(), td = day && day.date === TODAY ? new Set(todayRows(day).map(r => r.key).filter(Boolean)) : new Set(), show = mine.filter(r => !ISF || r.state === ISF), pin = show.filter(r => td.has(r.key)), G = new Map();
-  for (const r of show.filter(r => !td.has(r.key)).sort((a, b) => at(a) - at(b) || a.title.localeCompare(b.title, undefined, {numeric: true}))) { const s = sOrd(r), g = s == null || !GPS ? (r.line && r.line !== 'A' ? 'Ramps' : 'Other') : GPS.areaOf(s); if (!G.has(g)) G.set(g, []); G.get(g).push(r); }
-  const slow = !ISF && read ? show.filter(r => r.state === 'not') : [], fold = slow.length > 6;      // many without a diagram: one line at the end; a tap on Not built lists them
-  let h = bar + (pin.length ? `<p class="isarea">In today's work</p>${pin.map(r => isRow(r)).join('')}` : '');
+  const show = mine.filter(r => !ISF || r.state === ISF), G = new Map();
+  for (const r of show.sort((a, b) => at(a) - at(b) || a.title.localeCompare(b.title, undefined, {numeric: true}))) { const s = sOrd(r), g = s == null || !GPS ? (r.line && r.line !== 'A' ? 'Ramps' : 'Other') : GPS.areaOf(s); if (!G.has(g)) G.set(g, []); G.get(g).push(r); }
+  const fold = !ISF && show.some(r => r.state === 'not');      // the list is the diagrams; items with none yet are behind one line at the end (a tap lists them with their Build buttons)
+  let h = bar;
   for (const [g, l] of G) { const v = fold ? l.filter(r => r.state !== 'not') : l; if (v.length) h += `<p class="isarea" data-area="${esc(g)}">${esc(g)}</p>${v.map(r => isRow(r)).join('')}`; }
   if (fold) h += `<button type="button" class="isf" data-f="not"><span>Not built</span><i aria-hidden="true">›</i></button>`;
   if (!show.length) h += '<p class="hint">None right now.</p>';
@@ -1075,7 +1060,7 @@ function rfiAll() {      // the same point on several items once
 }
 const RST = {open: 'Open', sent: 'Sent', answered: 'Answered'}, rfiSay = o => o.s === 'open' ? 'Open' : `${RST[o.s]}${o.no ? ` · RFI ${o.no}` : ''}${o.d ? ` · ${o.d}` : ''}`;
 function rfiItem(key) {
-  const r = isRows().find(x => x.key === key) || todayRows(isPick()).find(x => x.key === key); if (!r) return; const st = VF.rfis();
+  const r = isRows().find(x => x.key === key); if (!r) return; const st = VF.rfis();
   VF.page(r.title, `<span class="hint">${pts(r.rf.length)}${r.it ? '. The diagram states them on its pages.' : '. The diagram will state them on its pages.'}</span>` + r.rf.map(([, t, x, g]) => { const o = st[rfiId(t, x)] || {s: 'open'}; return `<div class="cardx"><b>${esc(t)}</b><span style="font-size:14.5px;line-height:1.45">${esc(x)}</span><span class="hint">${[g && /\d/.test(g) ? `Stage ${esc(g)}` : '', esc(rfiSay(o)), o.a ? esc('Answer: ' + o.a) : ''].filter(Boolean).join(' · ')}</span></div>`; }).join(''));
 }
 let RFT = RST[PREF.get('rft', 'open')] ? PREF.get('rft', 'open') : 'open';      // the tab last looked at (PREF)
@@ -1111,14 +1096,13 @@ $('runs').addEventListener('click', e => { const b = e.target.closest('button');
 $('isq').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 $('list').addEventListener('click', e => {
   const c = k => e.target.closest(k), fm = c('[data-fam]'); if (fm) return openFam(fm.dataset.fam);
-  const dd = c('[data-isd]'); if (dd) { const d = isDays()[+dd.dataset.isd]; if (d) { ISD = d.date; draw(); } return; }
   const k = c('[data-f]'); if (k) { ISF = ISF === k.dataset.f ? '' : k.dataset.f; draw(); if (!k.closest('.isst')) { const head = [...$('list').querySelectorAll('[data-fam]')].find(e => e.dataset.fam === FAM); if (head) head.scrollIntoView({block: 'start'}); } return; }
   const rf = c('[data-rfi]'); if (rf) return rfiItem(rf.dataset.rfi); if (c('[data-rqs1]')) return VF.request(); const ap = c('[data-rqadd]'); if (ap) return VF.waitPage(ap.dataset.rqadd); const sp = c('[data-stop]'); if (sp) return VF.stopAsk(sp.dataset.stop, sp.dataset.stopt);
   const a = c('[data-ask]'); if (a) { a.disabled = true; const s = stFor(a.dataset.ask); (s && s.state === 'ready' ? VF.fastBuild(s) : VF.askBuild(a.dataset.ask, a.dataset.asks)).then(draw).catch(() => { a.disabled = false; }); return; }
   const b = c('.isw[data-key]') || (c('.isr.go') && !c('button') ? c('.isr.go').querySelector('.isw[data-key]') : null); if (b) { FAMY = scrollY; openItem(b.dataset.key, b.dataset.stage === undefined ? -1 : +b.dataset.stage); }      // the whole row of a built item opens it, its › included
 });
 let FAMY = 0;      // where the list was when a diagram was opened from it
-$('isseg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { ISV = b.dataset.is; ISF = ''; try { localStorage.setItem('vc-isv', ISV); } catch (x) {} draw(); } });
+
 $('rfiopen').addEventListener('click', () => rfiLog());
 $('q').addEventListener('input', draw);
 addEventListener('claude:export', e => e.detail.setRows('#list', ITEMS.map(i => ({'Item': i.title, 'Type': i.type, 'Location': i.loc.join(' · '), 'Stages': i.stages.join('; ')}))));
