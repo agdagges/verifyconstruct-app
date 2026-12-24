@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="0c1429e196dc">
+<meta name="vc-build" content="b3e38b297431">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -513,7 +513,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=d2534c848158"></script>
+<script src="field.js?v=25b3960e18d7"></script>
 <script src="diary.js?v=37c5eb6ef579"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
@@ -767,8 +767,15 @@ for (const id of SWL) $(id).addEventListener('keydown', e => { const c = e.targe
 $('undogo').addEventListener('click', () => VF.unremove());
 let CARD = null;      // {day, item, stage}: the Item Stage card the diagram was opened from; its photos show above that stage
 function openCard(day, item, stage) { CARD = {day, item, stage}; TAB = 'daily'; PART = 'sheet'; DAY = `${day.slice(5, 7)}/${day.slice(8)}/${day.slice(2, 4)}`; CV = dOf(DAY); CFOLD = true; LOPEN = ''; openItem(item, stage, true); }
+// A field photo opens to its stage's section and the checklist, nothing else (user, 12/23/26: "When i click on a field photo all I want to see is the section that matches the field photo stage the best and a
+// checklist I can check for verification"). The rest of the stage (photos, other views, note, references, RFI points) is one tap below: "Photos and full diagram".
+let FOC = false;
+function focusDraw(d, w, s) {
+  d.body.classList.toggle('vc-focus', FOC); let b = d.getElementById('vc-all'); if (!b) { b = d.createElement('button'); b.type = 'button'; b.id = 'vc-all'; b.className = 'vc-btn alt'; d.getElementById('checks').parentNode.after(b); b.onclick = () => { FOC = false; focusDraw(d, w, w.CIDV.state().st); w.scrollTo(0, 0); }; }
+  const n = (w.B.rfis || []).filter(r => (String(r.stages || '').match(/\d+/g) || []).map(Number).includes(s + 1)).length; b.textContent = 'Photos and full diagram' + (n ? ` · ${plural(n, 'RFI point')}` : '');
+}
 function showDay(d) { DAY = d; CV = dOf(d); CFOLD = true; LOPEN = ''; PART = 'sheet'; if (location.hash === '#daily') route(); else location.hash = 'daily'; }
-function openItem(key, stage, card) { if (!card) CARD = null; location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
+function openItem(key, stage, card) { FOC = !!card; if (!card) CARD = null; location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
 for (const id of ['work', 'minelist', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
 wireBig(); wireIn();
 $('work').addEventListener('toggle', e => { if (e.target.dataset.ldet) LDET = e.target.open; }, true);
@@ -977,7 +984,7 @@ $('back').addEventListener('click', () => { location.hash = TAB; });
 addEventListener('hashchange', route);
 
 // ---- the stage screen: the diagram's own page, with tick boxes and measured values added to its rows and the long sections folded ----
-function goStage(n) { try { const w = $('frame').contentWindow; if (w.CIDV && n >= 0 && n < w.B.stages.length) { w.CIDV.go(n); w.scrollTo(0, 0); } } catch (e) {} }
+function goStage(n) { try { const w = $('frame').contentWindow; if (w.CIDV && n >= 0 && n < w.B.stages.length) { if (FOC) w.document.body.classList.add('vc-focus'); w.CIDV.go(n, FOC ? 'sec' : undefined); w.scrollTo(0, 0); } } catch (e) {} }
 function enhance(it, want) {
   let w, d; try { w = $('frame').contentWindow; d = $('frame').contentDocument; if (!d || !w.B || !w.CIDV || !d.getElementById('checks')) return; } catch (e) { return; }
   if (d.getElementById('vc-style')) return;
@@ -1011,6 +1018,8 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
 #sheet .p{background:var(--card)}.vc-mv,#vc-card textarea{background:var(--bg);border-color:var(--line)}.vc-btn.alt{background:none;border-color:var(--line);color:var(--ink)}#vc-msg,.vc-shl,#vc-qty .qs,#vc-qty .qr span:first-child{color:var(--mut)}#vc-qty .qc,#vc-qty .qe+.qe{border-color:var(--line)}
 [style*="color:#555"],[style*="color:#666"],[style*="color:#888"]{color:var(--mut)!important}[style*="color:#c62828"]{color:var(--red)!important}[style*="color:#2e7d32"]{color:var(--grn)!important}}`;
   css.textContent += '@media (prefers-color-scheme:dark){#vc-rfi details{background:#33201f;border-color:#6d3b37;color:#ffb0a8}#vc-rfi details>div{color:var(--ink)}}';
+  css.textContent += `#vc-all{display:none;width:100%;margin:12px 0 0}.vc-focus #vc-all{display:block}.vc-focus header,.vc-focus #strip,.vc-focus #prev,.vc-focus #next,.vc-focus #photo,.vc-focus #tabs,.vc-focus #vt,.vc-focus #vn,.vc-focus #hint,.vc-focus #vc-photos,.vc-focus #vc-rfi,.vc-focus #vc-qty,.vc-focus #vc-card,.vc-focus #more,.vc-focus #foot,.vc-focus .vc-fold:not(.mh),.vc-focus .vc-ref{display:none!important}
+.vc-focus .row.vc-obs{display:flex}.vc-focus .mh.vc-fold{cursor:default;pointer-events:none}.vc-focus .mh.vc-fold::after{content:""}.vc-focus .row:not(.vc-on) .vc-mv{display:none}.vc-focus .vc-cb{width:28px;height:28px}@media (max-width:520px){.card.vw .leg{padding-left:12px;padding-right:12px}}@media (prefers-color-scheme:dark){.row .sy svg *{stroke:#8fbcf0}}`;
   d.head.appendChild(css);
   const box = d.getElementById('checks'), cardEl = box.parentNode, lbls = [...cardEl.querySelectorAll('.lbl')], refs = d.getElementById('refs'), bids = d.getElementById('bids');
   const rt = d.createElement('button'); rt.type = 'button'; rt.className = 'vc-fold'; rt.textContent = 'References and bid items';
@@ -1025,7 +1034,8 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
   cardEl.after(extra);
   const q = id => d.getElementById(id), now = () => w.CIDV.state().st; let obsOpen = false;
   function apply() {
-    const s = now(), stage = w.B.stages[s], cur = st(it.key, s) || {c: {}, m: {}, x: {}, note: ''}, mIdx = [], oIdx = [], mrows = [], orows = []; let sec = null, obsH = null;
+    const s = now(), stage = w.B.stages[s], past = CARD && CARD.item === it.key && CARD.stage === s && CARD.day !== `20${TODAY.slice(6)}-${TODAY.slice(0, 2)}-${TODAY.slice(3, 5)}` && VF.on() ? CARD.day : '',      // a photo of an earlier day: its checks are read from and written to that day, not today
+      cur = past ? VF.dayChecks(past, it.key, s) : st(it.key, s) || {c: {}, m: {}, x: {}, note: ''}, mIdx = [], oIdx = [], mrows = [], orows = []; let sec = null, obsH = null;
     stage.checks.forEach((c, k) => ((c.how === 'measure' || !c.how) ? mIdx : oIdx).push(k));
     for (const el of box.children) { if (el.classList.contains('mh')) { sec = el.textContent.startsWith('Measure') ? 'm' : 'o'; if (sec === 'o') obsH = el; } else if (el.classList.contains('row')) (sec === 'm' ? mrows : orows).push(el); }
     const nx = Math.max(0, mrows.length - mIdx.length);
@@ -1034,7 +1044,7 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
       const txt = el.lastElementChild, get = () => id.x !== undefined ? ((st(it.key, now()) || {x: {}}).x[id.x] || {}) : null;
       const on = id.x !== undefined ? !!(cur.x[id.x] || {}).c : !!cur.c[id.k], val = id.x !== undefined ? ((cur.x[id.x] || {}).m || '') : (cur.m[id.k] || '');
       const cb = d.createElement('input'); cb.type = 'checkbox'; cb.className = 'vc-cb'; cb.checked = on; cb.setAttribute('aria-label', 'Checked'); el.appendChild(cb); el.classList.toggle('vc-on', on);
-      const set = (c, m) => { const S = st(it.key, now(), true); if (id.x !== undefined) { const e = S.x[id.x] || (S.x[id.x] = {}); if (c !== undefined) e.c = c; if (m !== undefined) e.m = m; } else { if (c !== undefined) S.c[id.k] = c; if (m !== undefined) S.m[id.k] = m; } save(); };
+      const set = (c, m) => { if (past) { const x = id.x !== undefined, k = x ? id.x : id.k; if (c !== undefined) VF.dayPut(past, it.key, s, (x ? 'xc:' : 'c:') + k, c ? '1' : ''); if (m !== undefined) VF.dayPut(past, it.key, s, (x ? 'xm:' : 'm:') + k, m.trim()); return; } const S = st(it.key, now(), true); if (id.x !== undefined) { const e = S.x[id.x] || (S.x[id.x] = {}); if (c !== undefined) e.c = c; if (m !== undefined) e.m = m; } else { if (c !== undefined) S.c[id.k] = c; if (m !== undefined) S.m[id.k] = m; } save(); };
       cb.onchange = () => { set(cb.checked); el.classList.toggle('vc-on', cb.checked); head(); };
       const again = () => { if (qSync(it.key, now())) { save(); const N = q('vc-note'); if (d.activeElement !== N) N.value = (st(it.key, now()) || {}).note || ''; } qBox(d, it, now()); };
       if (measure) { const mv = d.createElement('input'); mv.className = 'vc-mv'; mv.placeholder = 'measured value'; mv.autocomplete = 'off'; mv.value = val; mv.setAttribute('aria-label', 'Measured value'); txt.appendChild(mv);
@@ -1046,7 +1056,7 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
     if (obsH) { obsH.classList.add('vc-fold'); obsH.classList.toggle('vc-open', obsOpen); obsH.setAttribute('role', 'button'); obsH.tabIndex = 0; head();
       const tog = () => { obsOpen = !obsOpen; box.classList.toggle('vc-obs-open', obsOpen); obsH.classList.toggle('vc-open', obsOpen); }; obsH.onclick = tog; obsH.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } }; }
     box.classList.toggle('vc-obs-open', obsOpen);
-    qBox(d, it, s); VF.photoCard(d, s, it.key, CARD); if (d.body.dataset.rfs !== String(s)) { d.body.dataset.rfs = s; rfiStage(d, w, s); }
+    focusDraw(d, w, s); qBox(d, it, s); VF.photoCard(d, s, it.key, CARD); if (d.body.dataset.rfs !== String(s)) { d.body.dataset.rfs = s; rfiStage(d, w, s); }
     if (d.body.dataset.vcs !== String(s)) { d.body.dataset.vcs = s; VF.refButtons(d, refs, it, s); } q('vc-sync').textContent = VF.status();
     if (q('vc-note').dataset.s !== String(s)) { q('vc-note').value = cur.note || ''; q('vc-note').dataset.s = s; q('vc-out').hidden = true; }
   }
@@ -1055,7 +1065,8 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
   q('vc-cp').onclick = () => copyFrom(q('vc-diary'), q('vc-msg'));
   q('vc-clr').onclick = () => { const dd = MEM[TODAY] && MEM[TODAY].items[it.key]; if (dd) { VF.record(); VF.clearStage(it.key, now()); delete dd[now()]; save(); } q('vc-note').dataset.s = ''; w.CIDV.go(now()); };
   new w.MutationObserver(apply).observe(box, {childList: true});
-  if (want >= 0 && want < w.B.stages.length && want !== now()) w.CIDV.go(want); else apply();
+  if (FOC) d.body.classList.add('vc-focus');      // before it is drawn: the section takes the width it has here
+  if (want >= 0 && want < w.B.stages.length && (FOC || want !== now())) w.CIDV.go(want, FOC ? 'sec' : undefined); else apply();
 }
 
 // ---- "QS quantity and plan" on an opened Item Stage (user, 12/23/26: "Proceed with the this design implementation"; then "it should be QS quantity and plan comparison"): the QS quantity is what the plan dimensions give between the stage's Begin and End,
