@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="8a3364233d5a">
+<meta name="vc-build" content="400ef479da07">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -135,12 +135,16 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .acts{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.act+.act{border-top:1px solid var(--line)}
 .acth{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:12px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.acth .m{flex:1;min-width:0;display:flex;flex-direction:column}
 .acth .w{font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.acth .s{font-size:14px;line-height:1.4;margin-top:3px;font-variant-numeric:tabular-nums}.acth .f{font-size:14px;line-height:1.35;color:var(--muted);margin-top:3px}.acth .st{margin:0;padding:4px 0 0}
-.act .lob{padding:0 12px 12px}.ack{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center}.ago{flex:none;color:var(--muted);font-size:20px;line-height:1}.acth[aria-expanded="true"] .ago{transform:rotate(90deg)}.lob .f2{font-size:14px;line-height:1.35}
+.av{position:fixed;inset:0;z-index:8;background:var(--paper);display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.avtop{position:sticky;top:0;z-index:2;background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}.avtop button{background:transparent;border:1px solid #6f87a0;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;flex:none;font:inherit}
+.avtop span{font:600 20px/1.1 var(--display);letter-spacing:.02em;flex:1;min-width:0}.avtop small{flex:none;font-size:13.5px;color:#c9d5e2}
+.avb{width:100%;max-width:34rem;box-sizing:border-box;margin:0 auto;padding:16px 14px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.avt{font:600 26px/1.12 var(--display);letter-spacing:.02em;margin:0;overflow-wrap:anywhere}.avs{margin:0;font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums}.avd{margin:0 0 2px;font-size:15px;line-height:1.45;color:var(--muted)}
+.avgo{justify-content:center;width:100%;min-height:50px;font-size:16.5px;font-weight:600}.ack{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center}.ago{flex:none;color:var(--muted);font-size:20px;line-height:1}.acth[aria-expanded="true"] .ago{transform:rotate(90deg)}.lob .f2{font-size:14px;line-height:1.35}
 .swx>.act{position:relative;z-index:1;background:var(--card);transition:transform .18s ease-out}.swx.drag>.act{transition:none}.acts>.swx{border-radius:0}.acts>*+*{border-top:1px solid var(--line)}
 .aadd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.aah{display:flex;gap:6px;align-items:center;justify-content:flex-end}.aah button{background:none;border:0;font-size:22px;line-height:1;min-width:44px;min-height:44px;color:var(--muted);cursor:pointer}
 .aq{flex:1;min-width:0;box-sizing:border-box;width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;font:inherit;font-size:16px;color:var(--ink)}#aares{display:flex;flex-direction:column;gap:6px}.aal{font-size:13.5px;color:var(--muted)}
 .aar{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;background:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer;min-height:48px}.aar .m{flex:1;min-width:0;display:flex;flex-direction:column}.aar b{font-weight:600}.aar small{font-size:13.5px;color:var(--muted);line-height:1.35;font-variant-numeric:tabular-nums}
-.lob{padding:0 10px 12px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}.lob .say{font-size:15px;line-height:1.4;color:var(--ink)}.lob .say::first-letter{text-transform:uppercase}
 .lmap{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
 .mapb{position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mapb:active{cursor:grabbing}
 .mapx{position:absolute;top:6px;left:6px;width:40px;height:40px;padding:0;border:0;background:#fff;border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}.mapx.bk{top:auto;bottom:6px}.mapx[hidden]{display:none}.mapx svg{width:21px;height:21px;fill:none;stroke:#3c4043;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -151,8 +155,6 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .mapc{position:absolute;right:12px;bottom:calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:3}.mapc button{width:48px;height:48px;border:0;border-radius:12px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}.mapc svg{width:24px;height:24px;fill:none;stroke:#202124;stroke-width:2.2;stroke-linecap:round}
 #mapnote{position:absolute;top:10px;left:12px;right:44px;width:fit-content;background:#fff;color:#3c4043;border-radius:8px;padding:7px 10px;font-size:13.5px;box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:3}#mapnote[hidden]{display:none}
 .smk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.wpin{position:absolute;width:24px;height:33px;margin:-33px 0 0 -12px;pointer-events:none}.far .wpin{display:none}
-.dch{color:var(--ink);font-weight:600;font-size:14px;padding:4px 0 6px}.dcs button{display:flex;gap:10px;width:100%;align-items:baseline;background:none;border:0;border-top:1px solid var(--line);min-height:44px;padding:11px 2px;font:inherit;font-size:14px;text-align:left;color:var(--muted);cursor:pointer}.dcs button b{flex:0 0 auto;min-width:64px;color:var(--ink);font-weight:600}
-.lob details summary{min-height:36px;display:flex;align-items:center;cursor:pointer;list-style:none}.lob details summary::-webkit-details-marker{display:none}.lob details summary::before{content:"▸";margin-right:6px}.lob details[open] summary::before{content:"▾"}.lob details div{padding:3px 0}
 .rqm summary{cursor:pointer;list-style:none}.rqm summary::-webkit-details-marker{display:none}.rqm[open] summary{display:none}
 .swx{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}.swx>.scard,.swx>.isr,.swx>.cardx{position:relative;z-index:1;transition:transform .18s ease-out;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.swx.drag>:first-child{transition:none}.swx.open>:first-child{transform:translateX(-104px)}
 .isg .swx{border-radius:0;border-top:1px solid var(--line)}.isg .swx:first-child,.swx>.isr{border-top:0}.swx>.isr{background:var(--card)}
@@ -620,7 +622,6 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
 // "just link the plan sheets"): links under the map, layout sheet first; a sheet opens whole, full screen, with the activity marked in red where it is a plan view (projects/i15/plan_map.json, in today.json as PLANS).
 // Standard Plans and specs are not linked for now (user 12/22/26: "to reduce complexity"); they stay in the register's DOCS.
 let PLANS = null;
-const docList = r => VF.on() && (r.docs || []).length ? `<div><div class="dch">Plan sheets</div><div class="dcs">${r.docs.map((t, i) => { const [c, n] = t.split(' | '); return `<button type="button" data-dci="${i}"><b>${esc(c.replace(/^#/, 'Sheet '))}</b><span>${esc(n || '')}</span></button>`; }).join('')}</div></div>` : '';
 function sheetMark(code, src, g, W, H) {      // the activity on a full sheet: {svg, pin}; '' on a sheet that is not a plan view, does not show the place, or was reissued after it was placed
   let o = '', pin = null, clip = ''; const n = v => v.toFixed(1); if (!g || !PLANS) return '';
   for (const c in PLANS.sheets) { const s = PLANS.sheets[c]; if (c.split('#')[0] !== code || s.src !== src) continue;
@@ -720,18 +721,23 @@ function wireBig() {
   $('mapv').addEventListener('keydown', e => { if (e.key === 'Escape') closeBig(); });
 }
 function locTile(r, id, date) {
-  const it = itemFor(r), rq = !it && VF.on() && VF.rqFor(r.feature), open = LOPEN === id, seen = !!(it && VF.on() && VF.dayCards(date).some(c => c.item === it.key));
-  // closed: the name and its stationing with Lt / Rt, a check when the day has a photo of it; the description is in the open activity (user 12/24/26; the order of 12/22/26 stays: title, stationing, description)
-  const sta = (r.sta || []).length ? r.sta : [r.loc || r.cross].filter(Boolean), head = `<button type="button" class="acth" data-lo="${esc(id)}" aria-expanded="${open}"><span class="m"><span class="w">${esc(r.feature || r.work)}</span>${sta.map(s => `<span class="s">${esc(s).replace(/(≈ )?[\d.]+(?:'|&#39;)(?:–[\d.]+(?:'|&#39;))? (?:Lt|Rt)/g, '<span style="white-space:nowrap">$&</span>')}</span>`).join('')}</span>${seen ? '<span class="ack" role="img" aria-label="Photo taken">✓</span>' : '<span class="ago" aria-hidden="true">›</span>'}</button>`;
+  const it = itemFor(r), seen = !!(it && VF.on() && VF.dayCards(date).some(c => c.item === it.key));
+  // a row: the name and its stationing with Lt / Rt, a check when the day has a photo of it. A tap opens the activity alone on the screen (actView; user 12/24/26)
+  const sta = (r.sta || []).length ? r.sta : [r.loc || r.cross].filter(Boolean), head = `<button type="button" class="acth" data-lo="${esc(id)}"><span class="m"><span class="w">${esc(r.feature || r.work)}</span>${sta.map(s => `<span class="s">${staHTML(s)}</span>`).join('')}</span>${seen ? '<span class="ack" role="img" aria-label="Photo taken">✓</span>' : '<span class="ago" aria-hidden="true">›</span>'}</button>`;
   const wrap = h => r.added ? `<div class="swx" data-sw="act:${esc(r.added)}">${h}<button type="button" class="swr" data-actrm="${esc(r.added)}">Remove</button></div>` : h;      // one he added himself is removed by a swipe
-  if (!open) return wrap(`<div class="act">${head}</div>`);
-  const said = r.work && r.work !== r.feature ? r.work : '';
-  return wrap(`<div class="act open">${head}<div class="lob">${r.short ? `<span class="f2">${esc(r.short)}</span>` : ''}${said ? `<span class="say">${esc(said)}</span>` : ''}${thumbMap(r, id)}<span class="row" style="color:var(--ink)">` +
-    (date === TODAY ? `<button type="button" class="btn sm" data-actphoto="${esc(id)}">${CAMICON}Photo</button>` : '') + (r.ll ? `<a class="btn alt sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.ll)}" target="_blank" rel="noopener noreferrer">Directions</a>` : '') +
-    (it ? `<button type="button" class="btn alt sm" data-open="${esc(it.key)}" data-stage="${lastStage(it.key)}">Diagram</button>` : rq ? `<span class="pill ${rq.status === 'needs info' ? 'todo' : ''}">${esc(rq.label)}</span>` : '') + `</span>${docList(r)}</div></div>`);
+  return wrap(`<div class="act">${head}</div>`);
+}
+const staHTML = s => esc(s).replace(/(≈ )?[\d.]+(?:'|&#39;)(?:–[\d.]+(?:'|&#39;))? (?:Lt|Rt)/g, '<span style="white-space:nowrap">$&</span>');      // an offset with its Lt / Rt stays on one line
+const NAVICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:8px"><path d="M12 3l7 17-7-4-7 4z"/></svg>';
+const destOf = r => r.ll || (r.map ? (q => `${q[1].toFixed(6)},${q[0].toFixed(6)}`)(llOf(midOf(r.map))) : '');      // where Directions leads: the register's own point, else the middle of the map shape
+// An activity alone on the screen (user 12/24/26: "don't mention the stage it is in simply just put the location, stationing and description with the location thumbnail underneath and the direction to click on for driving to the location ... prompt it to the full screen without me seeing the other dropdowns of activities"): the bar of the diary's screens, then name, stationing, description, map, Directions. No stage, diagram, photo button, contractor's wording or plan sheets.
+function actView(id) {
+  const r = rowOf(id); if (!r) return '';
+  const sta = (r.sta || []).length ? r.sta : [r.loc || r.cross].filter(Boolean), to = destOf(r);
+  return `<div class="av" role="dialog" aria-modal="true" aria-labelledby="avt"><div class="avtop"><button type="button" data-loback="1">◀ Back</button><span>Activities</span><small>${esc(wkday(DAY) + ' ' + DAY)}</small></div><div class="avb"><h3 class="avt" id="avt">${esc(r.feature || r.work)}</h3>${sta.map(s => `<p class="avs">${staHTML(s)}</p>`).join('')}${r.short ? `<p class="avd">${esc(r.short)}</p>` : ''}${thumbMap(r, id)}` +
+    (to ? `<a class="btn avgo" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to)}&travelmode=driving" target="_blank" rel="noopener noreferrer">${NAVICON}Directions</a>` : '') + `</div></div>`;
 }
 // ---- Activities the inspector adds himself (what the contractor told him that is not on the day's list): kept on the phone, per day
-const CAMICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>';
 let ACTS = {}, AADD = null; try { ACTS = JSON.parse(localStorage.getItem('vc-acts-v1') || '{}') || {}; } catch (e) {}      // AADD: the open Add activity panel {mode: '' | 'same' | 'paste', q}
 const actsKeep = () => { try { localStorage.setItem('vc-acts-v1', JSON.stringify(ACTS)); } catch (e) {} };
 const regRows = d => (DAYS.find(x => x.date === d) || {rows: []}).rows;
@@ -762,9 +768,6 @@ function aaHTML() {
 const aaDraw = () => { const e = $('aares'); if (e && AADD) e.innerHTML = aaHTML(); };
 const actsHTML = () => { const l = dayRows(DAY);
   return (l.length ? `<div class="acts">${l.map(x => locTile(x.r, x.id, DAY)).join('')}</div>` : '') + (AADD ? `<div class="aadd"><div class="aah"><input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><button type="button" data-aaclose="1" aria-label="Close">×</button></div><div id="aares">${aaHTML()}</div></div>` : `<button type="button" class="dvadd" data-actadd="1">+ Add activity</button>`); };
-function actPhoto(r) {      // Photo on an activity: the Verify camera with this item picked; without the live camera, the phone's own
-  const it = itemFor(r), rec = it ? pseudo(it) : STN ? recHits(r.feature || '')[0] || null : null; if (location.hash !== '#verify') location.hash = 'verify';
-  if (camCan()) { camOpen(); if (rec) pinSet(rec, 'a'); return; } $('cam').click(); }
 const SHEETICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4"/></svg>';
 function calendar(all, locs, shs) {
   const y = CV.getFullYear(), m = CV.getMonth(), first = CFOLD ? new Date(y, m, CV.getDate() - CV.getDay()) : new Date(y, m, 1), n = CFOLD ? 7 : new Date(y, m + 1, 0).getDate(), last = new Date(first.getFullYear(), first.getMonth(), first.getDate() + n - 1);
@@ -796,7 +799,8 @@ function drawWork() {
   if (!DAY) DAY = all.includes(TODAY) ? TODAY : all[0];
   if (!CV) CV = dOf(DAY);
   const rows = dayRows(DAY), keepF = (e => e && ['aq', 'apaste'].includes(e.id) ? {id: e.id, a: e.selectionStart, b: e.selectionEnd} : null)(document.activeElement), nc = VF.dayCards(DAY).length, part = PART === 'diary' || PART === 'report' ? PART : PART === 'loc' ? (rows.length || !nc ? 'loc' : 'sheet') : nc || !rows.length ? 'sheet' : 'loc';      // Diary (user, 12/23/26: "I want to start creating daily diary reports on this application"): app/diary.js
-  $('work').innerHTML = dateBar() + (CFOLD ? '' : calendar(all, locs, shs)) +
+  const av = part === 'loc' && LOPEN ? actView(LOPEN) : ''; if (!av) LOPEN = '';
+  $('work').innerHTML = av || dateBar() + (CFOLD ? '' : calendar(all, locs, shs)) +
     `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Activities</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Work</button><button type="button" data-part="diary" aria-pressed="${part === 'diary'}">Diary Input</button><button type="button" data-part="report" aria-pressed="${part === 'report'}">Diary Report</button></div>` +
     (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? actsHTML() : nc ? `<div class="scards">${VF.cardsHTML(DAY)}</div>` : '<p class="hint">No Item Work for this day.</p>');
   VF.sheetThumbs($('work')); VF.thumbs($('work')); swShow(); if (part === 'diary' || part === 'report') VD.section();
@@ -838,6 +842,8 @@ function openItem(key, stage, card) { FOC = !!card; if (!card) CARD = null; loca
 for (const id of ['work', 'minelist', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
 wireBig(); wireIn();
 $('work').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
+let ASCR = 0; function actBack() { const id = LOPEN; LOPEN = ''; IV = null; drawWork(); const o = $('work').querySelector(`[data-lo="${CSS.escape(id)}"]`); if (o) o.focus({preventScroll: true}); window.scrollTo(0, ASCR); }
+$('work').addEventListener('keydown', e => { if (e.key === 'Escape' && LOPEN && $('work').querySelector('.av')) { e.preventDefault(); actBack(); } });
 $('work').addEventListener('toggle', e => { if (e.target.dataset.ldet) LDET = e.target.open; }, true);
 $('work').addEventListener('click', e => { const c = e.target.closest('button'), x = c ? c.dataset : {};
   const again = sel => { drawWork(); const o = $('work').querySelector(sel); if (o) o.focus({preventScroll: true}); return o; };
@@ -849,16 +855,15 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (x.aatog) { const l = ACTS[DAY] || [], k = l.findIndex(a => a.from === x.aatog), r = rowOf(x.aatog); if (k >= 0) { l.splice(k, 1); actsKeep(); } else if (r) actAdd(DAY, {t: r.feature || r.work, sta: r.sta || [], short: r.short || '', work: r.work || '', key: r.key || '', from: x.aatog}); return void drawWork(); }
   if (x.aapgo) { for (const line of ($('apaste').value || '').split(/\n+/).map(t => t.replace(/^[\s\-•*\d.)]+/, '').trim()).filter(Boolean)) { const h = STN ? actHits(line)[0] : null; actAdd(DAY, h ? (h.r ? actOfRec(h.r, line) : actOfItem(h.it, line)) : {t: line}); } AADD = null; return void again('[data-actadd]'); }
   if (x.actrm) { ACTS[DAY] = (ACTS[DAY] || []).filter(a => a.id !== x.actrm); actsKeep(); if (LOPEN.endsWith('|a' + x.actrm)) LOPEN = ''; return void drawWork(); }
-  if (x.actphoto) return actPhoto(rowOf(x.actphoto));
   if (x.day) { DAY = x.day; CV = dOf(DAY); CFOLD = true; LOPEN = ''; AADD = null; return void again('#calfold'); }      // picking a day closes the month: the date line is all that stays
   if (x.step) { const l = calDays(), d = l[l.indexOf(DAY) + +x.step]; if (d) { DAY = d; CV = dOf(d); LOPEN = ''; AADD = null; } return void (again(`[data-step="${x.step}"]:not(:disabled)`) || again('#calfold')); }
   if (c && c.id === 'calfold') { CFOLD = !CFOLD; CV = dOf(DAY); return void again('#calfold'); }      // the month opens on the picked day's month
   if (x.cal) { CV = CFOLD ? new Date(CV.getFullYear(), CV.getMonth(), CV.getDate() + 7 * x.cal) : new Date(CV.getFullYear(), CV.getMonth() + +x.cal, 1); return void again(`[data-cal="${x.cal}"]`); }
   if (x.part) { PART = x.part; if (x.part === 'diary') { CFOLD = true; CV = dOf(DAY); }      // Diary Input starts near the top: the month folds to the week
     return void again(`[data-part="${x.part}"]`); }
-  if (x.lo) { IV = null; LOPEN = LOPEN === x.lo ? '' : x.lo; const o = again(`[data-lo="${CSS.escape(x.lo)}"]`); if (o && LOPEN) o.parentElement.scrollIntoView({block: 'nearest'}); return; }
+  if (x.lo) { IV = null; LOPEN = x.lo; ASCR = window.scrollY; return void again('[data-loback]'); }      // the activity takes the screen; Back returns to the list where it was
+  if (x.loback) return actBack();
   if (x.inhome) { Object.assign(IV.v, {cx: IV.home.cx, cy: IV.home.cy, k: IV.home.k}); return drawIn(); }
-  if (x.dci) return VF.openDocs(rowOf(LOPEN), +x.dci);
   if (x.big) return openBig(x.big, c);
   if (x.card || x.sheet || x.attach || x.rqs || x.stop || x.again || x.rqadd || x.join || x.rm) return VF.cardClick(c); if (x.map) return VF.openMap(x.map);
   if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
