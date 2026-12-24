@@ -67,7 +67,7 @@ const VF = (() => {
       if (seen) { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} if (!document.body.classList.contains('viewing')) route(); else { const f = $('frame').contentDocument, el = f && f.activeElement; if (!(el && /INPUT|TEXTAREA/.test(el.tagName))) redraw(); } }
       err = ''; synced = true; await keep(); try { stakeMerge(); } catch (e) {}
     } catch (e) { err = navigator.onLine === false || !e.status ? 'offline' : e.message; }
-    busy = false; paint(); if (R.q.length && !err) sync(); else autoStage(); if (sent) pullRq();      // a sheet just asked for shows as queued on its card and in Daily Report
+    busy = false; paint(); if (R.q.length && !err) sync(); else autoStage(); if (sent) pullRq();      // a sheet just asked for shows as queued on its card and in Daily Diary
   }
   const waiting = () => R.q.length + R.rq.filter(x => !x.held).length;
   function status() {
@@ -78,7 +78,7 @@ const VF = (() => {
   }
   function paint() { document.querySelectorAll('[data-sync]').forEach(e => { e.textContent = status(); }); try { const e = $('frame').contentDocument.getElementById('vc-sync'); if (e) e.textContent = status(); } catch (x) {} }
 
-  // ---- field photos: saved under the day they were taken, with the item and stage they show; each day + item + stage is one card under Daily Report, Item Stage (user 12/22/26: "the field photos combine with the item stage") ----
+  // ---- field photos: saved under the day they were taken, with the item and stage they show; each day + item + stage is one card under Daily Diary, Item Stage (user 12/22/26: "the field photos combine with the item stage") ----
   const dayOf = t => iso(mdy(new Date(t)));
   const sheetId = (day, item, stage) => `ss-${day.replace(/-/g, '')}-${item}-s${+stage + 1}`;
   // A sheet can be asked for again (a photo came back to the stage, or a new one was added after the sheet was made): the new request is <sheet id>-r2, -r3...
@@ -122,7 +122,7 @@ const VF = (() => {
   const TAPPED = ' Build approved by the inspector.', NOTAP = 'Not started: the inspector had not approved it.';
   let RQOK = false;      // the requests on the service have been read in this visit
   // Stop (user 12/23/26: "could i get an option to stop a ... construction item diagram build"; "Implement this design proposal"): on the building row of Item
-  // status, on the photo's card in Daily Report and in More > Diagram requests. The service marks the request STOPPED and the builder saves nothing for it. One still on
+  // status, on the photo's card in Daily Diary and in More > Diagram requests. The service marks the request STOPPED and the builder saves nothing for it. One still on
   // the phone is held here (held) with its photos. A stopped item is "Not built" again with its Build button; nothing is ever started by the app itself.
   const STOPPED = 'Stopped by the inspector.', isStop = x => x.status === 'cancelled' && (x.msg === STOPPED || x.msg === NOTAP), mineRq = () => R.rq.map(x => x.held ? {...x, status: 'cancelled', msg: STOPPED, upd: x.held} : {...x, status: 'phone'}), allRq = () => [...mineRq(), ...RQ];
   const canStop = x => ['phone', 'new', 'building', 'needs info'].includes(x.status), fastSid = id => id.slice(5).replace(/-\d+$/, '');
@@ -156,7 +156,7 @@ const VF = (() => {
   // question. A removed one is Not built again with its Build button, like a stopped one.
   const isQ = x => !x.id.startsWith('ss-') && ['phone', 'new'].includes(x.status), queued = () => allRq().filter(isQ);
   // "Make remove stop all running builds" (user, 12/23/26, the same day): Remove all also stops the builds that are running; and "I always want to see the running
-  // build on the diary report section": the line and a row per running build stand at the top of Daily Report, whatever day is open (runHTML). Item Stage PDFs (ss-) are not counted or stopped.
+  // build on the diary report section": the line and a row per running build stand at the top of Daily Diary, whatever day is open (runHTML). Item Stage PDFs (ss-) are not counted or stopped.
   const running = () => allRq().filter(x => !x.id.startsWith('ss-') && ['building', 'needs info'].includes(x.status));
   const qLine = () => { if (!on()) return ''; const n = queued().length, u = running().length; return n + u ? `<div class="isq"><span>${[u ? `${u} being built` : '', n ? `${n} waiting` : ''].filter(Boolean).join(' · ')}</span><button type="button" class="btn sm stp" data-clearq="1">Remove all</button></div>` : ''; };
   const runName = x => /^Field photo /.test(x.item) ? 'Diagram from a field photo' : x.item;
@@ -261,7 +261,7 @@ const VF = (() => {
   function remove(key) { goneSave(); GONE = {key, t: setTimeout(() => { goneSave(); goneBar(); }, 6000)}; drawWork(); goneBar(); }
   function unremove() { if (!GONE) return; clearTimeout(GONE.t); GONE = null; drawWork(); goneBar(); }
   const goneBar = () => { $('undobar').hidden = !GONE; if (GONE) $('undobar').firstElementChild.textContent = GONE.key[0] === 'r' ? 'Photo removed' : 'Item Stage removed'; };
-  const todo = () => dayCards(TODAY).filter(c => c.kind === 'stage' && c.it && c.all && !c.done).length;      // cards of today with checks left: the number on the Daily Report tab
+  const todo = () => dayCards(TODAY).filter(c => c.kind === 'stage' && c.it && c.all && !c.done).length;      // cards of today with checks left: the number on the Daily Diary tab
   const pic = id => `<img class="im" alt="Field photo" data-ph="${esc(id)}"${PU[id] ? ` src="${PU[id]}"` : ''}>`;
   function cardsHTML(d) {
     return dayCards(d).map(c => { const h = cardHTML(c), k = esc(cardKey(c)); return canRemove(c) ? `<div class="swx" data-sw="${k}">${h}<button type="button" class="swr" data-rm="${k}">Remove</button></div>` : h; }).join('');
@@ -334,7 +334,7 @@ const VF = (() => {
     $('apyes').onclick = () => save(L); $('apno').onclick = () => { const l = L.filter(p => !p.far); l.length ? save(l) : closePage(); };
   }
 
-  // ---- Daily Report (12/22/26): stage sheets and location maps by day. The files are in storage as app-items/sheets/ss-<YYYYMMDD>-<item key>-s<N>.pdf and
+  // ---- Daily Diary (12/22/26): stage sheets and location maps by day. The files are in storage as app-items/sheets/ss-<YYYYMMDD>-<item key>-s<N>.pdf and
   // app-items/maps/lm-<YYYYMMDD>.pdf, with a small picture of the sheet's first photo as app-items/thumbs/<sheet id>.jpg, so the name says the day, item and stage; sheets still being made come from the requests. ----
   const parseSheet = id0 => { const id = sheetOf(id0), m = id.match(/^ss-20(\d\d)(\d\d)(\d\d)-(.+)-s(\d+)$/); return m && {id, day: `${m[2]}/${m[3]}/${m[1]}`, item: m[4], stage: +m[5] - 1}; };
   async function pullSheets() {
