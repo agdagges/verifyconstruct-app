@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="566aa0ef1312">
+<meta name="vc-build" content="32de903fbbe6">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -513,8 +513,8 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=bd113738a8b4"></script>
-<script src="diary.js?v=37c5eb6ef579"></script>
+<script src="field.js?v=e76c27dccba9"></script>
+<script src="diary.js?v=d7e114b291eb"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -784,7 +784,8 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (x.day) { DAY = x.day; CV = dOf(DAY); CFOLD = true; LOPEN = ''; return void again(`[data-day="${x.day}"]`); }      // picking a day folds the month to its week
   if (c && c.id === 'calfold') { CFOLD = !CFOLD; if (CFOLD && CV.getMonth() === dOf(DAY).getMonth() && CV.getFullYear() === dOf(DAY).getFullYear()) CV = dOf(DAY); return void again('#calfold'); }
   if (x.cal) { CV = CFOLD ? new Date(CV.getFullYear(), CV.getMonth(), CV.getDate() + 7 * x.cal) : new Date(CV.getFullYear(), CV.getMonth() + +x.cal, 1); return void again(`[data-cal="${x.cal}"]`); }
-  if (x.part) { PART = x.part; return void again(`[data-part="${x.part}"]`); }
+  if (x.part) { PART = x.part; if (x.part === 'diary') { CFOLD = true; CV = dOf(DAY); }      // Diary Input starts near the top: the month folds to the week
+    return void again(`[data-part="${x.part}"]`); }
   if (x.lo) { IV = null; LOPEN = LOPEN === x.lo ? '' : x.lo; const o = again(`[data-lo="${CSS.escape(x.lo)}"]`); if (o && LOPEN) o.parentElement.scrollIntoView({block: 'nearest'}); return; }
   if (x.inhome) { Object.assign(IV.v, {cx: IV.home.cx, cy: IV.home.cy, k: IV.home.k}); return drawIn(); }
   if (x.dci) return VF.openDocs(rowOf(LOPEN), +x.dci);
