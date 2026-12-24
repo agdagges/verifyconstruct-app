@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="ebe24fb7c602">
+<meta name="vc-build" content="5c016962c4ce">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -232,8 +232,9 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .tdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2a6ab5;margin-right:7px;vertical-align:1px}.cvr .tdot{background:#7fb6ff}.tok{font-style:normal;margin-left:7px;color:#1a7f4b;font-weight:700}.cvr .tok{color:#8fe3b0}
 #cvother{display:flex;width:100%;min-height:46px;align-items:center;justify-content:center;gap:8px;font-size:15.5px!important;font-weight:600!important;border-top:1px solid rgba(255,255,255,.28)!important}
 #cvpin{display:flex;align-items:center;gap:8px;padding:9px 0}#cvpin[hidden]{display:none}#cvpin>div{flex:1;min-width:0}#cvpt{display:block;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#cvpd{display:block;font-size:16.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:3px;overflow-wrap:anywhere}#cvpx{width:46px;height:46px;margin-right:-10px;display:flex;align-items:center;justify-content:center;flex:none}
-#tsheet.over{z-index:12}#tsheet.over .vtwo,#tsheet.over #tgo,#tsheet.over #toffer,#tsheet.over #tcard{display:none}
-#tside{grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink)}#tside[hidden]{display:none}#tside button{min-height:46px;font-weight:600;color:var(--ink)}#tside button[aria-pressed="true"]{color:#fff}
+#tsheet.over{z-index:12}#tsheet.over .vtwo,#tsheet.over #tgo,#tsheet.over #toffer,#tsheet.over #tcard,#tsheet.over #tns,#tsheet.over #twh{display:none}
+#tside,#tns{grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink)}#tside[hidden],#tns[hidden]{display:none}#tside button,#tns button{min-height:46px;font-weight:600;color:var(--ink)}#tside button[aria-pressed="true"],#tns button[aria-pressed="true"]{color:#fff}
+.twh{margin:0;font-size:14.5px;line-height:1.35;font-weight:500;font-variant-numeric:tabular-nums}.twh[hidden]{display:none}.tsug .use span{font-weight:400}
 @media (prefers-color-scheme:dark){.tdot{background:#7fb6ff}.tok{color:#8fe3b0}}
 .cvpill{position:absolute;bottom:12px;min-height:44px;border-radius:12px;background:rgba(0,0,0,.72);color:#fff;border:1.5px solid #fff;font-size:15px;font-weight:600;padding:0 14px;cursor:pointer}.cvrow{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.cvrow .cvpill{position:static}#cvclose.on{background:#fff;color:#000}
 #cvzoom{display:flex;gap:2px;background:rgba(0,0,0,.5);border-radius:24px;padding:2px}#cvzoom button{min-width:42px;height:42px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font:inherit;font-size:14px;font-weight:600;padding:0 3px;cursor:pointer;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}#cvzoom button[aria-pressed="true"]{background:rgba(0,0,0,.8);color:#ffd60a;font-size:15px}
@@ -466,6 +467,8 @@ body.viewing #view{display:flex}
   <div class="vtwo" id="tlim" hidden><input class="vin" id="tb" placeholder="Begin station" autocomplete="off" aria-label="Begin station" aria-describedby="terr"><input class="vin" id="te" placeholder="End (optional)" autocomplete="off" aria-label="End station, optional" aria-describedby="terr"></div>
   <div class="vtwo" id="there" hidden><button type="button" class="vbtn sm" id="tbh">Begin here</button><button type="button" class="vbtn sm" id="teh">End here</button></div>
   <div id="toffer" hidden><p id="toft" role="status"></p><div class="vtwo"><button type="button" class="vact sm" id="topl"></button><button type="button" class="vbtn sm" id="tohr"></button></div></div>
+  <div class="seg" id="tns" role="group" aria-label="Side of the item" hidden><button type="button" data-ns="Lt" aria-pressed="false">Lt</button><button type="button" data-ns="M" aria-pressed="false">Median</button><button type="button" data-ns="Rt" aria-pressed="false">Rt</button></div>
+  <p class="twh" id="twh" aria-live="polite" hidden></p>
   <p class="verr" id="terr" aria-live="polite"></p>
   <button type="button" class="vact" id="tgo" hidden>Verify</button>
 </div></div>
@@ -515,7 +518,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=e76c27dccba9"></script>
+<script src="field.js?v=a27ab0f46e27"></script>
 <script src="diary.js?v=9f415db4a541"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
@@ -753,7 +756,7 @@ function drawWork() {
 }
 // Swipe an Item Stage card left: "Remove" shows behind it; a tap on it removes the card (VF.cardClick, data-rm), with Undo. A swipe alone removes nothing. A tap on the open
 // card, a swipe back or a swipe on another card closes it. With the keyboard, Delete on a card shows the button.
-const SWL = ['runs', 'work', 'list'];      // Daily Diary (running builds, Item Stage cards) and Item status: a diagram being built or waiting is removed by the same swipe (user, 12/23/26: "swipe to remove the diagram instead of putting stop right next to building")
+const SWL = ['runs', 'work', 'list', 'isq'];      // Daily Diary (running builds, Item Stage cards) and Item status: a diagram being built or waiting is removed by the same swipe (user, 12/23/26: "swipe to remove the diagram instead of putting stop right next to building")
 const SW = {el: null, x: 0, y: 0, dx: 0, on: false, open: '', wait: false, ate: 0};
 function swShow() { for (const e of document.querySelectorAll('.swx')) e.classList.toggle('open', e.dataset.sw === SW.open); }
 for (const id of SWL) $(id).addEventListener('pointerdown', e => { const c = e.target.closest('.swx'); if (!c || e.button || !e.isPrimary || e.target.closest('.swr')) return; Object.assign(SW, {el: c, x: e.clientX, y: e.clientY, dx: 0, on: false}); });
@@ -846,7 +849,7 @@ function isRows() {      // every item: the diagrams the app holds, the stored i
   const rows = ITEMS.map(isMade), have = new Set(ITEMS.map(i => i.key)), used = new Set();
   for (const s of stAll()) if (!have.has(s.id)) { const rq = VF.on() && VF.rqFor(s.t); if (rq) used.add(rq.id);
     rows.push({key: s.id, type: s.type, title: s.t, sub: [s.w.split(' · ').filter(x => /^[NS]B$/.test(x))[0], s.sta].filter(Boolean).join(' · ') + (s.b == null && s.sh ? ` (${s.sh})` : ''), why: s.state === 'slow' ? s.why : '', state: rq ? 'building' : 'not', st: s, rq, line: s.line, sta: s.line === 'A' ? s.b : null, sheet: s.line === 'A' ? s.sh : '', rf: s.rf || [], stopped: !rq && VF.on() && !!VF.stopFor(s.t), ask: [s.t, [s.sta, s.w].join(' · ')]}); }
-  for (const q of VF.on() ? VF.openRqs() : []) if (!used.has(q.id)) { const t = (RQT.find(([re]) => re.test(q.item.toLowerCase())) || [])[1]; if (t) rows.push({key: q.id, type: t, title: q.item, sub: q.stations || '', state: 'building', rq: q, line: '', sta: null, rf: []}); }
+  for (const q of VF.on() ? VF.openRqs() : []) if (!used.has(q.id)) { const t = (RQT.find(([re]) => re.test(q.item.toLowerCase())) || [])[1] || (/^Field photo /.test(q.item) ? '' : 'Other'); if (t) rows.push({key: q.id, type: t, title: q.item, sub: q.stations || '', state: 'building', rq: q, line: '', sta: null, rf: []}); }
   for (const q of VF.on() ? VF.stops() : []) { const t = (RQT.find(([re]) => re.test(q.item.toLowerCase())) || [])[1], w = q.item.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); if (t && !rows.some(r => w.every(k => r.title.toLowerCase().split(/[^a-z0-9]+/).includes(k)))) rows.push({key: q.id, type: t, title: q.item, sub: q.stations || '', state: 'not', stopped: true, line: '', sta: null, rf: [], ask: [q.item, q.stations || '']}); }
   return rows;
 }
@@ -871,8 +874,8 @@ setInterval(() => { if (TAB === 'diagrams' && document.visibilityState === 'visi
 function draw() {
   if (SW.on) { SW.wait = true; return; }      // not under a finger that is swiping a row
   queueMicrotask(swShow);      // a row swiped open stays open
-  $('isq').innerHTML = VF.qLine(); $('isq').hidden = !$('isq').innerHTML;
   const all = ISV === 'all', q = all ? $('q').value.trim().toLowerCase() : '', fam = all && FAM && !q;
+  $('isq').innerHTML = fam ? VF.qLine() : VF.runHTML(); $('isq').hidden = !$('isq').innerHTML;      // every build, waiting or running, always at the top (user, 12/24/26); inside an item type its own rows show them
   for (const b of $('isseg').children) b.setAttribute('aria-pressed', b.dataset.is === ISV);
   $('isseg').style.display = fam ? 'none' : ''; $('q').style.display = all && !fam ? '' : 'none'; $('empty').style.display = 'none'; $('rqbtn').style.display = VF.on() && !fam ? 'inline-flex' : 'none';
   $('h-items').innerHTML = fam ? `<button type="button" class="isb" data-isback="1" aria-label="Back to all items">◀</button>${esc(famName(FAM))}` : 'Item status';
@@ -952,7 +955,7 @@ function readyNear(ll) {      // the one item with stored facts and no diagram t
   return c.length === 1 ? c[0] : null;
 }
 $('runs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
-$('isq').addEventListener('click', e => { if (e.target.closest('[data-clearq]')) VF.clearAsk(); });
+$('isq').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 $('list').addEventListener('click', e => {
   const c = k => e.target.closest(k), fm = c('[data-fam]'); if (fm) return openFam(fm.dataset.fam);
   const k = c('[data-f]'); if (k) { ISF = ISF === k.dataset.f ? '' : k.dataset.f; draw(); if (!k.closest('.isst')) scrollTo(0, 0); return; }
@@ -1973,7 +1976,7 @@ function typeHits() {
   return ITEMS.filter(i => { const t = (i.title + ' ' + i.loc.join(' ') + ' ' + (i.type || '')).toLowerCase(); return w.every(x => t.includes(x)); }).map(i => [far(i), i]).filter(x => w.length || x[0] <= 600)
     .sort((a, b) => a[0] - b[0] || a[1].title.localeCompare(b[1].title, undefined, {numeric: true})).slice(0, 4).map(x => x[1]);
 }
-let THITS = [], TNEAR = null, TNKEY = '', TSIDE = null, TTYPED = false, TKEEP = false;      // TTYPED: "Use as typed" was tapped; TKEEP: opened with limits set in the camera
+let THITS = [], TNEAR = null, TNKEY = '', TSIDE = null, TTYPED = false, TKEEP = false, TNS = null;      // TTYPED: "Use as typed" was tapped; TKEEP: opened with limits set in the camera
 const nearText = x => [nearSay(x.g), x.r.it ? '' : recSide(x.r)].filter(Boolean).join(', ');
 function typeLive() {      // the list on the Item screen follows the reading: drawn again when its rows change, otherwise only the distances
   if ($('tsheet').hidden || $('tq').value.trim() || TSEL || TREC) return; const side = lvFresh() && STN ? TSIDE || mySide(LV.r.all) : null, near = lvFresh() && STN ? nearNow('item', side) : null;
@@ -1982,16 +1985,36 @@ function typeLive() {      // the list on the Item screen follows the reading: d
 }
 $('tside').addEventListener('click', e => { const b = e.target.closest('[data-sd]'); if (!b) return; TSIDE = b.dataset.sd; typeDraw(); });
 const rfLine = r => r.rf ? `<span class="tr">RFI: ${r.rf.map(esc).join(' · ')}</span>` : '';
-function typeDraw() {      // the item box (user, 12/24/26): three matches, a tap opens the item; Begin, End and the button show only for an item typed as it is, or with limits brought from the camera
+function typeDraw() {      // the item box (user, 12/24/26): three matches, a tap opens the item. The form (Begin, End, side, Build diagram) shows for a new item and for a listed item with no diagram
   const q = $('tq').value.trim(), picked = TSEL || TREC, typed = TTYPED && !picked, recs = picked || typed || !q ? [] : recHits(q), linked = new Set(recs.map(recItem).filter(Boolean)); THITS = recs;
   const side = !q && !picked && lvFresh() && STN ? TSIDE || mySide(LV.r.all) : null, near = !q && !picked && lvFresh() && STN ? nearNow('item', side) : null; TNEAR = near; TNKEY = near ? near.map(x => x.r.t + x.td + x.r.ok).join('|') : '';
   $('tside').hidden = !near || !LV.r.all.some(c => c[0] === 'A'); for (const b of $('tside').children) b.setAttribute('aria-pressed', b.dataset.sd === side);
   const nums = q.match(/(?:^|\s)\d+(?=\s|$)/g) || [], dia = picked || typed || near ? [] : typeHits().filter(i => !linked.has(i) && (!recs.length || nums.every(x => i.title.split(/\s+/).includes(x.trim())))), tot = dia.length + recs.length, cap = TALL ? tot : 3, d2 = dia.slice(0, cap), n = Math.min(recs.length, cap - d2.length);
   $('tsug').innerHTML = (near || []).map((x, i) => `<button type="button" data-n="${i}"><b>${nearName(x)}</b><span class="tn">${esc(nearText(x))}</span>${rfLine(x.r)}</button>`).join('') + d2.map(i => `<button type="button" data-k="${esc(i.key)}"><b>${esc(i.title)}</b><span>${esc(i.loc[0] || '')}</span></button>`).join('') +
     recs.slice(0, n).map((r, i) => `<button type="button" data-r="${i}"><b>${esc(r.t)}</b><span class="tn">${esc(recSta(r))}${recSide(r) ? ', ' + esc(recSide(r)) : ''}</span><span>${esc(recAt(r))}</span>${rfLine(r)}</button>`).join('') + (d2.length + n < tot ? `<button type="button" class="all" data-all="1">All ${tot}</button>` : '') +
-    (q && !picked && !typed && !TKEEP && !CAMPICK && VF.on() ? `<button type="button" class="use" data-use="1">Use “${esc(q)}” as typed</button>` : '');
-  const lims = typed || TKEEP; $('tlim').hidden = !lims; $('there').hidden = !lims || LV.id === null;
-  $('tgo').textContent = TSEL || !q || !typed && !TREC && tot || !VF.on() ? 'Verify' : 'Build diagram'; $('tgo').hidden = !(lims || TREC && !TSEL) || !!TREC && !TSEL && !VF.on(); typeCard();
+    (q && !picked && !typed && !CAMPICK && VF.on() ? `<button type="button" class="use" data-use="1"><b>New item “${esc(q)}”</b><span>Enter its stationing</span></button>` : '');      // always the last row (user, 12/24/26: any kind of construction item with his own stationing)
+  const form = typeForm(), lims = form || TKEEP; $('tlim').hidden = !lims; $('there').hidden = !lims || LV.id === null; $('tns').hidden = !form; for (const b of $('tns').children) b.setAttribute('aria-pressed', b.dataset.ns === TNS);
+  $('tgo').textContent = form ? 'Build diagram' : 'Verify'; $('tgo').hidden = !form && !(TKEEP && TSEL); typeCard(); typeWh();
+}
+// ---- New item (user, 12/24/26: "I want to generate any kind of construction item with inputed stationing on the verifrication screen when inputing an item"; after the drawn
+// screens, "Implement this design poposal but show the building status always in the diagram and Daily Diary section"). The last row of the matches opens the form: Begin, End
+// (optional), Lt / Median / Rt, one line that reads the stationing back (freeway side, cross streets, layout sheet) and Build diagram. One tap sends the build (VF.newBuild), no
+// request form; the build shows at the top of Item status and Daily Diary from that moment (VF.runHTML), not on Verify. A listed item with no diagram gets the same form with its
+// plan stations filled in ("Per plan"); changed, the diagram is built to the inspector's limits. A diagram that already covers the item and range opens instead. ----
+const typeForm = () => VF.on() && !CAMPICK && (TREC ? !TSEL : TTYPED && !TSEL);
+function typeLim(k, line) {      // a station box: null = empty, false = not a station, else the limit (a plan or live one left as it is keeps its mark)
+  const v = $('t' + k).value.trim(); if (!v) return null; if (TLIM[k] && TLIM[k].t === v) return TLIM[k]; const t = staTyped(v, line); return t ? {t, typed: 1} : false;
+}
+const limNum = x => { const m = x && x.t && x.t.match(/^"([^"]+)" (\d+)\+(\d\d(?:\.\d+)?)/); return m ? [m[1], +m[2] * 100 + +m[3]] : null; };
+function typeLims() { const main = TREC && TREC.b ? TREC.b[0] : GPS ? GPS.lines[0] : 'A', b = typeLim('b', main), nb = limNum(b), e = typeLim('e', nb ? nb[0] : main); return {b, e}; }      // an end typed without its line is on the begin's line
+const limRange = l => [l.b, l.e].filter(Boolean).map((x, i) => i && limNum(x) && limNum(l.b) && limNum(x)[0] === limNum(l.b)[0] ? x.t.replace(/^"[^"]*" /, '') : x.t).join(' to ');      // "A" 302+10 to 302+40
+function limWhere(l, ns) {      // I-15 SB between Day Creek Blvd and Foothill Blvd (L-31), for a station on the main line
+  const n = limNum(l.b || l.e); if (!n || !GPS || n[0] !== GPS.lines[0]) return ''; const at = o => GPS.where({A: [n[0], GPS.order(n[1]), o]}), x = at(ns === 'Lt' ? -1 : 1), y = ns ? x : at(-1); if (!x) return '';
+  return x.route + (ns === 'M' ? ' median' : ns ? ' ' + x.dir : '') + (x.streets ? ' ' + x.streets : '') + (x.sheet && y && y.sheet === x.sheet ? ` (${x.sheet})` : '');
+}
+function typeWh() {
+  const W = $('twh'); if (!typeForm()) { W.hidden = true; return; } const l = typeLims(), ok = l.b !== false && l.e !== false, plan = ok && TREC && [l.b, l.e].every(x => !x || x.auto), w = ok ? limWhere(l, TNS) : '';
+  W.textContent = TREC ? (plan ? 'Per plan' : ['Your stationing', w].filter(Boolean).join(' · ')) : w; W.hidden = !W.textContent;
 }
 function typeCard() {
   const r = TREC, C = $('tcard'); C.hidden = !r; if (!r) { C.innerHTML = ''; return; } const m = r.m && workMap({map: r.m, fwy: r.w, feature: r.t}), p = r.m && llOf(midOf(r.m));
@@ -2001,32 +2024,41 @@ function typeCard() {
 const recCopy = r => [r.t, recSta(r), recSide(r), recAt(r)].filter(Boolean).join(', ') + ` (${r.d.map(c => c.replace(/^#/, 'Sheet ')).join(', ')})` + (r.rf ? ` RFI: ${r.rf.join('; ')}` : '');
 function typePick(r) {      // an item with a diagram opens at once; one without shows its card (plan stations, map, sheets) and Build diagram
   if (CAMPICK) { typeClose(); return pinSet(r, 'o'); }
-  TREC = r; TSEL = recItem(r); TALL = false; TTYPED = false; $('tq').value = r.t; const end = (p, o) => ({t: `"${p[0]}" ${f2(p[1])}`, plan: 1, auto: 1}), keep = k => TKEEP && TLIM[k] && !TLIM[k].auto ? TLIM[k] : null; TLIM = {b: keep('b'), e: keep('e')};      // limits set in the camera stay; the plan stations fill the rest
+  TREC = r; TSEL = recItem(r); TALL = false; TTYPED = false; TNS = recCls(r); $('tq').value = r.t; const end = (p, o) => ({t: `"${p[0]}" ${f2(p[1])}`, plan: 1, auto: 1}), keep = k => TKEEP && TLIM[k] && !TLIM[k].auto ? TLIM[k] : null; TLIM = {b: keep('b'), e: keep('e')};      // limits set in the camera stay; the plan stations fill the rest
   if (r.b) { if (r.one === 'END') TLIM.e = TLIM.e || end(r.b); else TLIM.b = TLIM.b || end(r.b); if (r.e) TLIM.e = TLIM.e || end(r.e); }
   $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true; typeDraw(); $('tq').blur(); $('tsheet').querySelector('.vsh').scrollTop = 0;
   if (TSEL) typeGo();
 }
 function typeOpen(lim) {
-  TSEL = TREC = null; TALL = TTYPED = false; TKEEP = !!(lim && (lim.b || lim.e)); TLIM = TKEEP ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true;
+  TSEL = TREC = null; TALL = TTYPED = false; TNS = null; TKEEP = !!(lim && (lim.b || lim.e)); TLIM = TKEEP ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true;
   $('tsheet').classList.toggle('over', CAMPICK); TSIDE = null; NEARS.item.at = null;
   $('tsheet').hidden = false; typeDraw(); if (!TLIM.b && !TLIM.e && !TNEAR) $('tq').focus();      // with items near listed, the keyboard stays down until the box is tapped
 }
 const typeClose = () => { $('tsheet').hidden = true; $('tsheet').classList.remove('over'); CAMPICK = false; };
-function typeGo() {
+async function typeGo() {
   const q = $('tq').value.trim(), say = t => { $('terr').textContent = t; }; say('');
   if (!q) { say('Enter a construction item'); return $('tq').focus(); }
-  const lim = {}; for (const k of ['b', 'e']) { const v = $('t' + k).value.trim(); lim[k] = !v ? null : TLIM[k] && TLIM[k].t === v ? TLIM[k] : {t: v}; if (v && !/\d\+\d\d/.test(v)) { say('Enter a station like 198+84'); return $('t' + k).focus(); } }
+  const lim = typeLims(); for (const k of ['b', 'e']) if (lim[k] === false) { say('Enter a station like 198+84'); return $('t' + k).focus(); }
   if (lim.e && !lim.b && !lim.e.auto) { say('Enter the begin station'); return $('tb').focus(); }
   let it = TSEL; if (!it && !TREC && !TTYPED) { const h = typeHits(); if (THITS.length || h.length > 1) return say('Pick one of the items'); if (h.length) it = h[0]; }
-  const plan = TREC && ['b', 'e'].every(k => !lim[k] || lim[k].auto), text = limText(lim.b, lim.e);
-  if (it) { const stg = Math.max(0, lastStage(it.key)); if (!plan) noteLimits(it.key, stg, lim.b, lim.e); typeClose(); return openItem(it.key, stg); }      // plan stations left as they are are not written down as the day's limits
+  const plan = TREC && ['b', 'e'].every(k => !lim[k] || lim[k].auto), open = d => { const stg = Math.max(0, lastStage(d.key)); if (!plan) noteLimits(d.key, stg, lim.b, lim.e); typeClose(); openItem(d.key, stg); };      // plan stations left as they are are not written down as the day's limits
+  if (it) return open(it);
   if (!VF.on()) return say('No diagram with that name');
-  typeClose(); VF.request({item: q, stations: plan ? [recSta(TREC), recSide(TREC), recAt(TREC)].filter(Boolean).join(', ') : text.replace(/^(Limits|Station|End station): /, ''), gps: !TREC && lvFresh() ? `${LV.pos.lat.toFixed(6)}, ${LV.pos.lon.toFixed(6)} · ${LV.text}` : '', form: 1});
+  if (!TREC && !lim.b) { say('Enter the begin station'); return $('tb').focus(); }
+  if (!TNS && !plan) return say('Pick Lt, Median or Rt');
+  const range = limRange(lim), sd = {Lt: 'Lt', M: 'Median', Rt: 'Rt'}[TNS] || '', dup = TREC ? recDia(TREC) || (plan ? null : diaOf({name: TREC.t, t: '', sta: range + (sd && TNS !== 'M' ? ' ' + sd : '')})) : typedDia(q) || diaOf({name: q, t: '', sta: range + (sd && TNS !== 'M' ? ' ' + sd : '')});
+  if (dup) return open(dup);      // a diagram already covers this item and range: it opens, nothing is built twice
+  const ofPlan = TREC ? [recSta(TREC), recSide(TREC), recAt(TREC)].filter(Boolean).join(', ') : '', stations = plan ? ofPlan : [range, sd, limWhere(lim, TNS) || (TREC ? recAt(TREC) : '')].filter(Boolean).join(', ');
+  const note = TREC ? `Sent from Verify: the inspector picked this item from the app's station list (no photo). Plan stations: ${ofPlan}. Sheets: ${TREC.d.join(', ')}.` + (plan ? ' No diagram on the phone has it.' : ` He set his own limits: ${limText(lim.b, lim.e)}, ${sd}. Build the diagram to his limits and say on it that the limits were given by the inspector.`)
+    : `Sent from Verify: new item typed by the inspector with its stationing (no photo). ${limText(lim.b, lim.e)}, ${sd}. Find the item in the plans at this location and build the diagram to these limits; say on it that the limits were given by the inspector.`;
+  $('tgo').disabled = true; try { await VF.newBuild(q, stations, note); } catch (e) { $('tgo').disabled = false; return say('It could not be saved on this phone. Try again.'); } $('tgo').disabled = false;
+  typeClose(); location.hash = 'diagrams'; draw(); drawWork();      // the build shows at the top of Item status and Daily Diary, not on Verify
 }
 $('vtype').addEventListener('click', () => typeOpen()); $('tshx').addEventListener('click', typeClose); $('tgo').addEventListener('click', typeGo);
-$('tq').addEventListener('input', () => { if (TREC) for (const k of ['b', 'e']) if (TLIM[k] && TLIM[k].auto) { TLIM[k] = null; $('t' + k).value = ''; } TSEL = TREC = null; TALL = false; if (TTYPED && !$('tq').value.trim()) { TTYPED = false; if (!TKEEP) { TLIM = {b: null, e: null}; $('tb').value = $('te').value = ''; } } $('terr').textContent = ''; typeDraw(); });
+$('tq').addEventListener('input', () => { if (TREC) for (const k of ['b', 'e']) if (TLIM[k] && TLIM[k].auto) { TLIM[k] = null; $('t' + k).value = ''; } if (TREC) TNS = null; TSEL = TREC = null; TALL = false; if (TTYPED && !$('tq').value.trim()) { TTYPED = false; if (!TKEEP) { TLIM = {b: null, e: null}; $('tb').value = $('te').value = ''; } } $('terr').textContent = ''; typeDraw(); });
 $('tq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('tq').blur(); } });
-for (const k of ['b', 'e']) { $('t' + k).addEventListener('input', () => { $('terr').textContent = ''; }); $('t' + k + 'h').addEventListener('click', () => { $('terr').textContent = limPick(TSEL, {b: 'toffer', t: 'toft', p: 'topl', h: 'tohr'}, x => { TLIM[k] = x; $('t' + k).value = x.t; }) ? '' : 'No current position. Wait for the station to show.'; }); }
+for (const k of ['b', 'e']) { $('t' + k).addEventListener('input', () => { $('terr').textContent = ''; typeWh(); }); $('t' + k + 'h').addEventListener('click', () => { $('terr').textContent = limPick(TSEL, {b: 'toffer', t: 'toft', p: 'topl', h: 'tohr'}, x => { TLIM[k] = x; $('t' + k).value = x.t; typeWh(); }) ? '' : 'No current position. Wait for the station to show.'; }); }
+$('tns').addEventListener('click', e => { const b = e.target.closest('[data-ns]'); if (!b) return; TNS = b.dataset.ns; $('terr').textContent = ''; for (const x of $('tns').children) x.setAttribute('aria-pressed', x.dataset.ns === TNS); typeWh(); });
 $('tsug').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.all) { TALL = true; return typeDraw(); } if (b.dataset.use) { TTYPED = true; typeDraw(); return $('tb').focus(); } if (b.dataset.r) return typePick(THITS[+b.dataset.r]); const nr = b.dataset.n && TNEAR && TNEAR[+b.dataset.n]; if (b.dataset.n && !nr) return; if (nr && !nr.r.it) return typePick(nr.r);
   const it = nr ? nr.r.it : ITEMS.find(i => i.key === b.dataset.k); if (!it) return; if (CAMPICK) { typeClose(); return pinSet(pseudo(it), 'o'); } TSEL = it; $('tq').value = it.title; $('terr').textContent = ''; typeDraw(); typeGo(); });
 $('tcard').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b || !TREC) return; if (b.dataset.tm) return openBig('st', b); if (b.dataset.td) return VF.openDocs(rowOf('st'), +b.dataset.td);
