@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="ffaaff628886">
+<meta name="vc-build" content="9c79ed9ffcdb">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -736,10 +736,9 @@ function calendar(all, locs, shs) {
 }
 // The date line of Daily Diary (user, 12/24/26: "I don't want it to take too much of the screen after i click the option for the date"): one line with the picked day;
 // a tap on the date opens the month under it, picking a day closes it again; the arrows go to the day before or after that has activities, Item Work or a diary.
-const MAPPIN = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
 const calDays = () => [...new Set([...DAYS.map(d => d.date), ...VF.sheetDays(), ...VD.days(), TODAY])].sort((a, b) => ymd(a).localeCompare(ymd(b)));
-function dateBar(map) { const l = calDays(), i = l.indexOf(DAY);
-  return `<div class="dbar"><button type="button" data-step="-1" aria-label="Day before"${i > 0 ? '' : ' disabled'}>◀</button><button type="button" class="dd" id="calfold" aria-expanded="${!CFOLD}">${DAY === TODAY ? 'Today' : wkday(DAY)} ${DAY} <span aria-hidden="true">${CFOLD ? '▾' : '▴'}</span></button><button type="button" data-step="1" aria-label="Day after"${i >= 0 && i < l.length - 1 ? '' : ' disabled'}>▶</button>${map ? `<button type="button" data-map="${esc(map)}" aria-label="Location map">${MAPPIN}</button>` : ''}</div>`; }
+function dateBar() { const l = calDays(), i = l.indexOf(DAY);
+  return `<div class="dbar"><button type="button" data-step="-1" aria-label="Day before"${i > 0 ? '' : ' disabled'}>◀</button><button type="button" class="dd" id="calfold" aria-expanded="${!CFOLD}">${DAY === TODAY ? 'Today' : wkday(DAY)} ${DAY} <span aria-hidden="true">${CFOLD ? '▾' : '▴'}</span></button><button type="button" data-step="1" aria-label="Day after"${i >= 0 && i < l.length - 1 ? '' : ' disabled'}>▶</button></div>`; }
 function drawWork() {
   if (IV && IV.pts.size) { IV.wait = true; return; }      // not under a finger that is moving the map
   if (SW.on) { SW.wait = true; return; }      // nor under one that is swiping a card
@@ -754,8 +753,8 @@ function drawWork() {
   if (!all.length) { $('work').innerHTML = '<p class="hint">No activities or Item Work on file yet.</p>'; return; }
   if (!DAY) DAY = all.includes(TODAY) ? TODAY : all[0];
   if (!CV) CV = dOf(DAY);
-  const rows = (DAYS.find(x => x.date === DAY) || {rows: []}).rows, sheets = VF.sheetsOf(DAY), nc = VF.dayCards(DAY).length, map = VF.mapOf(DAY), part = PART === 'diary' || PART === 'report' ? PART : PART === 'loc' ? (rows.length || !nc ? 'loc' : 'sheet') : nc || !rows.length ? 'sheet' : 'loc';      // Diary (user, 12/23/26: "I want to start creating daily diary reports on this application"): app/diary.js
-  $('work').innerHTML = dateBar(map) + (CFOLD ? '' : calendar(all, locs, shs)) +
+  const rows = (DAYS.find(x => x.date === DAY) || {rows: []}).rows, sheets = VF.sheetsOf(DAY), nc = VF.dayCards(DAY).length, part = PART === 'diary' || PART === 'report' ? PART : PART === 'loc' ? (rows.length || !nc ? 'loc' : 'sheet') : nc || !rows.length ? 'sheet' : 'loc';      // Diary (user, 12/23/26: "I want to start creating daily diary reports on this application"): app/diary.js
+  $('work').innerHTML = dateBar() + (CFOLD ? '' : calendar(all, locs, shs)) +
     `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Activities</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Work</button><button type="button" data-part="diary" aria-pressed="${part === 'diary'}">Diary Input</button><button type="button" data-part="report" aria-pressed="${part === 'report'}">Diary Report</button></div>` +
     (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? (rows.length ? `<div class="acts">${rows.map((r, i) => locTile(r, DAY + '|' + i, sheets, DAY)).join('')}</div>` : '<p class="hint">No activities for this day.</p>') : nc ? `<div class="scards">${VF.cardsHTML(DAY)}</div>` : '<p class="hint">No Item Work for this day.</p>');
   VF.sheetThumbs($('work')); VF.thumbs($('work')); swShow(); if (part === 'diary' || part === 'report') VD.section();
