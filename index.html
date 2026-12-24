@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="2673162330a6">
+<meta name="vc-build" content="536841c6090e">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -168,7 +168,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 #undobar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],body.viewing #undobar,body.locked #undobar{display:none}#undobar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.swx>:first-child{transition:none}}
 .scard{background:var(--card)}.acts+.isarea{margin-top:16px}.seg+.isarea{margin-top:12px}
-div.scm,.scm[disabled]{cursor:default}.scm .im,.sth{flex:none;width:52px;height:44px;border-radius:7px;border:1px solid var(--line);box-sizing:border-box;object-fit:cover;background:var(--paper)}.sth{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#8a96a3}.sth svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}.sth img{width:100%;height:100%;object-fit:contain}
+div.scm,.scm[disabled]{cursor:default}.scm .im,.sth{flex:none;width:52px;height:44px;border-radius:7px;border:1px solid var(--line);box-sizing:border-box;object-fit:cover;background:var(--paper)}.sth{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#8a96a3}.sth svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}.sth img{width:100%;height:100%;object-fit:contain}.sth.amap img{object-fit:cover}
 .scf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;padding:0 12px 8px 76px;font-size:14px;color:var(--muted)}.scf .g{color:var(--ok);font-weight:600}.scf .a,.scf .lnk{color:var(--accent);font-weight:600;font-size:14px}
 #tabbar button[data-n]::before{content:attr(data-n);position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#b8480f;color:#fff;font-size:11.5px;font-weight:600;line-height:18px;text-align:center}
 #pbody img.big{width:100%;border-radius:8px;background:var(--line);min-height:120px}
@@ -603,6 +603,7 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
   for (const d of g.d || []) o += `<circle cx="${X(d).toFixed(1)}" cy="${Y(d).toFixed(1)}" r="4" fill="#d93025" stroke="#fff" stroke-width="1.5"/>`;
   // the pin points at the middle of the work, on its own side of the freeway
   const mid = midOf(g), px = X(mid), py = Y(mid);
+  if (v && v.thumb) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${o}<path d="M${px.toFixed(1)} ${py.toFixed(1)}c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cx="${px.toFixed(1)}" cy="${(py - 24).toFixed(1)}" r="4.5" fill="#fff"/></svg>`;      // a row's thumbnail: streets, the work and the pin, no names
   const box = [[px - 15, py - 38, px + 15, py + 6]], free = b => b[0] > 3 && b[1] > 3 && b[2] < W - 3 && b[3] < H - 3 && !box.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]); let top = '';
   box.push([W - 74, H - 26, W, H], [W - 26, 0, W, 28]);      // scale bar and north mark
   if (!v || v.icon) box.push([0, 0, 46, 46]);      // the full-screen icon
@@ -723,10 +724,17 @@ function wireBig() {
   addEventListener('resize', () => { if (MV) { const b = $('mapbox'); MV.v.W = b.clientWidth; MV.v.H = b.clientHeight; drawOwn(); } }); addEventListener('online', () => goLive());
   $('mapv').addEventListener('keydown', e => { if (e.key === 'Escape') closeBig(); });
 }
+// A row's thumbnail (user 12/24/26: "show a thumbnail of the location on these rows similar to the thumbnails like in the other sections"): the activity's own map in
+// the 52 x 44 box of the Item Work rows, drawn once per map shape (ATH). The map of 12/22/26 on the rows was a wide strip under the text and was taken off the same
+// day ("please remove"); this one is the size of the other sections' thumbnails. An activity with no known place shows a pin outline.
+const ATH = new WeakMap(), APIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-1.5-4.500-6-7-6-12a6 6 0 1 1 12 0c0 5-4.500 7.500-6 12z"/><circle cx="12" cy="9" r="2"/></svg>';
+function actThumb(r) { const g = r.map; if (!g || !ROADS.length) return `<span class="sth">${APIN}</span>`;
+  let u = ATH.get(g); if (u === undefined) { let m = ''; try { m = workMap(r, {W: 156, H: 132, thumb: true}); } catch (e) {} u = m ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(m) : ''; ATH.set(g, u); }
+  return u ? `<span class="sth amap"><img alt="" src="${u}"></span>` : `<span class="sth">${APIN}</span>`; }
 function locTile(r, id, date) {
   const it = itemFor(r), seen = !!(it && VF.on() && VF.dayCards(date).some(c => c.item === it.key));
   // a row: the name and its stationing with Lt / Rt, a check when the day has a photo of it. A tap opens the activity alone on the screen (actView; user 12/24/26)
-  const sta = (r.sta || []).length ? r.sta : [r.loc || r.cross].filter(Boolean), head = `<button type="button" class="acth" data-lo="${esc(id)}"><span class="m"><span class="w">${esc(r.feature || r.work)}</span>${sta.map(s => `<span class="s">${staHTML(s)}</span>`).join('')}</span>${seen ? '<span class="ack" role="img" aria-label="Photo taken">✓</span>' : '<span class="ago" aria-hidden="true">›</span>'}</button>`;
+  const sta = (r.sta || []).length ? r.sta : [r.loc || r.cross].filter(Boolean), head = `<button type="button" class="acth" data-lo="${esc(id)}">${actThumb(r)}<span class="m"><span class="w">${esc(r.feature || r.work)}</span>${sta.map(s => `<span class="s">${staHTML(s)}</span>`).join('')}</span>${seen ? '<span class="ack" role="img" aria-label="Photo taken">✓</span>' : '<span class="ago" aria-hidden="true">›</span>'}</button>`;
   const wrap = h => r.added ? `<div class="swx" data-sw="act:${esc(r.added)}">${h}<button type="button" class="swr" data-actrm="${esc(r.added)}">Remove</button></div>` : h;      // one he added himself is removed by a swipe
   return wrap(`<div class="act">${head}</div>`);
 }
