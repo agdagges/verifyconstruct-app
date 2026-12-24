@@ -282,28 +282,29 @@ const VF = (() => {
         `<div class="scf"><span${c.done ? ' class="g"' : ''}>${!c.it ? (CLD ? 'Diagram not on this phone yet' : 'Loading the diagram…') : c.done ? `✓ Verified ${c.n} of ${c.all}` : c.all ? `${c.n} of ${c.all} checked` : ''}</span>` +
         (c.pdf.ask ? '<button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' : c.pdf.label ? `<span${c.pdf.ok ? ' class="g"' : ''}>${c.pdf.ok ? '✓ ' : ''}${c.pdf.label}</span>` : '') + `</div></div>`;
   }
-  // ---- the stage sheet's field photos, above its section and checklist (index.html, enhance): a collage that the Photos switch on the title card shows or hides (user, 12/24/26:
-  // "Create a filter on the stage item diagrams that I can put to show the collage of field photos above the diagram for verification"; "Implement this proposed design and make the
-  // default always be toggled on for field photos"). Only on the stage sheet, the view an Item Work card or field photo opens, with that card's photos, newest first; the full diagram
-  // never shows a field photo (user, same day: "When Full Diagrams are opened never show field photos"), so index.html passes no card there and the box is taken out.
-  // One large photo and two small ones: a tap on a small one makes it the large one, so the photo and the section stay on one screen; "+N" on the last tile shows the rest; a tap on
-  // the large one opens it (two fingers zoom; "Change stage" and "Delete photo", which asks first). The station stamp is in the picture itself, so photos are never trimmed
-  // (object-fit contain). "Add photo" is always there, and nothing else is written on the card. The Item Work PDF's state is on its card in Daily Diary.
-  let COL = {k: '', sel: '', all: false};
+  // ---- the stage sheet's field photos, above its section and checklist (index.html, enhance): thumbnails that the Photos switch on the title card shows or hides (user, 12/24/26:
+  // "Create a filter on the stage item diagrams that I can put to show the collage of field photos above the diagram for verification"; "make the default always be toggled on for
+  // field photos"). Only on the stage sheet, the view an Item Work card or field photo opens, with that card's photos, newest first; the full diagram never shows a field photo
+  // (user, same day: "When Full Diagrams are opened never show field photos"), so index.html passes no card there and the box is taken out.
+  // Every photo is the same square thumbnail, three across (user, same day: "The field photos need to be evenly sized and only show the thumbnail of the field photos"; big enough to
+  // verify, not too big; "proceed with this design implementation"): the middle of the photo fills the square, nothing is written on it. Two rows at most: with more than six photos
+  // the sixth tile says "+N" and a tap shows the rest. A tap on a thumbnail opens the whole photo with its station stamp (two fingers zoom; "Change stage" and "Delete photo", which
+  // asks first). "Add photo" is always there, and nothing else is written on the card. Until this change the card had one large photo and two small ones, and a tap swapped them.
+  let COL = {k: '', all: false};
   function photoCard(d, stage, item, card) {      // card = the Item Work card the stage sheet was opened from; null in the full diagram
     let box = d.getElementById('vc-photos'); const own = !!(card && card.item === item && card.stage === stage);
     if (!own || !on() || !PREF.get('photos', true)) { if (box) box.remove(); return; }
     const day = card.day, c = stageCard(day, item, stage), ph = c.ph.slice().reverse(), ck = [item, stage, day].join('|');
-    if (COL.k !== ck) COL = {k: ck, sel: '', all: false}; if (!ph.some(p => p.id === COL.sel)) COL.sel = ph.length ? ph[0].id : '';
+    if (COL.k !== ck) COL = {k: ck, all: false};
     if (!box) { const v = d.querySelector('.card.vw'); if (!v) return; box = d.createElement('div'); box.id = 'vc-photos'; box.className = 'card'; v.before(box); }
-    const key = JSON.stringify([ck, ph.map(p => p.id), COL.sel, COL.all]); if (box.dataset.k === key) return; box.dataset.k = key;
-    const big = ph.find(p => p.id === COL.sel), rest = ph.filter(p => p !== big), more = !COL.all && rest.length > 2 ? rest.length - 1 : 0;
-    const small = (p, n) => `<button type="button" class="vpi vcs" ${n ? 'data-all="1"' : `data-sel="${esc(p.id)}"`} aria-label="${n ? `Show ${n} more field photos` : `Field photo, ${clock(p.at)}`}"><img alt="" data-ph="${esc(p.id)}">${n ? `<em>+${n}</em>` : ''}</button>`;
-    box.innerHTML = (big ? `<div class="vcg n${Math.min(3, ph.length)}"><button type="button" class="vpi vcb" data-p="1" aria-label="Open field photo, ${clock(big.at)}"><img alt="" data-ph="${esc(big.id)}"><span>${clock(big.at)}</span></button>${rest.slice(0, 2).map((p, i) => small(p, i === 1 ? more : 0)).join('')}</div>` + (COL.all && rest.length > 2 ? `<div class="vcx">${rest.slice(2).map(p => small(p, 0)).join('')}</div>` : '') : '') +
+    const key = JSON.stringify([ck, ph.map(p => p.id), COL.all]); if (box.dataset.k === key) return; box.dataset.k = key;
+    const more = !COL.all && ph.length > 6 ? ph.length - 5 : 0, list = more ? ph.slice(0, 6) : ph;
+    const tile = (p, n) => `<button type="button" class="vpi" ${n ? 'data-all="1"' : `data-p="${esc(p.id)}"`} aria-label="${n ? `Show ${n} more field photos` : `Open field photo, ${clock(p.at)}`}"><img alt="" data-ph="${esc(p.id)}">${n ? `<em>+${n}</em>` : ''}</button>`;
+    box.innerHTML = (ph.length ? `<div class="vcg">${list.map((p, i) => tile(p, i === 5 ? more : 0)).join('')}</div>` : '') +
       `<div class="vcf"><button type="button" class="vpl vca" data-a="add"><svg viewBox="0 0 24 24" aria-hidden="true">${CAM}</svg>Add photo</button></div>`;
     box.onclick = e => { const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.all) { COL.all = true; return photoCard(d, stage, item, card); } if (b.dataset.sel) { COL.sel = b.dataset.sel; return photoCard(d, stage, item, card); }
-      if (b.dataset.p) return onePhoto(big, c); if (b.dataset.a === 'add') addPage(c); };
+      if (b.dataset.all) { COL.all = true; return photoCard(d, stage, item, card); }
+      if (b.dataset.p) return onePhoto(ph.find(p => p.id === b.dataset.p), c); if (b.dataset.a === 'add') addPage(c); };
     thumbs(box);
   }
   function onePhoto(p, c) { page(`Field photo · ${clock(p.at)}`, `<div class="zm" id="phzm"><img class="big" alt="Field photo" data-ph="${esc(p.id)}" draggable="false"></div>${p.where ? `<p class="hint">${esc(p.where)}</p>` : ''}<div class="row"><button type="button" class="btn alt" id="phmv">Change stage</button><button type="button" class="btn stp" id="phdel">Delete photo</button></div>`); $('phdel').onclick = () => photoAsk(c, p); $('phmv').onclick = () => movePage(c.day, c.item, c.stage); pinch($('phzm')); thumbs(); }
