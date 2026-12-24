@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="5c016962c4ce">
+<meta name="vc-build" content="076b0278916c">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -149,7 +149,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .dch{color:var(--ink);font-weight:600;font-size:14px;padding:4px 0 6px}.dcs button{display:flex;gap:10px;width:100%;align-items:baseline;background:none;border:0;border-top:1px solid var(--line);min-height:44px;padding:11px 2px;font:inherit;font-size:14px;text-align:left;color:var(--muted);cursor:pointer}.dcs button b{flex:0 0 auto;min-width:64px;color:var(--ink);font-weight:600}
 .lob details summary{min-height:36px;display:flex;align-items:center;cursor:pointer;list-style:none}.lob details summary::-webkit-details-marker{display:none}.lob details summary::before{content:"▸";margin-right:6px}.lob details[open] summary::before{content:"▾"}.lob details div{padding:3px 0}
 .rqm summary{cursor:pointer;list-style:none}.rqm summary::-webkit-details-marker{display:none}.rqm[open] summary{display:none}
-.swx{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}.swx>.scard,.swx>.isr{position:relative;z-index:1;transition:transform .18s ease-out;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.swx.drag>:first-child{transition:none}.swx.open>:first-child{transform:translateX(-104px)}
+.swx{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}.swx>.scard,.swx>.isr,.swx>.cardx{position:relative;z-index:1;transition:transform .18s ease-out;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.swx.drag>:first-child{transition:none}.swx.open>:first-child{transform:translateX(-104px)}
 .isg .swx{border-radius:0;border-top:1px solid var(--line)}.isg .swx:first-child,.swx>.isr{border-top:0}.swx>.isr{background:var(--card)}
 .swr{position:absolute;top:0;right:0;bottom:0;width:116px;padding:0 0 0 12px;border:0;background:#b3261e;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;visibility:hidden}.swx.drag .swr,.swx.open .swr{visibility:visible}
 #undobar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],body.viewing #undobar,body.locked #undobar{display:none}#undobar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
@@ -518,8 +518,8 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=a27ab0f46e27"></script>
-<script src="diary.js?v=9f415db4a541"></script>
+<script src="field.js?v=3639500cb363"></script>
+<script src="diary.js?v=8e2475d1362a"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -757,18 +757,20 @@ function drawWork() {
 // Swipe an Item Stage card left: "Remove" shows behind it; a tap on it removes the card (VF.cardClick, data-rm), with Undo. A swipe alone removes nothing. A tap on the open
 // card, a swipe back or a swipe on another card closes it. With the keyboard, Delete on a card shows the button.
 const SWL = ['runs', 'work', 'list', 'isq'];      // Daily Diary (running builds, Item Stage cards) and Item status: a diagram being built or waiting is removed by the same swipe (user, 12/23/26: "swipe to remove the diagram instead of putting stop right next to building")
-const SW = {el: null, x: 0, y: 0, dx: 0, on: false, open: '', wait: false, ate: 0};
+const SW = {el: null, x: 0, y: 0, dx: 0, on: false, open: '', wait: false, ate: 0}, SWW = [];      // SWW: the listeners one swipe area needs (swWire)
 function swShow() { for (const e of document.querySelectorAll('.swx')) e.classList.toggle('open', e.dataset.sw === SW.open); }
-for (const id of SWL) $(id).addEventListener('pointerdown', e => { const c = e.target.closest('.swx'); if (!c || e.button || !e.isPrimary || e.target.closest('.swr')) return; Object.assign(SW, {el: c, x: e.clientX, y: e.clientY, dx: 0, on: false}); });
+SWW.push(el => el.addEventListener('pointerdown', e => { const c = e.target.closest('.swx'); if (!c || e.button || !e.isPrimary || e.target.closest('.swr') || (e.pointerType === 'mouse' && e.target.closest('input,textarea,select'))) return; Object.assign(SW, {el: c, x: e.clientX, y: e.clientY, dx: 0, on: false}); }));
 addEventListener('pointermove', e => { const c = SW.el; if (!c || !e.isPrimary) return; const dx = e.clientX - SW.x, dy = e.clientY - SW.y;
   if (!SW.on) { if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { SW.el = null; return; } if (Math.abs(dx) < 10) return; if (dx > 0 && SW.open !== c.dataset.sw) { SW.el = null; return; }
     SW.on = true; c.classList.add('drag'); try { c.setPointerCapture(e.pointerId); } catch (x) {} if (SW.open !== c.dataset.sw) { SW.open = ''; swShow(); } }
   SW.dx = Math.max(-116, Math.min(0, dx + (SW.open === c.dataset.sw ? -104 : 0))); c.firstElementChild.style.transform = `translateX(${SW.dx}px)`; });
 function swEnd(e) { const c = SW.el; if (!c || !e.isPrimary) return; SW.el = null; if (!SW.on) return; SW.on = false; SW.ate = Date.now(); if (e.type === 'pointerup') SW.open = SW.dx < -48 ? c.dataset.sw : ''; c.classList.remove('drag'); c.firstElementChild.style.transform = ''; swShow(); if (SW.wait) { SW.wait = false; drawWork(); draw(); } }
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, swEnd);
-for (const id of SWL) $(id).addEventListener('dragstart', e => { if (e.target.closest('.swx')) e.preventDefault(); });
-for (const id of SWL) $(id).addEventListener('click', e => { const c = e.target.closest('.swx'); if (e.target.closest('.swr')) { SW.open = ''; swShow(); return; } if (c && Date.now() - SW.ate < 350) { e.stopImmediatePropagation(); e.preventDefault(); return; } if (SW.open) { const same = c && c.dataset.sw === SW.open; SW.open = ''; swShow(); if (same) { e.stopImmediatePropagation(); e.preventDefault(); } } }, true);
-for (const id of SWL) $(id).addEventListener('keydown', e => { const c = e.target.closest('.swx'); if (c && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); SW.open = c.dataset.sw; swShow(); c.querySelector('.swr').focus(); } });
+SWW.push(el => el.addEventListener('dragstart', e => { if (e.target.closest('.swx')) e.preventDefault(); }));
+SWW.push(el => el.addEventListener('click', e => { const c = e.target.closest('.swx'); if (e.target.closest('.swr')) { SW.open = ''; swShow(); return; } if (c && Date.now() - SW.ate < 350) { e.stopImmediatePropagation(); e.preventDefault(); return; } if (SW.open) { const same = c && c.dataset.sw === SW.open; SW.open = ''; swShow(); if (same) { e.stopImmediatePropagation(); e.preventDefault(); } } }, true));
+SWW.push(el => el.addEventListener('keydown', e => { const c = e.target.closest('.swx'); if (c && !e.target.closest('input,textarea,select') && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); SW.open = c.dataset.sw; swShow(); c.querySelector('.swr').focus(); } }));
+function swWire(el) { if (!el || el.dataset.swon) return; el.dataset.swon = '1'; for (const w of SWW) w(el); }      // the Daily Diary lists, Item status, and the diary's own screens (app/diary.js: swipe to remove an input)
+for (const id of SWL) swWire($(id)); swWire($('dv')); swWire($('page'));
 $('undogo').addEventListener('click', () => VF.unremove());
 let CARD = null;      // {day, item, stage}: the Item Stage card the diagram was opened from; its photos show above that stage
 function openCard(day, item, stage) { CARD = {day, item, stage}; TAB = 'daily'; PART = 'sheet'; DAY = `${day.slice(5, 7)}/${day.slice(8)}/${day.slice(2, 4)}`; CV = dOf(DAY); CFOLD = true; LOPEN = ''; openItem(item, stage, true); }
