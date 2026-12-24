@@ -88,7 +88,7 @@ const VF = (() => {
     const sid = sheetId(day, item, stage), old = sheetReq(sid); if (old && !['ready', 'cancelled', 'building'].includes(old.status)) return;      // building: this photo came too late for it, so the sheet is made once more
     const id = old ? `${sid}-r${rev(old.id) + 1}` : sid; if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) return; if (old) t = Date.now();
     const i = info(item, stage, 'photo:');
-    R.rq.push({id, at: t || Date.now(), item: `Item Work · ${i.title} · Stage ${+stage + 1} · ${us(day)}`, stations: '', gps: '', photos: [],
+    R.rq.push({id, at: t || Date.now(), item: `Work · ${i.title} · Stage ${+stage + 1} · ${us(day)}`, stations: '', gps: '', photos: [],
       note: `Diary stage sheet for ${us(day)}, Stage ${+stage + 1} (${i.sname}) of item ${item}. Use every field photo the record holds for this day, item and stage.`});
   }
   async function savePhoto(url, item, stage, m, where, taken, at, more) {      // returns where it was saved; more = {heading, hacc}: the compass reading of a photo taken in the app
@@ -265,7 +265,7 @@ const VF = (() => {
   }
   function remove(key) { goneSave(); GONE = {key, t: setTimeout(() => { goneSave(); goneBar(); }, 6000)}; drawWork(); goneBar(); }
   function unremove() { if (!GONE) return; clearTimeout(GONE.t); GONE = null; drawWork(); goneBar(); }
-  const goneBar = () => { $('undobar').hidden = !GONE; if (GONE) $('undobar').firstElementChild.textContent = GONE.key[0] === 'r' ? 'Photo removed' : 'Item Work removed'; };
+  const goneBar = () => { $('undobar').hidden = !GONE; if (GONE) $('undobar').firstElementChild.textContent = GONE.key[0] === 'r' ? 'Photo removed' : 'Work removed'; };
   const todo = () => dayCards(TODAY).filter(c => c.kind === 'stage' && c.it && c.all && !c.done).length;      // cards of today with checks left: the number on the Daily Diary tab
   const pic = id => `<img class="im" alt="Field photo" data-ph="${esc(id)}"${PU[id] ? ` src="${PU[id]}"` : ''}>`;
   // Item Work (user 12/24/26: "organizing the Item work section to so it is not just a dropdown list"; the same day: "Make the rows same design and size from other
@@ -329,7 +329,7 @@ const VF = (() => {
   const TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.2 10.5v5.5M13.8 10.5v5.5"/></svg>';
   function photoAsk(c, p) {
     if (!p) return; const D = document.createElement('dialog'), last = stagePhotos(c.day, c.item, c.stage).filter(id => id !== p.id).length === 0; D.className = 'stopd'; D.setAttribute('aria-labelledby', 'phd-t');
-    D.innerHTML = `<b id="phd-t">Delete this field photo?</b><span class="hint">${clock(p.at)}${last ? ' · the only photo on this Item Work, so its card is removed from the day' : ''}</span><div class="vtwo"><button type="button" class="btn alt" data-k="0">Keep</button><button type="button" class="btn stp" data-k="1">Delete</button></div>`;
+    D.innerHTML = `<b id="phd-t">Delete this field photo?</b><span class="hint">${clock(p.at)}${last ? ' · the only photo on this card, so the card is removed from the day' : ''}</span><div class="vtwo"><button type="button" class="btn alt" data-k="0">Keep</button><button type="button" class="btn stp" data-k="1">Delete</button></div>`;
     D.addEventListener('close', () => D.remove()); D.addEventListener('click', e => { if (e.target === D) return D.close(); const b = e.target.closest('button'); if (!b) return; D.close(); if (b.dataset.k === '1') photoDel(c, p.id); });
     document.body.appendChild(D); D.showModal();
   }
@@ -389,7 +389,7 @@ const VF = (() => {
   const sheetDays = () => on() ? [...new Set([...photoDays(), ...allSheets().map(s => s.day), ...Object.keys(SH).map(k => k.match(/^lm-20(\d\d)(\d\d)(\d\d)$/)).filter(Boolean).map(m => `${m[2]}/${m[3]}/${m[1]}`)])] : [];
   const sheetsOf = d => !on() ? [] : allSheets().filter(s => s.day === d).map(s => { const i = info(s.item, s.stage, 'photo:'); return {...s, title: i.title, sname: i.sname, move: stagePhotos(iso(d), s.item, s.stage).length ? [iso(d), s.item, s.stage].join('|') : ''}; }).sort((a, b) => a.title.localeCompare(b.title, undefined, {numeric: true}) || a.stage - b.stage);
   const mapOf = d => { const id = 'lm-' + iso(d).replace(/-/g, ''); return on() && SH[id] ? id : ''; };
-  function openSheet(id) { const s = parseSheet(id), q = sheetReq(id); openDoc({t: 'doc', code: 'Item Work', no: `${info(s.item, s.stage, 'photo:').title} · Stage ${s.stage + 1}`, key: `app-items/sheets/${id}.pdf`, v: SH[id] || (q && q.upd) || 0}); }
+  function openSheet(id) { const s = parseSheet(id), q = sheetReq(id); openDoc({t: 'doc', code: 'Work', no: `${info(s.item, s.stage, 'photo:').title} · Stage ${s.stage + 1}`, key: `app-items/sheets/${id}.pdf`, v: SH[id] || (q && q.upd) || 0}); }
   const TH = {};      // pictures already on screen: a redraw does not load them again
   async function sheetThumbs(root) {      // the sheet's own picture; before it exists, the field photo in the record; else the sheet icon stays
     for (const el of root.querySelectorAll('[data-th]')) { const id = el.dataset.th, v = SH['th-' + id], k = id + '|' + (v || 0), put = u => { const im = new Image(); im.className = 'im'; im.alt = ''; im.src = u; el.replaceWith(im); };

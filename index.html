@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="36038b21f99a">
+<meta name="vc-build" content="313a82936c8d">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -415,7 +415,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
     <p class="hint" id="rfinote"></p>
     <div class="row"><button class="btn sm" id="rfiopen" type="button">Open the log</button></div>
   </div>
-  <div class="cardx"><b>Field photos</b><p class="hint" id="photonote">A field photo is matched to its construction item and stage and saved under the day it was taken, in Daily Diary under Item Work. "Add photo" on a card puts more photos on the same stage. The match is made by AI from what is visible: check it, and use "Change stage" if it is wrong. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p></div>
+  <div class="cardx"><b>Field photos</b><p class="hint" id="photonote">A field photo is matched to its construction item and stage and saved under the day it was taken, in Daily Diary under Work. "Add photo" on a card puts more photos on the same stage. The match is made by AI from what is visible: check it, and use "Change stage" if it is wrong. Stations are approximate (about 30 to 60 ft); a stake or plan feature in view governs.</p></div>
   <div class="cardx"><b>Coordinates to station</b>
     <div class="row"><label class="sr" for="latlon">Latitude and longitude</label><input class="txt" id="latlon" inputmode="text" placeholder="34.0712, -117.5489" autocomplete="off"><button class="btn alt" id="go" type="button">Find</button></div>
     <div id="result" role="status" aria-live="polite"></div>
@@ -491,7 +491,7 @@ body.viewing #view{display:flex}
 #lvbody .row{margin-top:10px}#lvlist{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .lvstrip{display:block;width:100%;border:0;background:var(--accent);color:#fff;font:600 19px/1.2 var(--display);letter-spacing:.02em;font-variant-numeric:tabular-nums;padding:8px 16px;text-align:left;cursor:pointer;flex:none}.lvstrip[hidden]{display:none}.lvstrip.stale{opacity:.6}
 </style>
-<div id="undobar" role="status" hidden><span>Item Work removed</span><button type="button" id="undogo">Undo</button></div>
+<div id="undobar" role="status" hidden><span>Work removed</span><button type="button" id="undogo">Undo</button></div>
 <div id="live" hidden>
   <div class="maph"><b>Live station</b><button type="button" id="lvhide">Hide</button><button type="button" id="lvstop">Stop</button></div>
   <div id="lvbody">
@@ -566,7 +566,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=3f3cc83db456"></script>
+<script src="field.js?v=000de3cb59a8"></script>
 <script src="diary.js?v=7f57da5ff570"></script>
 <script src="docs.js?v=a853bf8dbcf4"></script>
 <script>
@@ -889,10 +889,10 @@ function calendar(all, locs, shs) {
   const lo = ymd(all[all.length - 1]), hi = [ymd(all[0]), ymd(TODAY)].sort()[1]; let h = '';
   if (!CFOLD) h += '<span></span>'.repeat(first.getDay());
   for (let k = 0; k < n; k++) { const x = new Date(first.getFullYear(), first.getMonth(), first.getDate() + k), d = mdy(x), L = locs[d] || 0, S = shs[d] || 0;
-    h += `<button type="button" class="cd${d === TODAY ? ' td' : ''}" data-day="${d}" aria-pressed="${d === DAY}" aria-label="${x.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}, ${L} ${L === 1 ? 'activity' : 'activities'}, ${S + ' Item Work'}${VD.mark(d) ? ', ' + VD.mark(d) : ''}"${L || S || d === TODAY || VD.dot(d) ? '' : ' disabled'}>${x.getDate()}<span class="dt">${L ? '<b></b>' : ''}${S ? '<b class="s"></b>' : ''}${VD.dot(d)}</span></button>`; }
+    h += `<button type="button" class="cd${d === TODAY ? ' td' : ''}" data-day="${d}" aria-pressed="${d === DAY}" aria-label="${x.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}, ${L} ${L === 1 ? 'activity' : 'activities'}, ${S + ' Work'}${VD.mark(d) ? ', ' + VD.mark(d) : ''}"${L || S || d === TODAY || VD.dot(d) ? '' : ' disabled'}>${x.getDate()}<span class="dt">${L ? '<b></b>' : ''}${S ? '<b class="s"></b>' : ''}${VD.dot(d)}</span></button>`; }
   return `<div class="cal"><div class="calh"><span class="mo">${CV.toLocaleDateString('en-US', {month: 'long', year: 'numeric'})}</span>` +
     `<button type="button" data-cal="-1" aria-label="Earlier"${ymd(mdy(first)) <= lo ? ' disabled' : ''}>◀</button><button type="button" data-cal="1" aria-label="Later"${ymd(mdy(last)) >= hi ? ' disabled' : ''}>▶</button></div>` +
-    `<div class="calg">${[...'SMTWTFS'].map(c => `<i aria-hidden="true">${c}</i>`).join('')}${h}</div>` + (CFOLD ? '' : `<div class="key dt" style="height:auto"><span><b></b>Activities</span><span><b class="s"></b>Item Work</span><span><b class="dm"></b>Diary</span></div>`) + `</div>`;
+    `<div class="calg">${[...'SMTWTFS'].map(c => `<i aria-hidden="true">${c}</i>`).join('')}${h}</div>` + (CFOLD ? '' : `<div class="key dt" style="height:auto"><span><b></b>Activities</span><span><b class="s"></b>Work</span><span><b class="dm"></b>Diary</span></div>`) + `</div>`;
 }
 // The date line of Daily Diary (user, 12/24/26: "I don't want it to take too much of the screen after i click the option for the date"): one line with the picked day;
 // a tap on the date opens the month under it, picking a day closes it again; the arrows go to the day before or after that has activities, Item Work or a diary.
@@ -903,7 +903,7 @@ function dateBar() { const l = calDays(), i = l.indexOf(DAY);
 // filter if I want to toggle one of the sections off on the daily diary section"): the button at the end of the section bar (it was in the header for ten minutes: "put it there instead") opens a sheet with one
 // switch per section. A section that is off leaves the bar; its content stays as it is (hiding Diary Input does not empty the report). Kept on the phone (PREF
 // 'secoff'); the last section that is on cannot be switched off; a dot on the button says that something is hidden.
-const SECS = [['loc', 'Activities'], ['sheet', 'Item Work'], ['diary', 'Diary Input'], ['report', 'Diary Report']];
+const SECS = [['loc', 'Activities'], ['sheet', 'Work'], ['diary', 'Diary Input'], ['report', 'Diary Report']];
 const secOff = () => { const o = PREF.get('secoff', []); return Array.isArray(o) ? SECS.map(x => x[0]).filter(k => o.includes(k)).slice(0, SECS.length - 1) : []; };
 function secSheet() {
   let d = $('secd'); if (!d) { d = document.createElement('dialog'); d.id = 'secd'; d.className = 'stopd secd'; d.setAttribute('aria-labelledby', 'secdt'); document.body.appendChild(d);
@@ -926,7 +926,7 @@ function drawWork() {
   $('minelist').innerHTML = mine.map(i => `<div class="it"><button type="button" data-open="${esc(i.key)}" data-stage="${lastStage(i.key)}">${esc(i.title)}</button><span class="pill done">✓ ${doneCount(i.key)} checked</span></div>`).join('');
   const locs = Object.fromEntries(DAYS.map(d => [d.date, d.rows.length])), shs = {}; for (const [d, l] of Object.entries(ACTS)) if (l.length) locs[d] = (locs[d] || 0) + l.length; for (const d of VF.sheetDays()) shs[d] = VF.dayCards(d).length;
   const all = [...new Set([...Object.keys(locs), ...Object.keys(shs)])].sort((a, b) => ymd(b).localeCompare(ymd(a)));
-  if (!all.length) { $('work').innerHTML = '<p class="hint">No activities or Item Work on file yet.</p>'; return; }
+  if (!all.length) { $('work').innerHTML = '<p class="hint">No activities or Work on file yet.</p>'; return; }
   if (!DAY) DAY = all.includes(TODAY) ? TODAY : all[0];
   if (!CV) CV = dOf(DAY);
   const rows = dayRows(DAY), keepF = (e => e && ['aq', 'apaste'].includes(e.id) ? {id: e.id, a: e.selectionStart, b: e.selectionEnd} : null)(document.activeElement), nc = VF.dayCards(DAY).length, part0 = PART === 'diary' || PART === 'report' ? PART : PART === 'loc' ? (rows.length || !nc ? 'loc' : 'sheet') : nc || !rows.length ? 'sheet' : 'loc';      // Diary (user, 12/23/26: "I want to start creating daily diary reports on this application"): app/diary.js
@@ -935,7 +935,7 @@ function drawWork() {
   const av = part === 'loc' && LOPEN ? actView(LOPEN) : ''; if (!av) LOPEN = '';
   $('work').innerHTML = av || dateBar() + (CFOLD ? '' : calendar(all, locs, shs)) +
     `<div class="seg" role="group" aria-label="Show" style="grid-template-columns:repeat(${shown.length},minmax(0,1fr)) 40px">${shown.map(([k, t]) => `<button type="button" data-part="${k}" aria-pressed="${part === k}">${t}</button>`).join('')}<button type="button" id="secf" class="secf${off.length ? ' on' : ''}" aria-haspopup="dialog" aria-label="Sections shown${off.length ? `, ${off.length} hidden` : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button></div>` +
-    (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? actsHTML() : nc ? workHTML(DAY) : '<p class="hint">No Item Work for this day.</p>');
+    (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? actsHTML() : nc ? workHTML(DAY) : '<p class="hint">No Work for this day.</p>');
   VF.sheetThumbs($('work')); VF.thumbs($('work')); s3Fill($('work')); swShow(); if (part === 'diary' || part === 'report') VD.section();
   if (keepF) { const e = $(keepF.id); if (e) { e.focus({preventScroll: true}); try { e.setSelectionRange(keepF.a, keepF.b); } catch (x) {} } }      // a redraw while he types in Add activity keeps the box
   if (part !== 'sheet' || DAY !== TODAY) $('mine').style.display = 'none';
