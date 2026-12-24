@@ -572,12 +572,23 @@ const VF = (() => {
   async function openDocs(r, i) { try { await sheets(); } catch (e) { return; } const L = r.docs.map(t => { const [c, n] = t.split(' | '), d = docOf(c); return d && {...d, what: n}; }); if (L[i]) openDoc(L[i], L.filter(Boolean), r.map); }
 
   // ---- open the full sheet from a stage's references ----
+  // References of a stage, in two groups (user, 12/24/26: "On the references drop down separate the spec references with Visuals and then requirement text to keep everything organized"):
+  // "Visuals" = plan sheets, details and Standard Plans (what is looked at), "Requirement text" = Standard Specifications and Special Provisions sections (what is read). Each group has the
+  // diagram's own references first (a tap opens the part the diagram cites, through the diagram page's own button) and under them the whole sheet or page from the stored documents.
+  // The diagram page's own reference line is hidden (index.html, vc-gone). Drawn again when the stage's references change.
   async function refButtons(d, refsEl, item, stage) {
-    if (!on() || !refsEl) return; let box = d.getElementById('vc-sheets'); if (!box) { box = d.createElement('div'); box.id = 'vc-sheets'; box.className = 'vc-ref'; refsEl.after(box); }
-    box.dataset.s = stage; box.textContent = ''; try { await sheets(); } catch (e) { return; } if (box.dataset.s !== String(stage)) return;
+    if (!refsEl) return; let box = d.getElementById('vc-sheets'); if (!box) { box = d.createElement('div'); box.id = 'vc-sheets'; box.className = 'vc-ref'; refsEl.after(box); }
+    const sig = stage + '|' + refsEl.textContent; if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+    const isText = t => /^\s*(Std Specs?|Standard Spec|Spec|SP|SSP|Special Prov)/i.test(t), G = {v: [], t: []};
+    [...refsEl.children].forEach((el, i) => { const tap = el.tagName === 'BUTTON', b = d.createElement(tap ? 'button' : 'span'); b.textContent = el.textContent; if (tap) { b.type = 'button'; b.onclick = () => { const o = refsEl.children[i]; if (o && o.textContent === b.textContent) o.click(); }; } G[isText(el.textContent) ? 't' : 'v'].push(b); });
+    const draw = docs => { box.textContent = '';
+      for (const [k, name, whole] of [['v', 'Visuals', 'Full sheet'], ['t', 'Requirement text', 'Full page']]) { const full = docs.filter(x => (x.t === 'spec') === (k === 't')); if (!G[k].length && !full.length) continue;
+        const l = d.createElement('div'); l.className = 'vc-shl'; l.textContent = name; box.appendChild(l); if (G[k].length) { const c = d.createElement('div'); c.className = 'chips'; G[k].forEach(b => c.appendChild(b)); box.appendChild(c); }
+        if (full.length) { const f = d.createElement('div'); f.className = 'vc-shf'; const t = d.createElement('span'); t.className = 'vc-sht'; t.textContent = whole; f.appendChild(t);
+          for (const x of full) { const b = d.createElement('button'); b.type = 'button'; b.className = 'vc-sh'; b.textContent = (x.t === 'spec' ? (x.book === 'sp' ? 'SP ' : 'Spec ') : x.t === 'std' ? 'Std Plan ' : '') + x.code; b.onclick = () => openDoc(x); f.appendChild(b); } box.appendChild(f); } } };
+    draw([]); if (!on()) return; try { await sheets(); } catch (e) { return; } if (box.dataset.sig !== sig) return;
     const seen = []; for (const r of (item.refs || [])[stage] || []) for (const x of find(r)) if (!seen.includes(x)) seen.push(x);
-    if (!seen.length) return; const l = d.createElement('div'); l.className = 'vc-shl'; l.textContent = 'Open the full sheet'; box.appendChild(l);
-    for (const x of seen) { const b = d.createElement('button'); b.type = 'button'; b.className = 'vc-sh'; b.textContent = (x.t === 'spec' ? (x.book === 'sp' ? 'SP ' : 'Spec ') : x.t === 'std' ? 'Std Plan ' : '') + x.code; b.onclick = () => openDoc(x); box.appendChild(b); }
+    if (seen.length) draw(seen);
   }
 
   // ---- diagrams built in the cloud (12/22/26): app-items/<key>.json and its viewer, added to the diagrams of the installed bundle. ----

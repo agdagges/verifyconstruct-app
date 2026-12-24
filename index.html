@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="d933bd89b84a">
+<meta name="vc-build" content="561e42ebd16b">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -527,7 +527,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=14a632992446"></script>
+<script src="field.js?v=aeea97908b3a"></script>
 <script src="diary.js?v=7f57da5ff570"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
@@ -536,7 +536,7 @@ const TABS = ['verify', 'diagrams', 'daily', 'more'];      // user 12/22/26: Ver
 
 // ---- A switch stays as the inspector left it (user, 12/24/26: "Anytime the inspector makes a toggle save this toggle so they don't have to keep readjusting"): every switch,
 // fold and view choice the inspector sets by hand is written here when it changes and read when its screen is drawn, on this phone, with no end date. PREF.get(name, value before
-// the first change). Names: photos (the field photo collage on a stage, on at first), obs and refs (the two folds of a stage's checklist), rft (RFI log tab), shf (sheet list),
+// the first change). Names: photos (the field photo collage on a stage, on at first), obs and refs (the two folds of a stage's checklist), rft (RFI log tab), shf (sheet list), rfi and note (the RFI row and the Note row of a full diagram),
 // dv:<fold> (folds of a Diary Input screen). Older switches keep their own entries: vc-live, vc-isv, vc-cvfold. A new switch is added here when it is built (rules/Standing_Rules.md).
 const PREF = (() => { let P = {}; try { P = JSON.parse(localStorage.getItem('vc-prefs') || '{}') || {}; } catch (e) {} return {get: (k, d) => Object.prototype.hasOwnProperty.call(P, k) ? P[k] : d, set(k, v) { P[k] = v; try { localStorage.setItem('vc-prefs', JSON.stringify(P)); } catch (e) {} }}; })();
 
@@ -1018,7 +1018,8 @@ function rfiNote() { const all = rfiAll(), n = k => all.filter(o => o.s === k).l
 function rfiStage(d, w, s) {      // the RFI points that touch the stage on screen, right above its checks
   let el = d.getElementById('vc-rfi'); const box = d.getElementById('checks'); if (!el) { el = d.createElement('div'); el.id = 'vc-rfi'; box.parentNode.insertBefore(el, box); }
   const st = VF.rfis(), l = (w.B.rfis || []).filter(r => (String(r.stages || '').match(/\d+/g) || []).map(Number).includes(s + 1));
-  el.innerHTML = l.map(r => { const o = st[rfiId(r.title, r.text)]; return `<details><summary>RFI: ${esc(r.title)}</summary><div>${esc(r.text)}${o && o.s !== 'open' ? `<br><b>${esc(rfiSay(o))}${o.a ? ' · ' + esc(o.a) : ''}</b>` : ''}</div></details>`; }).join('');
+  el.innerHTML = l.length ? `<details${PREF.get('rfi', false) ? ' open' : ''}><summary>${pts(l.length)}</summary><div>` + l.map(r => { const o = st[rfiId(r.title, r.text)]; return `<p><b>${esc(r.title)}.</b> ${esc(r.text)}${o && o.s !== 'open' ? `<br><b>${esc(rfiSay(o))}${o.a ? ' · ' + esc(o.a) : ''}</b>` : ''}</p>`; }).join('') + '</div></details>' : '';      // one row with the count; open or folded as he left it
+  if (el.firstElementChild) el.firstElementChild.ontoggle = e => PREF.set('rfi', e.target.open);
 }
 function readyNear(ll) {      // the one item with stored facts and no diagram that a photo's position falls on (within 75 ft of its middle), or null
   if (!ll || !GPS || !STATUS) return null; const have = new Set(ITEMS.map(i => i.key)), [N, E] = GPS.ll2ne(ll[0], ll[1]);
@@ -1059,6 +1060,50 @@ function route() {
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab === 'diagrams' && TAB === 'diagrams' && FAM) closeFam(); location.hash = b.dataset.tab; });
 $('back').addEventListener('click', () => { location.hash = TAB; });
 addEventListener('hashchange', route);
+
+// ---- Every number on a Measure row is one dimension of the drawing (user, 12/24/26, on DS 147 Stage 6, where one row carried ①② with three values and ③ was a row of its own:
+// "Every number should correlate with the measurement from the diagram notice how it is not correlated here"). The diagram's page puts a dimension's number on the check whose sentence
+// names its value, so one check can carry several numbers. Here the rows of the view on screen are put in the order of the drawing, one row per numbered dimension: the number, the
+// value exactly as it is written on the drawing, then what it is. A dimension no check names keeps the diagram's own row; a check that names one dimension becomes that dimension's row;
+// a check that names several is taken apart at its commas and semicolons, each named part becomes its dimension's row, and what is left of the sentence stays under them without a number
+// (the whole sentence when nothing is left, so the check can still be ticked). Checks that name no dimension follow, without a number. Rows keep their identity: a check is still
+// "c:<its number>", a dimension row is kept by its text as before. A view without numbered dimensions (the plan picture) keeps the rows as the diagram made them. ----
+// Which check names a dimension is worked out here, from the lengths in its sentence (feet, inches, feet-inches), not taken from the diagram's page: that page reads "1′-3″" as 1′ and
+// put ② of DS 147 Stage 3 (1′-3″) on the sentence with "B 1′" instead of the one with "1.25′ below the top of the lining".
+const dPlain = x => String(x).replace(/\s+/g, ''), DLEN = /(\d+(?:\.\d+)?)′-?(\d+(?:\.\d+)?)″|(\d+(?:\.\d+)?)′|(\d+(?:\.\d+)?)″/g;
+const dFrac = t => String(t).replace(/[¼½¾]/g, c => ' ' + {'¼': '1/4', '½': '1/2', '¾': '3/4'}[c]).replace(/(\d+)\s+(\d+)\/(\d+)(?=\s*″)/g, (m, a, b, c) => +a + b / c).replace(/(^|[^\d.])(\d+)\/(\d+)(?=\s*″)/g, (m, p, b, c) => p + b / c);      // 1 1/4″ and 1¼″ read as 1.25″
+const dLens = t => [...dPlain(dFrac(t)).matchAll(DLEN)].map(m => m[1] ? {n: +m[1] + +m[2] / 12, u: 'fi'} : m[3] ? {n: +m[3], u: 'f'} : {n: +m[4] / 12, u: 'i'});
+function dimHas(txt, v) {      // 2: the sentence names the dimension in the drawing's units; 1: the same length in other units (9″ and 0.75′); 0: not named
+  const a = dLens(v)[0]; if (!a) { const p = dPlain(txt), b = dPlain(v), i = b ? p.indexOf(b) : -1; return i >= 0 && !/[\d.]/.test(p[i - 1] || '') ? 2 : 0; }
+  let best = 0; for (const x of dLens(txt)) if (Math.abs(x.n - a.n) < (x.u === 'i' && a.u === 'i' ? 0.011 : 0.051)) best = Math.max(best, x.u === a.u ? 2 : 1); return best;
+}
+function dimRows(d, box, mrows, mIdx, nx) {
+  mrows.forEach((el, i) => { el.dataset.vr = '1'; if (i < nx) el.dataset.vx = el.lastElementChild.textContent.trim(); else el.dataset.vk = mIdx[i - nx]; });
+  const seen = new Set(), K = [...d.querySelectorAll('#view svg text.kb')].map(t => { const p = t.previousElementSibling; return {sym: t.textContent.trim(), v: p && p.classList.contains('tr') && !p.classList.contains('kb') ? p.textContent.trim() : ''}; })
+    .filter(k => k.sym && k.v && !seen.has(k.sym) && seen.add(k.sym)).sort((a, b) => a.sym.codePointAt(0) - b.sym.codePointAt(0));
+  if (!K.length) return mrows;
+  const symOf = el => [...el.firstElementChild.textContent].filter(c => c >= '\u2460' && c <= '\u2473'), xs = mrows.filter(el => el.dataset.vx !== undefined), cs = mrows.filter(el => el.dataset.vk !== undefined);
+  const was = new Map(cs.map(c => [c, symOf(c)])), txt = new Map(cs.map(c => [c, c.lastElementChild.textContent.trim()])), own = new Map(), at = new Map(); for (const c of cs) c.firstElementChild.textContent = '';
+  for (const k of K) {      // the diagram's own row for the dimension, else the check that names it best (the one the diagram chose when two name it equally)
+    const x = xs.find(el => symOf(el).includes(k.sym)); if (x) { own.set(k, x); continue; }
+    let best = null, sc = 0; for (const c of cs) { const n = dimHas(txt.get(c), k.v) * 2 + (was.get(c).includes(k.sym) ? 1 : 0); if (n > 1 && n > sc) { best = c; sc = n; } }
+    if (best) { at.set(k, best); best.dims = (best.dims || []).concat(k); }
+  }
+  const out = [], cut = new Map(), parts = c => cut.get(c) || cut.set(c, (() => { const t = txt.get(c), m = /^([^:]{2,48}):\s+(.*)$/.exec(t); return {label: m ? m[1] : '', l: (m ? m[2] : t).replace(/\.$/, '').split(/\s*[;,]\s*/).filter(Boolean).flatMap(p => c.dims.filter(k => dimHas(p, k.v)).length > 1 ? p.split(/\s+(?:on|over|under|above|below|and|with)\s+/) : [p]).map(t => ({t}))}; })()).get(c);      // a part that names two of the dimensions ("0.30′ AC over 0.80′ Class 2 AB") is taken apart once more
+  const part = (c, k) => { let hit = null, sc = 0; for (const p of parts(c).l) { const n = p.used ? 0 : dimHas(p.t, k.v); if (n > sc) { hit = p; sc = n; } } if (hit) hit.used = true; return hit; };
+  const row = (k, t) => { const r = d.createElement('div'); r.className = 'row'; r.dataset.vr = '1'; r.innerHTML = `<span class="sy">${k.sym}</span><div><b>${esc(k.v)}</b>${t ? ' ' + esc(t) : ''}</div>`; r.dataset.vx = r.lastElementChild.textContent.trim(); return r; };
+  for (const k of K) {
+    const c = at.get(k); if (own.has(k)) { out.push(own.get(k)); continue; } if (!c) { out.push(row(k, '')); continue; }
+    if (c.dims.length === 1) { const t = c.lastElementChild; c.firstElementChild.textContent = k.sym; if (!dPlain(t.textContent).startsWith(dPlain(k.v))) t.insertAdjacentHTML('afterbegin', `<b>${esc(k.v)}</b> `); out.push(c); continue; }
+    const hit = part(c, k); out.push(row(k, hit ? hit.t : ''));
+  }
+  for (const [c, P] of cut) {      // what the taken-apart sentence still says: without the parts that are rows now, also the ones a dimension row of the diagram itself covers
+    for (const k of own.keys()) part(c, k); const left = P.l.filter(p => !p.used).map(p => p.t); c.lastElementChild.textContent = left.length ? (P.label ? P.label + ': ' : '') + left.join('; ') + '.' : txt.get(c);
+  }
+  const rows = [...out, ...mrows.filter(el => !out.includes(el))]; let pos = [...box.children].find(e => e.classList.contains('mh') && e.textContent.startsWith('Measure'));
+  if (pos) for (const el of rows) { pos.after(el); pos = el; }
+  return rows;
+}
 
 // ---- the stage screen: the diagram's own page, with tick boxes and measured values added to its rows and the long sections folded ----
 function goStage(n) { try { const w = $('frame').contentWindow; if (w.CIDV && n >= 0 && n < w.B.stages.length) { if (FOC) w.document.body.classList.add('vc-focus'); w.CIDV.go(n, FOC ? 'sec' : undefined); w.scrollTo(0, 0); } } catch (e) {} }
@@ -1104,18 +1149,23 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
 .vcg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.vcg .vpi{height:auto;aspect-ratio:1;min-height:0;min-width:0}.vcg .vpi img{object-fit:cover}
 .vpi em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,25,38,.62);color:#fff;font-style:normal;font-size:21px;font-weight:600}
 .vcf{display:flex;justify-content:flex-end;margin-bottom:-6px}.vca{display:inline-flex;align-items:center;gap:6px;color:var(--navy);margin-left:0}.vca svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media (prefers-color-scheme:dark){.vca{color:#8fbcf0}#vc-psw i{background:#5b6875}}`;
+@media (prefers-color-scheme:dark){.vca{color:#8fbcf0}#vc-psw i{background:#5b6875}.vc-sht{color:var(--mut)}}`;
+  // The full diagram shows only what is verified against (user, 12/24/26: "a more clean and straightforward design for full diagrams with having no filler and unnecessary information to verify";
+  // "implement this design proposal"): stage picker, stage name, views, drawing and legend, the stage's RFI points as one row, Measure, Observe and witness, References and bid items, Note.
+  // Left out of the diagram's own page: the two location lines (the app's bar names the item and its stations), the two arrows (the numbered strip changes stages), the view's title line, the
+  // drawing's note line and "Tap the drawing to enlarge it." (a tap still enlarges), the bottom card (all RFI points, model checks, source sheets, legend text) and the footer.
+  css.textContent += `header,#prev,#next,#vt,#vn,#hint,#more,#foot{display:none!important}.strip{padding-top:12px}
+#vc-card{padding-top:0;padding-bottom:0}#vc-card .vc-fold{border-top:0;margin:0}#vc-card textarea{display:none;margin-bottom:12px}#vc-card.vc-note-open textarea{display:block}
+.vc-gone{display:none!important}#vc-sheets .chips{margin-bottom:6px}.vc-shf{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px}.vc-sht{font-size:12.5px;color:#5d6b7a;margin:0 8px 6px 0}
+#vc-rfi details>div p{margin:0 0 8px}#vc-rfi details>div p:last-child{margin:0}.row>div>b:first-child{font-weight:700}`;
   d.head.appendChild(css);
   const box = d.getElementById('checks'), cardEl = box.parentNode, lbls = [...cardEl.querySelectorAll('.lbl')], refs = d.getElementById('refs'), bids = d.getElementById('bids');
   const rt = d.createElement('button'); rt.type = 'button'; rt.className = 'vc-fold'; rt.textContent = 'References and bid items';
-  if (lbls[0]) cardEl.insertBefore(rt, lbls[0]); if (lbls[0] && VF.on()) lbls[0].textContent = 'REFERENCES · tap for the requirement text';      // the full sheets have their own row below
-  for (const el of [...lbls, refs, bids]) if (el) el.classList.add('vc-ref');
+  if (lbls[0]) cardEl.insertBefore(rt, lbls[0]);
+  for (const el of [...lbls, refs, bids]) if (el) el.classList.add(el === lbls[0] || el === refs ? 'vc-gone' : 'vc-ref');      // the diagram's own reference line is drawn again in two groups (VF.refButtons)
   rt.onclick = () => { const o = cardEl.classList.toggle('vc-refs-open'); rt.classList.toggle('vc-open', o); PREF.set('refs', o); }; if (PREF.get('refs', false)) { cardEl.classList.add('vc-refs-open'); rt.classList.add('vc-open'); }
   const extra = d.createElement('div'); extra.className = 'card'; extra.id = 'vc-card';
-  extra.innerHTML = '<label class="lbl" for="vc-note" style="display:block;margin-top:0">NOTE FOR THIS STAGE</label><textarea id="vc-note" placeholder="Optional"></textarea>' +
-    '<div class="vc-row"><button type="button" class="vc-btn" id="vc-mk">Diary text</button><button type="button" class="vc-btn alt" id="vc-clr">Clear this stage</button></div>' +
-    '<div id="vc-out" hidden><textarea id="vc-diary" readonly aria-label="Text to paste into the diary chat"></textarea><div class="vc-row"><button type="button" class="vc-btn" id="vc-cp">Copy</button><span id="vc-msg" role="status" aria-live="polite"></span></div></div>' +
-    '<div class="hint" style="margin-top:8px" id="vc-sync"></div>';
+  extra.innerHTML = '<button type="button" class="vc-fold" id="vc-nf" aria-expanded="false">Note</button><textarea id="vc-note" placeholder="Optional" aria-label="Note for this stage"></textarea>';      // one folded row; "Diary text", "Clear this stage" and the sync line left with the 12/24/26 design (the diary is made in Diary Input)
   cardEl.after(extra);
   const q = id => d.getElementById(id), now = () => w.CIDV.state().st; let obsOpen = !!PREF.get('obs', false);
   // Photos switch (user, 12/24/26: "Create a filter on the stage item diagrams that I can put to show the collage of field photos above the diagram for verification"; "make the default
@@ -1142,20 +1192,19 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
       if (measure) { const mv = d.createElement('input'); mv.className = 'vc-mv'; mv.placeholder = 'measured value'; mv.autocomplete = 'off'; mv.value = val; mv.setAttribute('aria-label', 'Measured value'); txt.appendChild(mv);
         mv.oninput = () => { set(mv.value.trim() && !cb.checked ? true : undefined, mv.value); if (mv.value.trim() && !cb.checked) { cb.checked = true; el.classList.add('vc-on'); head(); } again(); }; }
     };
-    mrows.forEach((el, i) => i < nx ? deco(el, {x: el.lastElementChild.textContent.trim()}, true) : deco(el, {k: mIdx[i - nx]}, true));
+    (mrows.length && !mrows[0].dataset.vr ? dimRows(d, box, mrows, mIdx, nx) : mrows).forEach(el => el.dataset.vx !== undefined ? deco(el, {x: el.dataset.vx}, true) : deco(el, {k: +el.dataset.vk}, true));
     orows.forEach((el, i) => { el.classList.add('vc-obs'); deco(el, {k: oIdx[i]}, false); });
     function head() { if (!obsH) return; const n = orows.filter(r => r.querySelector('.vc-cb').checked).length; obsH.textContent = `Observe and witness · ${n} of ${orows.length} checked`; }
     if (obsH) { obsH.classList.add('vc-fold'); obsH.classList.toggle('vc-open', obsOpen); obsH.setAttribute('role', 'button'); obsH.tabIndex = 0; head();
       const tog = () => { obsOpen = !obsOpen; PREF.set('obs', obsOpen); box.classList.toggle('vc-obs-open', obsOpen); obsH.classList.toggle('vc-open', obsOpen); }; obsH.onclick = tog; obsH.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } }; }
     box.classList.toggle('vc-obs-open', obsOpen);
     focusDraw(d, w, s); qBox(d, it, s); VF.photoCard(d, s, it.key, FOC ? CARD : null); if (d.body.dataset.rfs !== String(s)) { d.body.dataset.rfs = s; rfiStage(d, w, s); }
-    if (d.body.dataset.vcs !== String(s)) { d.body.dataset.vcs = s; VF.refButtons(d, refs, it, s); } q('vc-sync').textContent = VF.status();
-    if (q('vc-note').dataset.s !== String(s)) { q('vc-note').value = cur.note || ''; q('vc-note').dataset.s = s; q('vc-out').hidden = true; }
+    VF.refButtons(d, refs, it, s);
+    if (q('vc-note').dataset.s !== String(s)) { q('vc-note').value = cur.note || ''; q('vc-note').dataset.s = s; noteDot(); }
   }
   q('vc-note').oninput = e => { st(it.key, now(), true).note = e.target.value; save(); qBox(d, it, now()); };
-  q('vc-mk').onclick = () => { q('vc-out').hidden = false; q('vc-diary').value = diaryText(it) || 'Nothing checked yet today on this item.'; q('vc-msg').textContent = ''; q('vc-diary').scrollIntoView({block: 'nearest'}); };
-  q('vc-cp').onclick = () => copyFrom(q('vc-diary'), q('vc-msg'));
-  q('vc-clr').onclick = () => { const dd = MEM[TODAY] && MEM[TODAY].items[it.key]; if (dd) { VF.record(); VF.clearStage(it.key, now()); delete dd[now()]; save(); } q('vc-note').dataset.s = ''; w.CIDV.go(now()); };
+  const noteDot = () => { q('vc-nf').textContent = q('vc-note').value.trim() ? 'Note •' : 'Note'; }, noteFold = () => { const o = !!PREF.get('note', false); extra.classList.toggle('vc-note-open', o); q('vc-nf').classList.toggle('vc-open', o); q('vc-nf').setAttribute('aria-expanded', o); };
+  q('vc-nf').onclick = () => { PREF.set('note', !PREF.get('note', false)); noteFold(); }; noteFold(); q('vc-note').addEventListener('input', noteDot);
   new w.MutationObserver(apply).observe(box, {childList: true});
   if (FOC) d.body.classList.add('vc-focus');      // before it is drawn: the section takes the width it has here
   if (want >= 0 && want < w.B.stages.length && (FOC || want !== now())) w.CIDV.go(want, FOC ? 'sec' : undefined); else apply();
