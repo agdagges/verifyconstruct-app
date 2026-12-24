@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="99752cb3021b">
+<meta name="vc-build" content="36038b21f99a">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -566,7 +566,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=05c216518fa5"></script>
+<script src="field.js?v=3f3cc83db456"></script>
 <script src="diary.js?v=7f57da5ff570"></script>
 <script src="docs.js?v=a853bf8dbcf4"></script>
 <script>
@@ -1278,20 +1278,20 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
 .vcg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.vcg .vpi{height:auto;aspect-ratio:1;min-height:0;min-width:0}.vcg .vpi img{object-fit:cover}
 .vpi em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,25,38,.62);color:#fff;font-style:normal;font-size:21px;font-weight:600}
 .vcf{display:flex;justify-content:flex-end;margin-bottom:-6px}.vca{display:inline-flex;align-items:center;gap:6px;color:var(--navy);margin-left:0}.vca svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media (prefers-color-scheme:dark){.vca{color:#8fbcf0}#vc-psw i{background:#5b6875}.vc-sht{color:var(--mut)}}`;
+@media (prefers-color-scheme:dark){.vca{color:#8fbcf0}#vc-psw i{background:#5b6875}.vc-rr{border-top-color:var(--line)}.vc-rr span,.vc-rd{color:var(--mut)}}`;
   // The full diagram shows only what is verified against (user, 12/24/26: "a more clean and straightforward design for full diagrams with having no filler and unnecessary information to verify";
   // "implement this design proposal"): stage picker, stage name, views, drawing and legend, the stage's RFI points as one row, Measure, Observe and witness, References and bid items, Note.
   // Left out of the diagram's own page: the two location lines (the app's bar names the item and its stations), the two arrows (the numbered strip changes stages), the view's title line, the
   // drawing's note line and "Tap the drawing to enlarge it." (a tap still enlarges), the bottom card (all RFI points, model checks, source sheets, legend text) and the footer.
   css.textContent += `header,#prev,#next,#vt,#vn,#hint,#more,#foot{display:none!important}.strip{padding-top:12px}
 #vc-card{padding-top:0;padding-bottom:0}#vc-card .vc-fold{border-top:0;margin:0}#vc-card textarea{display:none;margin-bottom:12px}#vc-card.vc-note-open textarea{display:block}
-.vc-gone{display:none!important}#vc-sheets .chips{margin-bottom:6px}.vc-shf{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px}.vc-sht{font-size:12.5px;color:#5d6b7a;margin:0 8px 6px 0}
+.vc-gone{display:none!important}#vc-sheets .vc-shl{margin:12px 0 2px}#vc-sheets .vc-shl:first-child{margin-top:2px}.vc-rr{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:44px;padding:8px 0;margin:0;border:0;border-top:1px solid #eef0f3;border-radius:0;background:none;font:inherit;font-size:14.5px;line-height:1.35;color:inherit;text-align:left}button.vc-rr{cursor:pointer}.vc-rr b{flex:none;min-width:98px;font-weight:600}.vc-rr span{flex:1;min-width:0;color:#5d6b7a;overflow-wrap:anywhere}.vc-rr i{flex:none;font-style:normal;font-size:18px;color:#8a96a3}.vc-rd{font-size:13.5px;line-height:1.45;color:#5d6b7a;padding:0 0 10px}#vc-whole{margin:0 0 10px}
 #vc-rfi details>div p{margin:0 0 8px}#vc-rfi details>div p:last-child{margin:0}.row>div>b:first-child{font-weight:700}`;
   d.head.appendChild(css);
   const box = d.getElementById('checks'), cardEl = box.parentNode, lbls = [...cardEl.querySelectorAll('.lbl')], refs = d.getElementById('refs'), bids = d.getElementById('bids');
-  const rt = d.createElement('button'); rt.type = 'button'; rt.className = 'vc-fold'; rt.textContent = 'References and bid items';
+  const rt = d.createElement('button'); rt.type = 'button'; rt.className = 'vc-fold'; rt.textContent = 'References';
   if (lbls[0]) cardEl.insertBefore(rt, lbls[0]);
-  for (const el of [...lbls, refs, bids]) if (el) el.classList.add(el === lbls[0] || el === refs ? 'vc-gone' : 'vc-ref');      // the diagram's own reference line is drawn again in two groups (VF.refButtons)
+  for (const el of [...lbls, refs, bids]) if (el) el.classList.add('vc-gone');      // the diagram's own reference and bid item lines are drawn again as one list (VF.refButtons)
   rt.onclick = () => { const o = cardEl.classList.toggle('vc-refs-open'); rt.classList.toggle('vc-open', o); PREF.set('refs', o); }; if (PREF.get('refs', false)) { cardEl.classList.add('vc-refs-open'); rt.classList.add('vc-open'); }
   const extra = d.createElement('div'); extra.className = 'card'; extra.id = 'vc-card';
   extra.innerHTML = '<button type="button" class="vc-fold" id="vc-nf" aria-expanded="false">Note</button><textarea id="vc-note" placeholder="Optional" aria-label="Note for this stage"></textarea>';      // one folded row; "Diary text", "Clear this stage" and the sync line left with the 12/24/26 design (the diary is made in Diary Input)

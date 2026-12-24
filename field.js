@@ -578,29 +578,43 @@ const VF = (() => {
   async function openDocs(r, i) { try { await sheets(); } catch (e) { return; } const L = r.docs.map(t => { const [c, n] = t.split(' | '), d = docOf(c); return d && {...d, what: n}; }); if (L[i]) openDoc(L[i], L.filter(Boolean), r.map); }
 
   // ---- open the full sheet from a stage's references ----
-  // References of a stage, in three groups (user, 12/24/26: "On the references drop down separate the spec references with Visuals and then requirement text to keep everything organized";
-  // forty minutes later: "You should seperate the requirement references by plan views, section views, and requirement text"): "Plan views" = layouts, drainage plans, contour grading,
-  // delineation, planting and wall plan sheets; "Section views" = typical sections, construction and drainage details, profiles, elevations and Standard Plans; "Requirement text" =
-  // Standard Specifications and Special Provisions sections, and the quantity sheets (tables, not views). A reference is placed by what its own words say (plan, layout, contour; section,
-  // detail, profile, elevation), else by its sheet letters. Each group has the diagram's own references first (a tap opens the part the diagram cites, through the diagram page's own
-  // button) and under them the whole sheet or page from the stored documents. The diagram page's own reference line is hidden (index.html, vc-gone).
+  // References of a stage: one simple list (user, 12/24/26: "separate the requirement references by plan views, section views, and requirement text to keep everything organized";
+  // "Remove the full sheet titling in the reference section"; "I want the design always to be simpe and straightforward"; after the drawn screens, "Proceed with this design
+  // implementation"). Three groups, each shown only when the stage cites something in it: "Plan views" = layouts, drainage plans, contour grading, delineation, planting and wall plan
+  // sheets; "Section views" = typical sections, construction and drainage details, profiles, elevations and Standard Plans; "Requirement text" = Standard Specifications and Special
+  // Provisions sections, and the quantity sheets (tables, not views). One row per sheet or spec section: its number, then what it is; a sheet cited twice has one row. One tap opens the
+  // part the diagram cites (through the diagram page's own button), and that view gets one "Whole sheet" button when the stored documents have the sheet; a reference the diagram has
+  // no part for opens the whole sheet or page. Last, "Bid item": number, name and unit on one row; a tap shows how it is measured and the plan quantity. The diagram page's own
+  // reference and bid item lines are hidden (index.html, vc-gone). A reference is placed by its own words (plan, layout, contour; section, detail, profile, elevation), else by its letters.
   const refKind = (t, doc) => { t = String(t).trim();
     if (doc ? doc.t === 'spec' : /^(Std Specs?|Standard Spec|Spec|SP|SSP|Special Prov)\b/i.test(t)) return 't'; if (/^[A-Z]{0,2}Q-?\d|quantit/i.test(t)) return 't'; if (doc ? doc.t === 'std' : /^(Std Plan|RSP|Standard Plan)\b/i.test(t)) return 's';
     const p = t.search(/\b(plan|layouts?|contour|grading|callouts?)\b/i), v = t.search(/\b(sections?|details?|profiles?|elevations?|typical)\b/i); if (p >= 0 || v >= 0) return v < 0 || (p >= 0 && p < v) ? 'p' : 's';
     return /^(L|D|G|PD|PP|EC|S|E|SC|R\d*|U|T)-?\d/.test(t) ? 'p' : 's'; };
+  const refCode = t => { t = String(t).trim(); let m = /^(Std Specs?|SP)\s+(\S+)\s*(.*)$/i.exec(t); if (m) return {code: (/^SP/i.test(m[1]) ? 'SP ' : 'Std Spec ') + m[2], key: 'spec:' + (/^SP/i.test(m[1]) ? 'sp' : 'ss') + m[2], what: m[3]};
+    m = /^(Std Plan|RSP)\s+(\S+)\s*(.*)$/i.exec(t); if (m) return {code: (/^RSP/i.test(m[1]) ? 'RSP ' : 'Std Plan ') + m[2], key: 'std:' + m[2], what: m[3]};
+    m = /^([A-Z]{1,3}\d*[a-z]?-\d+[a-z]?)(?=$|[\s,/])\s*(.*)$/.exec(t); return m ? {code: m[1], key: 'plan:' + m[1], what: m[2].replace(/^[/,]\s*/, '')} : {code: '', key: 'x:' + t, what: t}; };
+  const docKey = x => x.t === 'spec' ? 'spec:' + (x.book === 'sp' ? 'sp' : 'ss') + x.code : x.t === 'std' ? 'std:' + x.code : 'plan:' + x.code;
   async function refButtons(d, refsEl, item, stage) {
     if (!refsEl) return; let box = d.getElementById('vc-sheets'); if (!box) { box = d.createElement('div'); box.id = 'vc-sheets'; box.className = 'vc-ref'; refsEl.after(box); }
-    const sig = stage + '|' + refsEl.textContent; if (box.dataset.sig === sig) return; box.dataset.sig = sig;
-    const G = {p: [], s: [], t: []};
-    [...refsEl.children].forEach((el, i) => { const tap = el.tagName === 'BUTTON', b = d.createElement(tap ? 'button' : 'span'); b.textContent = el.textContent; if (tap) { b.type = 'button'; b.onclick = () => { const o = refsEl.children[i]; if (o && o.textContent === b.textContent) o.click(); }; } G[refKind(el.textContent)].push(b); });
-    const draw = docs => { box.textContent = '';
-      for (const [k, name] of [['p', 'Plan views'], ['s', 'Section views'], ['t', 'Requirement text']]) { const full = docs.filter(x => refKind(x.code, x) === k); if (!G[k].length && !full.length) continue;
-        const l = d.createElement('div'); l.className = 'vc-shl'; l.textContent = name; box.appendChild(l); if (G[k].length) { const c = d.createElement('div'); c.className = 'chips'; G[k].forEach(b => c.appendChild(b)); box.appendChild(c); }
-        if (full.length) { const f = d.createElement('div'); f.className = 'vc-shf';      // no "Full sheet" title before them (user, 12/24/26: "Remove the full sheet titling in the reference section")
-          for (const x of full) { const b = d.createElement('button'); b.type = 'button'; b.className = 'vc-sh'; b.textContent = (x.t === 'spec' ? (x.book === 'sp' ? 'SP ' : 'Spec ') : x.t === 'std' ? 'Std Plan ' : '') + x.code; b.onclick = () => openDoc(x); f.appendChild(b); } box.appendChild(f); } } };
-    draw([]); if (!on()) return; try { await sheets(); } catch (e) { return; } if (box.dataset.sig !== sig) return;
+    const bidEl = d.getElementById('bids'), bid = bidEl ? bidEl.textContent.trim() : '', sig = stage + '|' + refsEl.textContent + '|' + bid; if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+    const rows = []; [...refsEl.children].forEach((el, i) => { const c = refCode(el.textContent); if (rows.some(r => r.key === c.key)) return; rows.push({...c, kind: refKind(el.textContent), at: el.tagName === 'BUTTON' ? i : -1, label: el.textContent}); });
+    const whole = x => { const sh = d.getElementById('sheet'), at = sh && (sh.querySelector('.b') || sh.querySelector('.p')); if (!sh || !sh.classList.contains('open') || !at) return openDoc(x); const old = d.getElementById('vc-whole'); if (old) old.remove();
+      const b = d.createElement('button'); b.type = 'button'; b.id = 'vc-whole'; b.className = 'vc-btn alt'; b.textContent = 'Whole sheet'; b.onclick = () => openDoc(x); at.prepend(b); };
+    const tap = r => { const o = r.at >= 0 ? refsEl.children[r.at] : null; if (o && o.textContent === r.label) { o.click(); if (r.doc) whole(r.doc); } else if (r.doc) openDoc(r.doc); };
+    const draw = () => { box.textContent = '';
+      for (const [k, name] of [['p', 'Plan views'], ['s', 'Section views'], ['t', 'Requirement text']]) { const l = rows.filter(r => r.kind === k); if (!l.length) continue;
+        const h = d.createElement('div'); h.className = 'vc-shl'; h.textContent = name; box.appendChild(h);
+        for (const r of l) { const go = r.at >= 0 || r.doc, e = d.createElement(go ? 'button' : 'div'); e.className = 'vc-rr'; if (go) { e.type = 'button'; e.onclick = () => tap(r); }
+          if (r.code) { const c = d.createElement('b'); c.textContent = r.code; e.appendChild(c); } const w = d.createElement('span'); w.textContent = r.what; e.appendChild(w); if (go) { const a = d.createElement('i'); a.textContent = '›'; a.setAttribute('aria-hidden', 'true'); e.appendChild(a); } box.appendChild(e); } }
+      const m = /^(\d+[A-Z]?)\s+(.*?)\s*\(([A-Z]{1,4})\)\s*(?:·\s*([\s\S]*))?$/.exec(bid);      // "295 Concrete (Ditch Lining) (CY) · measured: ... · 53.0 CY (b, see RFI)"
+      if (bid && !/^none$/i.test(bid)) { const h = d.createElement('div'); h.className = 'vc-shl'; h.textContent = 'Bid item'; box.appendChild(h);
+        if (m && (bid.match(/measured:/g) || []).length < 2) { const more = (m[4] || '').trim(), e = d.createElement(more ? 'button' : 'div'); e.className = 'vc-rr'; const c = d.createElement('b'); c.textContent = m[1]; const w = d.createElement('span'); w.textContent = m[2] + ' · ' + m[3]; e.append(c, w);
+          box.appendChild(e); if (more) { e.type = 'button'; e.setAttribute('aria-expanded', 'false'); const a = d.createElement('i'); a.textContent = '›'; a.setAttribute('aria-hidden', 'true'); e.appendChild(a); const x = d.createElement('div'); x.className = 'vc-rd'; x.textContent = more; x.hidden = true; box.appendChild(x); e.onclick = () => { x.hidden = !x.hidden; e.setAttribute('aria-expanded', !x.hidden); a.textContent = x.hidden ? '›' : '⌄'; }; } }
+        else { const x = d.createElement('div'); x.className = 'vc-rd'; x.textContent = bid; box.appendChild(x); } } };
+    draw(); if (!on()) return; try { await sheets(); } catch (e) { return; } if (box.dataset.sig !== sig) return;
     const seen = []; for (const r of (item.refs || [])[stage] || []) for (const x of find(r)) if (!seen.includes(x)) seen.push(x);
-    if (seen.length) draw(seen);
+    for (const x of seen) { const k = docKey(x), r = rows.find(r => r.key === k); if (r) r.doc = r.doc || x; else rows.push({code: (x.t === 'spec' ? (x.book === 'sp' ? 'SP ' : 'Std Spec ') : x.t === 'std' ? 'Std Plan ' : '') + x.code, key: k, what: '', kind: refKind(x.code, x), at: -1, label: '', doc: x}); }
+    if (seen.length) draw();
   }
 
   // ---- diagrams built in the cloud (12/22/26): app-items/<key>.json and its viewer, added to the diagrams of the installed bundle. ----
