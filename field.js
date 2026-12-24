@@ -1,6 +1,6 @@
 // VerifyConstruct: field-check record, sheet viewer and diagram requests (12/21/26). Used by the installed app only: it needs the
 // vc-stage-match service (meta vc-match) and the access code. index.html calls VF.* and works without them on the Claude page.
-// Shares index.html's globals: camFor, ITEMS, MEM, TODAY, DAYS, GPS, APPCODE, MATCH_URL, $, esc, copyFrom, shrink, camRead, readWhere, stampLines, stampPhoto, position, exifGps, openItem, pendRun, stakeMerge.
+// Shares index.html's globals: camFor, ITEMS, MEM, TODAY, DAYS, GPS, APPCODE, MATCH_URL, $, esc, copyFrom, shrink, camRead, readWhere, stampLines, stampPhoto, position, exifGps, openItem, pendRun, stakeMerge, PREF.
 const VF = (() => {
   const on = () => !!(MATCH_URL && APPCODE), base = () => MATCH_URL.replace(/\/+$/, '');
   const call = async (path, opt = {}) => {
@@ -282,18 +282,41 @@ const VF = (() => {
         `<div class="scf"><span${c.done ? ' class="g"' : ''}>${!c.it ? (CLD ? 'Diagram not on this phone yet' : 'Loading the diagram…') : c.done ? `✓ Verified ${c.n} of ${c.all}` : c.all ? `${c.n} of ${c.all} checked` : ''}</span>` +
         (c.pdf.ask ? '<button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' : c.pdf.label ? `<span${c.pdf.ok ? ' class="g"' : ''}>${c.pdf.ok ? '✓ ' : ''}${c.pdf.label}</span>` : '') + `</div></div>`;
   }
-  // ---- the opened card: its photos above the stage's diagram and checks (index.html, enhance), and "Add photo" ----
-  function photoCard(d, stage, item, card) {      // card = the day and stage it was opened for; else today's card of this stage, when there is one
-    let box = d.getElementById('vc-photos'); const day = card && card.item === item && card.stage === stage ? card.day : iso(TODAY), c = on() ? stageCard(day, item, stage) : null;
-    if (!c || !c.ph.length) { if (box) box.remove(); return; }
+  // ---- the stage sheet's field photos, above its section and checklist (index.html, enhance): a collage that the Photos switch on the title card shows or hides (user, 12/24/26:
+  // "Create a filter on the stage item diagrams that I can put to show the collage of field photos above the diagram for verification"; "Implement this proposed design and make the
+  // default always be toggled on for field photos"). Only on the stage sheet, the view an Item Work card or field photo opens, with that card's photos, newest first; the full diagram
+  // never shows a field photo (user, same day: "When Full Diagrams are opened never show field photos"), so index.html passes no card there and the box is taken out.
+  // One large photo and two small ones: a tap on a small one makes it the large one, so the photo and the section stay on one screen; "+N" on the last tile shows the rest; a tap on
+  // the large one opens it (two fingers zoom; "Change stage" and "Delete photo", which asks first). The station stamp is in the picture itself, so photos are never trimmed
+  // (object-fit contain). "Add photo" is always there, and nothing else is written on the card. The Item Work PDF's state is on its card in Daily Diary.
+  let COL = {k: '', sel: '', all: false};
+  function photoCard(d, stage, item, card) {      // card = the Item Work card the stage sheet was opened from; null in the full diagram
+    let box = d.getElementById('vc-photos'); const own = !!(card && card.item === item && card.stage === stage);
+    if (!own || !on() || !PREF.get('photos', true)) { if (box) box.remove(); return; }
+    const day = card.day, c = stageCard(day, item, stage), ph = c.ph.slice().reverse(), ck = [item, stage, day].join('|');
+    if (COL.k !== ck) COL = {k: ck, sel: '', all: false}; if (!ph.some(p => p.id === COL.sel)) COL.sel = ph.length ? ph[0].id : '';
     if (!box) { const v = d.querySelector('.card.vw'); if (!v) return; box = d.createElement('div'); box.id = 'vc-photos'; box.className = 'card'; v.before(box); }
-    const key = JSON.stringify([day, item, stage, c.ph.map(p => p.id), c.pdf]); if (box.dataset.k === key) return; box.dataset.k = key;
-    box.innerHTML = `<div class="vph"><b>${us(day)}${c.ph.length > 1 ? ` · ${c.ph.length} photos` : ''}</b><button type="button" class="vpl" data-a="move">Change stage</button></div><div class="vpg">` + c.ph.map(p => `<div class="vpw"><button type="button" class="vpi" data-p="${esc(p.id)}" aria-label="Field photo, ${clock(p.at)}"><img alt="" data-ph="${esc(p.id)}"><span>${clock(p.at)}</span></button><button type="button" class="vpx" data-d="${esc(p.id)}" aria-label="Delete field photo, ${clock(p.at)}">${TRASH}</button></div>`).join('') +
-      `<button type="button" class="vpi vpa" data-a="add"><b aria-hidden="true">+</b>Add photo</button></div>` + (c.pdf.ask ? `<button type="button" class="vc-btn alt vpo" data-a="ask">Answer needed</button>` : c.pdf.label && !c.pdf.ok ? `<div class="vps">${c.pdf.label}</div>` : '');
-    box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; if (b.dataset.d) return photoAsk(c, c.ph.find(p => p.id === b.dataset.d)); if (b.dataset.p) return onePhoto(c.ph.find(p => p.id === b.dataset.p), c); if (a === 'add') addPage(c); else if (a === 'ask') request(); else if (a === 'move') movePage(day, item, stage); };
+    const key = JSON.stringify([ck, ph.map(p => p.id), COL.sel, COL.all]); if (box.dataset.k === key) return; box.dataset.k = key;
+    const big = ph.find(p => p.id === COL.sel), rest = ph.filter(p => p !== big), more = !COL.all && rest.length > 2 ? rest.length - 1 : 0;
+    const small = (p, n) => `<button type="button" class="vpi vcs" ${n ? 'data-all="1"' : `data-sel="${esc(p.id)}"`} aria-label="${n ? `Show ${n} more field photos` : `Field photo, ${clock(p.at)}`}"><img alt="" data-ph="${esc(p.id)}">${n ? `<em>+${n}</em>` : ''}</button>`;
+    box.innerHTML = (big ? `<div class="vcg n${Math.min(3, ph.length)}"><button type="button" class="vpi vcb" data-p="1" aria-label="Open field photo, ${clock(big.at)}"><img alt="" data-ph="${esc(big.id)}"><span>${clock(big.at)}</span></button>${rest.slice(0, 2).map((p, i) => small(p, i === 1 ? more : 0)).join('')}</div>` + (COL.all && rest.length > 2 ? `<div class="vcx">${rest.slice(2).map(p => small(p, 0)).join('')}</div>` : '') : '') +
+      `<div class="vcf"><button type="button" class="vpl vca" data-a="add"><svg viewBox="0 0 24 24" aria-hidden="true">${CAM}</svg>Add photo</button></div>`;
+    box.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.all) { COL.all = true; return photoCard(d, stage, item, card); } if (b.dataset.sel) { COL.sel = b.dataset.sel; return photoCard(d, stage, item, card); }
+      if (b.dataset.p) return onePhoto(big, c); if (b.dataset.a === 'add') addPage(c); };
     thumbs(box);
   }
-  function onePhoto(p, c) { page(`Field photo · ${clock(p.at)}`, `<img class="big" alt="Field photo" data-ph="${esc(p.id)}">${p.where ? `<p class="hint">${esc(p.where)}</p>` : ''}<div class="row"><button type="button" class="btn stp" id="phdel">Delete photo</button></div>`); $('phdel').onclick = () => photoAsk(c, p); thumbs(); }
+  function onePhoto(p, c) { page(`Field photo · ${clock(p.at)}`, `<div class="zm" id="phzm"><img class="big" alt="Field photo" data-ph="${esc(p.id)}" draggable="false"></div>${p.where ? `<p class="hint">${esc(p.where)}</p>` : ''}<div class="row"><button type="button" class="btn alt" id="phmv">Change stage</button><button type="button" class="btn stp" id="phdel">Delete photo</button></div>`); $('phdel').onclick = () => photoAsk(c, p); $('phmv').onclick = () => movePage(c.day, c.item, c.stage); pinch($('phzm')); thumbs(); }
+  // The opened photo: two fingers zoom it (to 6 times), one finger moves it while it is zoomed, two quick taps zoom in and back. Not zoomed, one finger scrolls the page as before.
+  function pinch(box) {
+    const P = new Map(); let z = 1, x = 0, y = 0, d0 = 0, z0 = 1, m0 = null, last = 0;
+    const put = () => { const im = box.firstElementChild; if (!im || !im.style) return; const w = box.clientWidth * (z - 1) / 2, h = box.clientHeight * (z - 1) / 2; x = Math.max(-w, Math.min(w, x)); y = Math.max(-h, Math.min(h, y)); im.style.transform = z > 1 ? `translate(${x}px,${y}px) scale(${z})` : ''; box.style.touchAction = z > 1 ? 'none' : 'pan-y'; };
+    const gap = () => { const [a, b] = [...P.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+    box.onpointerdown = e => { P.set(e.pointerId, {x: e.clientX, y: e.clientY}); try { box.setPointerCapture(e.pointerId); } catch (x) {}
+      if (P.size === 2) { d0 = gap(); z0 = z; m0 = null; } else if (P.size === 1) { m0 = {x: e.clientX - x, y: e.clientY - y}; if (e.timeStamp - last < 320) { z = z > 1 ? 1 : 2.5; x = y = 0; put(); last = 0; } else last = e.timeStamp; } };
+    box.onpointermove = e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (P.size === 2) { z = Math.max(1, Math.min(6, z0 * gap() / d0)); put(); } else if (z > 1 && m0) { x = e.clientX - m0.x; y = e.clientY - m0.y; put(); } };
+    box.onpointerup = box.onpointercancel = e => { P.delete(e.pointerId); if (P.size === 1) { const a = [...P.values()][0]; m0 = {x: a.x - x, y: a.y - y}; } if (z < 1.05) { z = 1; put(); } };
+  }
   // Delete one field photo of an Item Stage (user, 12/23/26: "Give me the option to delete field photos in item stages on the diary report section"): the bin on the photo, or "Delete
   // photo" under the opened one, with one question. Written as an empty entry for the photo, so it leaves the card on every device; the Item Stage PDF is made again from the photos that stay
   // (settle). With the last photo the card leaves the day; the checks stay in the record. A photo still waiting on this phone is not uploaded any more.
@@ -501,6 +524,7 @@ const VF = (() => {
   const row = d => `<button type="button" class="item" data-doc="${S.D.indexOf(d)}"><span class="t">${esc(d.code || 'Sheet ' + d.no)} <span class="pill">${esc(d.t === 'plan' ? 'sheet ' + d.no : d.no)}</span></span><span class="l">${esc(d.name)}${d.rev ? ' · ' + esc(d.rev) : ''}</span>${d.warn ? `<span class="hit">${esc(d.warn)}</span>` : ''}</button>`;
   function todays() { const day = DAYS.find(d => d.date === DAY) || DAYS[DAYS.length - 1]; if (!day || !S) return []; const out = []; for (const r of day.rows) for (const d of r.docs && r.docs.length ? r.docs.map(t => docOf(t.split(' | ')[0])).filter(Boolean) : find(r.sheets || '')) if (d.t !== 'spec' && !out.includes(d)) out.push(d); return out; }
   async function drawSheets() {
+    FILTER = PREF.get('shf', FILTER);      // the document type last chosen
     if (!on()) { $('shlist').innerHTML = '<p class="hint">Plan sheets and specs open in the installed app.</p>'; $('shchips').innerHTML = ''; $('shq').hidden = true; return; }
     if (!S) { $('shlist').innerHTML = '<p class="hint"><span class="spin" aria-hidden="true"></span>Loading the sheet list…</p>'; try { await sheets(); } catch (e) { $('shlist').innerHTML = `<p class="hint">${esc(e.message)}</p>`; return; } }
     $('shchips').innerHTML = [['all', 'All'], ['plan', 'Plan sheets'], ['std', 'Std Plans'], ['spec', 'Specs']].map(([k, n]) => `<button type="button" class="chip" aria-pressed="${k === FILTER}" data-f="${k}">${n}</button>`).join('');
@@ -640,7 +664,7 @@ const VF = (() => {
       else if (x.send) { const t = $('pbody').querySelector(`[data-ans="${x.send}"]`).value.trim(); if (!t) return; b.disabled = true; try { await call(`/requests/${x.send}/answer`, {method: 'POST', json: {answer: t}}); document.activeElement.blur(); await pullRq(); } catch (er) { b.disabled = false; b.after(Object.assign(document.createElement('span'), {className: 'hint', textContent: er.status ? er.message : 'No signal. Try again.'})); } }
       else if (x.rqadd) waitPage(x.rqadd); else if (x.wdrop) { dropWait(x.wdrop); b.closest('.wph').remove(); drawWork(); draw(); }
       else if (x.clearq) clearAsk(); else if (x.stop) stopAsk(x.stop); else if (x.again) { b.disabled = true; await again(x.again); const l = $('rqlist'); if (l) l.innerHTML = rqList(); draw(); } });
-    $('shq').addEventListener('input', drawSheets); $('shchips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { FILTER = b.dataset.f; drawSheets(); } });
+    $('shq').addEventListener('input', drawSheets); $('shchips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { FILTER = b.dataset.f; PREF.set('shf', FILTER); drawSheets(); } });
     $('shlist').addEventListener('click', async e => { const b = e.target.closest('[data-doc]'); if (b) return openDoc(S.D[+b.dataset.doc]); if (e.target.id === 'shsave') { const l = todays(); let bad = 0, n = 0; e.target.disabled = true; pdfjs().catch(() => {}); for (const d of l) { try { await docFetch(d.key, d.v); } catch (x) { bad++; } $('shmsg').textContent = `${++n} of ${l.length}`; } if ($('shmsg')) $('shmsg').textContent = bad ? `${bad} did not save. Try again with signal.` : 'Saved on this phone.'; } });
     const B = $('dbox'); let p0 = null, tap = 0; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
     B.addEventListener('touchstart', e => { if (e.touches.length === 2) { e.preventDefault(); p0 = {d: dist(e.touches), z}; } }, {passive: false});

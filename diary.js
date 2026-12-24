@@ -642,7 +642,7 @@ const VD = (() => {
   }
   const nextLabel = (D, s) => { const n = nextOf(D, s); return !n ? 'Done' : n.done ? 'Done · Export' : `Next: ${n.name}`; };
   const nextHTML = (D, s) => `<button type="button" class="btn" id="dvnext" data-a="next">${esc(nextLabel(D, s))}</button>`;
-  const fold = (s, k, title, sub, body, openFirst) => { const o = s.open || (s.open = {}), on = k in o ? o[k] : (o[k] = openFirst ? 1 : 0); return `<button type="button" class="dvfo" data-a="fold" data-v="${k}" aria-expanded="${!!on}"><span class="m"><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="dvgo" aria-hidden="true">›</span></button>${on ? body : ''}`; };
+  const fold = (s, k, title, sub, body, openFirst) => { const o = s.open || (s.open = {}), on = k in o ? o[k] : (o[k] = typeof PREF === 'undefined' ? (openFirst ? 1 : 0) : PREF.get('dv:' + k, openFirst ? 1 : 0)); return `<button type="button" class="dvfo" data-a="fold" data-v="${k}" aria-expanded="${!!on}"><span class="m"><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="dvgo" aria-hidden="true">›</span></button>${on ? body : ''}`; };
   // A work item's screen (user, 12/24/26): the stationing of its Item Work stage, said as per plan or not, with Change; under it the stage's checklist
   // as Measurements and Observations (a tick here is the tick on the Item Work card); then a note and photos he can add. Nothing on it has to be filled in.
   const kindOf = how => how === 'measure' || !how ? 'm' : 'o', perOf = (sta, plan) => plain(sta) === plain(plan);
@@ -975,7 +975,7 @@ const VD = (() => {
       if (how === 'same') { const P = strip(load().days[prev]); carry(D, k === 'work' ? {items: P.items} : {crews: P.crews}, {head: 0, crew: k === 'crew' ? 1 : 0, equip: k === 'equip' ? 1 : 0, items: k === 'work' ? 1 : 0}); put(D); paint(true); return toast(`${KINDS.find(q => q[0] === k)[1]} copied from ${prev}`, D0(), snap); }
       if (k === 'work') return open('add'); if (k === 'ticket') return act('ticket', {}, el);
       if (!(top() && top().k === k)) open(k); const c = k === 'crew' ? [...D.crews].reverse().find(c => !c.ta) : mainCrew(D); return k === 'crew' && !c ? act('crewadd', {}, el) : act(k === 'crew' ? 'padd' : 'eadd', {c: c.id}, el); }
-    if (a === 'fold') { s.open[x.v] = s.open[x.v] ? 0 : 1; return paint(true); }
+    if (a === 'fold') { s.open[x.v] = s.open[x.v] ? 0 : 1; if (typeof PREF !== 'undefined') PREF.set('dv:' + x.v, s.open[x.v]); return paint(true); }      // a fold stays as he left it (user, 12/24/26)
     if (a === 'nextopen') { const r = rowsOf(D).find(r => !r.ok); return r ? open(r.k, r.id ? {id: r.id} : {}) : undefined; }
     if (a === 'takeall') { const snap = snapOf(D), n = D.wait.reduce((k, w) => k + w.ph.length, 0); for (const w of D.wait) { const t = w.name || 'Work item'; D.items.push(blank(t, {rq: w.id})); } put(D); paint(); return toast(`${plural(n, 'photo')} added`, D0(), snap); }
     if (a === 'next') { if (s.k === 'item' && it && !needOf(it)) { it.done = 1; put(D); } const n = nextOf(D, s); ST = []; if (n && !n.done) return open(n.k, n.id ? {id: n.id} : {}); paint(); if (!n) return;
