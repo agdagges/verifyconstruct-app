@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="5937ac53797c">
+<meta name="vc-build" content="dab32d81464c">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -767,14 +767,14 @@ function s3Cut(sv) {      // the drawing as a picture address: no text, no dimen
   let b = null; try { b = sv.getBBox(); } catch (e) {} if (b && b.width > 4 && b.height > 4) { const m = Math.max(b.width, b.height) * 0.04; sv.setAttribute('viewBox', [b.x - m, b.y - m, b.width + 2 * m, b.height + 2 * m].map(v => Math.round(v * 10) / 10).join(' ')); }
   sv.removeAttribute('role'); sv.removeAttribute('aria-label'); sv.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(sv).replace(/\s+/g, ' ')); }
-function s3Item(it) {      // every stage of one diagram, one diagram at a time
-  if (S3BUSY.has(it.key)) return S3BUSY.get(it.key);
+function s3Item(it) {      // every stage of one diagram, one diagram at a time; a newer build of the diagram (another vsha or file) is drawn again
+  const id = s3Key(it, ''); if (S3BUSY.has(id)) return S3BUSY.get(id);
   const run = async () => { const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:393px;height:700px;border:0;visibility:hidden';
     try { const u = await itemURL(it); document.body.appendChild(f); await new Promise((res, rej) => { f.onload = res; f.onerror = rej; setTimeout(rej, 25000); f.src = u; });
       const d = f.contentDocument, strip = d.getElementById('strip'), tab = d.querySelector('#tabs [data-v="blk"]') || d.querySelector('#tabs [data-v="full"]'); if (!strip || !tab) throw 0;
       for (let i = 0; i < strip.children.length; i++) { strip.children[i].click(); tab.click(); const sv = d.querySelector('#view svg'); if (sv) S3[s3Key(it, i)] = s3Cut(sv); }
     } finally { f.remove(); } };
-  const p = (S3Q = S3Q.then(run, run)).catch(e => { S3BUSY.delete(it.key); throw e; }); S3BUSY.set(it.key, p); return p; }
+  const p = (S3Q = S3Q.then(run, run)).catch(e => { S3BUSY.delete(id); throw e; }); S3BUSY.set(id, p); return p; }
 function s3Save() { for (const k of S3ASK) if (S3[k] && !S3KEEP[k]) S3KEEP[k] = S3[k]; let l = Object.keys(S3KEEP), n = l.reduce((t, k) => t + S3KEEP[k].length, 0); while (n > 3e5 && l.length) { const k = l.shift(); n -= S3KEEP[k].length; delete S3KEEP[k]; }
   try { localStorage.setItem('vc-s3-v1', JSON.stringify(S3KEEP)); } catch (e) { try { localStorage.removeItem('vc-s3-v1'); } catch (x) {} } }
 function s3Fill(root) {
