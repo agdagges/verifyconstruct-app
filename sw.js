@@ -1,5 +1,5 @@
 // VerifyConstruct installed app: keeps the app and its (encrypted) files on the phone so it opens without signal.
-const SHELL = 'vc-shell-v3', DATA = 'vc-data-v1', FILES = ['./', 'gps_station.js', 'field.js', 'diary.js', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const SHELL = 'vc-shell-v3', DATA = 'vc-data-v1', FILES = ['./', 'gps_station.js', 'field.js', 'diary.js', 'docs.js', 'pdfjs/pdf.min.mjs', 'pdfjs/pdf.worker.min.mjs', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).catch(() => {})); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^vc-shell-/.test(k) && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
