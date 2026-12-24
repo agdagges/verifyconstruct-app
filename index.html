@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="e2936595f038">
+<meta name="vc-build" content="102c089913c0">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -248,6 +248,9 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #cvpin{display:flex;align-items:center;gap:8px;padding:9px 0}#cvpin[hidden]{display:none}#cvpin>div{flex:1;min-width:0}#cvpt{display:block;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#cvpd{display:block;font-size:16.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:3px;overflow-wrap:anywhere}#cvpx{width:46px;height:46px;margin-right:-10px;display:flex;align-items:center;justify-content:center;flex:none}
 #tsheet.over{z-index:12}#tsheet.over .vtwo,#tsheet.over #tgo,#tsheet.over #toffer,#tsheet.over #tcard,#tsheet.over #tns,#tsheet.over #twh{display:none}
 #tside,#tns{grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink)}#tside[hidden],#tns[hidden]{display:none}#tside button,#tns button{min-height:46px;font-weight:600;color:var(--ink)}#tside button[aria-pressed="true"],#tns button[aria-pressed="true"]{color:#fff}
+#tlim{display:flex;gap:8px}#tlim[hidden]{display:none}#tlim .vin{flex:1;min-width:0}#tsheet.over .tlns,#tsheet.over #tlo{display:none}
+.tln{flex:none;display:flex;align-items:center;gap:5px;min-height:52px;box-sizing:border-box;padding:0 10px;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink);font-weight:600;font-size:16px;cursor:pointer;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}.tln[hidden]{display:none}.tln svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.tln[aria-expanded="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}.tln[aria-expanded="true"] svg{transform:rotate(180deg)}
+.tlns{display:flex;flex-wrap:wrap;gap:8px}.tlns[hidden]{display:none}.tlns button{min-height:44px;min-width:52px;padding:0 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink);font-weight:600;font-size:15.5px;cursor:pointer;-webkit-tap-highlight-color:transparent}.tlns button[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
 .twh{margin:0;font-size:14.5px;line-height:1.35;font-weight:500;font-variant-numeric:tabular-nums}.twh[hidden]{display:none}.tsug .use span{font-weight:400}
 @media (prefers-color-scheme:dark){.tdot{background:#7fb6ff}}
 .cvpill{position:absolute;bottom:12px;min-height:44px;border-radius:12px;background:rgba(0,0,0,.72);color:#fff;border:1.5px solid #fff;font-size:15px;font-weight:600;padding:0 14px;cursor:pointer}.cvrow{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.cvrow .cvpill{position:static}#cvclose.on{background:#fff;color:#000}
@@ -512,7 +515,9 @@ body.viewing #view{display:flex}
   <div class="seg" id="tside" role="group" aria-label="Side of the freeway" hidden><button type="button" data-sd="Lt" aria-pressed="false">Lt</button><button type="button" data-sd="M" aria-pressed="false">Median</button><button type="button" data-sd="Rt" aria-pressed="false">Rt</button></div>
   <div class="tsug" id="tsug"></div>
   <div id="tcard" hidden></div>
-  <div class="vtwo" id="tlim" hidden><input class="vin" id="tb" placeholder="Begin station" autocomplete="off" aria-label="Begin station" aria-describedby="terr"><input class="vin" id="te" placeholder="End (optional)" autocomplete="off" aria-label="End station, optional" aria-describedby="terr"></div>
+  <div class="vtwo" id="tlim" hidden><button type="button" class="tln" id="tln" aria-expanded="false" aria-controls="tlns" hidden></button><input class="vin" id="tb" placeholder="Begin" autocomplete="off" aria-label="Begin station" aria-describedby="terr"><input class="vin" id="te" placeholder="End" autocomplete="off" aria-label="End station, optional" aria-describedby="terr"></div>
+  <div class="tlns" id="tlns" role="group" aria-label="Line" hidden></div>
+  <input class="vin" id="tlo" placeholder="Line name, like EN" autocomplete="off" autocapitalize="characters" maxlength="5" aria-label="Line name" aria-describedby="terr" hidden>
   <div class="vtwo" id="there" hidden><button type="button" class="vbtn sm" id="tbh">Begin here</button><button type="button" class="vbtn sm" id="teh">End here</button></div>
   <div id="toffer" hidden><p id="toft" role="status"></p><div class="vtwo"><button type="button" class="vact sm" id="topl"></button><button type="button" class="vbtn sm" id="tohr"></button></div></div>
   <div class="seg" id="tns" role="group" aria-label="Side of the item" hidden><button type="button" data-ns="Lt" aria-pressed="false">Lt</button><button type="button" data-ns="M" aria-pressed="false">Median</button><button type="button" data-ns="Rt" aria-pressed="false">Rt</button></div>
@@ -2083,7 +2088,7 @@ document.addEventListener('visibilitychange', () => { if ($('camv').hidden || !$
 // one box for the item and where it is. Results show their plan stations while typing, from the station list (today.json stations, made by tools/stations/build_stations.py; on the phone,
 // no signal needed); diagrams with no entry in the list show as before. A tap fills Begin and End with the plan stations and opens the card: station, offset, map, plan sheets, Copy, Directions.
 // A result with a diagram opens at the stage last worked on (the stage can be changed); one without goes to a request. Nearest first when the live station is on. ----
-let TSEL = null, TREC = null, TLIM = {b: null, e: null}, TALL = false, STN = null;
+let TSEL = null, TREC = null, TLIM = {b: null, e: null}, TALL = false, STN = null, TLN = null, TLNO = false;
 const TWORDS = {rw: 'retaining wall rw', sw: 'sound wall soundwall sw', mgs: 'mgs guardrail guard rail railing midwest mbgr gr', cb: 'cb concrete barrier median wall', dk: 'hma dike ac asphalt', rg: 'gutter concrete', mvp: 'mvp maintenance vehicle pullout pull-out', wl: ''};
 const f2 = f => `${Math.floor((f + 1e-6) / 100)}+${((f + 1e-6) % 100).toFixed(2).padStart(5, '0')}`, ofs = o => o ? `${Math.abs(o) % 1 ? Math.abs(o).toFixed(2) : Math.abs(o)}\' ${o < 0 ? 'Lt' : 'Rt'}` : '';
 const recSta = r => r.st ? r.st.join('; ') : (r.one === 'END' ? 'END ' : r.one ? 'Beg ' : '') + `"${r.b[0]}" ${f2(r.b[1])}` + (r.e ? ` to ${r.e[0] === r.b[0] ? '' : `"${r.e[0]}" `}${f2(r.e[1])}` : '');
@@ -2258,7 +2263,7 @@ function typeDraw() {      // the item box (user, 12/24/26): three matches, a ta
     recs.slice(0, n).map((r, i) => `<button type="button" data-r="${i}"><b>${esc(r.t)}</b><span class="tn">${esc(recSta(r))}${recSide(r) ? ', ' + esc(recSide(r)) : ''}</span><span>${esc(recAt(r))}</span>${rfLine(r)}</button>`).join('') + (d2.length + n < tot ? `<button type="button" class="all" data-all="1">All ${tot}</button>` : '') +
     (q && !picked && !typed && !CAMPICK && VF.on() ? `<button type="button" class="use" data-use="1"><b>New item “${esc(q)}”</b><span>Enter its stationing</span></button>` : '');      // always the last row (user, 12/24/26: any kind of construction item with his own stationing)
   const form = typeForm(), lims = form || TKEEP; $('tlim').hidden = !lims; $('there').hidden = !lims || LV.id === null; $('tns').hidden = !form; for (const b of $('tns').children) b.setAttribute('aria-pressed', b.dataset.ns === TNS);
-  $('tgo').textContent = form ? 'Build diagram' : 'Verify'; $('tgo').hidden = !form && !(TKEEP && TSEL); typeCard(); typeWh();
+  $('tgo').textContent = form ? 'Build diagram' : 'Verify'; $('tgo').hidden = !form && !(TKEEP && TSEL); typeCard(); lnDraw(); typeWh();
 }
 // ---- New item (user, 12/24/26: "I want to generate any kind of construction item with inputed stationing on the verifrication screen when inputing an item"; after the drawn
 // screens, "Implement this design poposal but show the building status always in the diagram and Daily Diary section"). The last row of the matches opens the form: Begin, End
@@ -2266,19 +2271,41 @@ function typeDraw() {      // the item box (user, 12/24/26): three matches, a ta
 // request form; the build shows at the top of Item status and Daily Diary from that moment (VF.runHTML), not on Verify. A listed item with no diagram gets the same form with its
 // plan stations filled in ("Per plan"); changed, the diagram is built to the inspector's limits. A diagram that already covers the item and range opens instead. ----
 const typeForm = () => VF.on() && !CAMPICK && (TREC ? !TSEL : TTYPED && !TSEL);
-function typeLim(k, line) {      // a station box: null = empty, false = not a station, else the limit (a plan or live one left as it is keeps its mark)
-  const v = $('t' + k).value.trim(); if (!v) return null; if (TLIM[k] && TLIM[k].t === v) return TLIM[k]; const t = staTyped(v, line); return t ? {t, typed: 1} : false;
+function typeLim(k, line) {      // a station box: null = empty, false = not a station, else the limit (a plan or live one left as it is keeps its mark; on the Line button's line it stands in its box without the line)
+  const v = $('t' + k).value.trim(), x = TLIM[k]; if (!v) return null; if (x && (x.t === v || TLN && x.t === `"${TLN}" ${v}`)) return x; const t = staTyped(v, line); return t ? {t, typed: 1} : false;
 }
 const limNum = x => { const m = x && x.t && x.t.match(/^"([^"]+)" (\d+)\+(\d\d(?:\.\d+)?)/); return m ? [m[1], +m[2] * 100 + +m[3]] : null; };
-function typeLims() { const main = TREC && TREC.b ? TREC.b[0] : GPS ? GPS.lines[0] : 'A', b = typeLim('b', main), nb = limNum(b), e = typeLim('e', nb ? nb[0] : main); return {b, e}; }      // an end typed without its line is on the begin's line
+function typeLims() { const main = TLN || (TREC && TREC.b ? TREC.b[0] : lnMain()), b = typeLim('b', main), nb = limNum(b), e = typeLim('e', nb ? nb[0] : main); return {b, e}; }      // an end typed without its line is on the begin's line
 const limRange = l => [l.b, l.e].filter(Boolean).map((x, i) => i && limNum(x) && limNum(l.b) && limNum(x)[0] === limNum(l.b)[0] ? x.t.replace(/^"[^"]*" /, '') : x.t).join(' to ');      // "A" 302+10 to 302+40
 function limWhere(l, ns) {      // I-15 SB between Day Creek Blvd and Foothill Blvd (L-31), for a station on the main line
   const n = limNum(l.b || l.e); if (!n || !GPS || n[0] !== GPS.lines[0]) return ''; const at = o => GPS.where({A: [n[0], GPS.order(n[1]), o]}), x = at(ns === 'Lt' ? -1 : 1), y = ns ? x : at(-1); if (!x) return '';
   return x.route + (ns === 'M' ? ' median' : ns ? ' ' + x.dir : '') + (x.streets ? ' ' + x.streets : '') + (x.sheet && y && y.sheet === x.sheet ? ` (${x.sheet})` : '');
 }
+// ---- The line of the stationing (user, 12/24/26: "I want to add the alignment line alongside stationing when creating a construction item diagram on the verification screen";
+// after the drawn screens, "Proceed with this design implementation"). One Line button in front of Begin: it starts on the plan line of a listed item, else on the line of limits
+// brought from the camera, else on the line the inspector stands on (live station on), else the main line. A tap lists the stationed lines and Other (a line name he types, used as
+// typed). The picked line goes on the stations in the boxes, on the read-back line, in the request and so on the build's rows. A line typed with the station ("FR2 34+79") sets it. ----
+const lnMain = () => GPS ? GPS.lines[0] : 'A', lnList = () => GPS ? [GPS.lines[0], ...GPS.lines.slice(1).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}))] : ['A'];      // main line first, then the ramp lines in order
+const lnDef = () => TREC && TREC.b ? TREC.b[0] : TLIM.b && limLine(TLIM.b) || TLIM.e && limLine(TLIM.e) || (lvFresh() && LV.r.primary ? LV.r.primary[0] : lnMain());
+const lnOf = v => { const m = v.trim().replace(/["”“]/g, '').match(/^([A-Za-z][A-Za-z0-9]{0,4})\s+\d/); return m ? m[1].toUpperCase() : ''; };      // the line typed in front of a station
+function lnDraw() {
+  const B = $('tln'), on = typeForm(); B.hidden = !on; if (!on) TLNO = false; else if (!TLN) TLN = lnDef();
+  if (on) for (const k of ['b', 'e']) { const x = TLIM[k], I = $('t' + k); if (x && I.value === x.t && limLine(x) === TLN) I.value = x.t.replace(/^"[^"]*" /, ''); }      // the button says the line, so the box holds the station only
+  B.innerHTML = on ? `“${esc(TLN)}”<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>` : ''; B.setAttribute('aria-expanded', !!TLNO); B.setAttribute('aria-label', `Line ${TLN || ''}, change`);
+  const L = lnList(), other = on && !L.includes(TLN); $('tlns').hidden = TLNO !== 'list'; $('tlo').hidden = TLNO !== 'other';
+  $('tlns').innerHTML = TLNO === 'list' ? L.map(n => `<button type="button" data-ln="${esc(n)}" aria-pressed="${n === TLN}">${esc(n)}</button>`).join('') + `<button type="button" data-ln="" aria-pressed="${other}">${other ? esc(TLN) : 'Other'}</button>` : '';
+}
+function lnSet(n) {      // the picked line goes on the stations already in the boxes; a plan station moved to another line is the inspector's from then on
+  TLN = n; TLNO = false; for (const k of ['b', 'e']) { const v = $('t' + k).value; if (lnOf(v)) $('t' + k).value = v.replace(/^\s*["”“]?[A-Za-z][A-Za-z0-9]{0,4}["”“]?\s+/, `"${n}" `); } $('terr').textContent = ''; lnDraw(); typeWh();
+}
+function lnOther() {      // a line the app has not stationed: used as typed
+  if (TLNO !== 'other') return; const v = $('tlo').value.trim().replace(/["”“]/g, '').toUpperCase(); if (!v) { TLNO = false; return lnDraw(); }
+  if (!/^[A-Z][A-Z0-9]{0,4}$/.test(v)) { $('terr').textContent = 'Enter a line name like EN or FR2'; return; } lnSet(v);
+}
 function typeWh() {
   const W = $('twh'); if (!typeForm()) { W.hidden = true; return; } const l = typeLims(), ok = l.b !== false && l.e !== false, plan = ok && TREC && [l.b, l.e].every(x => !x || x.auto), w = ok ? limWhere(l, TNS) : '';
-  W.textContent = TREC ? (plan ? 'Per plan' : ['Your stationing', w].filter(Boolean).join(' · ')) : w; W.hidden = !W.textContent;
+  const rng = ok && (l.b || l.e) ? limRange(l).replace(/\.\d+(?= |$)/g, '') : '', rb = rng ? [rng, w || {Lt: 'Lt', M: 'Median', Rt: 'Rt'}[TNS]].filter(Boolean).join(' · ') : '';      // "FR2" 34+79 to 35+40 · Lt
+  W.textContent = TREC ? (plan ? 'Per plan' : ['Your stationing', rb].filter(Boolean).join(' · ')) : rb; W.hidden = !W.textContent;
 }
 function typeCard() {
   const r = TREC, C = $('tcard'); C.hidden = !r; if (!r) { C.innerHTML = ''; return; } const m = r.m && workMap({map: r.m, fwy: r.w, feature: r.t}), p = r.m && llOf(midOf(r.m));
@@ -2288,13 +2315,13 @@ function typeCard() {
 const recCopy = r => [r.t, recSta(r), recSide(r), recAt(r)].filter(Boolean).join(', ') + ` (${r.d.map(c => c.replace(/^#/, 'Sheet ')).join(', ')})` + (r.rf ? ` RFI: ${r.rf.join('; ')}` : '');
 function typePick(r) {      // an item with a diagram opens at once; one without shows its card (plan stations, map, sheets) and Build diagram
   if (CAMPICK) { typeClose(); return pinSet(r, 'o'); }
-  TREC = r; TSEL = recItem(r); TALL = false; TTYPED = false; TNS = recCls(r); $('tq').value = r.t; const end = (p, o) => ({t: `"${p[0]}" ${f2(p[1])}`, plan: 1, auto: 1}), keep = k => TKEEP && TLIM[k] && !TLIM[k].auto ? TLIM[k] : null; TLIM = {b: keep('b'), e: keep('e')};      // limits set in the camera stay; the plan stations fill the rest
+  TREC = r; TSEL = recItem(r); TALL = false; TTYPED = false; TLN = null; TLNO = false; TNS = recCls(r); $('tq').value = r.t; const end = (p, o) => ({t: `"${p[0]}" ${f2(p[1])}`, plan: 1, auto: 1}), keep = k => TKEEP && TLIM[k] && !TLIM[k].auto ? TLIM[k] : null; TLIM = {b: keep('b'), e: keep('e')};      // limits set in the camera stay; the plan stations fill the rest
   if (r.b) { if (r.one === 'END') TLIM.e = TLIM.e || end(r.b); else TLIM.b = TLIM.b || end(r.b); if (r.e) TLIM.e = TLIM.e || end(r.e); }
   $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true; typeDraw(); $('tq').blur(); $('tsheet').querySelector('.vsh').scrollTop = 0;
   if (TSEL) typeGo();
 }
 function typeOpen(lim) {
-  TSEL = TREC = null; TALL = TTYPED = false; TNS = null; TKEEP = !!(lim && (lim.b || lim.e)); TLIM = TKEEP ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true;
+  TSEL = TREC = null; TALL = TTYPED = false; TNS = null; TLN = null; TLNO = false; TKEEP = !!(lim && (lim.b || lim.e)); TLIM = TKEEP ? {b: lim.b, e: lim.e} : {b: null, e: null}; $('tq').value = ''; $('tb').value = TLIM.b ? TLIM.b.t : ''; $('te').value = TLIM.e ? TLIM.e.t : ''; $('terr').textContent = ''; $('toffer').hidden = true;
   $('tsheet').classList.toggle('over', CAMPICK); TSIDE = null; NEARS.item.at = null;
   $('tsheet').hidden = false; typeDraw(); if (!TLIM.b && !TLIM.e && !TNEAR) $('tq').focus();      // with items near listed, the keyboard stays down until the box is tapped
 }
@@ -2313,17 +2340,21 @@ async function typeGo() {
   const range = limRange(lim), sd = {Lt: 'Lt', M: 'Median', Rt: 'Rt'}[TNS] || '', dup = TREC ? recDia(TREC) || (plan ? null : diaOf({name: TREC.t, t: '', sta: range + (sd && TNS !== 'M' ? ' ' + sd : '')})) : typedDia(q) || diaOf({name: q, t: '', sta: range + (sd && TNS !== 'M' ? ' ' + sd : '')});
   if (dup) return open(dup);      // a diagram already covers this item and range: it opens, nothing is built twice
   const ofPlan = TREC ? [recSta(TREC), recSide(TREC), recAt(TREC)].filter(Boolean).join(', ') : '', stations = plan ? ofPlan : [range, sd, limWhere(lim, TNS) || (TREC ? recAt(TREC) : '')].filter(Boolean).join(', ');
-  const note = TREC ? `Sent from Verify: the inspector picked this item from the app's station list (no photo). Plan stations: ${ofPlan}. Sheets: ${TREC.d.join(', ')}.` + (plan ? ' No diagram on the phone has it.' : ` He set his own limits: ${limText(lim.b, lim.e)}, ${sd}. Build the diagram to his limits and say on it that the limits were given by the inspector.`)
-    : `Sent from Verify: new item typed by the inspector with its stationing (no photo). ${limText(lim.b, lim.e)}, ${sd}. Find the item in the plans at this location and build the diagram to these limits; say on it that the limits were given by the inspector.`;
+  const lnB = limNum(lim.b || lim.e), lnNote = !plan && lnB && GPS && !GPS.lines.includes(lnB[0]) ? ` The line "${lnB[0]}" is as the inspector gave it; the app has no stationing for it: confirm it on the layout sheets.` : '';
+  const note = TREC ? `Sent from Verify: the inspector picked this item from the app's station list (no photo). Plan stations: ${ofPlan}. Sheets: ${TREC.d.join(', ')}.` + (plan ? ' No diagram on the phone has it.' : ` He set his own limits: ${limText(lim.b, lim.e)}, ${sd}. Build the diagram to his limits and say on it that the limits were given by the inspector.${lnNote}`)
+    : `Sent from Verify: new item typed by the inspector with its stationing (no photo). ${limText(lim.b, lim.e)}, ${sd}. Find the item in the plans at this location and build the diagram to these limits; say on it that the limits were given by the inspector.${lnNote}`;
   $('tgo').disabled = true; try { await VF.newBuild(q, stations, note); } catch (e) { $('tgo').disabled = false; return say('It could not be saved on this phone. Try again.'); } $('tgo').disabled = false;
   typeClose(); location.hash = 'diagrams'; draw(); drawWork();      // the build shows at the top of Item status and Daily Diary, not on Verify
 }
 $('vtype').addEventListener('click', () => typeOpen()); $('tshx').addEventListener('click', typeClose); $('tgo').addEventListener('click', typeGo);
-$('tq').addEventListener('input', () => { if (TREC) for (const k of ['b', 'e']) if (TLIM[k] && TLIM[k].auto) { TLIM[k] = null; $('t' + k).value = ''; } if (TREC) TNS = null; TSEL = TREC = null; TALL = false; if (TTYPED && !$('tq').value.trim()) { TTYPED = false; if (!TKEEP) { TLIM = {b: null, e: null}; $('tb').value = $('te').value = ''; } } $('terr').textContent = ''; typeDraw(); });
+$('tq').addEventListener('input', () => { if (TREC) for (const k of ['b', 'e']) if (TLIM[k] && TLIM[k].auto) { TLIM[k] = null; $('t' + k).value = ''; } if (TREC) { TNS = null; TLN = null; } TSEL = TREC = null; TALL = false; if (TTYPED && !$('tq').value.trim()) { TTYPED = false; if (!TKEEP) { TLIM = {b: null, e: null}; $('tb').value = $('te').value = ''; } } $('terr').textContent = ''; typeDraw(); });
 $('tq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('tq').blur(); } });
-for (const k of ['b', 'e']) { $('t' + k).addEventListener('input', () => { $('terr').textContent = ''; typeWh(); }); $('t' + k + 'h').addEventListener('click', () => { $('terr').textContent = limPick(TSEL, {b: 'toffer', t: 'toft', p: 'topl', h: 'tohr'}, x => { TLIM[k] = x; $('t' + k).value = x.t; typeWh(); }) ? '' : 'No current position. Wait for the station to show.'; }); }
+for (const k of ['b', 'e']) { $('t' + k).addEventListener('input', () => { $('terr').textContent = ''; const ln = k === 'b' && typeForm() && lnOf($('tb').value); if (ln && ln !== TLN) { TLN = ln; lnDraw(); } typeWh(); }); $('t' + k + 'h').addEventListener('click', () => { $('terr').textContent = limPick(TSEL, {b: 'toffer', t: 'toft', p: 'topl', h: 'tohr'}, x => { TLIM[k] = x; $('t' + k).value = x.t; if (typeForm()) { if (k === 'b' && limLine(x)) TLN = limLine(x); lnDraw(); } typeWh(); }) ? '' : 'No current position. Wait for the station to show.'; }); }
+$('tln').addEventListener('click', () => { TLNO = TLNO ? false : 'list'; lnDraw(); });
+$('tlns').addEventListener('click', e => { const b = e.target.closest('[data-ln]'); if (!b) return; if (b.dataset.ln) return lnSet(b.dataset.ln); TLNO = 'other'; $('tlo').value = lnList().includes(TLN) ? '' : TLN; lnDraw(); $('tlo').focus(); });
+$('tlo').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lnOther(); } }); $('tlo').addEventListener('blur', lnOther); $('tlo').addEventListener('input', () => { $('terr').textContent = ''; });
 $('tns').addEventListener('click', e => { const b = e.target.closest('[data-ns]'); if (!b) return; TNS = b.dataset.ns; $('terr').textContent = ''; for (const x of $('tns').children) x.setAttribute('aria-pressed', x.dataset.ns === TNS); typeWh(); });
-$('tsug').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.all) { TALL = true; return typeDraw(); } if (b.dataset.use) { TTYPED = true; typeDraw(); return $('tb').focus(); } if (b.dataset.r) return typePick(THITS[+b.dataset.r]); const nr = b.dataset.n && TNEAR && TNEAR[+b.dataset.n]; if (b.dataset.n && !nr) return; if (nr && !nr.r.it) return typePick(nr.r);
+$('tsug').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.all) { TALL = true; return typeDraw(); } if (b.dataset.use) { TTYPED = true; TLN = null; TLNO = false; typeDraw(); return $('tb').focus(); } if (b.dataset.r) return typePick(THITS[+b.dataset.r]); const nr = b.dataset.n && TNEAR && TNEAR[+b.dataset.n]; if (b.dataset.n && !nr) return; if (nr && !nr.r.it) return typePick(nr.r);
   const it = nr ? nr.r.it : ITEMS.find(i => i.key === b.dataset.k); if (!it) return; if (CAMPICK) { typeClose(); return pinSet(pseudo(it), 'o'); } TSEL = it; $('tq').value = it.title; $('terr').textContent = ''; typeDraw(); typeGo(); });
 $('tcard').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b || !TREC) return; if (b.dataset.tm) return openBig('st', b); if (b.dataset.td) return VF.openDocs(rowOf('st'), +b.dataset.td);
   let ok = false; try { await navigator.clipboard.writeText(recCopy(TREC)); ok = true; } catch (x) {} b.textContent = ok ? 'Copied' : 'Could not copy'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copy'; }, 1800); });
