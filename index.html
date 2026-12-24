@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="cc1e7d4a875e">
+<meta name="vc-build" content="5937ac53797c">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -163,8 +163,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 #undobar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],body.viewing #undobar,body.locked #undobar{display:none}#undobar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.swx>:first-child{transition:none}}
 .scard{background:var(--card)}.acts+.isarea{margin-top:16px}.seg+.isarea{margin-top:12px}
-.scm{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;background:none;border:0;padding:10px 12px;font:inherit;color:inherit;text-align:left}button.scm{cursor:pointer}.scm[disabled]{cursor:default}.scm .im{flex:none;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:8px;border:1px solid var(--line);box-sizing:border-box;object-fit:cover;background:var(--line);font-size:13px;color:var(--muted)}.scm .im svg{width:24px;height:24px;stroke:var(--muted);fill:none;stroke-width:1.5}
-.scm .tb{flex:1;min-width:0;display:block}.scm b{display:block;font-weight:600;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.scm .l{display:block;font-size:14px;line-height:1.35;color:var(--muted);margin-top:2px}
+div.scm,.scm[disabled]{cursor:default}.scm .im,.sth{flex:none;width:52px;height:44px;border-radius:7px;border:1px solid var(--line);box-sizing:border-box;object-fit:cover;background:var(--paper)}.sth{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#8a96a3}.sth svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}.sth img{width:100%;height:100%;object-fit:contain}
 .scf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;padding:0 12px 8px 76px;font-size:14px;color:var(--muted)}.scf .g{color:var(--ok);font-weight:600}.scf .a,.scf .lnk{color:var(--accent);font-weight:600;font-size:14px}
 #tabbar button[data-n]::before{content:attr(data-n);position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#b8480f;color:#fff;font-size:11.5px;font-weight:600;line-height:18px;text-align:center}
 #pbody img.big{width:100%;border-radius:8px;background:var(--line);min-height:120px}
@@ -527,7 +526,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=4497249ac7b8"></script>
+<script src="field.js?v=d4ad300a5353"></script>
 <script src="diary.js?v=7f57da5ff570"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
@@ -757,6 +756,32 @@ function byArea(l) {      // l: [{a: area, c: station or null, ...}] in the orde
   const G = new Map(), at = (a, c) => { const k = AREAS ? AREAS.list.find(x => x[0] === a) : null; return k ? ordOf(k[1]) : a === 'Other' || c == null ? Infinity : c; };
   for (const o of l) { if (!G.has(o.a)) G.set(o.a, {a: o.a, p: at(o.a, o.c), l: []}); G.get(o.a).l.push(o); }
   return [...G.values()].sort((u, v) => u.p - v.p); }
+// The stage's own 3D drawing as the thumbnail of an Item Work row (user 12/24/26: "The thumbnail of the stages should always be the SVG 3d design for the stage"). The
+// drawing exists only inside the diagram's page, which draws it when a stage and the "3D section" view are picked. So the page is opened once in a frame off the
+// screen, each stage is picked by the page's own buttons, and the drawing is kept without its dimensions and labels, cut to the model. Kept for the session (S3), and
+// the ones a row asked for also on the phone (vc-s3-v1, about 300 KB at most, oldest out first), so the next start shows them at once and without signal.
+const S3 = {}, S3ASK = new Set(), S3BUSY = new Map(); let S3KEEP = {}, S3Q = Promise.resolve(); try { S3KEEP = JSON.parse(localStorage.getItem('vc-s3-v1') || '{}') || {}; Object.assign(S3, S3KEEP); } catch (e) {}
+const s3Key = (it, st) => `${it.key}|${it.vsha || it.file || ''}|${st}`;
+function s3Cut(sv) {      // the drawing as a picture address: no text, no dimension lines or arrows (#c62828), no dashed reference lines; the view box is the model's own box
+  for (const e of sv.querySelectorAll('text, [stroke="#c62828"], [fill="#c62828"], line[stroke-dasharray], clipPath')) e.remove();
+  let b = null; try { b = sv.getBBox(); } catch (e) {} if (b && b.width > 4 && b.height > 4) { const m = Math.max(b.width, b.height) * 0.04; sv.setAttribute('viewBox', [b.x - m, b.y - m, b.width + 2 * m, b.height + 2 * m].map(v => Math.round(v * 10) / 10).join(' ')); }
+  sv.removeAttribute('role'); sv.removeAttribute('aria-label'); sv.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(sv).replace(/\s+/g, ' ')); }
+function s3Item(it) {      // every stage of one diagram, one diagram at a time
+  if (S3BUSY.has(it.key)) return S3BUSY.get(it.key);
+  const run = async () => { const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:393px;height:700px;border:0;visibility:hidden';
+    try { const u = await itemURL(it); document.body.appendChild(f); await new Promise((res, rej) => { f.onload = res; f.onerror = rej; setTimeout(rej, 25000); f.src = u; });
+      const d = f.contentDocument, strip = d.getElementById('strip'), tab = d.querySelector('#tabs [data-v="blk"]') || d.querySelector('#tabs [data-v="full"]'); if (!strip || !tab) throw 0;
+      for (let i = 0; i < strip.children.length; i++) { strip.children[i].click(); tab.click(); const sv = d.querySelector('#view svg'); if (sv) S3[s3Key(it, i)] = s3Cut(sv); }
+    } finally { f.remove(); } };
+  const p = (S3Q = S3Q.then(run, run)).catch(e => { S3BUSY.delete(it.key); throw e; }); S3BUSY.set(it.key, p); return p; }
+function s3Save() { for (const k of S3ASK) if (S3[k] && !S3KEEP[k]) S3KEEP[k] = S3[k]; let l = Object.keys(S3KEEP), n = l.reduce((t, k) => t + S3KEEP[k].length, 0); while (n > 3e5 && l.length) { const k = l.shift(); n -= S3KEEP[k].length; delete S3KEEP[k]; }
+  try { localStorage.setItem('vc-s3-v1', JSON.stringify(S3KEEP)); } catch (e) { try { localStorage.removeItem('vc-s3-v1'); } catch (x) {} } }
+function s3Fill(root) {
+  const put = (el, u) => { if (el.dataset.s3on === u) return; const im = new Image(); im.alt = ''; im.src = u; el.replaceChildren(im); el.dataset.s3on = u; };
+  for (const el of root.querySelectorAll('[data-s3]')) { const i = el.dataset.s3.lastIndexOf('|'), it = ITEMS.find(x => x.key === el.dataset.s3.slice(0, i)); if (!it) continue; const k = s3Key(it, +el.dataset.s3.slice(i + 1)); S3ASK.add(k);
+    if (S3[k]) { put(el, S3[k]); continue; }
+    s3Item(it).then(() => { if (!S3[k]) return; s3Save(); for (const e of document.querySelectorAll('[data-s3]')) if (e.dataset.s3 === el.dataset.s3) put(e, S3[k]); }, () => {}); } }
 function workHTML(d) {      // Item Work of a day: rows from field.js (cardRow), south to north inside each block
   const l = VF.dayCards(d).map((card, i) => { const k = card.kind === 'pdf' ? card.s.item : card.kind === 'rq' ? card.x.item_key : card.item, it = (k && ITEMS.find(x => x.key === k)) || (card.kind === 'rq' && card.x.item ? {title: card.x.item, loc: [], key: ''} : null); return {card, i, a: it ? itemArea(it) : 'Other', c: it ? itemPos(it) : null}; });      // a photo with no diagram yet is placed by the item it was sent for
   return byArea(l).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts scards">${g.l.sort((u, v) => (u.c ?? Infinity) - (v.c ?? Infinity) || u.i - v.i).map(o => VF.cardRow(o.card)).join('')}</div>`).join(''); }
@@ -827,7 +852,7 @@ function drawWork() {
   $('work').innerHTML = av || dateBar() + (CFOLD ? '' : calendar(all, locs, shs)) +
     `<div class="seg" role="group" aria-label="Show"><button type="button" data-part="loc" aria-pressed="${part === 'loc'}">Activities</button><button type="button" data-part="sheet" aria-pressed="${part === 'sheet'}">Item Work</button><button type="button" data-part="diary" aria-pressed="${part === 'diary'}">Diary Input</button><button type="button" data-part="report" aria-pressed="${part === 'report'}">Diary Report</button></div>` +
     (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? actsHTML() : nc ? workHTML(DAY) : '<p class="hint">No Item Work for this day.</p>');
-  VF.sheetThumbs($('work')); VF.thumbs($('work')); swShow(); if (part === 'diary' || part === 'report') VD.section();
+  VF.sheetThumbs($('work')); VF.thumbs($('work')); s3Fill($('work')); swShow(); if (part === 'diary' || part === 'report') VD.section();
   if (keepF) { const e = $(keepF.id); if (e) { e.focus({preventScroll: true}); try { e.setSelectionRange(keepF.a, keepF.b); } catch (x) {} } }      // a redraw while he types in Add activity keeps the box
   if (part !== 'sheet' || DAY !== TODAY) $('mine').style.display = 'none';
 }
