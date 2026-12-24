@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="b4db2b75c459">
+<meta name="vc-build" content="cc1e7d4a875e">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1101,6 +1101,7 @@ function dimHas(txt, v) {      // 2: the sentence names the dimension in the dra
   let best = 0; for (const x of dLens(txt)) if (Math.abs(x.n - a.n) < (x.u === 'i' && a.u === 'i' ? 0.011 : 0.051)) best = Math.max(best, x.u === a.u ? 2 : 1); return best;
 }
 function dimRows(d, box, mrows, mIdx, nx) {
+  if (box.dataset.v === '2') { mrows.forEach(el => { el.dataset.vr = '1'; if (el.dataset.k !== undefined) el.dataset.vk = el.dataset.k; else el.dataset.vx = el.lastElementChild.textContent.trim(); }); return mrows; }      // a diagram built since 12/24/26 makes these rows itself (engine/viewer_template.html) and names each one
   mrows.forEach((el, i) => { el.dataset.vr = '1'; if (i < nx) el.dataset.vx = el.lastElementChild.textContent.trim(); else el.dataset.vk = mIdx[i - nx]; });
   const seen = new Set(), K = [...d.querySelectorAll('#view svg text.kb')].map(t => { const p = t.previousElementSibling; return {sym: t.textContent.trim(), v: p && p.classList.contains('tr') && !p.classList.contains('kb') ? p.textContent.trim() : ''}; })
     .filter(k => k.sym && k.v && !seen.has(k.sym) && seen.add(k.sym)).sort((a, b) => a.sym.codePointAt(0) - b.sym.codePointAt(0));
