@@ -240,6 +240,100 @@ const VD = (() => {
     const cols = colsOf(D).slice(0, 7);
     return {day: D.day, no: D.no, start: D.start, stop: D.stop, weather: D.weather, heads: cols.map(taHead), rows: tableRows(D).slice(0, 32), desc: descOf(D, S), insp: D.insp, reg: D.reg, ot: D.ot, dt: D.dt, photos: photos || []};
   }
+  // ---------------------------------------------------------------- the PDF diary (user, 12/24/26: "A user should always have an option to export diary into a pdf, or word document file")
+  // The sheet the Word file is filled from (sheetOf), drawn in the form's arrangement: page 1 the report line and the table, then the Description of Work
+  // with the signature block, then the pictures. Written by hand like the zip: Helvetica (a standard font, nothing embedded), the photos as the JPEGs they are.
+  // F = the form's own parts from the blank (ddr.form): {stamp: [lines], logo: {w, h, data: RGB bytes, deflated}}.
+  const PWID = ['11611616322c22c37929b0bf14d14d18524811614d11611622c22c22c22c22c22c22c22c22c22c11611624824824822c3f729b29b2d22d229b26330a2d21161f429b22c3412d230a29b30a2d229b2632d229b3b029b29b2631161161161d522c14d22c22c1f422c22c11622c22c0de0de1f40de34122c22c22c22c14d1f411622c1f42d21f41f41f414e10414e24815e22c15e0de22c14d3e822c22c14d3e829b14d3e815e26315e15e0de0de14d14d15e22c3e814d3e81f414d3b015e1f429b11614d22c22c22c22c10422c14d2e117222c24814d2e114d19024814d14d14d22c21911614d14d16d22c34234234226329b29b29b29b29b29b3e82d229b29b29b29b1161161161162d22d230a30a30a30a30a24830a2d22d22d22d229b29b26322c22c22c22c22c22c3791f422c22c22c22c11611611611622c22c22c22c22c22c22c24826322c22c22c22c1f422c1f4', '11614d1da22c22c3792d20ee14d14d18524811614d11611622c22c22c22c22c22c22c22c22c22c14d14d2482482482633cf2d22d22d22d229b26330a2d211622c2d22633412d230a29b30a2d229b2632d229b3b029b29b26314d11614d24822c14d22c26322c26322c14d26326311611622c11637926326326326318522c14d26322c30a22c22c1f418511818524815e22c15e11622c1f43e822c22c14d3e829b14d3e815e26315e15e1161161f41f415e22c3e814d3e822c14d3b015e1f429b11614d22c22c22c22c11822c14d2e117222c24814d2e114d19024814d14d14d26322c11614d14d16d22c3423423422632d22d22d22d22d22d23e82d229b29b29b29b1161161161162d22d230a30a30a30a30a24830a2d22d22d22d229b29b26322c22c22c22c22c22c37922c22c22c22c22c11611611611626326326326326326326324826326326326326322c26322c'].map(t => t.match(/.{3}/g).map(h => parseInt(h, 16)));      // widths of the codes 32 to 255, regular and bold
+  const WAN = {'€': 128, '‚': 130, 'ƒ': 131, '„': 132, '…': 133, '†': 134, '‡': 135, '‰': 137, 'Š': 138, '‹': 139, 'Œ': 140, 'Ž': 142, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '™': 153, 'š': 154, '›': 155, 'œ': 156, 'ž': 158, 'Ÿ': 159};
+  const PSUB = {'′': "'", '″': '"', '≈': '~', '≤': '<=', '≥': '>=', '→': '->', '−': '-', '‑': '-', '‐': '-', '\t': ' ', '\n': ' ', '\u00a0': ' ', '\u2009': ' ', '\u202f': ' '};
+  const codes = t => { const o = []; for (const ch of String(t == null ? '' : t)) for (const c of (PSUB[ch] !== undefined ? PSUB[ch] : ch)) { const n = c.charCodeAt(0); o.push(WAN[c] || ((n >= 32 && n <= 126) || (n >= 160 && n <= 255) ? n : 63)); } return o; };
+  const tw = (t, size, bold) => codes(t).reduce((a, c) => a + PWID[bold ? 1 : 0][c - 32], 0) * size / 1000;
+  const wrapP = (t, size, bold, w) => {      // lines no wider than w; a word longer than the line is cut
+    const out = []; let line = '';
+    for (let wd of String(t == null ? '' : t).split(/\s+/).filter(Boolean)) {
+      const tt = line ? line + ' ' + wd : wd; if (tw(tt, size, bold) <= w) { line = tt; continue; }
+      if (line) out.push(line);
+      while (tw(wd, size, bold) > w && wd.length > 1) { let k = wd.length - 1; while (k > 1 && tw(wd.slice(0, k), size, bold) > w) k--; out.push(wd.slice(0, k)); wd = wd.slice(k); }
+      line = wd;
+    }
+    if (line) out.push(line); return out.length ? out : [''];
+  };
+  const jpegInfo = u => {      // {w, h, n: colour components} from the frame header
+    let q = 2; while (q + 9 < u.length) { if (u[q] !== 0xFF) { q++; continue; } const m = u[q + 1]; if (m === 0xFF) { q++; continue; }
+      if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return {h: (u[q + 5] << 8) | u[q + 6], w: (u[q + 7] << 8) | u[q + 8], n: u[q + 9]};
+      if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { q += 2; continue; } q += 2 + ((u[q + 2] << 8) | u[q + 3]); }
+    return null;
+  };
+  function pdf(W, F) {
+    const L = 36, R = 576, PH = 792, pages = [], imgs = [], n = v => String(Math.round(v * 100) / 100), Y = y => n(PH - y); let c = [];      // top-left coordinates, y is a baseline for text
+    const hex = t => '<' + codes(t).map(x => x.toString(16).padStart(2, '0')).join('') + '>';
+    const line = (x1, y1, x2, y2, w) => c.push(`${n(w || 0.75)} w ${n(x1)} ${Y(y1)} m ${n(x2)} ${Y(y2)} l S`);
+    const box = (x, y, w, h, lw, gray) => c.push(`${n(lw || 0.75)} w ` + (gray != null ? `${gray} g ${n(x)} ${Y(y + h)} ${n(w)} ${n(h)} re B 0 g` : `${n(x)} ${Y(y + h)} ${n(w)} ${n(h)} re S`));
+    const text = (t, x, y, size, o) => { o = o || {}; t = plain(t); if (!t) return; let sz = size; if (o.w) while (sz > 4.5 && tw(t, sz, o.b) > o.w) sz -= 0.25; const wd = tw(t, sz, o.b), x0 = o.a === 'c' ? x - wd / 2 : o.a === 'r' ? x - wd : x; c.push(`BT /F${o.b ? 2 : 1} ${n(sz)} Tf ${n(x0)} ${Y(y)} Td ${hex(t)} Tj ET`); };
+    const up = (t, x, y, size) => c.push(`q 0 1 -1 0 ${n(x)} ${Y(y)} cm BT /F1 ${n(size)} Tf 0 0 Td ${hex(t)} Tj ET Q`);      // read from the bottom up, starting at (x, y)
+    const image = (id, x, y, w, h) => c.push(`q ${n(w)} 0 0 ${n(h)} ${n(x)} ${Y(y + h)} cm /Im${id} Do Q`);
+    const next = () => { pages.push(c); c = []; }, head = t => { box(L, 36, 540, 16); text(t, 306, 47.5, 9, {a: 'c', b: 1}); };
+    const p = dParts(W.day), wd = (p.dt.getDay() + 6) % 7, st = (F && F.stamp) || [];
+    // page 1: logo, job stamp, report line, the table
+    if (F && F.logo && F.logo.data) { imgs.push({w: F.logo.w, h: F.logo.h, cs: 'DeviceRGB', f: 'FlateDecode', data: F.logo.data}); const k = Math.min(118 / F.logo.w, 74 / F.logo.h); image(imgs.length, L + 6, 44, F.logo.w * k, F.logo.h * k); }
+    box(196, 36, 180, 92); text('Job Stamp:', 286, 47, 7, {a: 'c'}); st.slice(0, 5).forEach((t, i) => text(t, 286, 62 + i * 13.5, 8, {a: 'c', b: 1, w: 172}));
+    text('Report No.:', 392, 50, 8); text(W.no, 440, 50, 9, {b: 1, w: 130}); line(438, 53, R, 53, 0.5);
+    text('Date:', 392, 68, 8); text(`${p.m}/${p.d}/${p.y}`, 440, 68, 9); line(438, 71, R, 71, 0.5);
+    text('Day:', 392, 91, 8); ['M', 'T', 'W', 'Th', 'F', 'S', 'S'].forEach((d, i) => { const x = 422 + i * 22; box(x, 78, 22, 12, 0.5); box(x, 90, 22, 12, 0.5); text(d, x + 11, 87, 7.5, {a: 'c', b: 1}); if (i === wd) text('X', x + 11, 99.3, 8.5, {a: 'c', b: 1}); });
+    text('Shift Hours', 392, 121, 8); text('Start:', 440, 121, 8); text(W.start, 463, 121, 8.5, {b: 1, w: 44}); text('Stop:', 511, 121, 8); text(W.stop, 532, 121, 8.5, {b: 1, w: 44});
+    text('Inspectors Daily Report', 306, 151, 14, {a: 'c', b: 1});
+    const y0 = 162, cw = 31, hh = 96, sh = 22, rh = 13.4, N = 32, yr = y0 + hh + sh, yb = yr + N * rh;
+    box(228, y0, 217, 16, 0.75, 0.85); text('Hour – Item No.', 336.5, y0 + 11.5, 9, {a: 'c'});
+    box(L, y0, 540, yb - y0, 1.2); line(L, y0 + hh, R, y0 + hh, 0.75); line(L, yr, R, yr, 1.2); line(228, y0, 228, yb, 1.2); line(445, y0, 445, yb, 1.2);
+    for (let i = 1; i < 7; i++) line(228 + i * cw, y0 + 16, 228 + i * cw, yb, 0.5);
+    line(102, y0 + hh, 102, yb, 0.5); line(128, y0 + hh, 128, yb, 0.5);
+    text('Weather:', 450, y0 + 13, 9, {b: 1}); wrapP(plain(W.weather), 9, 0, 120).slice(0, 5).forEach((l, i) => text(l, 450, y0 + 28 + i * 11, 9));
+    text('Equipment and/or Labor:', 40, y0 + hh - 5, 9, {b: 1});
+    (W.heads || []).slice(0, 7).forEach((h, i) => { h = plain(h); if (!h) return; let sz = 8, ls; do { sz -= 0.5; ls = wrapP(h, sz, 0, hh - 16 - 8); } while (ls.length > 3 && sz > 5); ls = ls.slice(0, 3); const lh = sz + 1.5, x = 228 + i * cw + cw / 2 - ls.length * lh / 2 + 0.8 * sz; ls.forEach((l, k) => up(l, x + k * lh, y0 + hh - 4, sz)); });
+    const sub = (a, b, cx) => { text(a, cx, yr - 13, 6.5, {a: 'c'}); text(b, cx, yr - 5, 6.5, {a: 'c'}); };
+    sub('Description', '(Labor Trade)', 69); sub('No.', 'Men', 115); sub('Description', '(Of Equip Or Labor Name)', 178); sub('Description', '(Equipment Used)', 510.5);
+    for (let i = 0; i < N; i++) { const y = yr + i * rh, r = (W.rows || [])[i], b = y + rh - 3.8; if (i) line(L, y, R, y, 0.5); if (!r) continue;
+      text(r.tr, 39, b, 8, {w: 60}); text(r.men, 115, b, 8, {a: 'c'}); text(r.n, 131, b, 8, {w: 94}); (r.h || []).slice(0, 7).forEach((h, k) => text(h, 228 + k * cw + cw / 2, b, 8, {a: 'c', w: cw - 4})); text(r.e, 448, b, 8, {w: 125}); }
+    next();
+    // the Description of Work, as many pages as it takes, then the signature block on its last page
+    const ls = []; for (const l of W.desc || []) { if (!l || !plain(l.t)) { ls.push(null); continue; } for (const t of wrapP(l.t, 10, l.b, 518)) ls.push({t, b: l.b}); }
+    while (ls.length && !ls[ls.length - 1]) ls.pop(); const DB = 640; let k = 0;
+    do {
+      head('DESCRIPTION OF WORK'); box(L, 36, 540, DB - 36, 1.2); let y = 68; while (k < ls.length && !ls[k]) k++;
+      while (k < ls.length) { const l = ls[k]; if (!l) { y += 7; k++; continue; } if (y > DB - 10 || (l.b && y + 13 > DB - 10 && y > 68)) break; text(l.t, 47, y, 10, {b: l.b}); y += 13; k++; }
+      if (k >= ls.length) {
+        line(60, 686, R, 686, 0.75); text('Name:', 64, 698, 8.5); text(W.insp, 96, 698, 9, {w: 140}); text('Signature', 250, 698, 8.5); text('Date', 470, 698, 8.5); text(`${p.m}-${p.d}-${String(p.y).slice(2)}`, 495, 698, 9);
+        text('Inspector Hours:', 64, 722, 8.5); text('Reg:', 240, 722, 8.5); text(W.reg, 263, 722, 9, {w: 56}); line(260, 725, 322, 725, 0.5); text('OT:', 350, 722, 8.5); text(W.ot, 371, 722, 9, {w: 52}); line(368, 725, 426, 725, 0.5); text('DT:', 455, 722, 8.5); text(W.dt, 476, 722, 9, {w: 52}); line(473, 725, 531, 725, 0.5);
+      }
+      next();
+    } while (k < ls.length);
+    // the pictures: two across, three rows a page, upright 3:4 at the Word form's size, the caption under each
+    const ph = W.photos || [], pairs = Math.max(3, Math.ceil(ph.length / 2)), PHH = 182, CH = 32;
+    for (let pg = 0; pg * 3 < pairs; pg++) {
+      const rows = Math.min(3, pairs - pg * 3); head('DAILY SITE PICTURES'); box(L, 36, 540, 16 + rows * (PHH + CH), 1.2); line(306, 52, 306, 52 + rows * (PHH + CH), 0.75);
+      for (let r = 0; r < rows; r++) { const y = 52 + r * (PHH + CH); if (r) line(L, y, R, y, 1.2); line(L, y + PHH, R, y + PHH, 0.5);
+        for (let q = 0; q < 2; q++) { const x = ph[(pg * 3 + r) * 2 + q]; if (!x) continue; const cx = q ? 441 : 171, im = x.jpeg && jpegInfo(x.jpeg);
+          if (im && im.w && im.h) { imgs.push({w: im.w, h: im.h, cs: im.n === 1 ? 'DeviceGray' : im.n === 4 ? 'DeviceCMYK' : 'DeviceRGB', f: 'DCTDecode', data: x.jpeg}); const z = Math.min(126 / im.w, 168 / im.h); image(imgs.length, cx - im.w * z / 2, y + 7 + (168 - im.h * z) / 2, im.w * z, im.h * z); }
+          wrapP(plain(x.cap), 9, 0, 250).slice(0, 2).forEach((l, i, a) => text(l, cx, y + PHH + (a.length > 1 ? 13.5 : 19) + i * 11, 9, {a: 'c'})); } }
+      next();
+    }
+    pages.forEach((pg, i) => { c = pg; text(`Page ${i + 1} of ${pages.length}`, R, 772, 8, {a: 'r'}); });
+    // the file: catalog, pages, two fonts, the images, then a page and its content each
+    const parts = [], offs = []; let len = 0; const put = v => { const u = typeof v === 'string' ? enc(v) : v; parts.push(u); len += u.length; };
+    const obj = (id, body, stream) => { offs[id] = len; put(`${id} 0 obj\n${body}\n`); if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); } put('endobj\n'); };
+    const ni = imgs.length, pid = i => 5 + ni + i * 2, total = 4 + ni + pages.length * 2 + 1, info = total;
+    put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => pid(i) + ' 0 R').join(' ')}] >>`);
+    obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'); obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    imgs.forEach((im, i) => obj(5 + i, `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /${im.cs} /BitsPerComponent 8 /Filter /${im.f} /Length ${im.data.length} >>`, im.data));
+    const xo = ni ? ` /XObject << ${imgs.map((_, i) => `/Im${i + 1} ${5 + i} 0 R`).join(' ')} >>` : '';
+    pages.forEach((pg, i) => { const b = enc(pg.join('\n')); obj(pid(i), `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xo} >> /Contents ${pid(i) + 1} 0 R >>`); obj(pid(i) + 1, `<< /Length ${b.length} >>`, b); });
+    obj(info, `<< /Title ${hex(`Inspectors Daily Report ${W.no ? 'No. ' + W.no + ', ' : ''}${p.m}/${p.d}/${p.y}`)} /Producer ${hex('VerifyConstruct')} >>`);
+    const xref = len; put(`xref\n0 ${total + 1}\n0000000000 65535 f \n` + Array.from({length: total}, (_, i) => String(offs[i + 1]).padStart(10, '0') + ' 00000 n \n').join(''));
+    put(`trailer\n<< /Size ${total + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    const out = new Uint8Array(len); let o = 0; for (const u of parts) { out.set(u, o); o += u.length; } return out;
+  }
   // Start a day from another diary (user, 12/23/26: "copy same template format as previous diary"): shift, weather, crews and equipment, and the work
   // items' titles, column headers and references. Hours, tickets, photos and what was verified are that day's own and are never copied.
   function carry(D, from, pick) {
@@ -352,7 +446,7 @@ const VD = (() => {
     if (s.k === 'item' && q[i + 1] && q[i + 1].k === 'item') return q[i + 1];
     return [...q.slice(i + 1), ...q.slice(0, i)].find(r => !r.ok) || (q[i].ok ? {done: 1} : null);
   }
-  const core = {withNote, shortOf, needOf, flagOf, rowsOf, ordOf, nextOf, rowsCsv, rowsText, rowsXlsx, rowsDocx, rowsPdf, foundIn, mergeFound, fromDiary, entry, prime: p => { PRIME = p; }, fits, linesOf, crc32, unzip, zip, inflate, docx, readDocx, fileName, bare, bidOf, titleOf, headOf, planOf, ranges, whereOf, reqPlain, draft, refsOf, capOf, colsOf, tableRows, descOf, textOf, lint, sheetOf, carry, RULES, taTitle, taHead, contractors};
+  const core = {withNote, shortOf, needOf, flagOf, rowsOf, ordOf, nextOf, rowsCsv, rowsText, rowsXlsx, rowsDocx, rowsPdf, foundIn, mergeFound, fromDiary, entry, prime: p => { PRIME = p; }, fits, linesOf, crc32, unzip, zip, inflate, docx, readDocx, fileName, pdf, tw, wrapP, bare, bidOf, titleOf, headOf, planOf, ranges, whereOf, reqPlain, draft, refsOf, capOf, colsOf, tableRows, descOf, textOf, lint, sheetOf, carry, RULES, taTitle, taHead, contractors};
   if (typeof document === 'undefined') return core;
 
   // ================================================================ the screens
@@ -440,7 +534,10 @@ const VD = (() => {
 .dvi{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;font:inherit;font-size:16px;color:var(--ink)}textarea.dvi{min-height:150px;line-height:1.45;resize:vertical}
 .dvf{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted);min-width:0}.dvg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dvg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dvc{display:flex;gap:6px;flex-wrap:wrap}.dvc button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font:inherit;font-size:14.5px;color:inherit;cursor:pointer;min-height:38px}.dvc button[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
-.dvst button,.dvst span{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;min-height:38px;box-sizing:border-box;color:var(--muted)}.dvst .y{color:var(--ok);border-color:var(--ok);font-weight:600}
+.dvrp{display:flex;align-items:center;gap:10px}.dvrp .dvpr{flex:1;min-width:0}.dvfx{flex:none;background:none;border:0;font:inherit;font-size:14.5px;font-weight:600;color:var(--accent);padding:6px 0 6px 4px;min-height:36px;cursor:pointer}.dvh .dvmn{display:flex;align-items:center;justify-content:center;width:46px;min-height:38px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.dvcue{color:#a84a10;font-weight:600}.dvfs{display:block;margin:8px 0 0 auto;background:none;border:0;font:inherit;font-size:13.5px;font-weight:600;color:#a84a10;cursor:pointer;padding:6px 0;min-height:34px}.fl{animation:dvfl 2.4s ease-out}@keyframes dvfl{0%,30%{background-color:#fde3bd}100%{background-color:rgba(253,227,189,0)}}
+.dvpk .m{flex:1;min-width:0;display:flex;flex-direction:column}.dvpk small{font-weight:400;font-size:13.5px;color:var(--muted)}.dvaddw .btn svg{flex:none;margin-right:8px}
+#dvfull{position:fixed;inset:0;z-index:30;background:#3a4450;display:flex;flex-direction:column}#dvfull[hidden]{display:none}#dvfull .tp{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}#dvfull .tp button{background:transparent;border:1px solid #9fb0c2;color:#fff;border-radius:8px;padding:8px 14px;min-height:40px;font:inherit;cursor:pointer}#dvfull .pg{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 8px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}#dvfull .pg>*{flex-shrink:0}#dvfull canvas{width:100%;height:auto;display:block;background:#fff}
 .dvo{display:grid;gap:8px}.dvo button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer;text-align:center;min-height:52px;line-height:1.3;font-variant-numeric:tabular-nums}.dvo button b{display:block;font-weight:600}.dvo button[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
 .dvx{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;font-size:15px;line-height:1.4;cursor:pointer}.dvx input{width:24px;height:24px;margin:0;flex:none;accent-color:#1f7a4d}.dvx.no span{color:var(--muted)}
 .dvp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dvp figure{margin:0;position:relative}.dvp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--line);display:block}.dvp .off img{opacity:.35}
@@ -477,15 +574,16 @@ const VD = (() => {
 .dvadd{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;background:none;border:1px dashed var(--muted);border-radius:10px;padding:10px 12px;font:inherit;color:var(--muted);cursor:pointer;min-height:48px;text-align:left}
 .dvnh{display:flex;align-items:center;justify-content:space-between}.dvnh .x{margin:-6px -6px -6px 0}#dvnote{min-height:72px}
 .dvth{display:flex;flex-wrap:wrap;gap:6px}.dvth img,.dvth button{width:48px;height:48px;border-radius:7px;object-fit:cover;background:var(--line);border:1px solid var(--line);box-sizing:border-box;cursor:pointer;display:block}.dvth button{background:none;border:1px dashed var(--muted);font:inherit;font-size:22px;line-height:1;color:var(--muted);padding:0}
-@media (prefers-reduced-motion:reduce){.dvfo .dvgo{transition:none}}
+@media (prefers-reduced-motion:reduce){.dvfo .dvgo{transition:none}.fl{animation:none;background-color:#fde3bd}}
 @media (prefers-color-scheme:dark){.dt b.dd{border-color:#9fc0e6}.dt b.dm{background:#9fc0e6}}`;
-  let ST = [], BUSY = '', MSG = '', MSGD = '', OUT = null;      // ST = the screens open over the app, the last one showing; OUT = the Word file just made {day, file}
+  let ST = [], BUSY = '', MSG = '', MSGD = '', OUT = null, SH = null, PREP = null; const SIG = {}, FL = {};      // ST = the screens open over the app, the last one showing; OUT = the files made for Export {day, t, pdf, docx, tk}; SH = the sheet over Diary Report (export or menu); SIG, FL = what the template showed last, and what lights up
   const top = () => ST[ST.length - 1] || null, D0 = () => dayOf(top() ? top().day : DAY);
   const btn = (a, label, cls, more) => `<button type="button" class="btn ${cls || ''}" data-a="${a}"${more || ''}>${label}</button>`;
   const fld = (label, f, v, more) => `<label class="dvf">${label}<input class="dvi" data-f="${f}" value="${esc(v == null ? '' : v)}"${more || ''}></label>`;
   const pat = p => `data-${p.b ? 'b' : 'ph'}="${esc(p.id)}"`, thumb = p => `<img class="dvt" ${pat(p)} alt="">`;
   // Take a photo and Import a document, on every part of Diary Input: two icons on its row, two buttons on top of its screen
-  const IC = {type: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', same: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', shot: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/>', imp: '<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/><path d="M12 11.5v6"/><path d="m9.3 15 2.7 2.7 2.7-2.7"/>'};
+  const FILE = '<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/>';
+  const IC = {pdf: FILE + '<text x="12" y="17.6" text-anchor="middle" font-size="6.2" font-weight="700" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">PDF</text>', doc: FILE + '<path d="m8.6 12.5 1.3 5 2.1-4 2.1 4 1.3-5"/>', cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 18"/><path d="M12 12v8"/><path d="m9 14.5 3-3 3 3"/>', share: '<path d="M12 3v12"/><path d="m8 6.5 4-4 4 4"/><path d="M7 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>', exp: '<path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>', rule: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>', dots: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>', type: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', same: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', shot: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/>', imp: '<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/><path d="M12 11.5v6"/><path d="m9.3 15 2.7 2.7 2.7-2.7"/>'};
   const svg = k => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
   const two = (to, what) => `<button type="button" class="dvq" data-a="shot" data-to="${esc(to)}" aria-label="Take a photo: ${esc(what)}">${svg('shot')}</button><button type="button" class="dvq" data-a="imp" data-to="${esc(to)}" aria-label="Import a document: ${esc(what)}">${svg('imp')}</button>`;
   const nm = i => plain(i.title) ? taTitle(i) : i.ta ? 'Extra work ticket' : 'Work item';
@@ -497,7 +595,7 @@ const VD = (() => {
   const kept = (D, to) => { const l = (D.att || []).filter(x => x.to === to); return l.length ? `<div class="dvat">${l.map(x => `<span>${x.img ? `<img data-b="${esc(x.id)}" data-a="big" alt="${esc(x.n || 'Photo')}">` : `<a data-bf="${esc(x.id)}" target="_blank" rel="noopener">${esc(x.n)}</a>`}<button type="button" class="x" data-a="atx" data-v="${esc(x.id)}" aria-label="Remove ${esc(x.n || 'the photo')}">×</button></span>`).join('')}</div>` : ''; };
   // Diary Input on the Daily Diary tab (index.html drawWork): one row per part of the diary, nothing explained
   function html(day) {
-    const D = dayOf(day), rows = rowsOf(D), ok = rows.filter(r => r.ok).length, names = D.crews.reduce((n, c) => n + c.p.filter(p => plain(p.n)).length, 0), eq = D.crews.reduce((n, c) => n + c.e.filter(e => plain(e.x)).length, 0), nw = D.wait.reduce((n, w) => n + w.ph.length, 0);
+    const D = dayOf(day), rows = rowsOf(D), ok = rows.filter(r => r.ok).length, names = D.crews.reduce((n, c) => n + c.p.filter(p => plain(p.n)).length, 0); if (!SIG[day]) SIG[day] = sigOf(D); const eq = D.crews.reduce((n, c) => n + c.e.filter(e => plain(e.x)).length, 0), nw = D.wait.reduce((n, w) => n + w.ph.length, 0);
     const sub = r => r.k === 'item' ? r.sta : r.k === 'head' ? `${D.no ? 'No. ' + D.no + ' · ' : ''}${D.start} to ${D.stop} · ${D.weather}` : r.k === 'crew' ? (names ? plural(names, 'name') : '') : eq ? `${eq} listed` : '';
     let h = `<button type="button" class="dvpr" data-a="nextopen" aria-label="${ok} of ${rows.length} done${ok < rows.length ? ', open the next one' : ''}"><b>${ok} of ${rows.length} done</b><span><i style="width:${Math.round(ok / rows.length * 100)}%"></i></span></button>`;
     if (nw) h += `<button type="button" class="dvbn" data-a="takeall"><span>${plural(nw, 'photo')} not in the diary</span><b>Add</b></button>`;
@@ -505,16 +603,25 @@ const VD = (() => {
     h += `<span class="dvlb">Day</span><div class="dvl">${rows.filter(r => r.k !== 'item').map(r => rowHTML(r, sub(r))).join('')}</div>`;
     return h + `<div class="dvaddw"><button type="button" class="btn" data-a="plus">+ Add</button></div>`;
   }
-  // The section beside it, Diary Report (user, 12/23/26: "Put the diary template, diary report generation, and instructions on a seperate section"): the form as it fills, what is filled in, the instructions, the Word file
-  function report(day) {
-    const D = dayOf(day), S = load().set, names = D.crews.some(c => c.p.some(p => plain(p.n))), eq = D.crews.some(c => c.e.some(e => plain(e.x)));
-    const parts = [['head', 'Report', !!plain(D.no)], [D.items.length ? '' : 'additem', 'Work', D.items.length > 0 && D.items.every(i => plain(withNote(i)))], ['crew', 'Crew', names], ['equip', 'Equipment', eq], ['pics', 'Photos', D.items.some(i => i.ph.some(p => p.on))]];
-    return `<div class="dvh" style="margin-top:0">Template<button type="button" data-a="same">Same as previous diary</button></div>` +
-      `<div class="dvc dvst">${parts.map(([a, t, ok]) => a ? `<button type="button" data-a="${a}" class="${ok ? 'y' : ''}">${ok ? '✓ ' : ''}${t}</button>` : `<span class="${ok ? 'y' : ''}">${ok ? '✓ ' : ''}${t}</span>`).join('')}</div>` + formHTML(D) +
-      `<div class="dvh">Instructions<button type="button" data-a="rules">Add or remove</button></div>` + checkHTML(D) + `<div class="dvh">Diary report</div>` + makeHTML(D);
+  // The section beside it, Diary Report (user, 12/23/26: "Put the diary template, diary report generation, and instructions on a seperate section").
+  // Kept to three things (user, 12/24/26: "makesure it stays simple", then "Proceed with this implementation"): the progress line of Diary Input with what is
+  // left to fix, the template as it fills ("Keep the idea of me seeing the template being filled out this is good"), and Export over the tabs.
+  // "Same as previous diary" and the instructions are behind one menu on the Template line.
+  const sigOf = D => { const rows = tableRows(D), o = {head: [D.no, D.start, D.stop, D.weather, D.insp, D.reg, D.ot, D.dt].join('|'), crew: JSON.stringify(rows.map(r => [r.tr, r.n, r.h])), equip: JSON.stringify(rows.map(r => r.e)), pics: JSON.stringify(D.items.map(i => i.ph.filter(p => p.on).map(p => [p.id, p.cap])))}; for (const i of D.items) o['i:' + i.id] = [taTitle(i), taHead(i), withNote(i), i.refs].join('|'); return o; };
+  function flash(D) {      // the parts of the template that changed since it was last drawn light up for a moment
+    const now = sigOf(D), was = SIG[D.day], t = Date.now(), F = FL[D.day] || (FL[D.day] = {}); SIG[D.day] = now;
+    if (was) for (const k of Object.keys(now)) if (now[k] !== was[k]) F[k] = t + 2600;
+    return Object.fromEntries(Object.entries(F).filter(e => e[1] > t).map(e => [e[0], 1]));
   }
-  const dot = day => { const D = load().days[day]; return !D || !touched(D) ? '' : `<b class="${D.made && D.made >= D.t ? 'dm' : 'dd'}"></b>`; };      // on the calendar: a diary started (outline) or made (filled)
-  const mark = day => { const D = load().days[day]; return !D || !touched(D) ? '' : D.made && D.made >= D.t ? 'diary made' : 'diary started'; };
+  function report(day) {
+    const D = dayOf(day), rows = rowsOf(D), ok = rows.filter(r => r.ok).length, L = lint(D, load().set);
+    return (SAVED ? `<p class="dvs dvflag" role="status" style="margin:0">${esc(SAVED)}</p>` : '') +
+      `<div class="dvrp"><button type="button" class="dvpr" data-a="nextopen" aria-label="${ok} of ${rows.length} done${ok < rows.length ? ', open the next one' : ''}"><b>${ok} of ${rows.length} done</b><span><i style="width:${Math.round(ok / rows.length * 100)}%"></i></span></button>${L.length ? `<button type="button" class="dvfx" data-a="fix">${L.length} to fix<span aria-hidden="true"> ›</span></button>` : ''}</div>` +
+      `<div class="dvh" style="margin-top:0;align-items:center">Template<button type="button" class="dvmn" data-a="menu" aria-label="Same as previous diary, instructions">${svg('dots')}</button></div>` + formHTML(D, flash(D)) +
+      `<div class="dvaddw"><button type="button" class="btn" data-a="export">${svg('exp')}Export</button></div>`;
+  }
+  const dot = day => { const D = load().days[day]; return !D || !touched(D) ? '' : `<b class="${D.made && D.made >= D.t ? 'dm' : 'dd'}"></b>`; };      // on the calendar: a diary started or changed since its export (outline), or exported (filled)
+  const mark = day => { const D = load().days[day]; return !D || !touched(D) ? '' : D.made && D.made >= D.t ? 'diary exported' : 'diary started'; };
   const seg = (f, cur, list) => `<div class="dvc" role="group">${list.map(([v, t]) => `<button type="button" data-a="set" data-f="${f}" data-v="${esc(v)}" aria-pressed="${cur === v}">${esc(t)}</button>`).join('')}</div>`;
   function screen(s, D) {
     const it = s.id && D.items.find(i => i.id === s.id);
@@ -530,9 +637,10 @@ const VD = (() => {
     if (s.k === 'add') return ['Add work', addHTML(D)];
     if (s.k === 'same') return ['Same as previous diary', sameHTML(D)];
     if (s.k === 'rules') return ['Instructions', rulesHTML()];
+    if (s.k === 'fix') return ['To fix', checkHTML(D)];
     return ['Diary', ''];
   }
-  const nextLabel = (D, s) => { const n = nextOf(D, s); return !n ? 'Done' : n.done ? 'Done · Make the Word diary' : `Next: ${n.name}`; };
+  const nextLabel = (D, s) => { const n = nextOf(D, s); return !n ? 'Done' : n.done ? 'Done · Export' : `Next: ${n.name}`; };
   const nextHTML = (D, s) => `<button type="button" class="btn" id="dvnext" data-a="next">${esc(nextLabel(D, s))}</button>`;
   const fold = (s, k, title, sub, body, openFirst) => { const o = s.open || (s.open = {}), on = k in o ? o[k] : (o[k] = openFirst ? 1 : 0); return `<button type="button" class="dvfo" data-a="fold" data-v="${k}" aria-expanded="${!!on}"><span class="m"><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="dvgo" aria-hidden="true">›</span></button>${on ? body : ''}`; };
   // A work item's screen (user, 12/24/26): the stationing of its Item Work stage, said as per plan or not, with Change; under it the stage's checklist
@@ -617,22 +725,18 @@ const VD = (() => {
     return `<div class="dvl">${RULES.map(([id, t]) => `<label class="dvx${S.off[id] ? ' no' : ''}"><input type="checkbox" data-a="rule" data-v="${id}"${S.off[id] ? '' : ' checked'}><span>${esc(t)}</span></label>`).join('')}</div>
       <div class="dvh">Your instructions</div><div class="dvl">${S.custom.map(c => `<div class="swx" data-sw="r:${c.id}"><div class="dvw"><input type="checkbox" data-a="crule" data-v="${c.id}"${c.on === 0 ? '' : ' checked'} aria-label="In use" style="width:24px;height:24px;flex:none;accent-color:#1f7a4d"><input class="dvi" data-f="rule" data-v="${c.id}" value="${esc(c.t)}" aria-label="Instruction"><button type="button" class="x" data-a="rulex" data-v="${c.id}" aria-label="Remove">×</button></div><button type="button" class="swr" data-a="rulex" data-v="${c.id}">Remove</button></div>`).join('')}<button type="button" class="dvr" data-a="ruleadd"><span class="go">+ Add instruction</span></button></div>`;
   }
-  function formHTML(D) {      // the form with what is filled in; a tap on a part opens where it is filled in
-    const S = load().set, cols = colsOf(D).slice(0, 7), rows = tableRows(D), n = D.items.reduce((s, i) => s + i.ph.filter(p => p.on).length, 0);
-    return `<div class="dvpg"><div data-a="head" style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;cursor:pointer"><b>Daily Report</b><span>No. ${esc(D.no)} · ${esc(D.day)}<br>${esc(D.start)} to ${esc(D.stop)}</span></div>
-      <table class="dvtb" data-a="crew" style="cursor:pointer"><colgroup><col style="width:17%"><col style="width:24%">${cols.map(() => '<col style="width:7%">').join('')}<col></colgroup><tr class="v"><td class="l">Trade</td><td class="l">Name</td>${cols.map(i => `<td class="${i.ta ? 'ta' : ''}"><span>${esc(taHead(i))}</span></td>`).join('')}<td class="l">Equipment · ${esc(D.weather)}</td></tr>
-      ${(rows.length ? rows : [{tr: '', n: '', h: [], e: ''}, {tr: '', n: '', h: [], e: ''}]).map(r => `<tr><td class="l">${esc(r.tr)}</td><td class="l">${esc(r.n)}</td>${cols.map((i, k) => `<td class="${i.ta ? 'ta' : ''}">${esc(r.h[k] || '')}</td>`).join('')}<td class="l">${esc(r.e)}</td></tr>`).join('')}</table>
-      <div style="border-top:1px solid #333;margin-top:10px;padding-top:8px"><b>Description of Work</b></div>${descOf(D, S).map(l => l ? `<p${l.i ? ` data-a="word" data-id="${l.i}"` : ''} style="${l.b ? 'font-weight:700;' : ''}${l.i ? 'cursor:pointer' : ''}">${esc(l.t)}</p>` : '<p class="g"></p>').join('')}
-      <div style="border-top:1px solid #333;margin-top:10px;padding-top:8px">${esc(D.insp)} · Reg ${esc(D.reg)}${D.ot ? ' · OT ' + esc(D.ot) : ''}${D.dt ? ' · DT ' + esc(D.dt) : ''}<br><span data-a="pics" style="cursor:pointer">Daily Site Pictures · ${n}</span></div></div>`;
+  function formHTML(D, fl) {      // the form with what is filled in; a tap on a part opens where it is filled in; an empty part says what to add
+    fl = fl || {}; const S = load().set, cols = colsOf(D).slice(0, 7), rows = tableRows(D), n = D.items.reduce((s, i) => s + i.ph.filter(p => p.on).length, 0), names = rows.some(r => plain(r.n)), eq = rows.some(r => plain(r.e)), f = k => fl[k] ? ' fl' : '', cue = t => `<span class="dvcue">${t}</span>`;
+    return `<div class="dvpg"><div data-a="head" class="${fl.head ? 'fl' : ''}" style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;cursor:pointer"><b>Daily Report</b><span>${plain(D.no) ? 'No. ' + esc(D.no) : cue('Add report no.')} · ${esc(D.day)}<br>${esc(D.start)} to ${esc(D.stop)}</span></div>
+      <table class="dvtb" data-a="crew" style="cursor:pointer"><colgroup><col style="width:17%"><col style="width:24%">${cols.map(() => '<col style="width:7%">').join('')}<col></colgroup><tr class="${cols.length ? 'v' : ''}"><td class="l">Trade</td><td class="l">Name</td>${cols.map(i => `<td class="${i.ta ? 'ta' : ''}${fl['i:' + i.id] ? ' fl' : ''}"><span>${esc(taHead(i))}</span></td>`).join('')}<td class="l" data-a="equip">Equipment · ${esc(D.weather)}</td></tr>
+      ${(rows.length ? rows : [{tr: '', n: '', h: [], e: ''}, {tr: '', n: '', h: [], e: ''}]).map((r, k) => `<tr><td class="l${f('crew')}">${esc(r.tr)}</td><td class="l${f('crew')}">${!names && !k ? cue('Add crew') : esc(r.n)}</td>${cols.map((i, q) => `<td class="${i.ta ? 'ta' : ''}${f('crew')}">${esc(r.h[q] || '')}</td>`).join('')}<td class="l${f('equip')}" data-a="equip">${!eq && !k ? cue('Add equipment') : esc(r.e)}</td></tr>`).join('')}</table>
+      <div style="border-top:1px solid #333;margin-top:10px;padding-top:8px"><b>Description of Work</b></div>${descOf(D, S).map(l => l ? `<p${l.i ? ` data-a="word" data-id="${l.i}"` : ''} class="${l.i && fl['i:' + l.i] ? 'fl' : ''}" style="${l.b ? 'font-weight:700;' : ''}${l.i ? 'cursor:pointer' : ''}">${esc(l.t)}</p>` : '<p class="g"></p>').join('')}${cols.length ? '' : `<p class="g"></p><p data-a="additem" style="cursor:pointer">${cue('Add work')}</p>`}
+      <div style="border-top:1px solid #333;margin-top:10px;padding-top:8px">${esc(D.insp)} · Reg ${esc(D.reg)}${D.ot ? ' · OT ' + esc(D.ot) : ''}${D.dt ? ' · DT ' + esc(D.dt) : ''}<br><span data-a="pics" class="${fl.pics ? 'fl' : ''}" style="cursor:pointer">Daily Site Pictures · ${n}</span></div>
+      <button type="button" class="dvfs" data-a="full">Full size</button></div>`;
   }
   function checkHTML(D) {      // what does not follow the instructions that are on; a tap opens the place
     const S = load().set, L = lint(D, S), own = S.custom.filter(c => c.on !== 0 && plain(c.t));
     return `<div class="dvl">${L.length ? L.map(l => `<button type="button" class="dvlint" data-a="${l.id === 'cap' ? 'pics' : l.at ? 'word' : l.id === 'hours' ? 'crew' : 'head'}" data-id="${l.at}"><i>!</i><span>${esc(l.what)}</span></button>`).join('') : '<div class="dvlint ok"><i>✓</i><span>Follows your instructions</span></div>'}${own.map(c => `<div class="dvlint"><i style="color:var(--muted)">·</i><span>${esc(c.t)}</span></div>`).join('')}</div>`;
-  }
-  function makeHTML(D) {
-    const ready = OUT && OUT.day === D.day && OUT.at >= D.t, msg = MSGD === D.day ? MSG : '';
-    return `<p class="dvs" id="dvmsg" role="status" aria-live="polite" style="margin:0">${esc(msg)}</p>` + (ready ? btn('send', 'Send or open in Word', '', ' style="justify-content:center"') + `<a class="btn alt" id="dvdl" style="justify-content:center" download="${esc(OUT.name)}" href="${OUT.url}">Save ${esc(OUT.name)}</a>` : btn('word1', BUSY || 'Make the Word diary', '', ` style="justify-content:center"${BUSY ? ' disabled' : ''}`)) +
-      btn('copy', 'Copy the text', 'alt', ' style="justify-content:center"') + `<textarea id="dvcopy" class="sr" readonly aria-hidden="true" tabindex="-1"></textarea>`;
   }
   async function pics(root) { if (!root) return; if (VF.on()) VF.thumbs(root); for (const im of root.querySelectorAll('img[data-b]:not([src])')) try { im.src = await burl(im.dataset.b); } catch (e) {} for (const a of root.querySelectorAll('a[data-bf]:not([href])')) try { a.href = await burl(a.dataset.bf); } catch (e) {} }
   function paint(keepY) {
@@ -644,9 +748,26 @@ const VD = (() => {
   // The Add sheet: what is being added (work, crew, equipment, an extra work ticket), then how (a photo, a document, typed, or as in the last diary)
   let PLUS = null; const KINDS = [['work', 'Work'], ['crew', 'Crew'], ['equip', 'Equipment'], ['ticket', 'Extra work']];
   function drawPlus() {
-    const e = $('dvplus'); e.hidden = !PLUS; if (!PLUS) return; const prev = prevDay(PLUS.day);
+    const e = $('dvplus'); e.hidden = !PLUS && !SH; if (SH) return drawSheet(e); if (!PLUS) return; const prev = prevDay(PLUS.day);
     e.innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="Add to the diary"><div class="hd"><span>Add to the diary</span><button type="button" data-a="plusx" aria-label="Close">×</button></div><div class="dvsg" role="group" aria-label="What to add">${KINDS.map(([k, t]) => `<button type="button" data-a="pluskind" data-v="${k}" aria-pressed="${PLUS.kind === k}">${t}</button>`).join('')}</div>` +
       [['shot', PLUS.kind === 'ticket' ? 'Photo of the ticket' : 'Take a photo'], ['imp', PLUS.kind === 'ticket' ? 'Import the ticket' : 'Import a document'], ['type', 'Type it in'], ...(PLUS.kind !== 'ticket' && prev ? [['same', 'Same as last diary']] : [])].map(([k, t]) => `<button type="button" class="dvpk" data-a="plusgo" data-v="${k}">${svg(k)}${t}</button>`).join('') + '</div>';
+  }
+  // Export (user, 12/24/26: "A user should always have an option to export diary into a pdf, or word document file. Also exporting it to onedrive or a cloud
+  // source would help too"): one sheet over Diary Report. Both files are made when it opens (prep), so a tap on a row hands them to the phone at once:
+  // the share sheet where the device has one (Files, OneDrive, Mail, Word), a download elsewhere. Nothing is sent by the app itself: no service call.
+  const when = t => { const d = new Date(t), now = new Date(); return (d.toDateString() === now.toDateString() ? '' : `${d.getMonth() + 1}/${d.getDate()} `) + clock(t); };
+  function expLine(D) {      // the one line at the foot of the Export sheet: what is being made, what went wrong, or the last export ("Changed since export")
+    if (BUSY) return esc(BUSY); if (MSG && MSGD === D.day) return esc(MSG); const x = D.exp, miss = ready(D) && OUT.miss ? `${plural(OUT.miss, 'photo')} left out` : '';
+    if (x && (D.t || 0) <= x.at) return `<span style="color:var(--ok);font-weight:600">✓ ${esc(x.f)} exported · ${esc(when(x.at))}</span>` + (miss ? `<span class="dvflag"> · ${miss}</span>` : '');
+    return miss ? `<span class="dvflag">${miss}: not on this phone, or no signal</span>` : x ? `<span class="dvflag">Changed since export · ${esc(when(x.at))}</span>` : '';
+  }
+  function drawSheet(e) {
+    const D = dayOf(SH.day), p = dParts(D.day), yy = String(p.y).slice(2), x = '<button type="button" data-a="shx" aria-label="Close">×</button>';
+    const row = (a, k, t, sub) => `<button type="button" class="dvpk" data-a="${a}">${svg(k)}<span class="m">${t}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="dvgo" aria-hidden="true">›</span></button>`;
+    e.innerHTML = SH.k === 'menu' ? `<div class="pn" role="dialog" aria-modal="true" aria-label="Template"><div class="hd"><span>Template</span>${x}</div>${row('same', 'same', 'Same as previous diary')}${row('rules', 'rule', 'Instructions')}</div>` :
+      `<div class="pn" role="dialog" aria-modal="true" aria-label="Export the diary"><div class="hd"><span>Export diary ${esc(D.day)}</span>${x}</div>` + row('xpdf', 'pdf', 'PDF') + row('xword', 'doc', 'Word document') +
+      row('xod', 'cloud', 'Save to OneDrive', `Daily Diaries / ${String(p.m).padStart(2, '0')}-${yy} / ${p.m}-${p.d}-${yy}`) + row('xshare', 'share', 'Share') + row('copy', 'same', 'Copy the text') +
+      `<p class="dvs" id="dvmsg" role="status" aria-live="polite" style="margin:0;min-height:1.4em">${expLine(D)}</p><textarea id="dvcopy" class="sr" readonly aria-hidden="true" tabindex="-1"></textarea></div>`;
   }
   // "5 names added to Crew · Undo": after every photo or import, for 6 seconds. Undo puts the day back as it was before it (snap) and takes the photos off their stage again (recs).
   let UNDO = null; const snapOf = D => JSON.stringify(strip(D));
@@ -674,11 +795,42 @@ const VD = (() => {
     const out = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85)); return new Uint8Array(await out.arrayBuffer());
   }
   async function photoBytes(id) { const tmp = document.createElement('div'); tmp.innerHTML = `<img data-ph="${esc(id)}">`; await VF.thumbs(tmp); const im = tmp.firstChild; if (!im.src) throw new Error('A photo needs signal to load. Try again with signal.'); return fit34(await (await fetch(im.src)).blob()); }
-  async function makeWord(D) {
-    if (!DDR || !DDR.tpl) throw new Error('The diary form is not on this phone yet. Open the app once with signal.');
-    const list = []; for (const i of colsOf(D)) for (const p of i.ph.filter(p => p.on)) list.push({id: p.id, b: p.b, cap: plain(p.cap)});
-    const photos = []; for (const [k, p] of list.entries()) { BUSY = `Photo ${k + 1} of ${list.length}`; const b = document.querySelector('[data-a="word1"]'); if (b) b.textContent = BUSY; photos.push({jpeg: p.b ? await fit34(await bget(p.id)) : await photoBytes(p.id), cap: p.cap}); }
-    return docx(DDR.tpl, sheetOf(D, photos, load().set));
+  let FORM; const formOf = () => { if (FORM === undefined) { const f = DDR && DDR.form; FORM = f ? {stamp: f.stamp || [], logo: f.logo ? {w: f.logo.w, h: f.logo.h, data: unb64(f.logo.rgb)} : null} : null; } return FORM; };
+  const ready = D => !!OUT && !BUSY && OUT.day === D.day && OUT.t === (D.t || 0);
+  const taName = (D, i, k, ext) => { const p = dParts(D.day); return `TA - ${i.cco ? 'CO ' + i.cco + ' - ' : ''}${plain(i.title).replace(/^CCO \d+ – /, '').replace(/\s*\(TA\)$/, '').replace(/[\\/:*?"<>|]/g, '')} - ${p.m}-${p.d}-${String(p.y).slice(2)}${k ? ' ' + (k + 1) : ''}${ext}`; };
+  async function tickets(D) {      // the extra work tickets (photos and imported files) that go along with Share
+    const tk = [];
+    for (const i of D.items.filter(i => i.ta)) for (const [k, id] of i.tk.entries()) try { tk.push(new File([await bget(id)], taName(D, i, k, '.jpg'), {type: 'image/jpeg'})); } catch (e) {}
+    for (const [k, q] of (D.att || []).filter(q => !q.pv && !q.img && D.items.some(i => i.ta && i.id === q.to)).entries()) try { const b = await bget(q.id); tk.push(new File([b], taName(D, D.items.find(i => i.id === q.to), k, (q.n.match(/\.\w+$/) || [''])[0]), {type: b.type || 'application/octet-stream'})); } catch (e) {}
+    return tk;
+  }
+  async function prep1(D) {      // the Word file and the PDF from the same sheet (sheetOf): the form's cells and the drawn form say the same
+    const t = D.t || 0, say = m => { BUSY = m; const e = $('dvmsg'); if (e) e.textContent = m; }; MSG = ''; MSGD = D.day; say('Getting the files ready');
+    try {
+      if (!DDR || !DDR.tpl) throw new Error('The diary form is not on this phone yet. Open the app once with signal.');
+      const list = []; for (const i of colsOf(D)) for (const p of i.ph.filter(p => p.on)) list.push({id: p.id, b: p.b, cap: plain(p.cap)});
+      const photos = []; let miss = 0;      // a photo that cannot be read (not on this phone any more, or no signal for one kept in the record) is left out and said so: Export always works
+      for (const [k, p] of list.entries()) { say(`Getting the files ready · photo ${k + 1} of ${list.length}`); try { const b = p.b ? await bget(p.id) : null; if (p.b && !b) throw new Error('gone'); photos.push({jpeg: p.b ? await fit34(b) : await photoBytes(p.id), cap: p.cap}); } catch (e) { miss++; } }
+      const W = sheetOf(D, photos, load().set), name = fileName(D.day);
+      OUT = {day: D.day, t, miss, docx: new File([await docx(DDR.tpl, W)], name, {type: MIME}), pdf: new File([pdf(W, formOf())], name.replace(/\.docx$/, '.pdf'), {type: 'application/pdf'}), tk: await tickets(D)};
+    } catch (e) { MSG = e.message || 'The files could not be made.'; }
+    BUSY = ''; if (SH && SH.k === 'export') drawPlus();
+  }
+  const prep = D => ready(D) ? Promise.resolve() : PREP || (PREP = prep1(D).finally(() => { PREP = null; }));
+  const saveFile = f => { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 60000); };
+  function exported(D, what) {      // the calendar's square fills, and the sheet says what went out and when; a later change says "Changed since export"
+    D.made = Date.now(); if (!D.t) { D.t = D.made; if (OUT && OUT.day === D.day) OUT.t = D.t; } D.exp = {at: D.made, f: what}; load().days[D.day] = D; keep(); MSG = ''; drawPlus(); if (!top() && typeof drawWork === 'function') drawWork();
+  }
+  async function full(D) {      // "Full size": the PDF itself, page by page, as Export hands it over
+    let e = $('dvfull'); if (!e) { e = document.createElement('div'); e.id = 'dvfull'; document.body.appendChild(e); e.addEventListener('click', ev => { if (ev.target.closest('button')) { e.hidden = true; e.innerHTML = ''; } }); }
+    e.hidden = false; e.innerHTML = '<div class="tp"><span id="dvfp" role="status">Getting the pages ready</span><button type="button">Close</button></div><div class="pg"></div>'; const say = m => { const q = $('dvfp'); if (q) q.textContent = m; };
+    try {
+      await prep(D); if (!ready(D)) throw new Error(MSG || 'The pages could not be made.');
+      let P; try { P = await VF.pdfjs(); } catch (x) { throw new Error('The pages open in the installed app.'); }
+      const doc = await P.getDocument({data: await OUT.pdf.arrayBuffer(), standardFontDataUrl: new URL('pdfjs/standard_fonts/', location.href).href, isEvalSupported: false}).promise, box = e.querySelector('.pg');
+      for (let i = 1; i <= doc.numPages && !e.hidden; i++) { const pg = await doc.getPage(i), v = pg.getViewport({scale: Math.min(3, Math.max(1.5, (window.devicePixelRatio || 1) * box.clientWidth / 612))}), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Page ${i} of ${doc.numPages}`); box.appendChild(c); await pg.render({canvasContext: c.getContext('2d'), viewport: v}).promise; }
+      say(`${doc.numPages} pages`);
+    } catch (x) { say(x.message || 'The pages could not be shown.'); }
   }
   const MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   function pickFile(accept, capture, many) { return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; if (capture) i.capture = 'environment'; if (many) i.multiple = true; i.style.display = 'none'; document.body.appendChild(i); i.onchange = () => { res([...i.files]); i.remove(); }; i.addEventListener('cancel', () => { res([]); i.remove(); }); i.click(); }); }
@@ -787,7 +939,19 @@ const VD = (() => {
 
   async function act(a, x, el) {
     const s = top(), D = D0(), it = D.items.find(i => i.id === ((s && s.id) || x.it)) || null, done = (y) => { put(D); paint(y !== 0); };
+    if (SH && SH.k === 'menu' && (a === 'same' || a === 'rules')) { SH = null; drawPlus(); }
     if (a === 'back') return back();
+    if (a === 'shx') { SH = null; MSG = ''; return drawPlus(); }
+    if (a === 'menu') { SH = {k: 'menu', day: D.day}; return drawPlus(); }
+    if (a === 'export') { SH = {k: 'export', day: D.day}; MSG = ''; drawPlus(); prep(D); return; }
+    if (a === 'full') return full(D);
+    if (a === 'fix') { const L = lint(D, load().set); if (L.length !== 1) return L.length ? open('fix') : undefined; const l = L[0]; return l.id === 'cap' ? open('pics') : l.at ? open('word', {id: l.at}) : open(l.id === 'hours' ? 'crew' : 'head'); }
+    if (['xpdf', 'xword', 'xod', 'xshare'].includes(a)) {      // a row of the Export sheet: the files are ready (prep), so the share sheet opens on this tap
+      if (!ready(D)) { if (!BUSY) prep(D); return; }
+      const fs = a === 'xpdf' ? [OUT.pdf] : a === 'xword' ? [OUT.docx] : a === 'xod' ? [OUT.pdf, OUT.docx] : [OUT.pdf, OUT.docx, ...OUT.tk], what = a === 'xpdf' ? 'PDF' : a === 'xword' ? 'Word' : 'PDF and Word'; let sent = false;
+      try { for (const l of [fs, fs.slice(0, 2)]) if (!sent && navigator.canShare && navigator.canShare({files: l})) { await navigator.share({files: l}); sent = true; } } catch (e) { if (e.name === 'AbortError') return; if (e.name === 'NotAllowedError') { MSG = 'Tap it once more.'; MSGD = D.day; return drawPlus(); } }
+      if (!sent) for (const f of fs) saveFile(f);
+      return exported(D, what); }
     if (['head', 'crew', 'equip', 'rules'].includes(a)) return open(a);
     if (a === 'item') return x.id ? open('item', {id: x.id}) : open('head');
     if (a === 'word') return open('word', {id: x.id});
@@ -815,7 +979,7 @@ const VD = (() => {
     if (a === 'nextopen') { const r = rowsOf(D).find(r => !r.ok); return r ? open(r.k, r.id ? {id: r.id} : {}) : undefined; }
     if (a === 'takeall') { const snap = snapOf(D), n = D.wait.reduce((k, w) => k + w.ph.length, 0); for (const w of D.wait) { const t = w.name || 'Work item'; D.items.push(blank(t, {rq: w.id})); } put(D); paint(); return toast(`${plural(n, 'photo')} added`, D0(), snap); }
     if (a === 'next') { if (s.k === 'item' && it && !needOf(it)) { it.done = 1; put(D); } const n = nextOf(D, s); ST = []; if (n && !n.done) return open(n.k, n.id ? {id: n.id} : {}); paint(); if (!n) return;
-      PART = 'report'; drawWork(); const m = $('dvmsg'); if (m) m.scrollIntoView({block: 'center'}); return act('word1', {}, el); }
+      PART = 'report'; drawWork(); return act('export', {}, el); }
     if (a === 'atx') { D.att = (D.att || []).filter(q => q.id !== x.v); bdel(x.v).catch(() => {}); return done(); }
     if (a === 'additem') return open('add');
     if (a === 'same') return open('same');
@@ -858,13 +1022,6 @@ const VD = (() => {
     if (a === 'ruleadd') { const id = uid(); load().set.custom.push({id, t: '', on: 1}); keep(); paint(true); const i = $('dvb').querySelector(`input[data-f="rule"][data-v="${id}"]`); return i && i.focus(); }
     if (a === 'rulex') { const S = load().set; S.custom = S.custom.filter(c => c.id !== x.v); keep(); return paint(true); }
     if (a === 'copy') { const t = $('dvcopy'); t.value = textOf(D, load().set); return copyFrom(t, $('dvmsg')); }
-    if (a === 'word1') { if (BUSY) return; BUSY = 'Making the Word diary'; MSG = ''; MSGD = D.day; paint(true);
-      try { const u8 = await makeWord(D), name = fileName(D.day), blob = new Blob([u8], {type: MIME}); if (OUT) URL.revokeObjectURL(OUT.url); D.made = Date.now(); D.t = D.made; load().days[D.day] = D; keep(); OUT = {day: D.day, at: D.made, name, blob, url: URL.createObjectURL(blob)}; MSG = `${name} is ready.`; }
-      catch (e) { MSG = e.message || 'The Word diary could not be made.'; } BUSY = ''; return paint(true); }
-    if (a === 'send') { const f = new File([OUT.blob], OUT.name, {type: MIME}), tk = []; for (const i of D.items.filter(i => i.ta)) for (const [n, k] of i.tk.entries()) try { const p = dParts(D.day); tk.push(new File([await bget(k)], `TA - ${i.cco ? 'CO ' + i.cco + ' - ' : ''}${plain(i.title).replace(/^CCO \d+ – /, '').replace(/\s*\(TA\)$/, '').replace(/[\\/:*?"<>|]/g, '')} - ${p.m}-${p.d}-${String(p.y).slice(2)}${n ? ' ' + (n + 1) : ''}.jpg`, {type: 'image/jpeg'})); } catch (e) {}
-      for (const [n, q] of (D.att || []).filter(q => !q.pv && !q.img && D.items.some(i => i.ta && i.id === q.to)).entries()) try { const i = D.items.find(i => i.id === q.to), p = dParts(D.day), b = await bget(q.id); tk.push(new File([b], `TA - ${i.cco ? 'CO ' + i.cco + ' - ' : ''}${plain(i.title).replace(/^CCO \d+ – /, '').replace(/\s*\(TA\)$/, '').replace(/[\\/:*?"<>|]/g, '')} - ${p.m}-${p.d}-${String(p.y).slice(2)}${n ? ' ' + (n + 1) : ''}${(q.n.match(/\.\w+$/) || [''])[0]}`, {type: b.type || 'application/octet-stream'})); } catch (e) {}
-      try { if (navigator.canShare && navigator.canShare({files: [f, ...tk]})) return await navigator.share({files: [f, ...tk]}); if (navigator.canShare && navigator.canShare({files: [f]})) return await navigator.share({files: [f]}); } catch (e) { if (e.name === 'AbortError') return; }
-      return $('dvdl').click(); }
     if (!it) return;
     if (a === 'ta') { it.ta = el.checked ? 1 : 0; if (!it.ta && it.of) { delete it.of; it.own.title = 1; } if (!it.ta) D.crews = D.crews.filter(c => c.ta !== it.id || c.p.some(p => p.n)); redraft(D, it); return done(); }
     if (a === 'tkx') { it.tk = it.tk.filter(k => k !== x.v); bdel(x.v).catch(() => {}); return done(); }
@@ -904,13 +1061,13 @@ const VD = (() => {
   function init() {
     restore(); if ($('dv')) return; const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
     const d = document.createElement('div'); d.id = 'dv'; d.hidden = true; d.innerHTML = '<div id="dvtop"><button type="button" data-a="back">◀ Back</button><span id="dvtitle"></span><div id="dvtools"></div></div><div id="dvb"></div><div id="dvfoot"></div>'; document.body.appendChild(d); if (typeof swWire === 'function') swWire(d);
-    const pl = document.createElement('div'); pl.id = 'dvplus'; pl.hidden = true; document.body.appendChild(pl); pl.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el) { if (e.target === pl) { PLUS = null; drawPlus(); } return; } act(el.dataset.a, el.dataset, el).catch(err => alert(err.message || String(err))); });
+    const pl = document.createElement('div'); pl.id = 'dvplus'; pl.hidden = true; document.body.appendChild(pl); pl.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el) { if (e.target === pl) { PLUS = null; SH = null; MSG = ''; drawPlus(); } return; } act(el.dataset.a, el.dataset, el).catch(err => alert(err.message || String(err))); });
     const click = e => { const el = e.target.closest('[data-a]'); if (!el || (el.tagName === 'INPUT' && el.type === 'checkbox' && e.type !== 'change') || (e.type === 'change' && !(el.tagName === 'INPUT' && el.type === 'checkbox'))) return; if (el.tagName === 'A') return; e.preventDefault(); if (!top() && !el.closest('#dsec')) return; act(el.dataset.a, el.dataset, el).catch(err => { MSG = err.message || String(err); const m = $('dvmsg'); if (m) m.textContent = MSG; }); };
     d.addEventListener('click', click); d.addEventListener('change', e => { if (e.target.matches('input[type=checkbox][data-a]')) click(e); else if (e.target.matches('select[data-f]')) typed(e.target); });
     d.addEventListener('input', e => { if (e.target.matches('input[data-f],textarea[data-f]')) typed(e.target); });
     document.addEventListener('click', e => { const el = e.target.closest('#dsec [data-a]'); if (el) click(e); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  return {...core, html, report, dot, mark, days: () => Object.keys(load().days).filter(d => touched(ALL.days[d])), data: d => { DDR = d || null; if (d && d.prime) PRIME = d.prime; }, open: () => !!top(), close: () => { ST = []; PLUS = null; drawPlus(); toast(''); paint(); }, section, day: dayOf, has: () => !!(DDR && DDR.tpl)};
+  return {...core, html, report, dot, mark, days: () => Object.keys(load().days).filter(d => touched(ALL.days[d])), data: d => { DDR = d || null; if (d && d.prime) PRIME = d.prime; }, open: () => !!top(), close: () => { ST = []; PLUS = null; SH = null; drawPlus(); toast(''); paint(); }, section, day: dayOf, has: () => !!(DDR && DDR.tpl)};
 })();
 if (typeof module !== 'undefined') module.exports = VD;
