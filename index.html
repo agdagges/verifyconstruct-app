@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="a2ab95926169">
+<meta name="vc-build" content="d3bbee3c3710">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -169,7 +169,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 #undobar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],body.viewing #undobar,body.locked #undobar{display:none}#undobar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.swx>:first-child{transition:none}}
 .scard{background:var(--card)}.acts+.isarea{margin-top:16px}.seg+.isarea{margin-top:12px}
-div.scm,.scm[disabled]{cursor:default}.scm .im,.sth{flex:none;width:52px;height:44px;border-radius:7px;border:1px solid var(--line);box-sizing:border-box;object-fit:cover;background:var(--paper)}.sth{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#8a96a3}.sth svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}.sth img{width:100%;height:100%;object-fit:contain}.sth.amap img{object-fit:cover}
+div.scm,.scm[disabled]{cursor:default}.scm .im,.sth{flex:none;width:52px;height:44px;border-radius:7px;border:1px solid var(--line);box-sizing:border-box;object-fit:cover;background:var(--paper)}.sth{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#8a96a3}.sth svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}.sth img{width:100%;height:100%;object-fit:contain}.sth.amap{width:72px;height:60px}.sth.amap img{object-fit:cover}
 .scf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px;padding:0 12px 8px 76px;font-size:14px;color:var(--muted)}.scf .g{color:var(--ok);font-weight:600}.scf .a,.scf .lnk{color:var(--accent);font-weight:600;font-size:14px}
 #tabbar button[data-n]::before{content:attr(data-n);position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#b8480f;color:#fff;font-size:11.5px;font-weight:600;line-height:18px;text-align:center}
 #pbody img.big{width:100%;border-radius:8px;background:var(--line);min-height:120px}
@@ -629,9 +629,16 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
   let k = 1, vis = [];      // the closest view that holds the work and at least two named cross streets
   const X = p => W / 2 + (p[1] - cx) * C * k, Y = p => H / 2 - (p[0] - cy) * k, inside = (x, y, m) => x > m && x < W - m && y > m && y < H - m;
   const walk = (o, step) => { const out = []; for (let i = 1; i < o.p.length; i++) { const a = o.p[i - 1], b = o.p[i], x1 = X(a), y1 = Y(a), x2 = X(b), y2 = Y(b), L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(L / step)); if (L > 4000) continue; for (let j = 0; j <= n; j++) out.push([x1 + (x2 - x1) * j / n, y1 + (y2 - y1) * j / n, Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI]); } return out; };
+  // a street that crosses I-15 inside the picture: one of its segments cuts a segment of the freeway (a street that only runs beside it, or ends at it, does not count)
+  let fk = null, fseg = []; const scr = q => [X(q), Y(q)], near2 = (a, b) => Math.max(a[0], b[0]) > -20 && Math.min(a[0], b[0]) < W + 20 && Math.max(a[1], b[1]) > -20 && Math.min(a[1], b[1]) < H + 20;
+  const fsegs = () => { if (fk !== k) { fk = k; fseg = []; for (const q of ROADS) if (q.k === 'f' && q.n === '15') for (let i = 1; i < q.p.length; i++) { const c = scr(q.p[i - 1]), d = scr(q.p[i]); if (near2(c, d)) fseg.push([c, d]); } } return fseg; };
+  const turn = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])), cuts = (a, b, c, d) => turn(a, b, c) !== turn(a, b, d) && turn(c, d, a) !== turn(c, d, b);
+  const xing = o => { const F = fsegs(); for (let i = 1; i < o.p.length; i++) { const a = scr(o.p[i - 1]), b = scr(o.p[i]); if (near2(a, b) && F.some(f => cuts(a, b, f[0], f[1]))) return true; } return false; };
   if (v && v.k) { k = v.k; vis = ROADS.filter(o => o.k === 'a' && walk(o, 12).some(q => inside(q[0], q[1], 14))); }
-  else for (const span of [5200, 7000, 9500, 12500, 16500, 22000]) { k = W / (span / FT); vis = ROADS.filter(o => o.k === 'a' && walk(o, 12).some(q => inside(q[0], q[1], 14)));
-    if (w < span * 0.7 && h < span * H / W * 0.72 && new Set(vis.map(o => o.n)).size >= 2) break; }
+  else { let done = false, first = 0; const seenA = () => ROADS.filter(o => (o.k === 'a' || (v && v.thumb && o.k === 'c' && o.n)) && walk(o, 12).some(q => inside(q[0], q[1], 14)));      // a thumbnail also looks at the smaller named streets: many crossings (Airport Dr) are of that class
+    for (const span of [5200, 7000, 9500, 12500, 16500, 22000]) { k = W / (span / FT); vis = seenA(); const fits = w < span * 0.7 && h < span * H / W * 0.72; if (fits && !first) first = span;
+      if (fits && (v && v.thumb ? vis.some(o => o.n && xing(o)) : new Set(vis.map(o => o.n)).size >= 2)) { done = true; break; } }      // a thumbnail widens until a street that crosses I-15 is in it
+    if (!done && v && v.thumb && first) { k = W / (first / FT); vis = seenA(); } }
   if (v) Object.assign(v, {cx, cy, k});
   const line = p => p.map((q, i) => (i ? 'L' : 'M') + X(q).toFixed(1) + ' ' + Y(q).toFixed(1)).join(''), near = o => { const m = 60 / k; return o.p.some((q, i) => { const a = o.p[Math.max(0, i - 1)]; return Math.min(q[0], a[0]) < cy + H / 2 / k + m && Math.max(q[0], a[0]) > cy - H / 2 / k - m && Math.min(q[1], a[1]) < cx + W / 2 / k / C + m && Math.max(q[1], a[1]) > cx - W / 2 / k / C - m; }); };
   const S = {c: [2.6, '#ffffff', '#dcdfe4'], a: [6.5, '#ffffff', '#b9c0ca'], r: [3, '#a9b7d2', '#8d9dbf'], f: [6.5, '#a9b7d2', '#7f90b5']}, seen = ROADS.filter(near); let o = `<rect width="${W}" height="${H}" fill="#f1efeb"/>`;
@@ -641,18 +648,28 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
   for (const d of g.d || []) o += `<circle cx="${X(d).toFixed(1)}" cy="${Y(d).toFixed(1)}" r="4" fill="#d93025" stroke="#fff" stroke-width="1.5"/>`;
   // the pin points at the middle of the work, on its own side of the freeway
   const mid = midOf(g), px = X(mid), py = Y(mid);
-  if (v && v.thumb) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${o}<path d="M${px.toFixed(1)} ${py.toFixed(1)}c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cx="${px.toFixed(1)}" cy="${(py - 24).toFixed(1)}" r="4.5" fill="#fff"/></svg>`;      // a row's thumbnail: streets, the work and the pin, no names
   const box = [[px - 15, py - 38, px + 15, py + 6]], free = b => b[0] > 3 && b[1] > 3 && b[2] < W - 3 && b[3] < H - 3 && !box.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]); let top = '';
-  box.push([W - 74, H - 26, W, H], [W - 26, 0, W, 28]);      // scale bar and north mark
+  const th = !!(v && v.thumb);      // a row's thumbnail (actThumb): streets, the work, the pin and the names of the nearest cross streets; no scale bar, north mark or freeway shields
+  if (!th) box.push([W - 74, H - 26, W, H], [W - 26, 0, W, 28]);      // scale bar and north mark
   if (!v || v.icon) box.push([0, 0, 46, 46]);      // the full-screen icon
-  for (const n of ['15', '10', '60', '210']) { let c = []; for (const q of seen) if (q.k === 'f' && q.n === n) c = c.concat(walk(q, 8)); c = c.filter(q => inside(q[0], q[1], 16)).sort((a, b) => n === '15' ? b[1] - a[1] : Math.abs(a[0] - W * 0.15) - Math.abs(b[0] - W * 0.15));
+  for (const n of th ? [] : ['15', '10', '60', '210']) { let c = []; for (const q of seen) if (q.k === 'f' && q.n === n) c = c.concat(walk(q, 8)); c = c.filter(q => inside(q[0], q[1], 16)).sort((a, b) => n === '15' ? b[1] - a[1] : Math.abs(a[0] - W * 0.15) - Math.abs(b[0] - W * 0.15));
     const q = c.find(q => free([q[0] - 14, q[1] - 13, q[0] + 14, q[1] + 13])); if (!q) continue; const [x, y] = q; box.push([x - 14, y - 13, x + 14, y + 13]);
     top += n === '60' || n === '210' ? `<rect x="${x - 14}" y="${y - 9}" width="28" height="18" rx="5" fill="#fff" stroke="#3c4043" stroke-width="1.3"/><text x="${x}" y="${y + 4}" font-size="11" font-weight="600" text-anchor="middle" fill="#202124">${n}</text>` :
       `<path d="M${x - 12} ${y - 10}h24v10q0 9-12 13q-12-4-12-13z" fill="#1a5fb4" stroke="#fff" stroke-width="1.5"/><path d="M${x - 12} ${y - 10}h24v5h-24z" fill="#c5221f"/><text x="${x}" y="${y + 6}" font-size="11.5" font-weight="600" text-anchor="middle" fill="#fff">${n}</text>`; }
   const name = (n, kind, size) => { let c = []; for (const q of seen) if (q.k === kind && q.n === n) c = c.concat(walk(q, 7)); const L = n.length * size * 0.56 / 2 + 3; const mx = px < W / 2 ? 0.76 : 0.24;
     c = c.filter(q => inside(q[0], q[1], 8)).sort((a, b) => Math.min(Math.abs(a[0] - W * mx), Math.abs(a[0] - W * (1 - mx)) + 20) - Math.min(Math.abs(b[0] - W * mx), Math.abs(b[0] - W * (1 - mx)) + 20));
     for (const q of c) { let a = q[2]; if (a > 90) a -= 180; if (a < -90) a += 180; if (Math.abs(a) < 7) a = 0; const s = Math.abs(Math.sin(a * Math.PI / 180)), u = Math.abs(Math.cos(a * Math.PI / 180)), bx = L * u + 7 * s, by = L * s + 7 * u, b = [q[0] - bx, q[1] - by, q[0] + bx, q[1] + by]; if (!free(b)) continue; box.push(b);
-      top += `<text x="${q[0].toFixed(1)}" y="${(q[1] + size * 0.35).toFixed(1)}"${a ? ` transform="rotate(${a.toFixed(0)} ${q[0].toFixed(1)} ${q[1].toFixed(1)})"` : ''} font-size="${size}" font-weight="${kind === 'a' ? 600 : 400}" text-anchor="middle" fill="${kind === 'a' ? '#202124' : '#5f6368'}" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(n)}</text>`; return true; } return false; };
+      top += `<text x="${q[0].toFixed(1)}" y="${(q[1] + size * 0.35).toFixed(1)}"${a ? ` transform="rotate(${a.toFixed(0)} ${q[0].toFixed(1)} ${q[1].toFixed(1)})"` : ''} font-size="${size}" font-weight="${kind === 'a' ? 600 : 400}" text-anchor="middle" fill="${kind === 'a' ? '#202124' : '#5f6368'}" stroke="#fff" stroke-width="${Math.max(3.5, size * 0.3).toFixed(1)}" stroke-linejoin="round" paint-order="stroke">${esc(n)}</text>`; return true; } return false; };
+  if (th) {      // the two named cross streets nearest the work, in letters that read at a third of this size (user 12/24/26: "show the titling of cross streets in these thumbnails on the activity section for reference so the Inspector has in idea of where exactly he is")
+    const far = n => Math.min(...vis.filter(q => q.n === n).map(q => Math.min(...walk(q, 12).map(c => Math.hypot(c[0] - px, c[1] - py))))); let m = 0;
+    const lab = name => { const w = name.split(' '), tries = [name]; for (let i = w.length - 1; i > 0; i--) tries.push(w.slice(0, i).join(' '));      // level letters on the street, pushed in from the edge; smaller letters for a long name, then the name without its last words ("Cantu-Galleano")
+      for (const n of tries) for (const size of [v.font || 27, 24, 21]) { const half = n.length * size * 0.56 / 2 + 4, hh = size * 0.62; if (2 * half > W - 6) continue;
+        let c = []; for (const q of vis) if (q.n === name) c = c.concat(walk(q, 7)); c = c.filter(q => inside(q[0], q[1], 2)).sort((a, b) => Math.abs(b[0] - px) - Math.abs(a[0] - px));
+        for (const q of c) for (const y0 of [q[1], py + 9 + hh, py - 41 - hh]) { const x = Math.max(half + 3, Math.min(W - half - 3, q[0])), y = Math.max(hh + 3, Math.min(H - hh - 3, y0)), bb = [x - half, y - hh, x + half, y + hh]; if (box.some(k => bb[0] < k[2] && bb[2] > k[0] && bb[1] < k[3] && bb[3] > k[1])) continue; box.push(bb);      // on the street; where the pin stands on it, just under or over the pin
+          top += `<text x="${x.toFixed(1)}" y="${(y + size * 0.35).toFixed(1)}" font-size="${size}" font-weight="600" text-anchor="middle" fill="#202124" stroke="#fff" stroke-width="${(size * 0.3).toFixed(1)}" stroke-linejoin="round" paint-order="stroke">${esc(n)}</text>`; return true; } } return false; };
+    const all = [...new Set(vis.map(q => q.n))].filter(Boolean).sort((a, b) => far(a) - far(b)), cr = all.filter(n => vis.some(q => q.n === n && xing(q)));      // the streets that cross the freeway, nearest first; with none in sight, the nearest street
+    for (const n of cr.length ? cr : all.slice(0, 1)) if (m < 2 && lab(n)) m++;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">${o}${top}<path d="M${px.toFixed(1)} ${py.toFixed(1)}c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cx="${px.toFixed(1)}" cy="${(py - 24).toFixed(1)}" r="4.5" fill="#fff"/></svg>`; }
   for (const n of new Set(vis.map(q => q.n))) name(n, 'a', 12.5);
   if (k > 0.66) { let m = 0; for (const n of new Set(seen.filter(q => q.k === 'c' && q.n).map(q => q.n))) if (m < 5 && name(n, 'c', 10.5)) m++; }
   const bar = [26400, 10560, 5280, 2640, 1320, 500, 200, 100, 50, 20].find(f => f / FT * k < 66) || 20, bw = bar / FT * k;
@@ -766,9 +783,9 @@ function wireBig() {
 // the 52 x 44 box of the Item Work rows, drawn once per map shape (ATH). The map of 12/22/26 on the rows was a wide strip under the text and was taken off the same
 // day ("please remove"); this one is the size of the other sections' thumbnails. An activity with no known place shows a pin outline.
 const ATH = new WeakMap(), APIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-1.5-4.500-6-7-6-12a6 6 0 1 1 12 0c0 5-4.500 7.500-6 12z"/><circle cx="12" cy="9" r="2"/></svg>';
-function actThumb(r) { const g = r.map; if (!g || !ROADS.length) return `<span class="sth">${APIN}</span>`;
-  let u = ATH.get(g); if (u === undefined) { let m = ''; try { m = workMap(r, {W: 156, H: 132, thumb: true}); } catch (e) {} u = m ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(m) : ''; ATH.set(g, u); }
-  return u ? `<span class="sth amap"><img alt="" src="${u}"></span>` : `<span class="sth">${APIN}</span>`; }
+function actThumb(r) { const g = r.map; if (!g || !ROADS.length) return `<span class="sth amap">${APIN}</span>`;
+  let u = ATH.get(g); if (u === undefined) { let m = ''; try { m = workMap(r, {W: 216, H: 180, thumb: true, font: 27}); } catch (e) {} u = m ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(m) : ''; ATH.set(g, u); }
+  return u ? `<span class="sth amap"><img alt="" src="${u}"></span>` : `<span class="sth amap">${APIN}</span>`; }
 function locTile(r, id, date) {
   const it = itemFor(r), seen = !!(it && VF.on() && VF.dayCards(date).some(c => c.item === it.key));
   // a row: the name and its stationing with Lt / Rt, a check when the day has a photo of it. A tap opens the activity alone on the screen (actView; user 12/24/26)
