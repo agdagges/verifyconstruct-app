@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="fb9c64a8ae14">
+<meta name="vc-build" content="5b2e2a267385">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -175,10 +175,6 @@ div.scm,.scm[disabled]{cursor:default}.scm .im,.sth{flex:none;width:52px;height:
 #tabbar button[data-n]::before{content:attr(data-n);position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#b8480f;color:#fff;font-size:11.5px;font-weight:600;line-height:18px;text-align:center}
 #pbody img.big{width:100%;border-radius:8px;background:var(--line);min-height:120px}
 .zm{overflow:hidden;border-radius:8px;touch-action:pan-y}.zm img.big{display:block;transform-origin:50% 50%;will-change:transform;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#mine{display:none;border-color:var(--ok)}
-#mine .it{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:14px;padding:4px 0}
-#mine .it button{background:none;border:0;padding:6px 0;text-align:left;font:inherit;font-weight:600;color:inherit;cursor:pointer;min-width:0}
-#daydiary{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);font:inherit;font-size:14px;color:inherit;min-height:180px;display:none}
 </style>
 <style>
 /* Verify (user, 12/22/26): the whole phone screen. One large camera button, the live station on top (a switch turns it on), Upload and Type below.
@@ -297,14 +293,6 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
   <h2 id="h-daily" class="sr">Daily Diary</h2>
   <div id="runs" hidden></div>
   <div id="work"></div>
-  <div class="cardx" id="mine">
-    <div class="grp" style="margin:0">Checked today</div>
-    <div id="minelist"></div>
-    <div class="row" hidden><button class="btn sm" type="button" id="daymk">Diary text for today</button><button class="btn alt sm" type="button" id="daycp" style="display:none">Copy</button><span class="hint" id="daymsg" role="status" aria-live="polite"></span></div>
-    <span class="hint" data-sync></span>
-    <label class="sr" for="daydiary">Text to paste into the diary chat</label>
-    <textarea id="daydiary" readonly></textarea>
-  </div>
 </section>
 
 <style>
@@ -551,7 +539,7 @@ body.viewing #view{display:flex}
   <div class="vtwo" id="qwd"><label class="qf"><span id="qwl"></span><input class="vin" id="qw" inputmode="decimal" autocomplete="off" aria-describedby="qerr"></label><label class="qf"><span id="qdl"></span><input class="vin" id="qd" inputmode="decimal" autocomplete="off" aria-describedby="qerr"></label></div>
   <p class="verr" id="qerr" aria-live="polite"></p>
   <p class="vres" id="qres" role="status" aria-live="polite"></p>
-  <label class="qi"><input type="checkbox" id="qin">Include in diary text</label>
+  <label class="qi"><input type="checkbox" id="qin">Include in the stage note</label>
   <button type="button" class="vact" id="qgo">Save</button>
 </div></div>
 <div id="lsheet" class="veil top" style="z-index:13" hidden><div class="vsh" role="dialog" aria-modal="true" aria-labelledby="lsht">
@@ -593,24 +581,9 @@ function load() { try { MEM = JSON.parse(localStorage.getItem(STORE) || '{}') ||
 function save() { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} VF.changed(); }
 function st(key, i, make) { const d = MEM[TODAY] || (make ? (MEM[TODAY] = {t: Date.now(), items: {}}) : null); if (!d) return null; const it = d.items[key] || (make ? (d.items[key] = {}) : null); if (!it) return null; const s = it[i] || (make ? (it[i] = {c: {}, m: {}, x: {}, note: ''}) : null); if (s && !s.x) s.x = {}; return s; }
 const ticks = s => Object.values(s.c).filter(Boolean).length + Object.values(s.x || {}).filter(v => v.c).length;
-function doneCount(key) { const it = MEM[TODAY] && MEM[TODAY].items[key]; return it ? Object.values(it).reduce((n, s) => n + ticks(s), 0) : 0; }
 function lastStage(key) {      // the stage last worked on (newest day that has ticks for this item), or -1
   for (const d of Object.keys(MEM).sort((a, b) => MEM[b].t - MEM[a].t)) { const it = MEM[d].items[key]; if (!it) continue; const used = Object.keys(it).map(Number).filter(i => ticks(it[i]) || (it[i].note || '').trim()); if (used.length) return Math.max(...used); }
   return -1;
-}
-function diaryText(it) {
-  const d = (MEM[TODAY] && MEM[TODAY].items[it.key]) || {}, out = [`Field check ${TODAY} · ${it.title}`];
-  for (const i of Object.keys(d).map(Number).sort((a, b) => a - b)) {
-    const s = d[i], all = (it.checks || [])[i] || [], on = all.map((c, k) => ({how: c[0], text: c[1], k})).filter(r => s.c[r.k]), xs = Object.entries(s.x || {}).filter(e => e[1].c);
-    if (!on.length && !xs.length && !(s.note || '').trim()) continue;
-    out.push('', `Stage ${i + 1} of ${it.stages.length} · ${it.stages[i]}`);
-    const me = on.filter(r => r.how === 'measure'), ob = on.filter(r => r.how !== 'measure');
-    if (me.length || xs.length) { out.push('Measured:'); for (const [t, v] of xs) out.push(`- ${t}${(v.m || '').trim() ? ' Measured: ' + v.m.trim() : ''}`); for (const r of me) out.push(`- ${r.text}${(s.m[r.k] || '').trim() ? ' Measured: ' + s.m[r.k].trim() : ''}`); }
-    if (ob.length) { out.push('Observed and witnessed:'); for (const r of ob) out.push(`- ${r.text}`); }
-    if (all.length - on.length) out.push(`Not checked: ${all.length - on.length} of ${all.length}`);
-    if ((s.note || '').trim()) out.push(`Note: ${s.note.trim()}`);
-  }
-  return out.length > 1 ? out.join('\n') : '';
 }
 async function copyFrom(el, msg) {
   el.focus(); el.select();
@@ -926,10 +899,6 @@ function drawWork() {
   if (SW.on) { SW.wait = true; return; }      // nor under one that is swiping a card
   const left = VF.on() ? VF.todo() : 0, tb = $('tabbar').querySelector('[data-tab="daily"]'); left ? (tb.dataset.n = left, tb.setAttribute('aria-label', `Daily Diary, ${left} with checks left`)) : (delete tb.dataset.n, tb.removeAttribute('aria-label'));
   $('runs').innerHTML = VF.runHTML(); $('runs').hidden = !$('runs').innerHTML;      // the running builds, on every day
-  // "Checked today", under today's Item Stage cards: only the diagrams that have no card there; the diary text covers all
-  const carded = new Set(VF.on() ? VF.dayCards(TODAY).map(c => c.item) : []), any = ITEMS.filter(i => doneCount(i.key)), mine = any.filter(i => !carded.has(i.key));
-  $('mine').style.display = any.length ? 'flex' : 'none'; $('mine').firstElementChild.hidden = !mine.length;
-  $('minelist').innerHTML = mine.map(i => `<div class="it"><button type="button" data-open="${esc(i.key)}" data-stage="${lastStage(i.key)}">${esc(i.title)}</button><span class="pill done">✓ ${doneCount(i.key)} checked</span></div>`).join('');
   const locs = Object.fromEntries(DAYS.map(d => [d.date, d.rows.length])), shs = {}; for (const [d, l] of Object.entries(ACTS)) if (l.length) locs[d] = (locs[d] || 0) + l.length; for (const d of VF.sheetDays()) shs[d] = VF.dayCards(d).length;
   const all = [...new Set([...Object.keys(locs), ...Object.keys(shs)])].sort((a, b) => ymd(b).localeCompare(ymd(a)));
   if (!all.length) { $('work').innerHTML = '<p class="hint">No activities or Work on file yet.</p>'; return; }
@@ -944,7 +913,6 @@ function drawWork() {
     (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? actsHTML() : nc ? workHTML(DAY) : '<p class="hint">No Work for this day.</p>');
   VF.sheetThumbs($('work')); VF.thumbs($('work')); s3Fill($('work')); swShow(); if (part === 'diary' || part === 'report') VD.section();
   if (keepF) { const e = $(keepF.id); if (e) { e.focus({preventScroll: true}); try { e.setSelectionRange(keepF.a, keepF.b); } catch (x) {} } }      // a redraw while he types in Add activity keeps the box
-  if (part !== 'sheet' || DAY !== TODAY) $('mine').style.display = 'none';
 }
 // Swipe an Item Stage card left: "Remove" shows behind it; a tap on it removes the card (VF.cardClick, data-rm), with Undo. A swipe alone removes nothing. A tap on the open
 // card, a swipe back or a swipe on another card closes it. With the keyboard, Delete on a card shows the button.
@@ -978,7 +946,7 @@ function focusDraw(d, w, s) {
 }
 function showDay(d) { DAY = d; CV = dOf(d); CFOLD = true; LOPEN = ''; PART = 'sheet'; if (location.hash === '#daily') route(); else location.hash = 'daily'; }
 function openItem(key, stage, card) { FOC = !!card; if (!card) CARD = null; location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
-for (const id of ['work', 'minelist', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
+for (const id of ['work', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
 wireBig(); wireIn();
 $('work').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
 let ASCR = 0; function actBack() { const id = LOPEN; LOPEN = ''; IV = null; drawWork(); const o = $('work').querySelector(`[data-lo="${CSS.escape(id)}"]`); if (o) o.focus({preventScroll: true}); window.scrollTo(0, ASCR); }
@@ -1009,10 +977,6 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
 $('rqbtn').addEventListener('click', () => typeOpen()); $('rqbtn2').addEventListener('click', () => VF.request()); $('fcopen').addEventListener('click', () => VF.history());
 $('vhist').addEventListener('click', () => { const k = $('frame').dataset.key; if (k) VF.history(k); });
-$('daymk').addEventListener('click', () => {
-  const t = ITEMS.map(diaryText).filter(Boolean).join('\n\n'); $('daydiary').style.display = 'block'; $('daycp').style.display = 'inline-flex'; $('daydiary').value = t || 'Nothing checked yet today.'; $('daymsg').textContent = '';
-});
-$('daycp').addEventListener('click', () => copyFrom($('daydiary'), $('daymsg')));
 
 // ---- Diagrams: search covers the title, location, type, stage names, references (sheets, Std Plans, spec sections) and bid items ----
 function hit(i, q) {      // null = no match; '' = matches the card itself; otherwise where it matched
@@ -1348,7 +1312,7 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
 // ---- "QS quantity and plan" on an opened Item Stage (user, 12/23/26: "Proceed with the this design implementation"; then "it should be QS quantity and plan comparison"): the QS quantity is what the plan dimensions give between the stage's Begin and End,
 // beside the plan quantity of the same range (each plan row by its share, qPlan), never in its place, and never a pay quantity. The range is the "Limits" line of the stage's note, so it comes from the camera (Plan, Here, Type) or from Adjust.
 // Dimensions: Adjust, else a measured value typed on the stage's own width or thickness row, else the plan. The result is one more line of that note ("QS quantity: ...", "Range quantity: ..." for its first hour), so it goes where
-// the note goes: diary text, record, other devices, Field Checks PDF; taken out with the tick in Adjust. It never enters the quantity logs. Definitions: it.qty or QTY (app/stage_qty.py). ----
+// the note goes: record, other devices, Field Checks PDF; taken out with the tick in Adjust. It never enters the quantity logs. Definitions: it.qty or QTY (app/stage_qty.py). ----
 let QTY = {}, QED = null;
 const qDef = (it, s) => { const q = it.qty || QTY[it.key]; return q && q.s && q.s[s] ? {line: q.line, e: q.s[s]} : null; }, qN = (x, n) => x.toLocaleString('en-US', {minimumFractionDigits: n, maximumFractionDigits: n}), qV = (x, u) => qN(x, u === 'LF' || x >= 1000 ? 0 : 1) + ' ' + u;
 function qLimits(note) {      // {b, e} of the note's Limits line, or null
@@ -1894,7 +1858,7 @@ addEventListener('online', pendRun);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pendRun(); });
 
 // ---- station limits of an item (12/22/26): typed, or taken from the live station ("Set begin", "Set end" in the camera; "Begin here", "End here"
-// when typing). They go into that stage's note for today, which the diary text and the record carry. From the live station they are written
+// when typing). They go into that stage's note for today, which the record carries. From the live station they are written
 // "approx." with the phone's accuracy; a stake or the plan callout governs. ----
 const limPart = x => x.t + (x.plan ? ' (plan)' : x.ap ? ' (approx., scaled from the plans)' : x.stake ? ' (stake)' : x.gps ? ` (approx., ± ${x.acc} ft${x.how === 'stake' ? ', corrected at a stake' : ''})` : '');
 function limText(b, e) { return b && e ? `Limits: ${limPart(b)} to ${limPart(e)}` : b ? `Station: ${limPart(b)}` : e ? `End station: ${limPart(e)}` : ''; }
