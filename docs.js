@@ -174,7 +174,7 @@ const VDOC = (() => {
   function cites(name, text, g) {
     const t = (' ' + String(name || '').replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_]+/g, ' ') + ' ' + String(text || '')).slice(0, 12000), uniq = l => [...new Set(l)].slice(0, 12);
     const sheets = uniq([...t.matchAll(/(?<![A-Za-z0-9-])([A-Z]{1,3}\d{0,2}[A-Z]?-\d{1,3}[a-z]?)(?![A-Za-z0-9-])/g)].map(m => m[1]).filter(c => !/^(RFI|CCO|NTB|SP|EA|BR|SR|US|CA|I|NO|ID|PR|RE)-/.test(c)));
-    const std = uniq([...t.matchAll(/(?:Std\.?\s+Plans?|Standard\s+Plans?|RSP)\s+([A-Z]{1,2}\d+[A-Z]{0,2}(?:-\d+[A-Z]?)?)(?![A-Za-z0-9])/gi)].map(m => m[1].toUpperCase()));
+    const std = uniq([...t.matchAll(/(?:Std\.?\s+Plans?|Standard\s+Plans?|RSP)\s+([A-Z]{1,2}-?\d+[A-Z]{0,2}\d*[A-Z]?(?:-\d+[A-Z]?)?)(?![A-Za-z0-9])/gi)].map(m => m[1].toUpperCase()));      // every number form in the book (A77N1, A77N5A, B9-6, ES-1A); until 12/25/26 a digit after the letters (A77N1) was not read
     const sections = uniq([...t.matchAll(/(?:sections?|§)\s+(\d{1,2}-\d+(?:\.\d+[A-Z]?)?)/gi)].map(m => m[1]));
     return {sheets: g === 'stdplans' || g === 'stdspecs' || g === 'sp' ? [] : sheets, std, sections};
   }
