@@ -625,7 +625,8 @@ const VF = (() => {
   let CL = {}, CLD = false, CLOK = false, WANT = null;      // CLD = this visit has asked for the newest diagrams; WANT = a card tapped before its diagram was in
   function merge(d) {
     const out = (d ? d.items : []).map(i => { const c = CL[i.key]; return !c ? i : c.at > (d.at || 0) && c.vsha !== i.vsha ? c : i; }), have = new Set(out.map(i => i.key));
-    return out.concat(Object.values(CL).filter(c => !have.has(c.key)));
+    const gone = k => !!(CL[k] || {}).retired;      // 12/25/26: a second diagram of the same item and range is retired (tools/cloud/cloud.py retire) and no longer listed
+    return out.filter(i => !gone(i.key)).concat(Object.values(CL).filter(c => !have.has(c.key) && !c.retired));
   }
   const show = () => { if (!BUNDLE) return; ITEMS = merge(BUNDLE); $('built').textContent = `${ITEMS.length} diagrams · built ${BUNDLE.built} from engine ${BUNDLE.commit}`; draw(); drawWork(); autoStage(); if (WANT && ITEMS.some(i => i.key === WANT[1])) { const w = WANT; WANT = null; openCard(...w); } };
   async function cloud() {
