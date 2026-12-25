@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="66123f4e4e93">
+<meta name="vc-build" content="afcb3bcb4fb6">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -130,7 +130,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .calh .mo{flex:1;text-align:left;font:600 19px/1 var(--display);letter-spacing:.02em;padding:0 6px}
 .calg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:2px}.calg i{font-style:normal;font-size:12px;color:var(--muted);padding:2px 0 4px}
 .cd{background:none;border:0;border-radius:10px;min-height:44px;padding:5px 0 0;font-size:15.5px;font-weight:500;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
-.cd:disabled{color:var(--muted);font-weight:400;cursor:default}.cd.td{box-shadow:inset 0 0 0 1.5px var(--line)}.cd[aria-pressed="true"]{background:var(--btn);color:#fff}
+.cd.e{color:var(--muted);font-weight:400}.cd.e[aria-pressed="true"]{color:#fff}.cd.td{box-shadow:inset 0 0 0 1.5px var(--line)}.cd[aria-pressed="true"]{background:var(--btn);color:#fff}
 .dt{display:flex;gap:4px;height:6px}.dt b{width:6px;height:6px;border-radius:50%;background:#378add}.dt b.s{background:#16324f}.cd[aria-pressed="true"] .dt b{box-shadow:0 0 0 1px #fff}.cd[aria-pressed="true"] .dt b.s{background:#cfe0f3}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dt b.s{background:#cfe0f3}}:root[data-theme="dark"] .dt b.s{background:#cfe0f3}
 .key{display:flex;gap:14px;font-size:12.5px;color:var(--muted);padding:6px 6px 0}.key span{display:flex;align-items:center;gap:5px}
@@ -871,19 +871,18 @@ const actsHTML = () => { const l = dayRows(DAY);
 const SHEETICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4"/></svg>';
 function calendar(all, locs, shs) {
   const y = CV.getFullYear(), m = CV.getMonth(), first = CFOLD ? new Date(y, m, CV.getDate() - CV.getDay()) : new Date(y, m, 1), n = CFOLD ? 7 : new Date(y, m + 1, 0).getDate(), last = new Date(first.getFullYear(), first.getMonth(), first.getDate() + n - 1);
-  const lo = ymd(all[all.length - 1]), hi = [ymd(all[0]), ymd(TODAY)].sort()[1]; let h = '';
+  let h = '';      // every day can be picked and the arrows always move (user, 12/25/26: "there are some calendar days I can't click on please fix this issue")
   if (!CFOLD) h += '<span></span>'.repeat(first.getDay());
   for (let k = 0; k < n; k++) { const x = new Date(first.getFullYear(), first.getMonth(), first.getDate() + k), d = mdy(x), L = locs[d] || 0, S = shs[d] || 0;
-    h += `<button type="button" class="cd${d === TODAY ? ' td' : ''}" data-day="${d}" aria-pressed="${d === DAY}" aria-label="${x.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}, ${L} ${L === 1 ? 'activity' : 'activities'}, ${S + ' Work'}${VD.mark(d) ? ', ' + VD.mark(d) : ''}"${L || S || d === TODAY || VD.dot(d) ? '' : ' disabled'}>${x.getDate()}<span class="dt">${L ? '<b></b>' : ''}${S ? '<b class="s"></b>' : ''}${VD.dot(d)}</span></button>`; }
+    h += `<button type="button" class="cd${d === TODAY ? ' td' : ''}${L || S || d === TODAY || VD.dot(d) ? '' : ' e'}" data-day="${d}" aria-pressed="${d === DAY}" aria-label="${x.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric'})}, ${L} ${L === 1 ? 'activity' : 'activities'}, ${S + ' Work'}${VD.mark(d) ? ', ' + VD.mark(d) : ''}">${x.getDate()}<span class="dt">${L ? '<b></b>' : ''}${S ? '<b class="s"></b>' : ''}${VD.dot(d)}</span></button>`; }
   return `<div class="cal"><div class="calh"><span class="mo">${CV.toLocaleDateString('en-US', {month: 'long', year: 'numeric'})}</span>` +
-    `<button type="button" data-cal="-1" aria-label="Earlier"${ymd(mdy(first)) <= lo ? ' disabled' : ''}>◀</button><button type="button" data-cal="1" aria-label="Later"${ymd(mdy(last)) >= hi ? ' disabled' : ''}>▶</button></div>` +
+    `<button type="button" data-cal="-1" aria-label="Earlier">◀</button><button type="button" data-cal="1" aria-label="Later">▶</button></div>` +
     `<div class="calg">${[...'SMTWTFS'].map(c => `<i aria-hidden="true">${c}</i>`).join('')}${h}</div>` + (CFOLD ? '' : `<div class="key dt" style="height:auto"><span><b></b>Activities</span><span><b class="s"></b>Work</span><span><b class="dm"></b>Diary</span></div>`) + `</div>`;
 }
 // The date line of Daily Diary (user, 12/24/26: "I don't want it to take too much of the screen after i click the option for the date"): one line with the picked day;
-// a tap on the date opens the month under it, picking a day closes it again; the arrows go to the day before or after that has activities, Item Work or a diary.
-const calDays = () => [...new Set([...DAYS.map(d => d.date), ...Object.keys(ACTS).filter(d => ACTS[d].length), ...VF.sheetDays(), ...VD.days(), TODAY])].sort((a, b) => ymd(a).localeCompare(ymd(b)));
-function dateBar() { const l = calDays(), i = l.indexOf(DAY);
-  return `<div class="dbar"><button type="button" data-step="-1" aria-label="Day before"${i > 0 ? '' : ' disabled'}>◀</button><button type="button" class="dd" id="calfold" aria-expanded="${!CFOLD}">${DAY === TODAY ? 'Today' : wkday(DAY)} ${DAY} <span aria-hidden="true">${CFOLD ? '▾' : '▴'}</span></button><button type="button" data-step="1" aria-label="Day after"${i >= 0 && i < l.length - 1 ? '' : ' disabled'}>▶</button></div>`; }
+// a tap on the date opens the month under it, picking a day closes it again; the arrows go to the calendar day before or after. Every day can be picked, with or without anything on file (user, 12/25/26).
+function dateBar() {
+  return `<div class="dbar"><button type="button" data-step="-1" aria-label="Day before">◀</button><button type="button" class="dd" id="calfold" aria-expanded="${!CFOLD}">${DAY === TODAY ? 'Today' : wkday(DAY)} ${DAY} <span aria-hidden="true">${CFOLD ? '▾' : '▴'}</span></button><button type="button" data-step="1" aria-label="Day after">▶</button></div>`; }
 // ---- Sections of Daily Diary he can switch off (user 12/24/26: "if I don't want to see the activities section or one of the sections in the diary report. Basically a
 // filter if I want to toggle one of the sections off on the daily diary section"): the button at the end of the section bar (it was in the header for ten minutes: "put it there instead") opens a sheet with one
 // switch per section. A section that is off leaves the bar; its content stays as it is (hiding Diary Input does not empty the report). Kept on the phone (PREF
@@ -970,7 +969,7 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (x.aapgo) { for (const line of ($('apaste').value || '').split(/\n+/).map(t => t.replace(/^[\s\-•*\d.)]+/, '').trim()).filter(Boolean)) { const h = STN ? actHits(line)[0] : null; actAdd(DAY, h ? (h.r ? actOfRec(h.r, line) : actOfItem(h.it, line)) : {t: line}); } AADD = null; return void again('[data-actadd]'); }
   if (x.actrm) { ACTS[DAY] = (ACTS[DAY] || []).filter(a => a.id !== x.actrm); actsKeep(); if (LOPEN.endsWith('|a' + x.actrm)) LOPEN = ''; return void drawWork(); }
   if (x.day) { DAY = x.day; CV = dOf(DAY); CFOLD = true; LOPEN = ''; AADD = null; return void again('#calfold'); }      // picking a day closes the month: the date line is all that stays
-  if (x.step) { const l = calDays(), d = l[l.indexOf(DAY) + +x.step]; if (d) { DAY = d; CV = dOf(d); LOPEN = ''; AADD = null; } return void (again(`[data-step="${x.step}"]:not(:disabled)`) || again('#calfold')); }
+  if (x.step) { const t = dOf(DAY), d = mdy(new Date(t.getFullYear(), t.getMonth(), t.getDate() + +x.step)); DAY = d; CV = dOf(d); LOPEN = ''; AADD = null; return void again(`[data-step="${x.step}"]`); }
   if (c && c.id === 'calfold') { CFOLD = !CFOLD; CV = dOf(DAY); return void again('#calfold'); }      // the month opens on the picked day's month
   if (x.cal) { CV = CFOLD ? new Date(CV.getFullYear(), CV.getMonth(), CV.getDate() + 7 * x.cal) : new Date(CV.getFullYear(), CV.getMonth() + +x.cal, 1); return void again(`[data-cal="${x.cal}"]`); }
   if (x.part) { PART = x.part; if (x.part === 'diary') { CFOLD = true; CV = dOf(DAY); }      // Diary Input starts near the top: the month folds to the week
