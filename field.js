@@ -229,8 +229,8 @@ const VF = (() => {
     const d = new Set(); for (const e of Object.values(R.cur)) if (e.f.startsWith('photo:') && e.v) d.add(us(e.day)); for (const x of photoRqs()) d.add(mdy(new Date(unplaced(x)[0].at))); return [...d];
   }
   // One card per item and stage photographed on a day, with its checks and its Item Stage PDF; then the filed PDFs whose photos are not in the record; and the photos no diagram matched yet.
-  function pdf(sid) {      // {open: it can be opened, label, ask: the builder has a question}
-    const q = sheetReq(sid), has = !!SH[sid], st = q ? q.status : ''; if (st === 'needs info') return {open: has, label: 'Answer needed', ask: true};
+  function pdf(sid) {      // {open: it can be opened, label}
+    const q = sheetReq(sid), has = !!SH[sid], st = q ? q.status : ''; if (st === 'needs info') return {open: has, label: ''};
     if (['new', 'phone', 'building', 'waiting for Mac'].includes(st)) return {open: has, label: has ? 'PDF updating' : st === 'phone' ? 'PDF waiting for signal' : st === 'building' ? 'PDF being made' : 'PDF queued'};
     return has || st === 'ready' ? {open: true, ok: true, label: 'PDF ready'} : {open: false, label: ''};
   }
@@ -271,21 +271,21 @@ const VF = (() => {
   // Item Work (user 12/24/26: "organizing the Item work section to so it is not just a dropdown list"; the same day: "Make the rows same design and size from other
   // sections ... The thumbnail of the stages should always be the SVG 3d design for the stage"): one row per item and stage, drawn by index.html in a block per location
   // (workHTML). A row is the Activities row (.acth: name, one line under it, › or the check) with a thumbnail in front: the stage's own 3D drawing, which index.html
-  // puts in (s3Fill; the sheet icon until it is drawn). After the stage's name "n of m" once some lines are checked, then › or the check once every line is checked. The PDF's state shows only
-  // when it needs him ("Answer needed"). A photo with no diagram has no stage to draw: it keeps the photo and its line of buttons under the row.
+  // puts in (s3Fill; the sheet icon until it is drawn). After the stage's name "n of m" once some lines are checked, then › or the check once every line is checked. The PDF's state is not on a
+  // stage's row, a question about it neither (user, 12/24/26: "Remove answer needed on the stage diagrams on the daily diary section this is not needed"); it stays in the request list. A photo with no diagram has no stage to draw: it keeps the photo and its line of buttons under the row.
   const cardRow = c => { const h = cardHTML(c), k = esc(cardKey(c)); return canRemove(c) ? `<div class="swx" data-sw="${k}">${h}<button type="button" class="swr" data-rm="${k}">Remove</button></div>` : h; };
   function cardsHTML(d) { return dayCards(d).map(cardRow).join(''); }
   function cardHTML(c) {
       const GO = '<span class="ago" aria-hidden="true">›</span>', s3 = (item, stage) => `<span class="sth" data-s3="${esc(item)}|${+stage}">${SHEETICON}</span>`, stg = (n, name) => `Stage ${n + 1}${name ? ' · ' + esc(name) : ''}`;
       const row = (tag, attrs, th, title, sub, right, foot, cls = '') => `<div class="scard${cls}"><${tag}${tag === 'button' ? ' type="button"' : ''} class="acth scm"${attrs}>${th}<span class="m"><span class="w">${title}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>${right}</${tag}>${foot ? `<div class="scf">${foot}</div>` : ''}</div>`;
-      if (c.kind === 'pdf') { const s = c.s; return row('button', s.ready ? ` data-sheet="${esc(s.id)}"` : s.ask ? ' data-rqs="1"' : ' disabled', s3(s.item, s.stage), esc(s.title), stg(s.stage, s.sname) + (s.ready ? '' : ' · ' + esc(s.label)), s.ready ? GO : '', ''); }
+      if (c.kind === 'pdf') { const s = c.s; return row('button', s.ready ? ` data-sheet="${esc(s.id)}"` : ' disabled', s3(s.item, s.stage), esc(s.title), stg(s.stage, s.sname) + (s.ready ? '' : ' · ' + esc(s.label)), s.ready ? GO : '', ''); }
       if (c.kind === 'rq') { const x = c.x, it = x.status === 'ready' && x.item_key && ITEMS.find(i => i.key === x.item_key);
         const op = OPEN.includes(x.status), jo = joinTo(x);
         return row(op ? 'button' : 'div', op ? ` data-rqadd="${esc(x.id)}"` : '', pic(c.l[0].id), esc(it ? it.title : /^Field photo /.test(x.item) ? 'No diagram for this photo yet' : x.item), `${clock(c.at)} · ${esc(x.stations || (c.l[0].where || '').split(', ')[0] || 'no location in the photo')}`, '',
           (it ? (STG[x.id] === 1 ? '<span>Finding the stage</span>' : `<span></span><button type="button" class="btn sm" data-attach="${esc(x.id)}">Pick its stage</button>`) : x.status === 'needs info' ? `<button type="button" class="lnk sm" data-rqs="1">Answer needed</button><button type="button" class="btn alt sm" data-rqadd="${esc(x.id)}">Add photo</button>` :
             `<span>${c.l.length > 1 ? c.l.length + ' photos · ' : ''}${x.status === 'phone' ? 'Waiting for signal' : x.status === 'building' ? 'Diagram being built' + (x.msg ? ': ' + esc(x.msg) : '') : x.status === 'ready' ? 'Diagram ready' : isStop(x) ? 'Stopped' : 'Sent to the builder'}</span>` + (jo ? `<button type="button" class="btn sm" data-join="${esc(x.id)}">Add to the one being built</button>` : isStop(x) ? `<button type="button" class="btn sm" data-again="${esc(x.id)}">Build</button>` : '') + (op ? `<button type="button" class="btn alt sm" data-rqadd="${esc(x.id)}">Add photo</button>` : ''))); }
       return row('button', ` data-card="${esc([c.day, c.item, c.stage].join('|'))}"`, s3(c.item, c.stage), esc(c.title), stg(c.stage, c.sname) + (!c.it ? ' · ' + (CLD ? 'Diagram not on this phone yet' : 'Loading the diagram…') : c.n && !c.done ? ` · ${c.n} of ${c.all}` : ''),
-        c.done ? '<span class="ack" role="img" aria-label="Verified, ' + c.n + ' of ' + c.all + ' checked">✓</span>' : GO, c.pdf.ask ? '<button type="button" class="lnk sm" data-rqs="1">Answer needed</button>' : '', c.done ? ' ok' : '');
+        c.done ? '<span class="ack" role="img" aria-label="Verified, ' + c.n + ' of ' + c.all + ' checked">✓</span>' : GO, '', c.done ? ' ok' : '');
   }
   // ---- the stage sheet's field photos, above its section and checklist (index.html, enhance): thumbnails that the Photos switch on the title card shows or hides (user, 12/24/26:
   // "Create a filter on the stage item diagrams that I can put to show the collage of field photos above the diagram for verification"; "make the default always be toggled on for
@@ -382,7 +382,7 @@ const VF = (() => {
   function allSheets() {
     const out = {}, seen = {}; for (const e of Object.values(R.cur)) if (e.f.startsWith('photo:')) { const id = sheetId(e.day, e.item, e.stage); seen[id] = seen[id] || !!e.v; }
     const put1 = (id, o) => { const p = parseSheet(id); if (p && seen[id] !== false && notGone(['s', iso(p.day), p.item, p.stage].join('|'))) out[id] = {...p, ...o}; };      // false = every photo was moved off this stage
-    for (const sid of new Set([...RQ, ...R.rq].filter(x => x.id.startsWith('ss-')).map(x => sheetOf(x.id)))) { const x = sheetReq(sid); if (x.status !== 'cancelled') put1(sid, {ready: x.status === 'ready', ask: x.status === 'needs info', label: x.status === 'building' ? 'Being made' : x.status === 'needs info' ? 'Answer needed' : x.status === 'phone' ? 'Waiting for signal' : 'Queued'}); }
+    for (const sid of new Set([...RQ, ...R.rq].filter(x => x.id.startsWith('ss-')).map(x => sheetOf(x.id)))) { const x = sheetReq(sid); if (x.status !== 'cancelled') put1(sid, {ready: x.status === 'ready', label: x.status === 'building' ? 'Being made' : x.status === 'needs info' ? 'Not made yet' : x.status === 'phone' ? 'Waiting for signal' : 'Queued'}); }
     for (const id of Object.keys(SH)) if (id.startsWith('ss-')) put1(id, {ready: true, label: ''});
     return Object.values(out);
   }
