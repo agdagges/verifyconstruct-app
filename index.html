@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="af1ec1fa5609">
+<meta name="vc-build" content="f38f42e2cbc2">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -123,7 +123,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 <button type="button" class="lvstrip" hidden></button>
 
 <style>
-#work{display:flex;flex-direction:column;gap:12px}
+#work{display:flex;flex-direction:column;gap:12px}body[data-tab="daily"] #home{display:flex;flex-direction:column;padding-bottom:var(--dvtab,58px)}#work>.av{margin-bottom:38px}#t-daily,#work,#dsec{flex:1 0 auto}.dvaddw{margin-top:auto}      /* the Add bar (Export on Diary Report) sits over the tabs on a short list too (12/25/26) */
 .dbar{display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 2px;min-height:48px}.dbar button{background:none;border:0;cursor:pointer;min-height:44px;min-width:44px;font-size:17px;color:inherit;display:inline-flex;align-items:center;justify-content:center;padding:0}.dbar .dd{flex:1;min-width:0;font:600 19px/1 var(--display);letter-spacing:.02em;gap:6px}.dbar .dd span{font-size:15px;color:var(--muted)}.dbar button:disabled{opacity:.3;cursor:default}
 .cal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px 8px}
 .calh{display:flex;align-items:center}.calh button{background:none;border:0;cursor:pointer;min-height:44px;min-width:44px;font-size:17px}.calh button:disabled{opacity:.25;cursor:default}
@@ -150,7 +150,8 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .avt{font:600 26px/1.12 var(--display);letter-spacing:.02em;margin:0;overflow-wrap:anywhere}.avs{margin:0;font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums}.avd{margin:0 0 2px;font-size:15px;line-height:1.45;color:var(--muted)}
 .avgo{justify-content:center;width:100%;min-height:50px;font-size:16.5px;font-weight:600}.ack{flex:none;width:22px;height:22px;border-radius:50%;background:var(--btn);color:#fff;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center}.ago{flex:none;color:var(--muted);font-size:20px;line-height:1}.acth[aria-expanded="true"] .ago{transform:rotate(90deg)}.lob .f2{font-size:14px;line-height:1.35}
 .swx>.act{position:relative;z-index:1;background:var(--card);transition:transform .18s ease-out}.swx.drag>.act{transition:none}.acts>.swx{border-radius:0}.acts>*+*{border-top:1px solid var(--line)}
-.aadd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.aah{display:flex;gap:6px;align-items:center;justify-content:flex-end}.aah button{background:none;border:0;font-size:22px;line-height:1;min-width:44px;min-height:44px;color:var(--muted);cursor:pointer}
+#addsheet{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100vh);z-index:24;background:rgba(10,20,32,.5);display:flex;align-items:flex-end}#addsheet[hidden]{display:none}#addsheet .pn{background:var(--paper);width:100%;max-width:720px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;margin:0 auto;border-radius:16px 16px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;box-sizing:border-box}#addsheet .pn>*{flex:none}
+#addsheet .hd{display:flex;justify-content:space-between;align-items:center;font:600 20px/1.1 var(--display);letter-spacing:.02em}#addsheet .hd button{border:0;background:none;font-size:26px;line-height:1;color:var(--muted);width:44px;height:44px;cursor:pointer}.addgap{height:52px;flex:none}.isnew{position:relative}.isnew::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;background:rgba(245,170,80,.38);pointer-events:none;animation:isnew 2.4s ease-out var(--nd,0ms) both}@keyframes isnew{0%,30%{opacity:1}100%{opacity:0}}
 .aq{flex:1;min-width:0;box-sizing:border-box;width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;font:inherit;font-size:16px;color:var(--ink)}#aares{display:flex;flex-direction:column;gap:6px}.aal{font-size:13.5px;color:var(--muted)}
 .aar{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;background:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer;min-height:48px}.aar .m{flex:1;min-width:0;display:flex;flex-direction:column}.aar b{font-weight:600}.aar small{font-size:13.5px;color:var(--muted);line-height:1.35;font-variant-numeric:tabular-nums}
 .lmap{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
@@ -167,7 +168,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .swx{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}.swx>.scard,.swx>.isr,.swx>.cardx{position:relative;z-index:1;transition:transform .18s ease-out;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.swx.drag>:first-child{transition:none}.swx.open>:first-child{transform:translateX(-104px)}
 .isg .swx{border-radius:0;border-top:1px solid var(--line)}.isg .swx:first-child,.swx>.isr{border-top:0}.swx>.isr{background:var(--card)}
 .swr{position:absolute;top:0;right:0;bottom:0;width:116px;padding:0 0 0 12px;border:0;background:#b3261e;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;visibility:hidden}.swx.drag .swr,.swx.open .swr{visibility:visible}
-#undobar{position:fixed;left:12px;right:12px;bottom:calc(76px + var(--tabpad));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],body.viewing #undobar,body.locked #undobar{display:none}#undobar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
+#undobar,#addbar{position:fixed;left:12px;right:12px;bottom:calc(76px + var(--tabpad));z-index:9;max-width:34rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 6px 6px 16px;border-radius:12px;background:#16202c;color:#fff;font-weight:600}#undobar[hidden],#addbar[hidden],body.viewing #undobar,body.locked #undobar,body.viewing #addbar,body.locked #addbar,body:not([data-tab="daily"]) #addbar{display:none}#addbar{bottom:calc(142px + var(--tabpad))}#undobar button,#addbar button{min-height:44px;padding:0 16px;border:0;background:none;color:#9cc7ff;font:inherit;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.swx>:first-child{transition:none}}
 .scard{background:var(--card)}.acts+.isarea{margin-top:16px}.seg+.isarea{margin-top:12px}
 div.scm,.scm[disabled]{cursor:default}.scm .im,.sth{flex:none;width:52px;height:44px;border-radius:7px;border:1px solid var(--line);box-sizing:border-box;object-fit:cover;background:var(--paper)}.sth{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;color:#8a96a3}.sth svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.5}.sth img{width:100%;height:100%;object-fit:contain}.sth.amap{width:72px;height:60px}.sth.amap img{object-fit:cover}
@@ -486,6 +487,8 @@ body.viewing #view{display:flex}
 .lvstrip{display:block;width:100%;border:0;background:var(--accent);color:#fff;font:600 19px/1.2 var(--display);letter-spacing:.02em;font-variant-numeric:tabular-nums;padding:8px 16px;text-align:left;cursor:pointer;flex:none}.lvstrip[hidden]{display:none}.lvstrip.stale{opacity:.6}
 </style>
 <div id="undobar" role="status" hidden><span>Work removed</span><button type="button" id="undogo">Undo</button></div>
+<div id="addbar" role="status" hidden><span></span><button type="button">Undo</button></div>
+<div id="addsheet" hidden></div>
 <div id="live" hidden>
   <div class="maph"><b>Live station</b><button type="button" id="lvhide">Hide</button><button type="button" id="lvstop">Stop</button></div>
   <div id="lvbody">
@@ -566,8 +569,8 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=e84fad23941e"></script>
-<script src="diary.js?v=f54b70fb5d0e"></script>
+<script src="field.js?v=0aba69522d77"></script>
+<script src="diary.js?v=9626253a6d11"></script>
 <script src="docs.js?v=a853bf8dbcf4"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
@@ -835,7 +838,7 @@ function s3Fill(root) {
     s3Item(it).then(() => { if (!S3[k]) return; s3Save(); for (const e of document.querySelectorAll('[data-s3]')) if (e.dataset.s3 === el.dataset.s3) put(e, S3[k]); }, () => {}); } }
 function workHTML(d) {      // Item Work of a day: rows from field.js (cardRow), south to north inside each block
   const l = VF.dayCards(d).map((card, i) => { const k = card.kind === 'pdf' ? card.s.item : card.kind === 'rq' ? card.x.item_key : card.item, it = (k && ITEMS.find(x => x.key === k)) || (card.kind === 'rq' && card.x.item ? {title: card.x.item, loc: [], key: ''} : null); return {card, i, a: it ? itemArea(it) : 'Other', c: it ? itemPos(it) : null}; });      // a photo with no diagram yet is placed by the item it was sent for
-  return byArea(l).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts scards">${g.l.sort((u, v) => (u.c ?? Infinity) - (v.c ?? Infinity) || u.i - v.i).map(o => VF.cardRow(o.card)).join('')}</div>`).join(''); }
+  WKEYS = []; return byArea(l).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts scards">${g.l.sort((u, v) => (u.c ?? Infinity) - (v.c ?? Infinity) || u.i - v.i).map(o => (WKEYS.push(VF.cardKey(o.card)), VF.cardRow(o.card))).join('')}</div>`).join(''); }
 // ---- Activities the inspector adds himself (what the contractor told him that is not on the day's list): kept on the phone, per day
 let ACTS = {}, AADD = null; try { ACTS = JSON.parse(localStorage.getItem('vc-acts-v1') || '{}') || {}; } catch (e) {}      // AADD: the open Add activity panel {mode: '' | 'same' | 'paste', q}
 const actsKeep = () => { try { localStorage.setItem('vc-acts-v1', JSON.stringify(ACTS)); } catch (e) {} };
@@ -857,17 +860,19 @@ function actHits(q) {      // up to three: the station list first, then diagrams
   return [...recs.map(r => ({r, t: r.t, s: r.st ? r.st.join('; ') : recSta(r) + recOff(r)})), ...dia.map(it => ({it, t: it.title, s: ''}))];
 }
 const prevActDay = d => [...new Set([...DAYS.map(x => x.date), ...Object.keys(ACTS)])].filter(x => ymd(x) < ymd(d) && dayRows(x).length).sort((a, b) => ymd(b).localeCompare(ymd(a)))[0] || '';
+const ADDIC = {cam: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/>', up: '<path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/>', same: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>', paste: '<path d="M9 5H7.5A1.5 1.5 0 0 0 6 6.5v12A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 16.5 5H15"/><rect x="9" y="3.5" width="6" height="3" rx="1"/><path d="M9 11h6M9 15h4"/>'};
+const pk = (attr, ic, t) => `<button type="button" class="dvpk" ${attr}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ADDIC[ic]}</svg>${t}</button>`;
 function aaHTML() {
   const A = AADD, q = (A.q || '').trim(), prev = prevActDay(DAY), row = (attr, t, sub, on) => `<button type="button" class="aar" ${attr}${on === undefined ? '' : ` aria-pressed="${!!on}"`}><span class="m"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${on ? '<span class="ack" aria-hidden="true">✓</span>' : ''}</button>`;
   if (A.mode === 'same') { const have = new Set(regRows(DAY).map(r => r.feature)), l = dayRows(prev).filter(x => !have.has(x.r.feature));
-    return `<div class="aal">${wkday(prev)} ${prev}</div>` + (l.length ? l.map(x => row(`data-aatog="${esc(x.id)}"`, x.r.feature || x.r.work, ((x.r.sta || [])[0]) || '', (ACTS[DAY] || []).some(a => a.from === x.id))).join('') : '<div class="aal">Everything from that day is already on today\'s list.</div>') + `<button type="button" class="btn sm" data-aaclose="1" style="align-self:flex-start">Done</button>`; }
-  if (A.mode === 'paste') return `<textarea id="apaste" class="aq" rows="5" aria-label="The contractor's message" placeholder="Paste the contractor's message, one activity per line">${esc(A.p || '')}</textarea><button type="button" class="btn sm" data-aapgo="1" style="align-self:flex-start">Add</button>`;
-  if (!q) return (prev ? row('data-aasame="1"', 'Same as yesterday', `Pick from ${wkday(prev)} ${prev}`) : '') + row('data-aapaste="1"', 'Paste his message', 'Each line becomes an activity');
+    return `<div class="aal">${wkday(prev)} ${prev}</div>` + (l.length ? l.map(x => row(`data-aatog="${esc(x.id)}"`, x.r.feature || x.r.work, ((x.r.sta || [])[0]) || '', (ACTS[DAY] || []).some(a => a.from === x.id))).join('') : '<div class="aal">Everything from that day is already on today\'s list.</div>') + `<button type="button" class="btn" data-aaclose="1" style="justify-content:center">Done</button>`; }
+  if (A.mode === 'paste') return `<textarea id="apaste" class="aq" rows="5" aria-label="The contractor's message" placeholder="Paste the contractor's message, one activity per line">${esc(A.p || '')}</textarea><button type="button" class="btn" data-aapgo="1" style="justify-content:center">Add</button>`;
+  if (!q) return (prev ? pk('data-aasame="1"', 'same', 'Same as yesterday') : '') + pk('data-aapaste="1"', 'paste', 'Paste his message');
   A.hits = actHits(q); return A.hits.map((h, i) => row(`data-aapick="${i}"`, h.t, h.s)).join('') + row('data-aatyped="1"', 'Use as typed', q);
 }
 const aaDraw = () => { const e = $('aares'); if (e && AADD) e.innerHTML = aaHTML(); };
 const actsHTML = () => { const l = dayRows(DAY);
-  return byArea(l.map(x => ({x, a: rowArea(x.r), c: x.r.c}))).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts">${g.l.map(o => locTile(o.x.r, o.x.id, DAY)).join('')}</div>`).join('') + (AADD ? `<div class="aadd"><div class="aah"><input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><button type="button" data-aaclose="1" aria-label="Close">×</button></div><div id="aares">${aaHTML()}</div></div>` : `<button type="button" class="dvadd" data-actadd="1">+ Add activity</button>`); };
+  return byArea(l.map(x => ({x, a: rowArea(x.r), c: x.r.c}))).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts">${g.l.map(o => locTile(o.x.r, o.x.id, DAY)).join('')}</div>`).join(''); };
 const SHEETICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4"/></svg>';
 function calendar(all, locs, shs) {
   const y = CV.getFullYear(), m = CV.getMonth(), first = CFOLD ? new Date(y, m, CV.getDate() - CV.getDay()) : new Date(y, m, 1), n = CFOLD ? 7 : new Date(y, m + 1, 0).getDate(), last = new Date(first.getFullYear(), first.getMonth(), first.getDate() + n - 1);
@@ -899,23 +904,51 @@ function secSheet() {
     d.innerHTML = `<div class="sech"><b id="secdt">Sections</b><button type="button" data-secx="1" aria-label="Close">×</button></div>` + SECS.map(([k, t]) => `<div class="secr"><span id="secl-${k}">${t}</span><button type="button" class="vsw" role="switch" data-sec="${k}" aria-checked="${!off.includes(k)}" aria-labelledby="secl-${k}"><i></i></button></div>`).join('') + '<p class="secn" id="secn" aria-live="polite"></p>';
     if (keep) { const b = d.querySelector(`[data-sec="${keep}"]`); if (b) b.focus({preventScroll: true}); } };
   draw(); if (!d.open) d.showModal(); }
+// ---- One Add bar, one kind of sheet (user, 12/25/26, after the drawn proposal: "Proceed with this design implementation"): Activities, Work and Diary Input each end in
+// the same bar pinned over the tabs (.dvaddw, diary.js), where Diary Report has Export. Each bar opens a sheet laid out like "Add to the diary": Add an activity (the
+// search box, Same as yesterday, Paste his message: they were a box inside the list) and Add a field photo (the camera and Upload of the Verify tab, so the photo has
+// its station stamp and lands on its stage by itself). What was just added is scrolled to and lit for a moment (LIT); added activities also get Undo for 6 seconds.
+const addBar = (k, t) => `<div class="dvaddw"><button type="button" class="btn" data-${k}="1">${t}</button></div>`;
+let WADD = false, ABEF = null, LIT = null, AUNDO = null, WKEYS = [];      // WADD: Add a field photo is open; ABEF: his activities of the day when Add an activity opened; LIT {part, ids, t0}; WKEYS: the Work rows as drawn
+function addDraw() {
+  const e = $('addsheet'), hd = t => `<div class="hd"><span id="addsht">${t}</span><button type="button" data-aaclose="1" aria-label="Close">×</button></div>`; e.hidden = !AADD && !WADD; if (e.hidden) { e.innerHTML = ''; return; }
+  e.innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-labelledby="addsht">` + (WADD ? hd('Add a field photo') + pk('data-wcam="1"', 'cam', 'Take a photo') + pk('data-wup="1"', 'up', 'Upload') :
+    hd('Add an activity') + `<input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><div id="aares">${aaHTML()}</div>`) + '</div>';
+}
+function addOpen(act) { if (act) { AADD = {mode: '', q: ''}; WADD = false; ABEF = {day: DAY, ids: new Set((ACTS[DAY] || []).map(a => a.id))}; } else { WADD = true; AADD = null; } addDraw();
+  const f = $('addsheet').querySelector(act && !matchMedia('(pointer:coarse)').matches ? '#aq' : '[data-aaclose]'); if (f) f.focus({preventScroll: true}); }      // on a phone the keyboard waits for a tap on the box, so all three ways in stay in view
+function addClose() { const act = !!AADD, b = ABEF; AADD = null; WADD = false; ABEF = null; addDraw();
+  if (act && b && b.day === DAY) { const l = (ACTS[DAY] || []).filter(a => !b.ids.has(a.id)); if (l.length) { lit('loc', l.map(a => DAY + '|a' + a.id)); addUndo(DAY, l.map(a => a.id)); } }
+  drawWork(); const o = $('work').querySelector(act ? '[data-actadd]' : '[data-wadd]'); if (o && !LIT) o.focus({preventScroll: true}); }
+const litPhoto = r => { if (r) lit('sheet', [['s', r.day, r.item, r.stage].join('|')]); return r; };
+function lit(part, ids) { LIT = {part, ids: new Set([...(LIT && LIT.part === part && !LIT.t0 ? LIT.ids : []), ...ids]), t0: 0, seen: false, born: Date.now()}; }
+function litShow(part) {      // after every draw of the list: the rows just added light up once (2.4 s), and the first of them is brought into view
+  if (!LIT || LIT.part !== part || document.body.dataset.tab !== 'daily' || ['vsheet', 'camv', 'addsheet'].some(i => !$(i).hidden)) return; const now = Date.now(); if ((LIT.t0 && now - LIT.t0 > 2400) || now - LIT.born > 180000) { LIT = null; return; }
+  const l = part === 'loc' ? [...$('work').querySelectorAll('[data-lo]')].filter(e => LIT.ids.has(e.dataset.lo)).map(e => e.closest('.swx') || e.closest('.act') || e) : [...$('work').querySelectorAll('.scards > *')].filter((e, i) => LIT.ids.has(WKEYS[i]));
+  if (!l.length) return; if (!LIT.t0) LIT.t0 = now; for (const e of l) { e.classList.add('isnew'); e.style.setProperty('--nd', (LIT.t0 - now) + 'ms'); }
+  if (!LIT.seen) { LIT.seen = true; l[0].scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+  clearTimeout(litShow.t); litShow.t = setTimeout(() => { if (LIT && LIT.t0 && Date.now() - LIT.t0 >= 2400) LIT = null; }, 2500 - (now - LIT.t0));
+}
+function addUndo(day, ids) { AUNDO = {day, ids}; const e = $('addbar'); e.firstElementChild.textContent = ids.length === 1 ? 'Activity added' : `${ids.length} activities added`; e.hidden = false; clearTimeout(addUndo.t); addUndo.t = setTimeout(() => { AUNDO = null; e.hidden = true; drawWork(); }, 6000); }      // while the line shows, the list ends in a gap of its height (.addgap), so the new last row is not under it
 function drawWork() {
   if (IV && IV.pts.size) { IV.wait = true; return; }      // not under a finger that is moving the map
   if (SW.on) { SW.wait = true; return; }      // nor under one that is swiping a card
   const left = VF.on() ? VF.todo() : 0, tb = $('tabbar').querySelector('[data-tab="daily"]'); left ? (tb.dataset.n = left, tb.setAttribute('aria-label', `Daily Diary, ${left} with checks left`)) : (delete tb.dataset.n, tb.removeAttribute('aria-label'));
   $('runs').innerHTML = VF.runHTML(); $('runs').hidden = !$('runs').innerHTML;      // the running builds, on every day
+  if ($('tabbar').offsetHeight) document.documentElement.style.setProperty('--dvtab', $('tabbar').offsetHeight + 'px');      // where the Add bar stops: the top of the tab bar, whatever its height on this phone
   const locs = Object.fromEntries(DAYS.map(d => [d.date, d.rows.length])), shs = {}; for (const [d, l] of Object.entries(ACTS)) if (l.length) locs[d] = (locs[d] || 0) + l.length; for (const d of VF.sheetDays()) shs[d] = VF.dayCards(d).length;
   const all = [...new Set([...Object.keys(locs), ...Object.keys(shs)])].sort((a, b) => ymd(b).localeCompare(ymd(a)));
   if (!all.length) { $('work').innerHTML = '<p class="hint">No activities or Work on file yet.</p>'; return; }
   if (!DAY) DAY = all.includes(TODAY) ? TODAY : all[0];
   if (!CV) CV = dOf(DAY);
-  const rows = dayRows(DAY), keepF = (e => e && ['aq', 'apaste'].includes(e.id) ? {id: e.id, a: e.selectionStart, b: e.selectionEnd} : null)(document.activeElement), nc = VF.dayCards(DAY).length, part0 = PART === 'diary' || PART === 'report' ? PART : PART === 'loc' ? (rows.length || !nc ? 'loc' : 'sheet') : nc || !rows.length ? 'sheet' : 'loc';      // Diary (user, 12/23/26: "I want to start creating daily diary reports on this application"): app/diary.js
+  const rows = dayRows(DAY), keepF = (e => e && ['aq', 'apaste'].includes(e.id) ? {id: e.id, a: e.selectionStart, b: e.selectionEnd} : null)(document.activeElement), nc = VF.dayCards(DAY).length, part0 = PART === 'diary' || PART === 'report' ? PART : PART === 'loc' ? (rows.length || !nc ? 'loc' : 'sheet') : 'sheet';      // Work opens on a day with no photo yet too, for its + Add photo (12/25/26)      // Diary (user, 12/23/26: "I want to start creating daily diary reports on this application"): app/diary.js
   const off = secOff(), shown = SECS.filter(x => !off.includes(x[0])), part = shown.some(x => x[0] === part0) ? part0 : (SECS.slice(SECS.findIndex(x => x[0] === part0) + 1).find(x => !off.includes(x[0])) || shown[0])[0];      // a section switched off (secf): the next one that is on
   if (off.includes(part0)) PART = part;      // and it stays there when the section comes back
   const av = part === 'loc' && LOPEN ? actView(LOPEN) : ''; if (!av) LOPEN = '';
   $('work').innerHTML = av || dateBar() + (CFOLD ? '' : calendar(all, locs, shs)) +
     `<div class="seg" role="group" aria-label="Show" style="grid-template-columns:repeat(${shown.length},minmax(0,1fr)) 40px">${shown.map(([k, t]) => `<button type="button" data-part="${k}" aria-pressed="${part === k}">${t}</button>`).join('')}<button type="button" id="secf" class="secf${off.length ? ' on' : ''}" aria-haspopup="dialog" aria-label="Sections shown${off.length ? `, ${off.length} hidden` : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button></div>` +
-    (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? actsHTML() : nc ? workHTML(DAY) : '<p class="hint">No Work for this day.</p>');
+    (part === 'diary' || part === 'report' ? `<div id="dsec">${part === 'diary' ? VD.html(DAY) : VD.report(DAY)}</div>` : part === 'loc' ? actsHTML() + (AUNDO ? '<div class="addgap"></div>' : '') + addBar('actadd', '+ Add activity') : (nc ? workHTML(DAY) : '<p class="hint">No Work for this day.</p>') + addBar('wadd', '+ Add photo'));
+  litShow(part);
   VF.sheetThumbs($('work')); VF.thumbs($('work')); s3Fill($('work')); swShow(); if (part === 'diary' || part === 'report') VD.section();
   if (keepF) { const e = $(keepF.id); if (e) { e.focus({preventScroll: true}); try { e.setSelectionRange(keepF.a, keepF.b); } catch (x) {} } }      // a redraw while he types in Add activity keeps the box
 }
@@ -953,20 +986,27 @@ function showDay(d) { DAY = d; CV = dOf(d); CFOLD = true; LOPEN = ''; PART = 'sh
 function openItem(key, stage, card) { FOC = !!card; if (!card) CARD = null; location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
 for (const id of ['work', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
 wireBig(); wireIn();
-$('work').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
+$('addsheet').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
+$('addsheet').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); addClose(); } else if (e.key === 'Enter' && e.target.id === 'aq') { e.preventDefault(); e.target.blur(); } });
+$('addsheet').addEventListener('click', e => { if (e.target === $('addsheet')) return addClose(); const c = e.target.closest('button'), x = c ? c.dataset : {}, to = sel => { addDraw(); const o = $('addsheet').querySelector(sel); if (o) o.focus({preventScroll: true}); };
+  if (x.aaclose) return addClose();
+  if (x.wcam) { addClose(); if (camCan()) camOpen(); else $('cam').click(); return; }      // the Verify tab's camera with the live station; where it cannot open, the phone's own camera
+  if (x.wup) { addClose(); return void $('photo').click(); }
+  if (!AADD) return;
+  if (x.aasame) { AADD.mode = 'same'; return to('[data-aatog],[data-aaclose]'); } if (x.aapaste) { AADD.mode = 'paste'; return to('#apaste'); }
+  if (x.aapick) { const h = AADD.hits[+x.aapick]; if (h) actAdd(DAY, h.r ? actOfRec(h.r) : actOfItem(h.it)); return addClose(); }
+  if (x.aatyped) { const t = (AADD.q || '').trim(); if (t) actAdd(DAY, {t}); return addClose(); }
+  if (x.aatog) { const l = ACTS[DAY] || [], k = l.findIndex(a => a.from === x.aatog), r = rowOf(x.aatog); if (k >= 0) { l.splice(k, 1); actsKeep(); } else if (r) actAdd(DAY, {t: r.feature || r.work, sta: r.sta || [], short: r.short || '', work: r.work || '', key: r.key || '', from: x.aatog}); const y = $('addsheet').firstElementChild.scrollTop; addDraw(); $('addsheet').firstElementChild.scrollTop = y; const o = $('addsheet').querySelector(`[data-aatog="${CSS.escape(x.aatog)}"]`); if (o) o.focus({preventScroll: true}); return; }
+  if (x.aapgo) { for (const line of ($('apaste').value || '').split(/\n+/).map(t => t.replace(/^[\s\-•*\d.)]+/, '').trim()).filter(Boolean)) { const h = STN ? actHits(line)[0] : null; actAdd(DAY, h ? (h.r ? actOfRec(h.r, line) : actOfItem(h.it, line)) : {t: line}); } return addClose(); }
+});
+$('addbar').lastElementChild.addEventListener('click', () => { const u = AUNDO; AUNDO = null; $('addbar').hidden = true; clearTimeout(addUndo.t); if (!u) return; ACTS[u.day] = (ACTS[u.day] || []).filter(a => !u.ids.includes(a.id)); actsKeep(); LIT = null; drawWork(); });
 let ASCR = 0; function actBack() { const id = LOPEN; LOPEN = ''; IV = null; drawWork(); const o = $('work').querySelector(`[data-lo="${CSS.escape(id)}"]`); if (o) o.focus({preventScroll: true}); window.scrollTo(0, ASCR); }
 $('work').addEventListener('keydown', e => { if (e.key === 'Escape' && LOPEN && $('work').querySelector('.av')) { e.preventDefault(); actBack(); } });
 $('work').addEventListener('toggle', e => { if (e.target.dataset.ldet) LDET = e.target.open; }, true);
 $('work').addEventListener('click', e => { const c = e.target.closest('button'), x = c ? c.dataset : {};
   const again = sel => { drawWork(); const o = $('work').querySelector(sel); if (o) o.focus({preventScroll: true}); return o; };
   if (c && c.id === 'secf') return secSheet();
-  if (x.actadd) { AADD = {mode: '', q: ''}; return void again('#aq'); }
-  if (x.aaclose) { AADD = null; return void again('[data-actadd]'); }
-  if (x.aasame) { AADD.mode = 'same'; return void drawWork(); } if (x.aapaste) { AADD.mode = 'paste'; return void again('#apaste'); }
-  if (x.aapick) { const h = AADD.hits[+x.aapick]; if (h) actAdd(DAY, h.r ? actOfRec(h.r) : actOfItem(h.it)); AADD = null; return void again('[data-actadd]'); }
-  if (x.aatyped) { const t = (AADD.q || '').trim(); if (t) actAdd(DAY, {t}); AADD = null; return void again('[data-actadd]'); }
-  if (x.aatog) { const l = ACTS[DAY] || [], k = l.findIndex(a => a.from === x.aatog), r = rowOf(x.aatog); if (k >= 0) { l.splice(k, 1); actsKeep(); } else if (r) actAdd(DAY, {t: r.feature || r.work, sta: r.sta || [], short: r.short || '', work: r.work || '', key: r.key || '', from: x.aatog}); return void drawWork(); }
-  if (x.aapgo) { for (const line of ($('apaste').value || '').split(/\n+/).map(t => t.replace(/^[\s\-•*\d.)]+/, '').trim()).filter(Boolean)) { const h = STN ? actHits(line)[0] : null; actAdd(DAY, h ? (h.r ? actOfRec(h.r, line) : actOfItem(h.it, line)) : {t: line}); } AADD = null; return void again('[data-actadd]'); }
+  if (x.actadd) return addOpen(true); if (x.wadd) return addOpen(false);
   if (x.actrm) { ACTS[DAY] = (ACTS[DAY] || []).filter(a => a.id !== x.actrm); actsKeep(); if (LOPEN.endsWith('|a' + x.actrm)) LOPEN = ''; return void drawWork(); }
   if (x.day) { DAY = x.day; CV = dOf(DAY); CFOLD = true; LOPEN = ''; AADD = null; return void again('#calfold'); }      // picking a day closes the month: the date line is all that stays
   if (x.step) { const t = dOf(DAY), d = mdy(new Date(t.getFullYear(), t.getMonth(), t.getDate() + +x.step)); DAY = d; CV = dOf(d); LOPEN = ''; AADD = null; return void again(`[data-step="${x.step}"]`); }
@@ -1790,7 +1830,7 @@ async function matchSet(l, my, shown, lim) {
     for (const p of go) { p.m = {item_key: top.it.key, stage: top.stage, confidence: 'low', evidence: 'Put with the other photos of the same set. ' + ((p.m && p.m.evidence) || '')}; top.l.push(p); } }
   const out = [...G.values()].sort((x, y) => (y === top) - (x === top));
   const kept = []; for (const g of out) { const id = 'st-' + g.l[0].pend, best = g.l.slice().sort((x, y) => (wt[y.m && y.m.confidence] || 0) - (wt[x.m && x.m.confidence] || 0))[0].m, sk = g.l.find(p => stakeOf(p.m));
-    if (g.kind === 'match' && VF.on()) { const ok = []; for (const p of g.l) try { p.saved = await VF.savePhoto(p.url, g.it.key, g.stage - 1, p.m, p.where, p.taken, p.at, p.head); ok.push(p); } catch (e) { kept.push(p); } await settled(ok); }      // one the phone could not store stays on the sheet of photos not matched yet
+    if (g.kind === 'match' && VF.on()) { const ok = []; for (const p of g.l) try { p.saved = litPhoto(await VF.savePhoto(p.url, g.it.key, g.stage - 1, p.m, p.where, p.taken, p.at, p.head)); ok.push(p); } catch (e) { kept.push(p); } await settled(ok); }      // one the phone could not store stays on the sheet of photos not matched yet
     else if (VF.on()) for (const p of g.l) try { p.set = id; if (p === g.l[0] && g === (top || out[0])) p.lim = lim; await VF.pendDel(p.pend); await VF.pendAdd({...pendOf(p), m: p.m, ...(g.kind === 'wait' || !p.m && g.kind !== 'build' ? {} : {hold: 1, ...(g.kind === 'pick' ? {nost: 1} : {})})}); } catch (e) {}
     g.s = asSet(g.l, {lim: g === (top || out[0]) ? lim : null, m: best && {...best, stake: sk ? sk.m.stake : null}}); for (const p of g.l) { delete p.a; delete p.pit; } }
   TRAY = TRAY.filter(p => !l.includes(p) || kept.includes(p)); if (!TRAY.length) trLim(null); pendPaint(); drawWork();
@@ -1826,7 +1866,7 @@ $('matchbox').addEventListener('click', async e => {      // picking a stage sav
   const o = e.target.closest('[data-open]'); if (!o) return; const key = o.dataset.open, stg = +o.dataset.stage, my = SHOT;
   if (my && VF.on()) { const ok = [], left = {}; for (const p of setOf(my)) try {
     if (p.saved && (p.saved.item !== key || p.saved.stage !== stg)) { left[[p.saved.day, p.saved.item, p.saved.stage].join('|')] = p.saved; p.saved = VF.movePhoto(p.saved, key, stg); }
-    else if (!p.saved) p.saved = await VF.savePhoto(p.url, key, stg, p.m, p.where, p.taken, p.at, p.head);
+    else if (!p.saved) p.saved = litPhoto(await VF.savePhoto(p.url, key, stg, p.m, p.where, p.taken, p.at, p.head));
     ok.push(p); } catch (x) {}
     for (const w of Object.values(left)) VF.settle(w.day, w.item, w.stage);      // the stage they left: its PDF from the photos that stay, or none
     if (ok.length && my.rq) { VF.dropRequest(my.rq); my.rq = null; } await settled(ok); }
@@ -2430,7 +2470,7 @@ const upBuild = h => ((h.match(/<meta name="vc-build" content="([^"]*)">/) || []
 function upAt(d) { const a = d.stamp && d.stamp.at; $('upat').textContent = 'Last update: ' + (a ? new Date(a).toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}) : d.built); }
 function upFree() {      // nothing on the screen would be lost by loading the app again
   if (UPICK || SHOT || MB || (TRAY || []).some(p => p.busy || p.mt) || LV.id !== null || document.body.classList.contains('viewing') || document.querySelector('.spin')) return false;
-  if (['undobar', 'page', 'mapv', 'doc', 'live', 'vsheet', 'tsheet', 'camv', 'ksheet', 'lsheet', 'qsheet', 'dv', 'setsheet', 'imsheet'].some(i => !$(i).hidden) || $('saveall').disabled) return false;
+  if (['undobar', 'addbar', 'addsheet', 'page', 'mapv', 'doc', 'live', 'vsheet', 'tsheet', 'camv', 'ksheet', 'lsheet', 'qsheet', 'dv', 'setsheet', 'imsheet'].some(i => !$(i).hidden) || $('saveall').disabled) return false;
   return ![...document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]), textarea')].some(e => e.id !== 'code' && e.value.trim() && e.offsetParent);
 }
 async function upFind() {      // true: the site has a newer page or newer data than the ones running here

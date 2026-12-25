@@ -1126,9 +1126,9 @@ const VD = (() => {
     if (a === 'fpick') { s.l[+x.v].on = el.checked ? 1 : 0; const n = s.l.filter(o => o.on).length, b = $('dvfadd'); b.disabled = !n; b.textContent = n ? `Add ${n}` : 'Add'; return; }
     if (a === 'fadd') { const l = s.l.filter(o => o.on), n = g => l.filter(o => o.g === g).length, m = mainOf(D, s.to), snap = s.snap || snapOf(D); take(D, s.to, l); put(D); ST.pop(); if (s.to === 'work' && top() && top().k === 'add') ST.pop(); paint();
       return toast(m === 'work' ? `${plural(l.length, 'work item')} added` : n('crew') === l.length || (m === 'crew' && !n('equip')) ? `${plural(l.length, 'name')} added to Crew` : n('equip') === l.length || (m === 'equip' && !n('crew')) ? `${l.length} added to Equipment` : m === 'text' ? `Text added to ${partOf(D, s.to)}` : `${l.length} added to ${partOf(D, s.to)}`, D0(), snap); }
-    if (a === 'plus') { PLUS = {day: D.day, kind: s && s.k === 'crew' ? 'crew' : s && s.k === 'equip' ? 'equip' : 'work'}; return drawPlus(); }
+    if (a === 'plus') { const last = typeof PREF === 'undefined' ? 'work' : PREF.get('dvkind', 'work'); PLUS = {day: D.day, kind: s && s.k === 'crew' ? 'crew' : s && s.k === 'equip' ? 'equip' : KINDS.some(q => q[0] === last) ? last : 'work'}; return drawPlus(); }      // from the list the sheet opens on the kind he added last (user 12/25/26, kept on the phone)
     if (a === 'plusx') { PLUS = null; return drawPlus(); }
-    if (a === 'pluskind') { PLUS.kind = x.v; return drawPlus(); }
+    if (a === 'pluskind') { PLUS.kind = x.v; if (typeof PREF !== 'undefined') PREF.set('dvkind', x.v); return drawPlus(); }
     if (a === 'plusgo') { const k = PLUS.kind, how = x.v, snap = snapOf(D), prev = prevDay(D.day); PLUS = null; drawPlus();
       if (how === 'shot' || how === 'imp') return act(how, {to: k}, el);
       if (how === 'same') { const P = strip(load().days[prev]); carry(D, k === 'work' ? {items: P.items} : {crews: P.crews}, {head: 0, crew: k === 'crew' ? 1 : 0, equip: k === 'equip' ? 1 : 0, items: k === 'work' ? 1 : 0}); put(D); paint(true); return toast(`${KINDS.find(q => q[0] === k)[1]} copied from ${prev}`, D0(), snap); }
