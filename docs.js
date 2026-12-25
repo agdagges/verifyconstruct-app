@@ -8,8 +8,11 @@
 // Shares index.html's globals: $, esc, mdy, TODAY, APPCODE, MATCH_URL, rfiLog, and VF (field.js).
 const VDOC = (() => {
   // The groups, in the order shown. The same keys are in services/stage_match/stage_match.js (IMPORT_GROUPS) and tools/docs/file_imports.py (FOLDERS).
-  const G = [{k: 'plans', n: 'Project plans', s: 'Layouts, drainage, details'}, {k: 'sp', n: 'Special provisions', s: 'Delta 5'}, {k: 'stdplans', n: 'Standard plans', s: '2022 Caltrans'},
-    {k: 'stdspecs', n: 'Standard specifications', s: '2022 Caltrans'}, {k: 'bid', n: 'Bid item list', s: '0820000075'}, {k: 'rfi', n: 'RFIs and CCOs', s: 'RFI log, answers, change orders'}];
+  const G = [{k: 'plans', n: 'Project plans', s: 'Layouts, drainage, details'}, {k: 'sp', n: 'Special provisions', s: 'Changes to the specifications'}, {k: 'stdplans', n: 'Standard plans', s: 'Standard Plans'},
+    {k: 'stdspecs', n: 'Standard specifications', s: 'Standard Specifications'}, {k: 'bid', n: 'Bid item list', s: 'Items and quantities'}, {k: 'rfi', n: 'RFIs and CCOs', s: 'RFI log, answers, change orders'}];
+  // The project's own names for these lines come with the app's data (today.json proj, from projects/<id>/project.json and its standards pack), never from this public script (12/25/26).
+  const PJ = () => (typeof PROJ !== 'undefined' && PROJ && PROJ.rows ? PROJ : null);
+  const sub = g => { const p = PJ(); if (!p) return g.s; const sp = /\(([^)]+)\)/.exec((p.documents || {}).sp || ''); return g.k === 'sp' && sp ? sp[1] : (g.k === 'stdplans' || g.k === 'stdspecs') && p.standards_name ? p.standards_name : g.k === 'bid' && p.contract ? p.contract : g.s; };
   const GK = Object.fromEntries(G.map(g => [g.k, g])), MAX = 95 * 1048576;
   const base = () => MATCH_URL.replace(/\/+$/, ''), enc = k => k.split('/').map(encodeURIComponent).join('/');
   const sz = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
@@ -65,6 +68,12 @@ const VDOC = (() => {
     if (/plan|sheet|layout|drainage|cross\s*section|typical section|construction detail|addend|as\s*-?\s*built|profile|\b[a-z]{1,3}-\d{1,3}[a-z]?\b/.test(s)) return 'plans';
     return '';
   }
+  async function words(f) {      // the words on the first two pages of a PDF ('' for anything else): what the document names (cites)
+    if (ext(f.name) !== 'pdf' || f.size > 60 * 1048576) return '';
+    try { const P = await VF.pdfjs(), doc = await P.getDocument({data: await f.arrayBuffer(), isEvalSupported: false}).promise; let t = '';
+      for (let i = 1; i <= Math.min(2, doc.numPages); i++) t += ' ' + (await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(' ').slice(0, 4000);
+      return t; } catch (e) { return ''; }
+  }
   async function peek(f) {      // the words on the first two pages of a PDF
     if (ext(f.name) !== 'pdf' || f.size > 60 * 1048576) return '';
     try { const P = await VF.pdfjs(), doc = await P.getDocument({data: await f.arrayBuffer(), isEvalSupported: false}).promise; let t = '';
@@ -81,11 +90,11 @@ const VDOC = (() => {
   // ---- the tab ----
   async function draw() {
     await load(); const t = $('t-docs'); if (!t) return; t.classList.toggle('q', !!$('shq').value.trim());
-    $('dglist').innerHTML = `<div class="acts">${G.map(g => { const mine = shown(g.k), up = mine.find(m => UP[m.id] != null); return row(`data-dg="${g.k}"`, g.n, up ? `Uploading ${UP[up.id]}%` : g.s, VF.on() || mine.length ? OK : GO); }).join('')}</div>`;
+    $('dglist').innerHTML = projRows() + `<div class="acts">${G.map(g => { const mine = shown(g.k), up = mine.find(m => UP[m.id] != null); return row(`data-dg="${g.k}"`, g.n, up ? `Uploading ${UP[up.id]}%` : sub(g), VF.on() || mine.length ? OK : GO); }).join('')}</div>`;
     pump(); remote();
   }
   function again() { if (document.body.dataset.tab === 'docs' && $('page').hidden) draw0(); if (CUR && !$('page').hidden && $('dgim')) $('dgim').innerHTML = imRows(); }
-  let dq = 0; const draw0 = () => { cancelAnimationFrame(dq); dq = requestAnimationFrame(() => { const t = $('dglist'); if (!t) return; for (const g of G) { const b = t.querySelector(`[data-dg="${g.k}"] .f`), up = shown(g.k).find(m => UP[m.id] != null); if (b) b.textContent = up ? `Uploading ${UP[up.id]}%` : g.s; } }); };
+  let dq = 0; const draw0 = () => { cancelAnimationFrame(dq); dq = requestAnimationFrame(() => { const t = $('dglist'); if (!t) return; for (const g of G) { const b = t.querySelector(`[data-dg="${g.k}"] .f`), up = shown(g.k).find(m => UP[m.id] != null); if (b) b.textContent = up ? `Uploading ${UP[up.id]}%` : sub(g); } }); };
 
   // ---- a group, alone on the screen: its imported documents, then what storage holds for it ----
   let CUR = null, ROWS = [], FILED = new Set();      // ROWS: {w, f, open} of the stored documents of the open page; FILED: their names (an import the Mac has filed and copied back shows once, as the stored document)
@@ -120,6 +129,81 @@ const VDOC = (() => {
   function click(e) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.imrm) return drop(d.imrm); if (d.im) return openIm(d.im); if (d.row && ROWS[+d.row]) return ROWS[+d.row].open();
+  }
+
+  // ---- the project (12/25/26; user: "i want this design proposal to be scalable to other project documents"): one line above the groups with the project's name;
+  // it opens the readiness list (what the engine has read from this project's documents and what still needs someone: tools/packs/readiness.py), the other projects
+  // and "New project". A project made here is kept on this phone until a chat sets it up (tools/packs/new_project.py); the engine, the standards pack and the app are shared. ----
+  const WARN = '<span class="ack awn" role="img" aria-label="Needs someone">!</span>', OFF = '<span class="ack aoff" role="img" aria-label="Not read yet"></span>', READ = '<span class="ack" role="img" aria-label="Read">✓</span>';
+  const mark = st => st === 'ok' ? READ : st === 'todo' ? WARN : OFF, open = rows => rows.filter(r => r.s !== 'ok').length;
+  const rdy = rows => `<div class="acts">${rows.map(r => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(r.t)}</span><span class="f">${esc(r.l)}</span></span>${mark(r.s)}</div></div>`).join('')}</div>`;
+  const lbl = t => `<p class="plbl">${esc(t)}</p>`;
+  const NEW = () => { try { const l = JSON.parse(localStorage.getItem('vc-newproj') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }, newKeep = l => { try { localStorage.setItem('vc-newproj', JSON.stringify(l)); } catch (e) {} };
+  const blank = n => { const p = PJ(), pk = ((p && p.packs) || []).find(x => x.id === n.pack); return (p ? p.rows : []).map(r => r.k === 'standards' ? {...r, s: pk ? 'ok' : 'none', l: pk ? pk.name + ' pack' : 'No standards pack chosen'} : r.k === 'stdplans' && pk ? {...r, s: 'ok', l: 'With the ' + pk.name + ' pack'} : {...r, s: 'none', l: 'Not read yet'}); };      // a project just made: the same rows, nothing read
+  function projRows() {
+    const p = PJ(); if (!p) return ''; const n = open(p.rows), A = affAll();
+    return `<div class="acts pjr">${row('data-pj="1"', p.name, n ? `${p.standards_name} · ${n} of ${p.rows.length} to finish` : `${p.standards_name} · documents read`, n ? WARN : READ)}${A.n ? row('data-afp="1"', `${A.n} diagram${A.n > 1 ? 's' : ''} affected`, A.by.map(b => b.name).join(', '), WARN) : ''}</div>`;
+  }
+  function project(id) {      // the readiness list of one project; without an id, the project of this app with the list of all projects
+    const p = PJ(); if (!p) return; const back = id ? () => setTimeout(() => project(), 0) : () => { if (document.body.dataset.tab === 'docs') draw(); };
+    const o = id ? (p.others || []).find(x => x.id === id) : null, nw = id && !o ? NEW().find(x => x.id === id) : null, rows = o ? o.rows : nw ? blank(nw) : p.rows, name = o ? o.name : nw ? nw.name : p.name;
+    let h = lbl('Readiness') + rdy(rows);
+    if (!id) h += lbl('Projects') + `<div class="acts">${row('data-pjo=""', p.name, [p.contract, p.standards_name].filter(Boolean).join(' · '), READ)}${(p.others || []).map(x => row(`data-pjo="${esc(x.id)}"`, x.name, [x.contract, x.standards_name].filter(Boolean).join(' · ')))
+      .join('')}${NEW().map(x => `<div class="swx" data-sw="np:${esc(x.id)}">${row(`data-pjo="${esc(x.id)}"`, x.name, [x.contract, 'Not set up'].filter(Boolean).join(' · '))}<button type="button" class="swr" data-nprm="${esc(x.id)}">Remove</button></div>`).join('')}${row('data-pjn="1"', 'New project', '', '<span class="ago" aria-hidden="true">+</span>')}</div>`;
+    VF.page(name, h, back); $('pbody').onclick = pclick;
+  }
+  function newProject() {
+    const p = PJ(); if (!p) return;
+    VF.page('New project', `<div class="npf"><label class="sr" for="npn">Project name</label><input class="txt" id="npn" placeholder="Project name" autocomplete="off" maxlength="80"><label class="sr" for="npc">Contract number</label><input class="txt" id="npc" placeholder="Contract number" autocomplete="off" maxlength="40">
+<label class="sr" for="nps">Standards</label><select class="txt" id="nps">${(p.packs || []).map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select><p class="hint" id="nperr" role="alert" aria-live="polite"></p><button type="button" class="btn pbw" id="npgo">Create</button></div>`, () => setTimeout(() => project(), 0));
+    $('pbody').onclick = e => { if (!e.target.closest('#npgo')) return; const name = $('npn').value.replace(/\s+/g, ' ').trim(); if (!name) { $('nperr').textContent = 'Enter the project name.'; $('npn').focus(); return; }
+      const l = NEW(), id = 'n' + Date.now().toString(36); if (l.some(x => x.name.toLowerCase() === name.toLowerCase()) || name.toLowerCase() === p.name.toLowerCase()) { $('nperr').textContent = 'A project has this name already.'; return; }
+      l.push({id, name, contract: $('npc').value.trim(), pack: $('nps').value, at: Date.now()}); newKeep(l); project(id); };
+    $('pbody').oninput = e => { if (e.target.id === 'npn') $('nperr').textContent = ''; };
+  }
+  function pclick(e) {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.nprm) { newKeep(NEW().filter(x => x.id !== d.nprm)); return project(); }
+    if (d.pjn) return newProject(); if (d.pjo !== undefined && d.pjo) return project(d.pjo);
+    if (d.afi) { VF.closePage && VF.closePage(); return openItem(d.afi); } if (d.afgo !== undefined) return rebuild(d.afgo);
+  }
+
+  // ---- re-check on a new document (12/25/26): the sheets, Standard Plans and specification sections a document names (its file name and the words on its first two pages),
+  // and the built diagrams whose references cite one of them. Worked out on the phone from the app's own list of diagrams, at once, with no service. A chat's re-check
+  // of the whole document set (tools/packs/recheck.py) comes with the app's data and shows in the same place. The inspector decides: Rebuild sends each diagram's request. ----
+  function cites(name, text, g) {
+    const t = (' ' + String(name || '').replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[_]+/g, ' ') + ' ' + String(text || '')).slice(0, 12000), uniq = l => [...new Set(l)].slice(0, 12);
+    const sheets = uniq([...t.matchAll(/(?<![A-Za-z0-9-])([A-Z]{1,3}\d{0,2}[A-Z]?-\d{1,3}[a-z]?)(?![A-Za-z0-9-])/g)].map(m => m[1]).filter(c => !/^(RFI|CCO|NTB|SP|EA|BR|SR|US|CA|I|NO|ID|PR|RE)-/.test(c)));
+    const std = uniq([...t.matchAll(/(?:Std\.?\s+Plans?|Standard\s+Plans?|RSP)\s+([A-Z]{1,2}\d+[A-Z]{0,2}(?:-\d+[A-Z]?)?)(?![A-Za-z0-9])/gi)].map(m => m[1].toUpperCase()));
+    const sections = uniq([...t.matchAll(/(?:sections?|§)\s+(\d{1,2}-\d+(?:\.\d+[A-Z]?)?)/gi)].map(m => m[1]));
+    return {sheets: g === 'stdplans' || g === 'stdspecs' || g === 'sp' ? [] : sheets, std, sections};
+  }
+  const tokRe = c => new RegExp('(^|[^A-Za-z0-9])' + c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^A-Za-z0-9]|$)');
+  function affected(c, items) {      // [{key, title, why}] of the diagrams whose references cite what the document names
+    const out = [];
+    for (const it of items || []) { const L = (it.refs || []).flat().map(String), why = [];
+      for (const s of c.sheets || []) if (L.some(l => !/^(Std|Standard|RSP|SP\b|Revised)/i.test(l) && tokRe(s).test(l))) why.push(s);
+      for (const s of c.std || []) if (L.some(l => /^(Revised\s+)?(Std\.?\s+Plan|Standard\s+Plan|RSP)/i.test(l) && tokRe(s).test(l))) why.push('Std Plan ' + s);
+      for (const s of c.sections || []) if (L.some(l => /^(Std\.?\s+Spec|Standard\s+Spec|SP\b|Special)/i.test(l) && new RegExp('(^|[^0-9])' + s.replace(/[.]/g, '\\.') + '(?![0-9])').test(l))) why.push('section ' + s);
+      if (why.length) out.push({key: it.key, title: it.title, why}); }
+    return out;
+  }
+  function affAll() {      // every source with diagrams waiting: imported documents not yet asked for, and the chat's re-check
+    const items = typeof ITEMS !== 'undefined' ? ITEMS : [], by = [], p = PJ();
+    for (const m of L) { if (m.gone || m.asked || !m.cites) continue; const a = affected(m.cites, items); if (a.length) by.push({id: m.id, name: m.name, list: a}); }
+    if (p && p.recheck && (p.recheck.affected || []).length && !localStorage.getItem('vc-rck-' + p.recheck.at)) by.push({id: '', name: p.recheck.doc || 'Document set re-checked ' + p.recheck.at, list: p.recheck.affected.map(x => ({key: x.key, title: x.title, why: x.why})).filter(x => items.some(i => i.key === x.key))});
+    const keys = new Set(by.flatMap(b => b.list.map(x => x.key))); return {n: keys.size, by: by.filter(b => b.list.length)};
+  }
+  function affPage() {
+    const A = affAll(); if (!A.n) { if (document.body.dataset.tab === 'docs') draw(); return; }
+    VF.page('Diagrams affected', A.by.map(b => lbl(b.name) + `<div class="acts">${b.list.map(x => row(`data-afi="${esc(x.key)}"`, x.title, 'Cites ' + x.why.join(', '))).join('')}</div>${VF.on() ? `<button type="button" class="btn pbw" data-afgo="${esc(b.id)}">Rebuild ${b.list.length > 1 ? b.list.length + ' diagrams' : 'this diagram'}</button>` : ''}`).join(''), () => { if (document.body.dataset.tab === 'docs') draw(); });
+    $('pbody').onclick = pclick;
+  }
+  async function rebuild(id) {      // the inspector's tap: one request per diagram, each naming the document; the builder reads that document and rebuilds the diagram that exists (CLOUD_BUILDER.md)
+    const b = affAll().by.find(x => x.id === id); if (!b || !VF.on()) return; const items = typeof ITEMS !== 'undefined' ? ITEMS : [];
+    for (const x of b.list) { const it = items.find(i => i.key === x.key); if (it) await VF.newBuild(it.title, (it.loc || [''])[0] || '', `Rebuild after a document change: "${b.name}" (cites ${x.why.join(', ')}). Rebuild the diagram that exists (${x.key}); do not make a second one.`); }
+    if (id) { const m = L.find(x => x.id === id); if (m) { m.asked = Date.now(); await keep(); } } else { const p = PJ(); try { localStorage.setItem('vc-rck-' + p.recheck.at, '1'); } catch (e) {} }
+    affPage();
   }
 
   // ---- open a document ----
@@ -170,7 +254,7 @@ const VDOC = (() => {
     const i = PICK.findIndex(p => !p.g); if (i >= 0) { $('imerr').textContent = PICK.length > 1 ? 'Choose where each document goes.' : 'Choose where it goes.'; const s = $('imlist').querySelector(`[data-img="${i}"]`); if (s) s.focus(); return; }
     await load(); const done = []; $('imgo').disabled = true;
     try { for (const p of PICK) { const id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-      await tx('f', 'readwrite', s => s.put(p.f, id)); const m = {id, name: p.name, size: p.f.size, type: p.f.type || '', g: p.g, at: Date.now(), st: 'phone'}; L.unshift(m); done.push(m); } }
+      await tx('f', 'readwrite', s => s.put(p.f, id)); const m = {id, name: p.name, size: p.f.size, type: p.f.type || '', g: p.g, at: Date.now(), st: 'phone'}; const c = cites(p.name, await words(p.f), p.g); if (c.sheets.length || c.std.length || c.sections.length) m.cites = c; L.unshift(m); done.push(m); } }
     catch (e) { $('imerr').textContent = done.length ? `${done.length} of ${PICK.length} imported. This phone has no room for the rest.` : 'This phone has no room for this document.'; }
     $('imgo').disabled = false; await keep(); if (!done.length) return; if (done.length < PICK.length) { PICK = PICK.slice(done.length); imDraw(); } else imClose();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -184,7 +268,7 @@ const VDOC = (() => {
     $('imfile').addEventListener('change', e => { imAdd(e.target.files, false); }); $('imscan').addEventListener('change', e => { imAdd(e.target.files, true); });
     $('imlist').addEventListener('click', e => { const b = e.target.closest('[data-imx]'); if (b) { PICK.splice(+b.dataset.imx, 1); imDraw(); } });
     $('imlist').addEventListener('change', e => { const s = e.target.closest('[data-img]'); if (s && PICK[+s.dataset.img]) { PICK[+s.dataset.img].g = s.value; $('imerr').textContent = ''; } });
-    $('dglist').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) group(b.dataset.dg); });
+    $('dglist').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-afp]')) affPage(); });
     $('shq').addEventListener('input', () => { $('t-docs').classList.toggle('q', !!$('shq').value.trim()); });      // the search itself is field.js's sheet search (VF.wire): typing shows its results in place of the groups
     $('gear').addEventListener('click', () => { $('setsheet').hidden = false; }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
     $('setsheet').addEventListener('click', e => { if (e.target === $('setsheet')) $('setsheet').hidden = true; });
@@ -193,5 +277,5 @@ const VDOC = (() => {
     if (document.body.dataset.tab === 'docs') draw();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, open: imOpen, state: () => ({L, REM, SVC})};
+  return {draw, group, guess, cites, affected, project, open: imOpen, state: () => ({L, REM, SVC})};
 })();

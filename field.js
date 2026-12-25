@@ -730,3 +730,108 @@ const VF = (() => {
   return {dropPhoto: r => { add(r.day, r.item, r.stage, 'photo:' + r.id, ''); del('blobs', r.id).catch(() => {}); settle(r.day, r.item, r.stage); keep(); sync(); },      // a photo just added from the diary, taken back (Undo)
     dayChecks, dayPut, pdfjs, unremove, saveWait, saveWaits, settle, noteOf: (d, item, s) => (R.cur[`${d}|${item}|${s}|note`] || {}).v || '', waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, cardRow, cardKey, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, newBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).some(x => x.status !== 'cancelled'), stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
+
+// ---- VLimit: the same text as engine/limits.js, which is the source (tests/limits_check.js keeps the two equal; change it there, then copy) ----
+/*VLIMIT-BEGIN*/
+/* VLimit (12/25/26): the limit a Measure row states, whether a measured value meets it, and what the row can add to a quantity.
+   One source: this file. The diagram page gets it from make_viewer.py; the app carries the same text in app/field.js (tests/limits_check.js
+   keeps the two equal). No project data, no DOM.
+
+   A Measure row is one numbered dimension of the drawing: its value as drawn ("4″ min", "1′-3″", "0.35′ max", "2.00′ ± 0.05′") and what
+   it is. The limit is read from those words only. Nothing is invented: a dimension with no "min", "max" or "±" has no tolerance in the
+   contract words on the row, so a measured value is only compared with the plan ("¼″ more than plan"), never judged. */
+var VLimit = (function () {
+  var FR = {'¼': '1/4', '½': '1/2', '¾': '3/4', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8'};
+  function plain(t) { return String(t == null ? '' : t).replace(/<[^>]+>/g, ' ').replace(/[¼½¾⅛⅜⅝⅞]/g, function (c) { return ' ' + FR[c]; }).replace(/[’']/g, '′').replace(/[”"]/g, '″'); }
+  function num(t) {      // "4 1/4", "1/2", "4.25" -> number, else NaN
+    var m = /^\s*(\d+(?:\.\d+)?)?\s*(?:(\d+)\s*\/\s*(\d+))?\s*$/.exec(t); if (!m || (m[1] === undefined && m[2] === undefined)) return NaN;
+    return (m[1] ? +m[1] : 0) + (m[2] ? +m[2] / +m[3] : 0);
+  }
+  /* every length in a text, in feet: {n, u} with u = 'fi' (feet-inches), 'f' (feet), 'i' (inches); i = where it starts */
+  function lens(t) {
+    t = plain(t); var re = /(\d+(?:\.\d+)?)\s*′\s*-?\s*(\d+(?:\.\d+)?(?:\s+\d+\s*\/\s*\d+)?|\d+\s*\/\s*\d+)\s*″|(\d+(?:\.\d+)?)\s*′|(\d+(?:\.\d+)?(?:\s+\d+\s*\/\s*\d+)?|\d+\s*\/\s*\d+)\s*″/g, m, o = [];
+    while ((m = re.exec(t))) o.push(m[1] !== undefined ? {n: +m[1] + num(m[2]) / 12, u: 'fi', i: m.index, e: m.index + m[0].length} : m[3] !== undefined ? {n: +m[3], u: 'f', i: m.index, e: m.index + m[0].length} : {n: num(m[4]) / 12, u: 'i', i: m.index, e: m.index + m[0].length});
+    return o;
+  }
+  /* A limit word counts only right beside its length: "at least 6″", "6″ min", "not more than 12″", "12″ max", "within 0.05′". "8″ loose lift, compacted to at
+     least 95%" states no limit on the 8″. Returns 'min', 'max' or '' for the length at T[a.i..a.e]. */
+  var B_MIN = /(at least|not less than|no less than|minimum(?: of)?|min\.?|≥)\s*$/i, B_MAX = /(at most|not more than|no more than|not to exceed|shall not exceed|must not exceed|maximum(?: of)?|max\.?|within|up to|≤)\s*$/i,
+      A_MIN = /^\s*,?\s*\(?(min\.?|minimum|or more|or greater)(?![a-z])/i, A_MAX = /^\s*,?\s*\(?(max\.?|maximum|or less)(?![a-z])/i;
+  function beside(T, a) { var b = T.slice(Math.max(0, a.i - 26), a.i), f = T.slice(a.e, a.e + 16), mn = B_MIN.test(b) || A_MIN.test(f), mx = B_MAX.test(b) || A_MAX.test(f); return mn === mx ? '' : mn ? 'min' : 'max'; }
+  /* The limit of a row. value = the dimension as drawn; words = the rest of the row.
+     {kind: 'min' | 'max' | 'tol' | 'range' | 'plan', n (feet), u, tol, lo, hi} or null when the row gives no length. */
+  function of(value, words) {
+    var V = plain(value), L = lens(V), W = plain(words || ''), inW = false; if (!L.length) { L = lens(W); V = W; inW = true; if (!L.length) return null; }
+    var a = L[0], o = {kind: 'plan', n: a.n, u: a.u}, k, i, WL;
+    var pm = /±\s*([^,;()]*?[′″])/.exec(V) || (inW ? null : /^\s*±\s*([^,;()]*?[′″])/.exec(W)), tl = pm ? lens(pm[1])[0] : null;
+    if (tl) { o.kind = 'tol'; o.tol = tl.n; return o; }
+    if (L.length > 1 && L[1].n > a.n && /^\s*(to|–|-)\s*$/.test(V.slice(a.e, L[1].i))) { o.kind = 'range'; o.lo = a.n; o.hi = L[1].n; return o; }
+    k = beside(V, a); if (k) { o.kind = k; return o; }
+    if (inW) return o;
+    if (A_MIN.test(W) !== A_MAX.test(W)) { o.kind = A_MIN.test(W) ? 'min' : 'max'; return o; }      // "<b>4″</b> min. cover": the word follows the value drawn
+    for (WL = lens(W), i = 0; i < WL.length; i++) if (Math.abs(WL[i].n - a.n) < 0.0026) { k = beside(W, WL[i]); if (k) { o.kind = k; return o; } }      // the words repeat the length with its limit: "scarify at least 6″"
+    return o;
+  }
+  /* What the inspector typed, in feet, read in the unit of the row: 4 1/4 on an inch row is 4¼″, 0.35 on a feet row is 0.35′,
+     1-10 or 1 10 on a feet-inch row is 1′-10″. Units typed win (4.25", 1'-10", 22 in, 1.5 ft). null when it cannot be read as a length. */
+  function read(text, lim) {
+    var t = plain(text).replace(/\b(inches|inch|in)\b\.?/gi, '″').replace(/\b(feet|foot|ft)\b\.?/gi, '′').trim(); if (!t) return null;
+    var L = lens(t); if (L.length) return L[0].n;
+    var u = lim ? lim.u : 'f', m, x;
+    if (u === 'fi' && (m = /^(\d+)\s*[- ]\s*(\d+(?:\.\d+)?(?:\s+\d+\s*\/\s*\d+)?)$/.exec(t))) return +m[1] + num(m[2]) / 12;
+    x = num(t); if (isNaN(x)) return null;
+    if (u === 'i') return x / 12; if (u === 'f') return x;
+    var ref = lim ? (lim.kind === 'range' ? lim.lo : lim.n) : 0, near = function (v) { return ref > 0 && Math.abs(v - ref) <= ref * 0.5; };      // a bare number on a feet-inch row: feet or inches, whichever is near the plan
+    return near(x) && !near(x / 12) ? x : near(x / 12) && !near(x) ? x / 12 : null;
+  }
+  function frac(x) {      // inches to the nearest 1/16, as 4¼ or 4 3/16
+    var s = Math.round(x * 16), w = Math.floor(s / 16), r = s - w * 16, g = function (a, b) { return b ? g(b, a % b) : a; }, d = r ? g(r, 16) : 1, k = r / d + '/' + 16 / d, U = {'1/4': '¼', '1/2': '½', '3/4': '¾'};
+    return r ? (w ? w : '') + (U[k] || (w ? ' ' : '') + k) : String(w);
+  }
+  /* a length in the row's own unit: 'i' 4¼″, 'f' 0.35′, 'fi' 1′-10″ */
+  function fmt(ft, u) {
+    if (u === 'f') return (Math.round(ft * 100) / 100).toFixed(2) + '′';
+    var s = Math.round(ft * 12 * 16), f = Math.floor(s / 192), inch = (s - f * 192) / 16;
+    if (u === 'i' || (u !== 'fi' && ft < 1)) return frac(s / 16) + '″';
+    return f + '′-' + frac(inch) + '″';
+  }
+  function diff(ft, u) { return u === 'f' ? fmt(ft, 'f') : ft * 12 >= 12 && u === 'fi' ? fmt(ft, 'fi') : frac(ft * 12) + '″'; }
+  /* {s, d}: s = 'meets' | 'under' | 'over' (a stated limit) or 'same' | 'more' | 'less' (compared with the plan only); d = the difference in feet */
+  function judge(lim, ft) {
+    if (!lim || ft == null || isNaN(ft)) return null; var e = lim.u === 'f' ? 0.0049 : 0.0026, d;
+    if (lim.kind === 'min') return ft >= lim.n - e ? {s: 'meets', d: ft - lim.n} : {s: 'under', d: lim.n - ft};
+    if (lim.kind === 'max') return ft <= lim.n + e ? {s: 'meets', d: lim.n - ft} : {s: 'over', d: ft - lim.n};
+    if (lim.kind === 'range') return ft < lim.lo - e ? {s: 'under', d: lim.lo - ft} : ft > lim.hi + e ? {s: 'over', d: ft - lim.hi} : {s: 'meets', d: 0};
+    if (lim.kind === 'tol') { d = ft - lim.n; return Math.abs(d) <= lim.tol + e ? {s: 'meets', d: Math.abs(d)} : d < 0 ? {s: 'under', d: -d - lim.tol} : {s: 'over', d: d - lim.tol}; }
+    d = ft - lim.n; return Math.abs(d) <= e ? {s: 'same', d: 0} : d > 0 ? {s: 'more', d: d} : {s: 'less', d: -d};
+  }
+  /* The line under a measured value: {c: 'ok' | 'no' | 'pl', t}. Always says how the value was read, so a misread is seen. null = nothing to say. */
+  function say(lim, text) {
+    if (!lim) return null; var ft = read(text, lim), j = judge(lim, ft); if (!j) return null; var as = fmt(ft, lim.u), by = diff(j.d, lim.u);
+    if (j.s === 'meets') return {c: 'ok', t: as + ' · Meets'};
+    if (j.s === 'under') return {c: 'no', t: as + ' · Under by ' + by};
+    if (j.s === 'over') return {c: 'no', t: as + ' · Over by ' + by};
+    if (j.s === 'same') return {c: 'ok', t: as + ' · As drawn'};
+    return {c: 'pl', t: as + ' · ' + by + (j.s === 'more' ? ' more' : ' less') + ' than plan'};
+  }
+  /* What a row measures, for a quantity: 'd' thickness, 'w' width, 'l' length, or null. Only when the words say so plainly. */
+  function role(words) {
+    var t = plain(words).toLowerCase();
+    var d = /\bthick(ness)?\b/.test(t), w = /\b(wide|width)\b/.test(t), l = /\b(long|length)\b/.test(t);
+    return d + w + l === 1 ? (d ? 'd' : w ? 'w' : 'l') : null;
+  }
+  /* Quantity from verified rows. rows = [{role, ft}] (ticked rows only: the measured value, else the plan value); len = the stage's
+     length in feet from its Begin and End (0 when not set; a ticked length row is used then).
+     {v, u, math} or null. Two ticked rows with the same role, or nothing but a length, give no quantity (it would be a guess). */
+  function qty(rows, len) {
+    var by = {}, i, r; for (i = 0; i < rows.length; i++) { r = rows[i]; if (!r.role || !(r.ft > 0)) continue; if (by[r.role] !== undefined) return null; by[r.role] = r.ft; }
+    var L = len > 0 ? len : by.l; if (!(L > 0) || (by.w === undefined && by.d === undefined)) return null;
+    var f = function (x, n) { return (Math.round(x * Math.pow(10, n)) / Math.pow(10, n)).toFixed(n); }, m = f(L, 0) + ' ft';
+    if (by.w !== undefined && by.d !== undefined) return {v: L * by.w * by.d / 27, u: 'CY', math: m + ' × ' + f(by.w, 2) + ' ft × ' + f(by.d, 2) + ' ft ÷ 27'};
+    if (by.w !== undefined) return {v: L * by.w / 9, u: 'SY', math: m + ' × ' + f(by.w, 2) + ' ft ÷ 9'};
+    return null;      // a thickness alone has no area to go with
+  }
+  return {lens: lens, of: of, read: read, judge: judge, say: say, fmt: fmt, role: role, qty: qty};
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = VLimit;
+/*VLIMIT-END*/
