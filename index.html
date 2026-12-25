@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="3cd1dbaf8eff">
+<meta name="vc-build" content="c2e10c9a9c9b">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -100,6 +100,9 @@ body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[dat
 .isw .t{font-weight:600;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}.isw .l,.isw .hit{font-size:13.5px;color:var(--muted);line-height:1.35;font-variant-numeric:tabular-nums}
 .rfb{background:none;border:1px solid var(--accent);border-radius:999px;padding:0 9px;min-height:28px;font:inherit;font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer;white-space:nowrap;position:relative}.rfb::after{content:"";position:absolute;inset:-9px -4px}
 .isa{flex:none;display:flex;align-items:center;gap:8px;padding:8px 0;max-width:56%}.isa:empty{display:none}.isa .ago{color:var(--muted);font-size:18px}.btn.bld{border-color:var(--ok);color:var(--ok);font-weight:600;white-space:nowrap;min-height:36px;padding:6px 10px;font-size:13.5px}.wt{background:none;border:0;padding:4px 0;font:inherit;font-size:12.5px;color:var(--muted);text-align:right}button.wt{text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
+.issw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);margin:2px 0 8px}.issw button{background:none;border:0;border-left:1px solid var(--line);min-height:40px;padding:4px 2px;font:inherit;font-size:13.5px;font-weight:500;color:inherit;cursor:pointer}.issw button:first-child{border-left:0}.issw button[aria-pressed="true"]{background:var(--btn);color:#fff}
+.isnr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin:0 0 6px}.isnr i{width:10px;height:10px;border-radius:3px;border:1.5px dashed var(--muted);box-sizing:border-box}.isfo .isarea{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.isarea .ise{font-weight:400;white-space:nowrap}.isnw{margin-top:14px}
+#vt b{display:block;font-weight:600;font-size:15px;line-height:1.2}#vt small{display:block;font-size:12.5px;font-weight:400;line-height:1.3;color:#c9d6e3;font-variant-numeric:tabular-nums}body:not(.vsheet) #vhist{display:none}
 .cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
 #upbar{position:fixed;left:12px;right:12px;bottom:calc(76px + var(--tabpad));z-index:6;background:var(--navy);color:#fff;border-radius:10px;padding:8px 8px 8px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;font-size:15px}
 #upbar[hidden],#upbar button[hidden]{display:none}
@@ -309,7 +312,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #empty{display:none;color:var(--muted)}
 </style>
 <section class="tab" id="t-diagrams" aria-labelledby="h-items">
-  <div class="ish"><h2 id="h-items">Diagrams</h2><button type="button" class="isadd" id="rqbtn" aria-label="New diagram" style="display:none">+</button></div>
+  <div class="ish"><h2 id="h-items">Diagrams</h2></div>
   <label class="sr" for="q">Search diagrams</label>
   <input class="txt" style="flex:none" id="q" type="search" placeholder="Item, station, sheet (D-23) or bid item" autocomplete="off">
   <div id="isq" hidden></div>
@@ -571,7 +574,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=be850294d492"></script>
-<script src="field.js?v=f75beb06231e"></script>
+<script src="field.js?v=c56bbf358227"></script>
 <script src="diary.js?v=9626253a6d11"></script>
 <script src="docs.js?v=4fe92c1239ee"></script>
 <script>
@@ -979,13 +982,19 @@ function openCard(day, item, stage) { CARD = {day, item, stage}; TAB = 'daily'; 
 // (user, 12/24/26: "On the bottom only show a feature button for Full Diagram. When Full Diagrams are opened never show field photos keep everything organized the same way as the stage sheet"):
 // the whole diagram, every stage in the same order as the stage sheet (title, drawing, Measure, Observe and witness) with its other views, note, references and RFI points, and no field photo
 // anywhere: no collage, no Photos switch, and the photo the diagram itself was built from (#photo) is left out too. The RFI point count is no longer on the button; the points are at their stage in the full diagram.
-let FOC = false;
+// Since 12/25/26 the full diagram is only read (user: "I want this section to only be full construction item diagrams for a particular segment the stage sheets will only be filed in the
+// report section of this application"; after the drawn screens, "Proceed with this implementation"): no tick box, no measured value, no count, no Note, no QS quantity and no History in it,
+// from the Diagrams tab or from this button. All of those are on the stage sheet (Daily Diary, Work). Under the full diagram's rows: "Next: Stage N".
+let FOC = false, HEADS = () => {};      // HEADS: the Measure and Observe headings of the stage on screen, with their counts on a stage sheet only
 function focusDraw(d, w, s) {
-  d.body.classList.toggle('vc-focus', FOC); let b = d.getElementById('vc-all'); if (!b) { b = d.createElement('button'); b.type = 'button'; b.id = 'vc-all'; b.className = 'vc-btn alt'; d.getElementById('checks').parentNode.after(b); b.onclick = () => { FOC = false; const p = d.getElementById('vc-photos'); if (p) p.remove(); focusDraw(d, w, w.CIDV.state().st); w.scrollTo(0, 0); }; }
+  d.body.classList.toggle('vc-focus', FOC); document.body.classList.toggle('vsheet', FOC); let b = d.getElementById('vc-all'); if (!b) { b = d.createElement('button'); b.type = 'button'; b.id = 'vc-all'; b.className = 'vc-btn alt'; (d.getElementById('vc-card') || d.getElementById('checks').parentNode).after(b); b.onclick = () => { FOC = false; const p = d.getElementById('vc-photos'); if (p) p.remove(); focusDraw(d, w, w.CIDV.state().st); w.scrollTo(0, 0); }; }
   b.textContent = 'Full Diagram';
+  let n = d.getElementById('vc-next'); if (!n) { n = d.createElement('button'); n.type = 'button'; n.id = 'vc-next'; n.className = 'vc-btn'; b.after(n); n.onclick = () => { const t = w.CIDV.state().st + 1; if (t < w.B.stages.length) { w.CIDV.go(t); w.scrollTo(0, 0); } }; }
+  const last = s >= w.B.stages.length - 1; n.hidden = last; n.textContent = last ? '' : `Next: Stage ${s + 2} ›`;
+  HEADS();
 }
 function showDay(d) { DAY = d; CV = dOf(d); CFOLD = true; LOPEN = ''; PART = 'sheet'; if (location.hash === '#daily') route(); else location.hash = 'daily'; }
-function openItem(key, stage, card) { FOC = !!card; if (!card) CARD = null; location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
+function openItem(key, stage, card) { FOC = !!card; if (!card) CARD = null; document.body.classList.toggle('vsheet', FOC); location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
 for (const id of ['work', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
 wireBig(); wireIn();
 $('addsheet').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
@@ -1022,7 +1031,7 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (x.big) return openBig(x.big, c);
   if (x.card || x.sheet || x.attach || x.rqs || x.stop || x.again || x.rqadd || x.join || x.rm) return VF.cardClick(c); if (x.map) return VF.openMap(x.map);
   if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
-$('rqbtn').addEventListener('click', () => typeOpen()); $('rqbtn2').addEventListener('click', () => VF.request()); $('fcopen').addEventListener('click', () => VF.history());
+$('rqbtn2').addEventListener('click', () => VF.request()); $('fcopen').addEventListener('click', () => VF.history());
 $('vhist').addEventListener('click', () => { const k = $('frame').dataset.key; if (k) VF.history(k); });
 
 // ---- Diagrams: search covers the title, location, type, stage names, references (sheets, Std Plans, spec sections) and bid items ----
@@ -1081,12 +1090,12 @@ function isRows() {      // every item: the diagrams the app holds, the stored i
 const ISM = {built: 'Built', building: 'Building', not: 'Not built'}, isMark = k => `<i class="ism m-${k}" aria-hidden="true">${k === 'built' ? '✓' : ''}</i><span class="sr">${ISM[k]}. </span>`;
 function isBar(q, w) {      // how far a build is, from how long builds of its kind have taken; nothing for one that waits
   if (!q || !/^(about|taking)/.test(w)) return ''; const p = (Date.now() - (q.t0 || q.at)) / 60000 / VF.est(q.fast); return `<div class="ispb" aria-hidden="true"><i style="width:${Math.round(Math.min(.95, Math.max(.04, p)) * 100)}%"></i></div>`; }
-function isRow(r, h) {
+function isRow(r, h, bare) {      // bare: the build time is said once on the area line, so the button reads Build
   const w = r.state === 'building' ? isWait(r) : '';
   const body = `<span class="t">${esc(r.title)}</span>${r.sub ? `<span class="l">${staHTML(r.sub)}</span>` : ''}${h && h.t ? `<span class="hit">${esc(h.t)}</span>` : ''}${r.state === 'building' ? `<span class="l" data-run>${esc(['Building', w].filter(Boolean).join(' · '))}</span>` : r.stopped ? '<span class="l">Stopped</span>' : ''}`;
   const main = r.it ? `<button type="button" class="isw" data-key="${esc(r.key)}" data-stage="${h && h.s !== undefined ? h.s : 0}">${body}</button>` : `<div class="isw"${r.state === 'building' ? ' tabindex="0" aria-keyshortcuts="Delete"' : ''}>${body}</div>`;
-  const act = r.state === 'not' && VF.on() ? `<button type="button" class="btn alt sm bld" data-ask="${esc(r.ask[0])}" data-asks="${esc(r.ask[1])}">Build · ${VF.est(r.st && r.st.state === 'ready')} min</button>` : r.rq && r.rq.status === 'needs info' ? '<button type="button" class="btn alt sm" data-rqs1="1">Answer</button>' : '', stop = r.state !== 'building' || !VF.on() ? '' : r.rq ? (r.rq.status === 'waiting for Mac' ? '' : r.rq.id) : '';
-  const row = `<div class="isr${r.it ? ' go' : ''}">${isMark(r.state)}<div class="isc">${main}</div><span class="isa">${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}${r.it ? '<span class="ago" aria-hidden="true">›</span>' : ''}</span>${isBar(r.rq, w)}</div>`;
+  const act = r.state === 'not' && VF.on() ? `<button type="button" class="btn alt sm bld" data-ask="${esc(r.ask[0])}" data-asks="${esc(r.ask[1])}">Build${bare ? '' : ` · ${VF.est(r.st && r.st.state === 'ready')} min`}</button>` : r.rq && r.rq.status === 'needs info' ? '<button type="button" class="btn alt sm" data-rqs1="1">Answer</button>' : '', stop = r.state !== 'building' || !VF.on() ? '' : r.rq ? (r.rq.status === 'waiting for Mac' ? '' : r.rq.id) : '';
+  const row = `<div class="isr${r.it ? ' go' : ''}">${r.state === 'not' ? '<span class="sr">Not built. </span>' : isMark(r.state)}<div class="isc">${main}</div><span class="isa">${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}${r.it ? '<span class="ago" aria-hidden="true">›</span>' : ''}</span>${isBar(r.rq, w)}</div>`;
   return stop ? `<div class="swx" data-sw="is:${esc(stop)}">${row}<button type="button" class="swr" data-stop="${esc(stop)}" data-stopt="${esc(r.title)}">Remove</button></div>` : row;
 }
 const isGrp = l => `<div class="isg">${l.join('')}</div>`;
@@ -1097,14 +1106,15 @@ function draw() {
   queueMicrotask(swShow);      // a row swiped open stays open
   const q = $('q').value.trim().toLowerCase();
   $('isq').innerHTML = VF.runHTML(); $('isq').hidden = !$('isq').innerHTML;      // every build, waiting or running, always at the top (user, 12/24/26)
-  $('empty').style.display = 'none'; $('rqbtn').style.display = VF.on() ? 'inline-flex' : 'none';
+  $('empty').style.display = 'none'; $('q').placeholder = VF.on() ? 'Search or add an item' : 'Item, station, sheet (D-23) or bid item';      // one box: the search also adds an item (New item, last row of a search)
   const rows = isRows();
   if (q) {      // search looks through every item
     const named = r => r.title.toLowerCase().includes(q) ? 2 : r.sub.toLowerCase().includes(q) ? 1 : 0, top = new Set(rows.filter(named).map(r => r.type));      // items whose own name or station matches come first
     let h = ''; for (const t of [...new Set(rows.map(r => r.type))].sort((a, b) => top.has(b) - top.has(a) || famName(a).localeCompare(famName(b)))) {
       const vis = rows.filter(r => r.type === t).map(r => [r, r.it ? hit(r.it, q) : (r.title + ' ' + r.sub + ' ' + r.rf.map(x => x[0]).join(' ')).toLowerCase().includes(q) ? '' : null]).filter(([, m]) => m !== null).sort(([a], [b]) => named(b) - named(a));
       if (vis.length) h += `<p class="isarea">${esc(famName(t))}</p>${isGrp(vis.map(([r, m]) => isRow(r, m)))}`; }
-    $('list').innerHTML = h; $('empty').style.display = h ? 'none' : 'block'; return;
+    const add = VF.on() ? `<div class="isg isnw"><button type="button" class="isf" data-new="1"><span>New item “${esc($('q').value.trim())}”</span><i aria-hidden="true">›</i></button></div>` : '';      // the last row of every search: the New item form of Verify with the typed name (the + beside the title is gone, 12/25/26)
+    $('list').innerHTML = h + add; $('empty').style.display = h || add ? 'none' : 'block'; return;
   }
   // Every item type: its picture and name. The picture is the 3D drawing of the final stage of one of the type's own diagrams (user, 12/24/26: "makesure the thumbnail always
   // matches the schematic of the final construction item stage in 3d view"): the first built one south to north, drawn from the diagram itself (s3Fill), so a rebuilt diagram
@@ -1115,15 +1125,17 @@ function draw() {
   s3Fill($('list'));
 }
 const TYPEICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>';
-function famHTML(rows, at) {      // the open type: its bar (Built, Building, Not built; a tap on a name filters) and its items south to north under cross-street headings, in the same rows
+function famHTML(rows, at) {      // the open type: its bar, the switch Built | Building | Not built (one is always on), and that state's items south to north under cross-street headings
+  // Design of 12/25/26 (user: "Proceed with this implementation"): the three names were a colour legend that also filtered, which nothing showed; they are one switch now, kept as he left it
+  // (PREF isf). A Not built row has no ring in front (it looked like a tick box) and a small Build button; the build time is said once on the area line when it is the same for the area.
   const mine = rows.filter(r => r.type === FAM), read = !!(STATUS && STATUS.types.some(t => t.type === FAM)), n = k => mine.filter(r => r.state === k).length, C = [['built', n('built')], ['building', n('building')], ['not', n('not')]];
-  const bar = `<div class="isst"><div class="isbar" aria-hidden="true">${C.filter(c => c[1]).map(([k, v]) => `<i class="b-${k}" style="flex:${v}"></i>`).join('')}${read ? '' : `<i class="b-open" style="flex:${Math.max(3, mine.length)}"></i>`}</div><div class="isk">${C.map(([k]) => `<button type="button" data-f="${k}" aria-pressed="${ISF === k}"><i class="b-${k}"></i>${ISM[k]}</button>`).join('')}${read ? '' : '<span><i class="b-open" style="border-radius:3px"></i>Plans not read</span>'}</div></div>`;
-  const show = mine.filter(r => !ISF || r.state === ISF), G = new Map();
+  const sv = PREF.get('isf', ''), F = ISF || (sv && n(sv) ? sv : n('built') ? 'built' : n('building') ? 'building' : 'not');
+  const bar = `<div class="isst"><div class="isbar" aria-hidden="true">${C.filter(c => c[1]).map(([k, v]) => `<i class="b-${k}" style="flex:${v}"></i>`).join('')}${read ? '' : `<i class="b-open" style="flex:${Math.max(3, mine.length)}"></i>`}</div><div class="issw" role="group" aria-label="Show">${C.map(([k]) => `<button type="button" data-f="${k}" aria-pressed="${F === k}">${ISM[k]}</button>`).join('')}</div>${read ? '' : '<p class="isnr"><i></i>Plans not read</p>'}</div>`;
+  const show = mine.filter(r => r.state === F), G = new Map();
   for (const r of show.sort((a, b) => at(a) - at(b) || a.title.localeCompare(b.title, undefined, {numeric: true}))) { const s = sOrd(r), g = s == null || !GPS ? (r.line && r.line !== 'A' ? 'Ramps' : 'Other') : GPS.areaOf(s); if (!G.has(g)) G.set(g, []); G.get(g).push(r); }
-  const fold = !ISF && show.some(r => r.state === 'not');      // the list is the diagrams; items with none yet are behind one line at the end (a tap lists them with their Build buttons)
   let h = bar;
-  for (const [g, l] of G) { const v = fold ? l.filter(r => r.state !== 'not') : l; if (v.length) h += `<p class="isarea" data-area="${esc(g)}">${esc(g)}</p>${v.map(r => isRow(r)).join('')}`; }
-  if (fold) h += `<button type="button" class="isf" data-f="not"><span>Not built</span><i aria-hidden="true">›</i></button>`;
+  for (const [g, l] of G) { const e = F === 'not' && VF.on() ? [...new Set(l.map(r => VF.est(r.st && r.st.state === 'ready')))] : [], one = e.length === 1;
+    h += `<p class="isarea" data-area="${esc(g)}"><span>${esc(g)}</span>${one ? `<span class="ise">about ${e[0]} min each</span>` : ''}</p>${l.map(r => isRow(r, null, one)).join('')}`; }
   if (!show.length) h += '<p class="hint">None right now.</p>';
   return h;
 }
@@ -1176,8 +1188,8 @@ function readyNear(ll) {      // the one item with stored facts and no diagram t
 $('runs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 $('isq').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 $('list').addEventListener('click', e => {
-  const c = k => e.target.closest(k), fm = c('[data-fam]'); if (fm) return openFam(fm.dataset.fam);
-  const k = c('[data-f]'); if (k) { ISF = ISF === k.dataset.f ? '' : k.dataset.f; draw(); if (!k.closest('.isst')) { const head = [...$('list').querySelectorAll('[data-fam]')].find(e => e.dataset.fam === FAM); if (head) head.scrollIntoView({block: 'start'}); } return; }
+  const c = k => e.target.closest(k), fm = c('[data-fam]'); if (fm) return openFam(fm.dataset.fam); if (c('[data-new]')) return typeNew($('q').value.trim());
+  const k = c('[data-f]'); if (k) { ISF = k.dataset.f; PREF.set('isf', ISF); draw(); return; }      // the switch: one of the three is always on, and it stays as he left it
   const rf = c('[data-rfi]'); if (rf) return rfiItem(rf.dataset.rfi); if (c('[data-rqs1]')) return VF.request(); const ap = c('[data-rqadd]'); if (ap) return VF.waitPage(ap.dataset.rqadd); const sp = c('[data-stop]'); if (sp) return VF.stopAsk(sp.dataset.stop, sp.dataset.stopt);
   const a = c('[data-ask]'); if (a) { a.disabled = true; const s = stFor(a.dataset.ask); (s && s.state === 'ready' ? VF.fastBuild(s) : VF.askBuild(a.dataset.ask, a.dataset.asks)).then(draw).catch(() => { a.disabled = false; }); return; }
   const b = c('.isw[data-key]') || (c('.isr.go') && !c('button') ? c('.isr.go').querySelector('.isw[data-key]') : null); if (b) { FAMY = scrollY; openItem(b.dataset.key, b.dataset.stage === undefined ? -1 : +b.dataset.stage); }      // the whole row of a built item opens it, its › included
@@ -1192,7 +1204,7 @@ addEventListener('claude:export', e => e.detail.setRows('#list', ITEMS.map(i => 
 function route() {
   const m = location.hash.match(/^#item-([^/]+)(?:\/s(\d+)|\/check)?$/), it = m && ITEMS.find(i => i.key === m[1]);
   if (it) {
-    const want = m[2] ? +m[2] - 1 : -1, f = $('frame'); $('vt').textContent = it.title; document.body.classList.add('viewing');
+    const want = m[2] ? +m[2] - 1 : -1, f = $('frame'); { const m = isMade(it); $('vt').innerHTML = `<b>${esc(m.title)}</b>${m.sub ? `<small>${staHTML(m.sub)}</small>` : ''}`; } document.body.classList.add('viewing');
     if (f.dataset.key !== it.key || f.dataset.file !== it.file) { f.dataset.key = it.key; f.dataset.file = it.file; f.removeAttribute('src'); f.onload = () => enhance(it, want); itemURL(it).then(u => { if (f.dataset.key === it.key) f.src = u; }).catch(() => { if (it.cloud) { f.dataset.key = ''; f.srcdoc = '<p style="font:16px system-ui;padding:24px">This diagram is not saved on this phone yet. Open it once with signal.</p>'; f.onload = null; } }); }
     else if (want >= 0) goStage(want);
     return;
@@ -1204,7 +1216,10 @@ function route() {
   drawWork(); if (TAB === 'diagrams') draw(); if (TAB === 'docs') VDOC.draw(); scrollTo(0, was && TAB === 'diagrams' ? FAMY : 0); fitVerify();
 }
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tab === 'diagrams' && TAB === 'diagrams' && FAM) closeFam(); location.hash = b.dataset.tab; });
-$('back').addEventListener('click', () => { location.hash = TAB; });
+$('back').addEventListener('click', () => {      // from the full diagram that a stage sheet opened, Back is that stage sheet again; otherwise the tab
+  let w = null; try { w = $('frame').contentWindow; } catch (e) {}
+  if (CARD && !FOC && w && w.CIDV && $('frame').dataset.key === CARD.item) { FOC = true; document.body.classList.add('vsheet'); return goStage(CARD.stage); }
+  location.hash = TAB; });
 addEventListener('hashchange', route);
 
 // ---- Every number on a Measure row is one dimension of the drawing (user, 12/24/26, on DS 147 Stage 6, where one row carried ①② with three values and ③ was a row of its own:
@@ -1260,9 +1275,9 @@ function enhance(it, want) {
   const css = d.createElement('style'); css.id = 'vc-style';
   css.textContent = `#ttl{display:none}.wrap{padding-bottom:56px!important}header{padding-top:10px!important}.row{align-items:flex-start}.row>div{flex:1;min-width:0}
 .vc-cb{width:24px;height:24px;flex:none;margin:0 0 0 6px;accent-color:#16324f}.row.vc-on{background:#eef3f9}
-.vc-mv{display:block;width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #cfd6de;border-radius:8px;padding:8px 10px;font:inherit;min-height:40px;background:#fff;color:inherit}
+.vc-mv{flex:none;width:88px;box-sizing:border-box;margin:0 0 0 8px;border:1px solid #cfd6de;border-radius:8px;padding:8px;font:inherit;min-height:40px;background:#fff;color:inherit}
 .vc-fold{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;border-top:1px solid #eef0f3;padding:12px 0;margin:8px 0 0;font:inherit;font-size:13px;font-weight:700;color:var(--navy);cursor:pointer;text-align:left;min-height:44px;box-sizing:border-box}
-.vc-fold::after{content:"▸";font-size:15px}.vc-open.vc-fold::after{content:"▾"}
+.vc-fold::after{content:"›";font-size:19px;font-weight:400;line-height:1;color:#8a96a3;transition:transform .12s}.vc-open.vc-fold::after{transform:rotate(90deg)}
 .row.vc-obs{display:none}.vc-obs-open .row.vc-obs{display:flex}
 .vc-ref{display:none!important}.vc-refs-open .lbl.vc-ref,.vc-refs-open #bids.vc-ref,.vc-refs-open #vc-sheets.vc-ref{display:block!important}.vc-refs-open #refs.vc-ref{display:flex!important}
 #vc-card textarea{width:100%;box-sizing:border-box;border:1px solid #cfd6de;border-radius:8px;padding:10px;font:inherit;min-height:64px;background:#fff;color:inherit}
@@ -1275,7 +1290,7 @@ function enhance(it, want) {
 .vpi{position:relative;height:160px;padding:0;border:0;border-radius:9px;overflow:hidden;background:#dde3ea;cursor:pointer;font:inherit;color:inherit}.vpi img{width:100%;height:100%;object-fit:contain;display:block}.vpi span{position:absolute;left:6px;bottom:6px;background:rgba(15,25,38,.82);color:#fff;border-radius:6px;padding:2px 7px;font-size:12.5px}
 #vc-qty b{font-weight:700}#vc-qty .qn{font-size:27px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}#vc-qty .qs{font-size:13.5px;color:#5d6b7a}#vc-qty .qr{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;padding:4px 0}#vc-qty .qr span:first-child{color:#5d6b7a;flex:none}#vc-qty .qr span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}#vc-qty .qc{border-top:1px solid #dde3ea;border-bottom:1px solid #dde3ea;margin:8px 0 6px;padding:4px 0}#vc-qty .qe+.qe{border-top:1px solid #dde3ea;margin-top:10px;padding-top:10px}
 .vpa{border:2px solid var(--navy);background:none;color:var(--navy);font-weight:600;font-size:14.5px;display:flex;flex-direction:column;align-items:center;justify-content:center}.vpa b{font-size:25px;line-height:1;font-weight:500}.vpo{width:100%;margin-top:10px}.vps{font-size:14px;color:#5d6b7a;margin-top:8px}
-#vc-rfi details{border:1px solid #e0b4b0;background:#fdf3f2;color:#8c1d18;border-radius:9px;padding:0 12px;margin:8px 0;font-size:14.5px;line-height:1.45}#vc-rfi summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}#vc-rfi details>div{padding:0 0 12px;color:#3a2422}
+#vc-rfi details{border:1px solid #f0c9a0;background:#fdf2e6;color:#8a4708;border-radius:9px;padding:0 12px;margin:8px 0;font-size:14.5px;line-height:1.45}#vc-rfi summary{font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}#vc-rfi summary::-webkit-details-marker{display:none}#vc-rfi summary::after{content:"›";font-size:19px;font-weight:400;line-height:1;transition:transform .12s}#vc-rfi details[open] summary::after{transform:rotate(90deg)}#vc-rfi details>div{padding:0 0 12px;color:#3a2a1a}
 #vc-sheets{padding:4px 0 10px}.vc-shl{font-size:12px;font-weight:700;color:#5d6b7a;margin:6px 0}.vc-sh{background:#fff;border:1px solid var(--navy);color:var(--navy);border-radius:8px;padding:8px 12px;margin:0 6px 6px 0;font:inherit;font-size:14px;font-weight:500;min-height:40px;cursor:pointer}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--navy:#0f2338;--ink:#e8edf2;--mut:#9aa8b6;--line:#2c3a48;--bg:#111a23;--card:#19242f;--red:#ff8076;--org:#f08a3c;--grn:#6fd08c;--pur:#c9adee}
 .strip button,.nav button,.tabs button,.seg button,.used button,#sheet .h button{background:var(--card);color:var(--ink)}.strip button.done{background:#23364a;border-color:#35506b}
@@ -1286,9 +1301,16 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
 .chips button{border-color:#2f5a3a;background:#1d3524;color:#a5e3b3}.leg{color:var(--mut)}.row .sy{color:var(--red)}.row.vc-on{background:#1b2f45}.vc-cb{accent-color:#2a6ab5}
 #sheet .p{background:var(--card)}.vc-mv,#vc-card textarea{background:var(--bg);border-color:var(--line)}.vc-btn.alt{background:none;border-color:var(--line);color:var(--ink)}#vc-msg,.vc-shl,#vc-qty .qs,#vc-qty .qr span:first-child{color:var(--mut)}#vc-qty .qc,#vc-qty .qe+.qe{border-color:var(--line)}
 [style*="color:#555"],[style*="color:#666"],[style*="color:#888"]{color:var(--mut)!important}[style*="color:#c62828"]{color:var(--red)!important}[style*="color:#2e7d32"]{color:var(--grn)!important}}`;
-  css.textContent += '@media (prefers-color-scheme:dark){#vc-rfi details{background:#33201f;border-color:#6d3b37;color:#ffb0a8}#vc-rfi details>div{color:var(--ink)}}';
-  css.textContent += `#vc-all{display:none;width:100%;margin:12px 0 0}.vc-focus #vc-all{display:block}.vc-focus header,.vc-focus #strip,.vc-focus #prev,.vc-focus #next,.vc-focus #photo,.vc-focus #tabs,.vc-focus #vt,.vc-focus #vn,.vc-focus #hint,.vc-focus #vc-rfi,.vc-focus #vc-qty,.vc-focus #vc-card,.vc-focus #more,.vc-focus #foot,.vc-focus .vc-fold:not(.mh),.vc-focus .vc-ref{display:none!important}
-.vc-focus .row.vc-obs{display:flex}.vc-focus .mh.vc-fold{cursor:default;pointer-events:none}.vc-focus .mh.vc-fold::after{content:""}.vc-focus .row:not(.vc-on) .vc-mv{display:none}.vc-focus .vc-cb{width:28px;height:28px}@media (max-width:520px){.card.vw .leg{padding-left:12px;padding-right:12px}}@media (prefers-color-scheme:dark){.row .sy svg *{stroke:#8fbcf0}}`;
+  css.textContent += '@media (prefers-color-scheme:dark){#vc-rfi details{background:#3a2a14;border-color:#6b4a1c;color:#f3c58a}#vc-rfi details>div{color:var(--ink)}}';
+  css.textContent += `#vc-all{display:none;width:100%;margin:12px 0 0}.vc-focus #vc-all{display:block}.vc-focus header,.vc-focus #strip,.vc-focus #prev,.vc-focus #next,.vc-focus #photo,.vc-focus #tabs,.vc-focus #vt,.vc-focus #vn,.vc-focus #hint,.vc-focus #vc-rfi,.vc-focus #more,.vc-focus #foot,.vc-focus .vc-fold:not(.mh):not(#vc-nf),.vc-focus .vc-ref{display:none!important}
+body:not(.vc-focus) .vc-cb,body:not(.vc-focus) .vc-mv,body:not(.vc-focus) .vc-lim,body:not(.vc-focus) #vc-vq,body:not(.vc-focus) #vc-card,body:not(.vc-focus) #vc-qty{display:none!important}body:not(.vc-focus) .row.vc-on{background:none}
+@media (max-width:360px){.vc-mv{width:72px}}
+#vc-next{display:block;width:100%;margin:12px 0 0}.vc-focus #vc-next,#vc-next[hidden]{display:none}
+#vc-exp{position:relative;height:0;z-index:2}#vc-exp button{position:absolute;right:8px;bottom:8px;width:40px;height:40px;border:1px solid #cfd6de;border-radius:9px;background:rgba(255,255,255,.94);color:#16324f;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}#vc-exp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;background:none}
+#vc-big{position:fixed;inset:0;z-index:50;background:var(--bg,#fff);display:flex;flex-direction:column}#vc-big[hidden]{display:none}#vc-big .bh{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
+#vc-bx{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:9px;background:none;font:inherit;font-size:18px;color:inherit;cursor:pointer}#vc-bz{flex:1;min-height:0;display:flex;align-items:center;overflow:hidden;touch-action:pan-y;background:#fff}
+#vc-bz>*{display:block;width:100%;height:auto;max-height:100%;border-radius:0;transform-origin:50% 50%;will-change:transform;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#vc-bv{justify-content:center;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#vc-bv[hidden]{display:none}
+.vc-focus .row.vc-obs{display:flex}.vc-focus .mh.vc-fold{cursor:default;pointer-events:none}.vc-focus .mh.vc-fold::after{content:""}.vc-focus .vc-cb{width:28px;height:28px;margin-top:6px}@media (max-width:520px){.card.vw .leg{padding-left:12px;padding-right:12px}}@media (prefers-color-scheme:dark){.row .sy svg *{stroke:#8fbcf0}}`;
   css.textContent += `#vc-psw{flex:none;width:auto;height:44px;display:flex;align-items:center;gap:7px;border:0;background:none;padding:0 0 0 4px;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer}#vc-psw[hidden]{display:none}
 #vc-psw svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}body:not(.vc-focus) #vc-psw{display:none}#photo{display:none!important}
 #vc-psw i{display:block;flex:none;width:46px;height:28px;border-radius:14px;background:#7b8794;position:relative}#vc-psw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .12s}
@@ -1325,7 +1347,22 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
     sw.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 15.5l-4.6-4.6a1.4 1.4 0 0 0-2 0L6.5 19"/></svg><span>Photos</span><i></i>';
     const show = () => sw.setAttribute('aria-checked', !!PREF.get('photos', true)); show(); nav.appendChild(sw);
     sw.onclick = () => { PREF.set('photos', !PREF.get('photos', true)); show(); VF.photoCard(d, now(), it.key, FOC ? CARD : null); }; }
-  let VQ = () => {};      // the quantity from verified rows of the stage on screen (set by apply)
+  let VQ = () => {}, PAST = '';      // the quantity from verified rows of the stage on screen, and the earlier day its stage sheet belongs to (both set by apply)
+  // The drawing on the whole screen (12/25/26): the button in its corner, or a tap on it, shows the drawing the page makes for its own enlarged view, here with two fingers to zoom (to 6 times),
+  // one finger to move it and two quick taps (VF.pinch, as on a field photo). The views are under it in the full diagram; a stage sheet has its section only. A 3D view is shown at the angle it has.
+  { const vw = q('view'), ex = d.createElement('div'), big = d.createElement('div'), pick = () => vw.querySelector('svg,img');
+    ex.id = 'vc-exp'; ex.innerHTML = '<button type="button" aria-label="Drawing on the whole screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>'; vw.after(ex);
+    big.id = 'vc-big'; big.hidden = true; big.setAttribute('role', 'dialog'); big.setAttribute('aria-label', 'Drawing'); big.innerHTML = '<div class="bh"><button type="button" id="vc-bx" aria-label="Close">✕</button><span id="vc-bt"></span></div><div class="dw" id="vc-bz"></div><div class="tabs" id="vc-bv"></div>'; d.body.appendChild(big);
+    const show = () => { const sh = q('sheet'), zm = q('zm'); if (!sh || !zm || !sh.classList.contains('open') || !zm.firstElementChild) return;
+      const S = w.CIDV.state(), tabs = [...q('tabs').children].filter(b => b.dataset.v), cur = tabs.find(b => b.dataset.v === S.view);
+      q('vc-bz').innerHTML = zm.innerHTML; q('shx').click(); q('vc-bt').textContent = `Stage ${S.st + 1}${cur ? ' · ' + cur.textContent : ''}`;
+      q('vc-bv').hidden = FOC; q('vc-bv').innerHTML = tabs.map(b => `<button type="button" data-bv="${esc(b.dataset.v)}"${b === cur ? ' class="on"' : ''}>${esc(b.textContent)}</button>`).join('');
+      big.hidden = false; VF.pinch(q('vc-bz')); };
+    vw.addEventListener('click', () => w.setTimeout(show, 0));      // after the page opened its own enlarged view
+    const tap = el => { if (el) el.dispatchEvent(new w.MouseEvent('click', {bubbles: true, cancelable: true})); };      // an svg has no click() of its own
+    ex.firstElementChild.onclick = () => tap(pick());
+    q('vc-bx').onclick = () => { big.hidden = true; }; d.addEventListener('keydown', e => { if (e.key === 'Escape' && !big.hidden) { e.preventDefault(); big.hidden = true; } });
+    q('vc-bv').onclick = e => { const b = e.target.closest('[data-bv]'), t = b && q('tabs').querySelector(`[data-v="${b.dataset.bv}"]`); if (!t) return; t.click(); tap(pick()); }; }
   function apply() {
     const s = now(), stage = w.B.stages[s], past = CARD && CARD.item === it.key && CARD.stage === s && CARD.day !== `20${TODAY.slice(6)}-${TODAY.slice(0, 2)}-${TODAY.slice(3, 5)}` && VF.on() ? CARD.day : '',      // a photo of an earlier day: its checks are read from and written to that day, not today
       cur = past ? VF.dayChecks(past, it.key, s) : st(it.key, s) || {c: {}, m: {}, x: {}, note: ''}, mIdx = [], oIdx = [], mrows = [], orows = []; let sec = null, obsH = null;
@@ -1344,7 +1381,7 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
         // What the row states and whether the measured value meets it (12/25/26, VLimit = engine/limits.js): "min", "max", "±" and "x to y" are limits; a dimension with none is only compared with the plan.
         const words = txt.textContent.trim(), b0 = txt.firstChild && txt.firstChild.nodeType === 1 && txt.firstChild.tagName === 'B' ? txt.firstChild.textContent : '', lim0 = window.VLimit ? VLimit.of(b0, b0 ? words.slice(b0.length) : words) : null,
           lim = lim0 && (/[\u2460-\u2473]/.test(el.firstElementChild.textContent) || lim0.kind !== 'plan') ? lim0 : null;      // a row without a number is judged only when its words state a limit beside the length
-        const mv = d.createElement('input'); mv.className = 'vc-mv'; mv.placeholder = 'measured value'; mv.autocomplete = 'off'; mv.value = val; mv.setAttribute('aria-label', 'Measured value'); txt.appendChild(mv);
+        const mv = d.createElement('input'); mv.className = 'vc-mv'; mv.placeholder = 'value'; mv.autocomplete = 'off'; mv.value = val; mv.setAttribute('aria-label', 'Measured value'); el.insertBefore(mv, cb);      // on the row, beside the tick box (12/25/26); it was a line of its own under the words
         const lv = d.createElement('div'); lv.className = 'vc-lim'; lv.setAttribute('aria-live', 'polite'); txt.appendChild(lv);
         const show = () => { const r = lim && mv.value.trim() ? VLimit.say(lim, mv.value) : null; lv.className = 'vc-lim' + (r ? ' ' + r.c : ''); lv.textContent = r ? r.t : ''; }; show();
         el._vq = {lim, role: window.VLimit ? VLimit.role(words) : null, mv, cb, sym: (el.firstElementChild.textContent.match(/[\u2460-\u2473]/) || [''])[0]};
@@ -1366,17 +1403,18 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
       if (old && old._h === h) return;
       const V = old || d.createElement('div'); V.id = 'vc-vq'; V.className = 'vc-vq'; V._h = h; V.innerHTML = h; if (!old) { const at = [...box.children].find(e => e.classList.contains('mh') && !e.textContent.startsWith('Measure')); at ? box.insertBefore(V, at) : box.appendChild(V); }
     };
-    (mrows.length && !mrows[0].dataset.vr ? dimRows(d, box, mrows, mIdx, nx) : mrows).forEach(el => el.dataset.vx !== undefined ? deco(el, {x: el.dataset.vx}, true) : deco(el, {k: +el.dataset.vk}, true));
+    const MR = mrows.length && !mrows[0].dataset.vr ? dimRows(d, box, mrows, mIdx, nx) : mrows; MR.forEach(el => el.dataset.vx !== undefined ? deco(el, {x: el.dataset.vx}, true) : deco(el, {k: +el.dataset.vk}, true));
     orows.forEach((el, i) => { el.classList.add('vc-obs'); deco(el, {k: oIdx[i]}, false); });
-    function head() { if (!obsH) return; const n = orows.filter(r => r.querySelector('.vc-cb').checked).length; obsH.textContent = `Observe and witness · ${n} of ${orows.length} checked`; }
+    function head() { const on = l => l.filter(r => (r.querySelector('.vc-cb') || {}).checked).length, mH = [...box.children].find(e => e.classList.contains('mh') && e.textContent.startsWith('Measure'));      // the counts are the stage sheet's; the full diagram is only read
+      if (mH && MR.length) mH.textContent = FOC ? `Measure · ${on(MR)} of ${MR.length} checked` : 'Measure'; if (obsH) obsH.textContent = FOC ? `Observe and witness · ${on(orows)} of ${orows.length} checked` : 'Observe and witness'; }
     if (obsH) { obsH.classList.add('vc-fold'); obsH.classList.toggle('vc-open', obsOpen); obsH.setAttribute('role', 'button'); obsH.tabIndex = 0; head();
       const tog = () => { obsOpen = !obsOpen; PREF.set('obs', obsOpen); box.classList.toggle('vc-obs-open', obsOpen); obsH.classList.toggle('vc-open', obsOpen); }; obsH.onclick = tog; obsH.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } }; }
     box.classList.toggle('vc-obs-open', obsOpen);
-    VQ = vq; vq(); focusDraw(d, w, s); qBox(d, it, s); VF.photoCard(d, s, it.key, FOC ? CARD : null); if (d.body.dataset.rfs !== String(s)) { d.body.dataset.rfs = s; rfiStage(d, w, s); }
+    PAST = past; VQ = vq; vq(); HEADS = head; focusDraw(d, w, s); qBox(d, it, s); VF.photoCard(d, s, it.key, FOC ? CARD : null); if (d.body.dataset.rfs !== String(s)) { d.body.dataset.rfs = s; rfiStage(d, w, s); }
     VF.refButtons(d, refs, it, s);
-    if (q('vc-note').dataset.s !== String(s)) { q('vc-note').value = cur.note || ''; q('vc-note').dataset.s = s; noteDot(); }
+    if (q('vc-note').dataset.s !== String(s) + past) { q('vc-note').value = past ? VF.noteOf(past, it.key, s) : cur.note || ''; q('vc-note').dataset.s = String(s) + past; noteDot(); }      // a stage sheet of an earlier day shows and keeps that day's note
   }
-  q('vc-note').oninput = e => { st(it.key, now(), true).note = e.target.value; save(); qBox(d, it, now()); VQ(); };
+  q('vc-note').oninput = e => { if (PAST) VF.dayPut(PAST, it.key, now(), 'note', e.target.value); else { st(it.key, now(), true).note = e.target.value; save(); } qBox(d, it, now()); VQ(); };
   const noteDot = () => { q('vc-nf').textContent = q('vc-note').value.trim() ? 'Note •' : 'Note'; }, noteFold = () => { const o = !!PREF.get('note', false); extra.classList.toggle('vc-note-open', o); q('vc-nf').classList.toggle('vc-open', o); q('vc-nf').setAttribute('aria-expanded', o); };
   q('vc-nf').onclick = () => { PREF.set('note', !PREF.get('note', false)); noteFold(); }; noteFold(); q('vc-note').addEventListener('input', noteDot);
   new w.MutationObserver(apply).observe(box, {childList: true});
@@ -2427,6 +2465,7 @@ function typeOpen(lim) {
   $('tsheet').hidden = false; typeDraw(); if (!TLIM.b && !TLIM.e && !TNEAR) $('tq').focus();      // with items near listed, the keyboard stays down until the box is tapped
 }
 const typeClose = () => { $('tsheet').hidden = true; $('tsheet').classList.remove('over'); CAMPICK = false; };
+function typeNew(t) { typeOpen(); $('tq').value = t; TTYPED = true; TLN = null; TLNO = false; TSG = TSGR = null; TSGO = false; typeDraw(); $('tb').focus(); }      // the New item form with a name already typed (the last row of a search on Diagrams)
 async function typeGo() {
   const q = $('tq').value.trim(), say = t => { $('terr').textContent = t; }; say('');
   if (!q) { say('Enter a construction item'); return $('tq').focus(); }
