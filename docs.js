@@ -5,6 +5,9 @@
 // imports/<group>/<id>/<file name> (services/stage_match, /imports). tools/docs/file_imports.py on the Mac copies it into the group's folder of the
 // project folder. Until the service has /imports the row says "On this phone".
 // "Files" opens the phone's own file browser, which also lists the cloud services whose apps are on the phone (OneDrive, iCloud, Google Drive, Dropbox).
+// 12/26/26 (user, on the drawn proposal: "Proceed with this design implementation"): the tab is one line per group under two headings, Progress under them, and
+// "+ Import documents" is the bar pinned over the tabs like the Add bar of Daily Diary. The Import sheet is laid out like "Add to the diary": a row of the six sections
+// (where the document goes), then Files and Scan with camera. The section row took the place of "Goes in" on every picked document.
 // Shares index.html's globals: $, esc, mdy, TODAY, APPCODE, MATCH_URL, rfiLog, and VF (field.js).
 const VDOC = (() => {
   // The groups, in the order shown. The same keys are in services/stage_match/stage_match.js (IMPORT_GROUPS) and tools/docs/file_imports.py (FOLDERS).
@@ -74,27 +77,27 @@ const VDOC = (() => {
       for (let i = 1; i <= Math.min(2, doc.numPages); i++) t += ' ' + (await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(' ').slice(0, 4000);
       return t; } catch (e) { return ''; }
   }
-  async function peek(f) {      // the words on the first two pages of a PDF
-    if (ext(f.name) !== 'pdf' || f.size > 60 * 1048576) return '';
-    try { const P = await VF.pdfjs(), doc = await P.getDocument({data: await f.arrayBuffer(), isEvalSupported: false}).promise; let t = '';
-      for (let i = 1; i <= Math.min(2, doc.numPages); i++) t += ' ' + (await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(' ').slice(0, 4000);
-      return guess('', t); } catch (e) { return ''; }
-  }
-
   // ---- rows: the Activities row (two lines; a check when the group has documents) ----
   const GO = '<span class="ago" aria-hidden="true">›</span>', OK = '<span class="ack" role="img" aria-label="Has documents">✓</span>';
   const row = (attr, w, f, end, more) => `<div class="act"><button type="button" class="acth" ${attr}><span class="m"><span class="w">${esc(w)}</span>${f ? `<span class="f">${esc(f)}</span>` : ''}${more || ''}</span>${end || GO}</button></div>`;
+  // one line: the name, then on the right what the app knows (a count, the name of the book) and, in the accent color, what waits; `more` is a bar under the line
+  const line = (attr, w, r, wait, more) => `<div class="act"><button type="button" class="acth" ${attr}><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r || '')}${r && wait ? ' · ' : ''}${wait ? `<b>${esc(wait)}</b>` : ''}</span></span>${more || ''}</span>${GO}</button></div>`;
   const say = m => UP[m.id] != null ? `Uploading ${UP[m.id]}%` : m.st === 'stored' ? '' : m.big ? 'On this phone only: over 95 MB' : 'On this phone';
   const docRow = m => `<div class="swx" data-sw="doc:${m.id}">${row(`data-im="${m.id}"`, m.name, [mdy(new Date(m.at)), sz(m.size), say(m)].filter(Boolean).join(' · '), GO, UP[m.id] != null ? `<span class="dgp"><i style="width:${UP[m.id]}%"></i></span>` : '')}<button type="button" class="swr" data-imrm="${m.id}">Remove</button></div>`;
 
   // ---- the tab ----
+  // the right side of a group's line: the count the readiness list states for it (2,353 sheets, 589 plans, 352 items) or the name of the Special Provisions; nothing where the data states neither
+  const tag = g => { const p = PJ(), r = p && p.rows.find(x => x.k === g.k), m = r && /^([\d,]+) (sheets|plans|items)\b/.exec(r.l || ''); if (m) return `${m[1]} ${m[2]}`; const t = sub(g); return g.k === 'sp' && t !== g.s ? t : ''; };
+  const right = g => { const mine = shown(g.k), up = mine.find(m => UP[m.id] != null); return up ? `Uploading ${UP[up.id]}%` : tag(g); };
+  const TOP = ['plans', 'sp', 'bid', 'rfi'], STD = ['stdplans', 'stdspecs'], grp = ks => `<div class="acts">${ks.map(k => line(`data-dg="${k}"`, GK[k].n, right(GK[k]))).join('')}</div>`;
   async function draw() {
-    await load(); const t = $('t-docs'); if (!t) return; t.classList.toggle('q', !!$('shq').value.trim());
-    $('dglist').innerHTML = projRows() + `<div class="acts">${G.map(g => { const mine = shown(g.k), up = mine.find(m => UP[m.id] != null); return row(`data-dg="${g.k}"`, g.n, up ? `Uploading ${UP[up.id]}%` : sub(g), VF.on() || mine.length ? OK : GO); }).join('')}</div>`;
+    await load(); const t = $('t-docs'); if (!t) return; t.classList.toggle('q', !!$('shq').value.trim()); const p = PJ();
+    if ($('tabbar') && $('tabbar').offsetHeight) document.documentElement.style.setProperty('--dvtab', $('tabbar').offsetHeight + 'px');      // where the Import bar stops: the top of the tab bar
+    $('dglist').innerHTML = lbl('Project') + grp(TOP) + lbl(p && p.standards_name ? p.standards_name + ' standards' : 'Standards') + grp(STD) + progRows();
     pump(); remote();
   }
   function again() { if (document.body.dataset.tab === 'docs' && $('page').hidden) draw0(); if (CUR && !$('page').hidden && $('dgim')) $('dgim').innerHTML = imRows(); }
-  let dq = 0; const draw0 = () => { cancelAnimationFrame(dq); dq = requestAnimationFrame(() => { const t = $('dglist'); if (!t) return; for (const g of G) { const b = t.querySelector(`[data-dg="${g.k}"] .f`), up = shown(g.k).find(m => UP[m.id] != null); if (b) b.textContent = up ? `Uploading ${UP[up.id]}%` : sub(g); } }); };
+  let dq = 0; const draw0 = () => { cancelAnimationFrame(dq); dq = requestAnimationFrame(() => { const t = $('dglist'); if (!t) return; for (const g of G) { const b = t.querySelector(`[data-dg="${g.k}"] .r`); if (b) b.textContent = right(g); } }); };
 
   // ---- a group, alone on the screen: its imported documents, then what storage holds for it ----
   let CUR = null, ROWS = [], FILED = new Set();      // ROWS: {w, f, open} of the stored documents of the open page; FILED: their names (an import the Mac has filed and copied back shows once, as the stored document)
@@ -140,9 +143,10 @@ const VDOC = (() => {
   const lbl = t => `<p class="plbl">${esc(t)}</p>`;
   const NEW = () => { try { const l = JSON.parse(localStorage.getItem('vc-newproj') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }, newKeep = l => { try { localStorage.setItem('vc-newproj', JSON.stringify(l)); } catch (e) {} };
   const blank = n => { const p = PJ(), pk = ((p && p.packs) || []).find(x => x.id === n.pack); return (p ? p.rows : []).map(r => r.k === 'standards' ? {...r, s: pk ? 'ok' : 'none', l: pk ? pk.name + ' pack' : 'No standards pack chosen'} : r.k === 'stdplans' && pk ? {...r, s: 'ok', l: 'With the ' + pk.name + ' pack'} : {...r, s: 'none', l: 'Not read yet'}); };      // a project just made: the same rows, nothing read
-  function projRows() {
-    const p = PJ(); if (!p) return ''; const n = open(p.rows), A = affAll();
-    return `<div class="acts pjr">${row('data-pj="1"', p.name, n ? `${p.standards_name} · ${n} of ${p.rows.length} to finish` : `${p.standards_name} · documents read`, n ? WARN : READ)}${prepRow()}${A.n ? row('data-afp="1"', `${A.n} diagram${A.n > 1 ? 's' : ''} affected`, A.by.map(b => b.name).join(', '), WARN) : ''}</div>`;
+  // Progress, under the groups (12/26/26): Project setup (the readiness rows that are read, of all of them) and Diagrams, each one line with its bar and, in the accent color, what waits
+  function progRows() {
+    const p = PJ(); if (!p) return ''; const n = open(p.rows), N = p.rows.length, A = affAll();
+    return lbl('Progress') + `<div class="acts">${line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, n ? `${n} left` : '', pgBar(N - n, N))}${prepRow()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
   }
   // ---- Diagrams (prepare at import, Phase 0, 12/25/26): what the batch builder knows about every item the plans list (today.json proj.prepare, tools/batch/prepare.py):
   // how many diagrams are ready, how many it can prepare by itself, how many need someone and why. "Prepare all diagrams" is the one approval for all of them (the rule of
@@ -150,7 +154,7 @@ const VDOC = (() => {
   // only there when there is something to prepare. Since 12/26/26 the page is the progress of every item type (below): one line and one bar, the types still to build
   // with what is next, the fully built types folded; the count cells and the list of reasons are gone (each reason is on its item type's screen as what to do). ----
   const PREPALL = 'Prepare all diagrams', PP = () => { const p = PJ(); return p && p.prepare ? p.prepare : null; }, prepRq = () => VF.on() ? VF.openRqs().find(x => x.item === PREPALL) : null;
-  function prepRow() { const p = PP(); if (!p) return ''; const t = p.totals, g = PG(); return row('data-pp="1"', 'Diagrams', prepRq() ? `Preparing ${t.preparing} · ${t.ready} of ${t.total} ready` : `${t.ready} of ${t.total} ready` + (t.preparing ? ` · ${t.preparing} to prepare` : '') + (t.needs ? ` · ${t.needs} need someone` : ''), t.preparing || t.needs ? WARN : READ, g ? pgBar(g.totals.built, g.totals.total) : ''); }
+  function prepRow() { const p = PP(); if (!p) return ''; const t = p.totals, g = PG(), w = (t.preparing || 0) + (t.needs || 0); return line('data-pp="1"', 'Diagrams', `${t.ready} of ${t.total}`, prepRq() ? `preparing ${t.preparing}` : w ? `${w} waiting` : '', g ? pgBar(g.totals.built, g.totals.total) : ''); }
   function prepare(all) {      // all: the item types that are fully built are listed too (the folded line was tapped)
     const p = PP(); if (!p) return; const t = p.totals, rq = prepRq();
     let h = `<div class="pgtop"><p class="hint">${t.ready} of ${t.total} built${t.preparing ? ` · ${t.preparing} to prepare` : ''}</p>${pgBar(t.ready, t.total)}</div>`;
@@ -301,30 +305,31 @@ const VDOC = (() => {
     REM = REM.filter(x => x.id !== id); tx('f', 'readwrite', s => s.delete(id)).catch(() => {}); keep(); again(); pump();
   }
 
-  // ---- import: Files (the phone's file browser, with the cloud services on the phone) or Scan (the camera) ----
-  let PICK = [];
+  // ---- import (12/26/26, laid out like "Add to the diary"): the row of sections says where the documents go, then Files (the phone's file browser, with the cloud
+  // services on the phone) or Scan with camera. Every picked document goes into the section that is pressed when Import is tapped; the button names it. ----
+  let PICK = [], SEC = 'plans';
+  const ORDER = ['plans', 'sp', 'bid', 'stdplans', 'stdspecs', 'rfi'], SHORT = {stdspecs: 'Standard specs'};      // the order of the two headings of the tab; one name is shortened to fit a third of the row
   const clean = n => (n || 'Document').replace(/[\/\\\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150) || 'Document';
   function imDraw() {
-    $('imlist').innerHTML = PICK.map((p, i) => `<div class="imf"><div class="n"><b>${esc(p.name)}<small>${sz(p.f.size)}</small></b><button type="button" data-imx="${i}" aria-label="Take ${esc(p.name)} off">×</button></div><label>Goes in<select data-img="${i}" aria-label="Goes in, ${esc(p.name)}"><option value="">Choose</option>${G.map(g => `<option value="${g.k}"${g.k === p.g ? ' selected' : ''}>${g.n}</option>`).join('')}</select></label></div>`).join('');
-    $('imgo').hidden = !PICK.length; $('imgo').textContent = PICK.length > 1 ? `Import ${PICK.length} documents` : 'Import';
+    $('imsec').innerHTML = ORDER.map(k => `<button type="button" data-imsec="${k}" aria-pressed="${SEC === k}">${SHORT[k] || GK[k].n}</button>`).join('');
+    $('imlist').innerHTML = PICK.map((p, i) => `<div class="imf"><div class="n"><b>${esc(p.name)}<small>${sz(p.f.size)}</small></b><button type="button" data-imx="${i}" aria-label="Take ${esc(p.name)} off">×</button></div></div>`).join('');
+    $('imgo').hidden = !PICK.length; $('imgo').textContent = (PICK.length > 1 ? `Import ${PICK.length} documents to ` : 'Import to ') + GK[SEC].n;
   }
-  function imOpen() { PICK = []; $('imerr').textContent = ''; imDraw(); $('imsheet').hidden = false; }
-  function imClose() { $('imsheet').hidden = true; PICK = []; $('imfile').value = $('imscan').value = ''; imDraw(); }
-  async function imAdd(files, scan) {
+  function imOpen() { PICK = []; SEC = 'plans'; $('imerr').textContent = ''; imDraw(); $('imsheet').hidden = false; $('imx').focus({preventScroll: true}); }
+  function imClose() { $('imsheet').hidden = true; PICK = []; $('imfile').value = $('imscan').value = ''; imDraw(); const b = $('dimp'); if (b && $('page').hidden) b.focus({preventScroll: true}); }
+  function imAdd(files, scan) {
     $('imerr').textContent = ''; const now = new Date(), hm = now.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}).replace(/:/g, '.').replace(/\s+/g, ' ');
-    const add = [...files].map((f, i) => ({f, name: scan ? `Scan ${TODAY.replace(/\//g, '-')} ${hm}${i ? ' ' + (i + 1) : ''}.${ext(f.name) || 'jpg'}` : clean(f.name)})); for (const p of add) p.g = scan ? '' : guess(p.name);
-    PICK.push(...add); imDraw();
-    for (const p of add) if (!p.g && !scan) { const g = await peek(p.f); if (g && PICK.includes(p) && !p.g) { p.g = g; imDraw(); } }
+    PICK.push(...[...files].map((f, i) => ({f, name: scan ? `Scan ${TODAY.replace(/\//g, '-')} ${hm}${i ? ' ' + (i + 1) : ''}.${ext(f.name) || 'jpg'}` : clean(f.name)}))); imDraw();
+    $('imfile').value = $('imscan').value = '';      // the same file can be picked again after it was taken off
   }
   async function imGo() {
-    const i = PICK.findIndex(p => !p.g); if (i >= 0) { $('imerr').textContent = PICK.length > 1 ? 'Choose where each document goes.' : 'Choose where it goes.'; const s = $('imlist').querySelector(`[data-img="${i}"]`); if (s) s.focus(); return; }
-    await load(); const done = []; $('imgo').disabled = true;
+    if (!PICK.length) return; await load(); const done = [], g = SEC; $('imgo').disabled = true;
     try { for (const p of PICK) { const id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-      await tx('f', 'readwrite', s => s.put(p.f, id)); const m = {id, name: p.name, size: p.f.size, type: p.f.type || '', g: p.g, at: Date.now(), st: 'phone'}; const c = cites(p.name, await words(p.f), p.g); if (c.sheets.length || c.std.length || c.sections.length) m.cites = c; L.unshift(m); done.push(m); } }
+      await tx('f', 'readwrite', s => s.put(p.f, id)); const m = {id, name: p.name, size: p.f.size, type: p.f.type || '', g, at: Date.now(), st: 'phone'}; const c = cites(p.name, await words(p.f), g); if (c.sheets.length || c.std.length || c.sections.length) m.cites = c; L.unshift(m); done.push(m); } }
     catch (e) { $('imerr').textContent = done.length ? `${done.length} of ${PICK.length} imported. This phone has no room for the rest.` : 'This phone has no room for this document.'; }
     $('imgo').disabled = false; await keep(); if (!done.length) return; if (done.length < PICK.length) { PICK = PICK.slice(done.length); imDraw(); } else imClose();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    await group(done[0].g); pump();
+    await group(g); pump();
   }
 
   function init() {
@@ -333,7 +338,7 @@ const VDOC = (() => {
     $('imsheet').addEventListener('click', e => { if (e.target === $('imsheet')) imClose(); });
     $('imfile').addEventListener('change', e => { imAdd(e.target.files, false); }); $('imscan').addEventListener('change', e => { imAdd(e.target.files, true); });
     $('imlist').addEventListener('click', e => { const b = e.target.closest('[data-imx]'); if (b) { PICK.splice(+b.dataset.imx, 1); imDraw(); } });
-    $('imlist').addEventListener('change', e => { const s = e.target.closest('[data-img]'); if (s && PICK[+s.dataset.img]) { PICK[+s.dataset.img].g = s.value; $('imerr').textContent = ''; } });
+    $('imsec').addEventListener('click', e => { const b = e.target.closest('[data-imsec]'); if (!b || !GK[b.dataset.imsec]) return; SEC = b.dataset.imsec; imDraw(); const n = $('imsec').querySelector('[aria-pressed="true"]'); if (n) n.focus({preventScroll: true}); });
     $('dglist').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-afp]')) affPage(); });
     $('shq').addEventListener('input', () => { $('t-docs').classList.toggle('q', !!$('shq').value.trim()); });      // the search itself is field.js's sheet search (VF.wire): typing shows its results in place of the groups
     $('gear').addEventListener('click', () => { $('setsheet').hidden = false; }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });

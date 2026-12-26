@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="dace4abd9966">
+<meta name="vc-build" content="ae3af49213e7">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -337,29 +337,32 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #gear{background:none;border:0;color:#fff;width:44px;height:44px;margin:-10px -10px -10px 0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 #gear svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#dimp{justify-content:center;gap:10px;min-height:52px;font-size:17px;font-weight:600;width:100%;border-radius:12px}
-#dimp svg,.imsrc svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* Documents, 12/26/26: one line per group (.dl: the name, then .r on the right), the Import bar over the tabs (.dvaddw, as on Daily Diary), the Import sheet laid out like "Add to the diary" (.hd, .dvsg, .dvpk) */
+body[data-tab="docs"] #home{display:flex;flex-direction:column;padding-bottom:var(--dvtab,58px)}#t-docs{flex:1 0 auto}
+.dl{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.dl .w{min-width:0}.dl .r{flex:none;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}.dl .r b{color:var(--accent);font-weight:600}.dl .r:empty{display:none}
+#imsheet{background:rgba(10,20,32,.5)}#imsheet .vsh{padding:14px 16px calc(18px + env(safe-area-inset-bottom));gap:10px}
+#imsheet .hd{display:flex;justify-content:space-between;align-items:center;font:600 20px/1.1 var(--display);letter-spacing:.02em}#imsheet .hd button{border:0;background:none;font-size:26px;line-height:1;color:var(--muted);width:44px;height:44px;cursor:pointer}
+.dvsg.im3{grid-template-columns:repeat(3,minmax(0,1fr))}.dvsg.im3 button{font-size:13.5px;line-height:1.2;padding:8px 4px}.dvsg.im3 button:nth-child(n+4){border-top:1px solid var(--line)}
+label.dvpk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.sr:focus-visible+label.dvpk{outline:2px solid var(--accent);outline-offset:2px}
 #t-docs.q #dglist{display:none}#t-docs:not(.q) #shchips,#t-docs:not(.q) #shlist{display:none}
 .pgb{display:flex;height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:7px}.pgb i{display:block;background:var(--ok)}      /* progress (12/26/26): the bar of an item type */
 .pgtop{margin:0 2px 12px}.pgh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:13px 2px 6px;font-size:15px;font-weight:700;line-height:1.3}.pgh span+span{flex:none;font-weight:400;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.pgn{flex:none;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.pgy{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px}      /* a step heading with its count, a row's item count, the dot of a row the inspector has a part in */
 .pjr{margin-bottom:10px}.plbl{font-size:13px;font-weight:700;color:var(--muted);margin:16px 2px 6px}.plbl:first-child{margin-top:2px}.ack.awn{background:var(--accent);font-weight:700}.ack.aoff{background:none;border:1.5px solid var(--muted);box-sizing:border-box}.acth.rdy{cursor:default}.rqst{margin:0 2px 4px;color:var(--muted);font-size:14.5px;font-variant-numeric:tabular-nums}.acth.rqc{align-items:flex-start;gap:10px}.rqc .sy{flex:none;padding-top:3px}.rqc .m{flex:1;min-width:0}.f.rqr{font-size:12.5px;font-variant-numeric:tabular-nums}.isa .pill{font-size:12px}.iswhy{margin:0;padding:8px 16px;font-size:13.5px;color:var(--muted);background:var(--card);border-bottom:1px solid var(--line)}.ppt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 12px}.ppt div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}.ppt b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.ppt span{font-size:12.5px;color:var(--muted)}
 .npf{display:flex;flex-direction:column;gap:10px}.npf .txt{flex:none;width:100%}.pbw{width:100%;margin-top:12px;min-height:48px}
 .dgp{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:7px;overflow:hidden}.dgp i{display:block;height:5px;background:var(--btn)}
-.imsrc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.imsrc .vbtn{flex-direction:column;gap:3px;min-height:72px;padding:8px 6px}.imsrc .vbtn span{display:flex;align-items:center;gap:8px}.imsrc small{font-size:12.5px;font-weight:400;color:var(--muted);line-height:1.2}
 #imlist{display:flex;flex-direction:column;gap:8px}#imlist:empty,#imgo[hidden]{display:none}
 .imf{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.imf .n{display:flex;align-items:flex-start;gap:8px}.imf .n b{flex:1;min-width:0;font-weight:600;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere}.imf .n small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
 .imf .n button{background:none;border:0;width:40px;height:40px;margin:-8px -8px 0 0;color:var(--muted);cursor:pointer;font-size:20px;flex:none}
-.imf label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}.imf select{flex:1;min-width:0;min-height:44px;border:1.5px solid var(--ink);border-radius:10px;padding:0 10px;font:inherit;font-size:16px;font-weight:600;background:var(--card);color:var(--ink)}
 #setsheet .cardx>b{font-size:16px}
 </style>
 <section class="tab" id="t-docs" aria-labelledby="h-docs">
   <h2 id="h-docs">Documents</h2>
-  <button type="button" class="btn" id="dimp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>Import documents</button>
   <label class="sr" for="shq">Search sheets and sections</label>
   <input class="txt" style="flex:none" id="shq" type="search" placeholder="Search sheets and sections" autocomplete="off" autocapitalize="off">
   <div class="chips" id="shchips" role="group" aria-label="Document type"></div>
   <div id="shlist"></div>
   <div id="dglist"></div>
+  <div class="dvaddw"><button type="button" class="btn" id="dimp">+ Import documents</button></div>
 </section>
 
 <style>
@@ -396,12 +399,10 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 </div></div>
 <!-- Import documents (app/docs.js) -->
 <div id="imsheet" class="veil" style="z-index:13" hidden><div class="vsh" role="dialog" aria-modal="true" aria-labelledby="imht">
-  <div class="vshh"><b id="imht">Import documents</b><button type="button" id="imx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div class="imsrc">
-    <label class="vbtn" for="imfile"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4.5"/></svg>Files</span><small>Phone, OneDrive, iCloud, Google Drive</small></label>
-    <label class="vbtn" for="imscan"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.2-2h6.6l1.2 2h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>Scan</span><small>Camera</small></label>
-  </div>
-  <input class="sr" type="file" id="imfile" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.kmz,.dwg,.zip,application/pdf" aria-label="Choose documents from this phone or a cloud service"><input class="sr" type="file" id="imscan" accept="image/*" capture="environment" aria-label="Scan a page with the camera">
+  <div class="hd"><span id="imht">Import documents</span><button type="button" id="imx" aria-label="Close">×</button></div>
+  <div class="dvsg im3" id="imsec" role="group" aria-label="Where the documents go"></div>
+  <input class="sr" type="file" id="imfile" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.kmz,.dwg,.zip,application/pdf" aria-label="Files: choose documents from this phone or a cloud service"><label class="dvpk" for="imfile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4.5 4.5V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4.5"/></svg>Files</label>
+  <input class="sr" type="file" id="imscan" accept="image/*" capture="environment" aria-label="Scan a page with the camera"><label class="dvpk" for="imscan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>Scan with camera</label>
   <div id="imlist"></div>
   <p class="verr" id="imerr" aria-live="polite"></p>
   <button type="button" class="vact" id="imgo" hidden>Import</button>
@@ -585,7 +586,7 @@ body.viewing #view{display:flex}
 <script src="gps_station.js?v=6296d8b7e19e"></script>
 <script src="field.js?v=0af3a35082ea"></script>
 <script src="diary.js?v=a5030f9f1655"></script>
-<script src="docs.js?v=c7643c9671c3"></script>
+<script src="docs.js?v=bfde0ef1477e"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
