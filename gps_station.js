@@ -65,6 +65,7 @@
     }
     return segs;
   };
+  const TIE_ONLY = new Set(AL.lines.filter(l => l.tie_only).map(l => l.name));   // cross street lines that only place other lines: never offered as a station
   const LINES = {}, pt = o => (o.line === MAIN ? A : LINES[o.line]).point(o.sta, o.off || 0);
   for (const l of AL.lines) {   // each line starts at a point on an earlier line; "back" = that far behind the tie along the first tangent
     const segs = build(l.start, l.elements); let [N, E] = pt(l.origin);
@@ -77,7 +78,7 @@
   const station = (lat, lon, rampBand = 60) => stationNE(...ll2ne(lat, lon), rampBand);
   function stationNE(N, E, rampBand = 60) {      // the same reading from grid coordinates (the live station steadies and corrects the position first)
     const c = [];
-    for (const [k, L] of [[MAIN, A], ...Object.entries(LINES)]) {
+    for (const [k, L] of [[MAIN, A], ...Object.entries(LINES).filter(e => !TIE_ONLY.has(e[0]))]) {
       const [s, o] = L.project(N, E), s0 = L.segs[0][1], s1 = L.segs[L.segs.length - 1][2];
       if (s0 + 0.5 < s && s < s1 - 0.5 && Math.abs(o) <= 300) c.push([k, s, o]);
     }
