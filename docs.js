@@ -287,7 +287,7 @@ const VDOC = (() => {
     const line = ([t, j]) => `<div class="act"><button type="button" class="acth" data-pgr="${j}"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span>${t.who ? `<span class="f">${esc(t.who)}</span>` : ''}</span><span class="pgn">${t.job ? '1 job' : t.n}</span>${GO}</button></div>`;
     let h = `<div class="pgtop pgpin"><p class="hint">${x.n[bi]} of ${x.total} built${x.tracked ? ' · ' + x.finished + ' finished' : ''}</p>${pgBar(x.n[bi], x.total)}</div>`;      // pinned while the steps scroll, as the bar of an open type on the Diagrams tab
     h += p.steps.map((s, k) => { const v = x.n[k], rows = todo.filter(([t]) => t.k === k);      // every step, always in the order a diagram is built
-      const rc = s === 'Recipe covers it' && x.recipe ? row('data-pgrc="1"', 'Recipe', [x.recipe.file, x.recipe.version && 'version ' + x.recipe.version].filter(Boolean).join(' · ')) : '';      // the recipe of the type: what it covers, what it does not yet, its stages
+      const rc = s !== 'Recipe covers it' ? '' : x.recipe ? row('data-pgrc="1"', famN(type) + ' recipe', rcSum(type)) : `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(famN(type) + ' recipe')}</span><span class="f">No recipe yet</span></span></div></div>`;      // the same recipe line on every item type (12/26/26): its cases, stages and values in one line, or "No recipe yet"
       return `<div class="pgs"><h3 class="pgh"><button type="button" class="pghb" data-pgs="${k}" aria-label="${esc(s)}: open the list of items"><span>${esc(s)}</span><span>${v === null ? 'Not tracked yet' : `${v} of ${x.total}` + (v >= x.total ? ' <span role="img" aria-label="done">✓</span>' : '')}</span>${GO}</button></h3>` + (rows.length || rc ? `<div class="acts">${rc}${rows.map(line).join('')}</div>` : '') + '</div>'; }).join('');      // one block per step, so its heading stays under the bar only while its own rows are on screen
     if (typeof openFam === 'function') h += `<div class="acts" style="margin-top:16px">${row('data-pgd="1"', 'Open diagrams', '')}</div>`;
     VF.page(famN(type), h, () => setTimeout(() => prepare(all), 0));
@@ -364,34 +364,69 @@ const VDOC = (() => {
       if (b.dataset.pgo) return pgOpen(type + '|' + name);
       if (b.dataset.pgrc) return pgRecipe(type, () => setTimeout(() => pgOne(type, name, p.steps.indexOf('Recipe covers it'), back), 0)); };
   }
-  function pgRecipe(type, back) {      // the recipe of an item type (user, 12/26/26: simple and concise): what it covers, what it does not cover yet, its stages, what it reads from the plans, its references and bid items, an example
-    const x = pgT(type), c = x && x.recipe; if (!c) return; const lbl = t => `<p class="plbl">${esc(t)}</p>`, rows = pgRows().filter(r => r.type === type && r.it).sort((a, b) => pgAt(a) - pgAt(b)), ex = rows[0];
-    const cnt = l => `<div class="acts pgv">${l.map(([w, n]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(w)}</span></span><span class="pgn">${n}</span></div></div>`).join('')}</div>`;
-    const one = (l, kv) => `<div class="acts pgv${kv ? ' pgkv' : ''}">${l.map(([w, r, f]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r || '')}</span></span>${f ? `<span class="f">${esc(f)}</span>` : ''}</span></div></div>`).join('')}</div>`;
+  // ---- The recipe of an item type: one layout for every type (user, 12/26/26, asked for "a clear and concise recipe for each construction item listing in the documents section";
+  // on the drawn screens, "Proceed with this design implementation"). The same sections in the same order on every recipe, so a recipe never looks different from the next:
+  //   Cases       one list: every case the recipe draws (its shape picture, its items, Covered) and every case it does not draw yet (Not yet). A covered case with a diagram on this
+  //               device opens its shape. It replaced the three lists Covers, Not covered yet and Shapes, which repeated the same cases.
+  //   Stages      of one case at a time, picked on the line under the heading; a recipe whose stages are set for each item (drainage systems) offers its built items instead.
+  //   Parts       the parts the recipe places (only on a recipe that places parts), then Values read from the plans, References and Bid items.
+  // A section with nothing says "Not recorded yet" and stays in its place. Long lists show their first rows and "N more". The recipe file and its version are the last line.
+  // All of it is data: cases, stages and reads come from the CARD each recipe file states (tools/batch/progress.py, check 6r); the built items of a type that carries no case per
+  // item yet are put under the case whose stages their diagram has. ----
+  const DRAWS = 'Items the recipe draws', NREC = '<p class="hint pgnr">Not recorded yet</p>', RCN = {cov: 4, gap: 3, reads: 5, parts: 4}; let RC = {type: '', open: new Set(), pick: ''};
+  function rcModel(type) {
+    const x = pgT(type), c = x && x.recipe; if (!c) return null;
+    const cases = c.cases || [], RT = new Map(pgRows().filter(r => r.type === type).map(r => [r.title, r])), dev = l => (l || []).map(t => RT.get(t)).filter(r => r && r.it && r.it.stages && r.it.stages.length);
+    const same = (a, b) => a.length === b.length && a.filter((v, k) => v !== b[k]).length <= 1, st = w => { const f = cases.find(v => v[0] === w); return f ? f[1] : cases.length === 1 ? cases[0][1] : undefined; };
+    const gen = c.covers.find(v => v[0] === DRAWS); let cov;
+    if (gen && cases.length > 1) { const built = dev(gen[2]); cov = cases.map(([w, t]) => ({w, n: null, st: t, rows: built.filter(r => t && same(t, r.it.stages))})); }      // no case per item yet: a built item goes under the case whose stages its diagram has
+    else cov = c.covers.map(([w, n, l]) => ({w: w === DRAWS ? famN(type) : w, n, st: st(w), rows: dev(l)})).concat(cases.filter(v => !c.covers.some(q => q[0] === v[0])).map(([w, t]) => ({w, n: 0, st: t, rows: []})));
+    const lens = cov.map(v => v.st === undefined ? c.stages : v.st).filter(Boolean).map(t => t.length).filter(Boolean), lo = Math.min(...lens), hi = Math.max(...lens);
+    return {x, c, cov, gaps: c.gaps || [], covered: c.covers.reduce((a, v) => a + v[1], 0), stages: !lens.length ? (cov.some(v => v.st === null) ? 'stages set for each item' : '') : lo === hi ? plural(lo, 'stage') : `${lo} to ${hi} stages`};
+  }
+  function rcSum(type) {      // the one line of a recipe on its item type's screen
+    const m = rcModel(type); if (!m) return 'No recipe yet';
+    return [plural(m.cov.length + m.gaps.length, 'case'), m.stages, m.c.reads.length ? plural(m.c.reads.length, 'value') + ' read' : ''].filter(Boolean).join(' · ');
+  }
+  function pgRecipe(type, back) {
+    const m = rcModel(type); if (!m) return; const {x, c, cov, gaps} = m; if (RC.type !== type) RC = {type, open: new Set(), pick: ''};
+    const lbl = t => `<p class="plbl">${esc(t)}</p>`, rows = pgRows().filter(r => r.type === type && r.it).sort((a, b) => pgAt(a) - pgAt(b)), ex = rows[0], ICON = typeof TYPEICON === 'string' ? TYPEICON : '';
+    const kv = (l, end) => `<div class="acts pgv pgkv pgrd">${l.map(([w, r]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r || '')}</span></span></span></div></div>`).join('')}${end || ''}</div>`;
     const refs = typeof reqRefs === 'function' ? reqRefs(type) : [], bid = typeof PROJ !== 'undefined' && PROJ && PROJ.reqs && PROJ.reqs.types[type] ? PROJ.reqs.types[type].bid : [];
-    // Shapes (user, 12/26/26: "Will i be able to see the shapes stored in the recipe?"; "Proceed with this implementation"): one row per case the recipe covers that has a built item, with the
-    // picture of that diagram's last stage; a row opens the shape. The case's built items come from progress.json (covers[2]); the first one whose diagram the app holds is the one drawn.
-    const RT = new Map(pgRows().filter(r => r.type === type).map(r => [r.title, r])), shp = c.covers.filter(v => (v[2] || []).length).map(([w, n, l]) => ({w: w === 'Items the recipe draws' ? famN(type) : w, r: l.map(t => RT.get(t)).find(r => r && r.it && r.it.stages && r.it.stages.length)}));
-    let h = `<p class="hint">${esc([c.file, c.version && 'version ' + c.version].filter(Boolean).join(' · '))}</p>`;
-    if (c.covers.length) h += lbl(`Covers · ${c.covers.reduce((a, v) => a + v[1], 0)}`) + cnt(c.covers);
-    if (c.gaps.length) h += lbl(`Not covered yet · ${c.gaps.reduce((a, v) => a + v[1], 0)}`) + cnt(c.gaps);
-    if (shp.length) h += lbl(`Shapes · ${shp.length}`) + `<div class="acts pgshl">${shp.map((x, j) => x.r ? `<button type="button" class="isf pgf" data-pgsh="${j}"><span class="sth" data-s3="${esc(x.r.it.key)}|${x.r.it.stages.length - 1}">${typeof TYPEICON === 'string' ? TYPEICON : ''}</span><span><b>${esc(x.w)}</b><small>${esc('Drawn from ' + x.r.title)}</small></span><i aria-hidden="true">›</i></button>` : `<div class="isf pgf"><span class="sth">${typeof TYPEICON === 'string' ? TYPEICON : ''}</span><span><b>${esc(x.w)}</b><small>Its diagram is not on this device yet</small></span></div>`).join('')}</div>`;
-    // Parts (user, 12/26/26: "Do you recommend seeing the parts library as well in this progress section?"; "Proceed with this design implementation and ensure that all parts and
-    // components used to create a construction item diagram are always stored as data"): the parts the recipe of this item type places, from the parts library stored as data
-    // (components.json, tools/batch/components.py), then the parts of its families that are not in the library yet. An item type whose recipe places no part has no Parts section.
-    const PT = (PJ() || {}).parts, pt = PT && PT.types[type], STAT = m => m.status === 'no dimension' ? 'No dimension on the sheets · RFI candidate' : m.status === 'to read' ? 'Sheet still to read' : 'Read, not drawn yet';
-    if (pt && pt.parts.length) h += lbl(`Parts · ${pt.parts.length}`) + `<div class="acts pgshl">${pt.parts.map(k => { const q = PT.parts[k]; return `<button type="button" class="isf pgf" data-pgpt="${esc(k)}"><span class="sth pgps">${q.svg || (typeof TYPEICON === 'string' ? TYPEICON : '')}</span><span><b>${esc(q.name)}</b><small>${esc(q.source.split(/[,:;(]/)[0].trim())}</small></span><i aria-hidden="true">›</i></button>`; }).join('')}</div>`;
-    if (pt && pt.missing.length) h += lbl(`Not in the library yet · ${pt.missing.length}`) + `<div class="acts pgv">${pt.missing.map(j => { const m = PT.missing[j]; return `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(m.part)}</span><span class="f">${esc(STAT(m))}</span>${m.source ? `<span class="f">${esc(m.source)}</span>` : ''}${m.not_given || m.needs ? `<span class="f">${esc([m.not_given, m.needs].filter(Boolean).join(' · '))}</span>` : ''}</span></div></div>`; }).join('')}</div>`;
-    if (c.stages.length) h += lbl(`Stages · ${c.stages.length}`) + `<ol class="pgol">${c.stages.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` + (c.covers.length > 1 ? '<p class="hint">An item gets the stages of its own case.</p>' : '');
-    if (c.reads.length) h += lbl('Reads from the plans') + one(c.reads.map(([w, r]) => [w, r]), 1);
-    if (refs.length) h += lbl(`References · ${refs.length}`) + `<p class="pgrf">${refs.map(esc).join(' · ')}</p>`;
-    if (bid.length) h += lbl('Bid items') + one(bid.map(b => [b[1], '', `BI ${b[0]} · ${b[2]}${b[3] ? ' · (' + b[3] + ') final pay' : ''}`]));
-    if (ex) h += `<div class="acts" style="margin-top:16px">${row('data-pgo="1"', 'Open an example diagram', ex.title + (ex.sub ? ' · ' + ex.sub.replace(/"/g, '') : ''))}</div>`;
-    VF.page(famN(type) + ' recipe', h, back);
-    if (typeof s3Fill === 'function') s3Fill($('pbody'));
-    $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.pgsh) return pgShape(type, shp[+b.dataset.pgsh], () => setTimeout(() => pgRecipe(type, back), 0));
-      if (b.dataset.pgpt) return pgPart(b.dataset.pgpt, () => setTimeout(() => pgRecipe(type, back), 0));
+    const PT = (PJ() || {}).parts, pt = PT && PT.types[type], STAT = q => q.status === 'no dimension' ? 'No dimension on the sheets · RFI candidate' : q.status === 'to read' ? 'Sheet still to read' : 'Read, not drawn yet';
+    const cut = (k, l) => RC.open.has(k) || l.length <= RCN[k] + 1 ? l : l.slice(0, RCN[k]), more = (k, l, w) => RC.open.has(k) || l.length <= RCN[k] + 1 ? '' : row(`data-rcmore="${k}"`, `${l.length - RCN[k]} more${w ? ' ' + w : ''}`, '');
+    const fold = (k, w, n, body) => `<div class="acts pgfd">${row(`data-rcfold="${k}" aria-expanded="${RC.open.has(k)}"`, w, '', `<span class="pgn">${n}</span>${GO}`)}</div>` + (RC.open.has(k) ? body : '');
+    // the stages on show: a case with its own stages, or (stages set for each item) a built item of that case
+    const opts = cov.flatMap((v, j) => v.st === null ? v.rows.map(r => ({id: 'i' + r.it.key, w: r.title, st: r.it.stages})) : [{id: 'c' + j, w: v.w, st: v.st === undefined ? c.stages : v.st}]).filter(o => o.st && o.st.length);
+    const perItem = cov.some(v => v.st === null);
+    const cs = (v, j) => { const r = v.rows[0], sm = v.n === null ? (v.rows.length ? `${v.rows.length} built` : '') : plural(v.n, 'item');
+      const inner = `<span class="sth"${r ? ` data-s3="${esc(r.it.key)}|${r.it.stages.length - 1}"` : ''}>${ICON}</span><span><b>${esc(v.w)}</b>${sm ? `<small>${esc(sm)}</small>` : ''}</span><em class="pill done">Covered</em>`;
+      return r ? `<button type="button" class="isf pgf" data-pgsh="${j}">${inner}<i aria-hidden="true">›</i></button>` : `<div class="isf pgf">${inner}</div>`; };
+    const gp = ([w, n]) => `<div class="isf pgf"><span class="sth pgno">${ICON}</span><span><b>${esc(w)}</b><small>${esc(plural(n, 'item'))}</small></span><em class="pill todo">Not yet</em></div>`;
+    const paint = () => {
+      const cur = opts.find(o => o.id === RC.pick) || opts[0]; let h = `<p class="hint">${m.covered} of ${plural(x.total, 'item')} covered</p>`;
+      h += lbl(`Cases · ${cov.length + gaps.length}`) + (cov.length + gaps.length ? `<div class="acts pgshl pgcs">${cut('cov', cov).map((v, j) => cs(v, j)).join('')}${more('cov', cov, 'covered')}${cut('gap', gaps).map(gp).join('')}${more('gap', gaps, 'not covered yet')}</div>` : NREC);
+      h += lbl(`Stages${cur ? ' · ' + cur.st.length : ''}`);
+      if (opts.length > 1) h += (perItem ? '<p class="hint pgnr" style="margin-bottom:6px">Set for each item. Showing a built one:</p>' : '') + `<label class="sr" for="rcst">Stages of</label><select class="txt pgsel" id="rcst" data-rcst="1">${opts.map(o => `<option value="${esc(o.id)}"${o === cur ? ' selected' : ''}>${esc(o.w)}</option>`).join('')}</select>`;
+      else if (cur && perItem) h += `<p class="hint pgnr">Set for each item · ${esc(cur.w)}</p>`;
+      h += cur ? `<ol class="pgol">${cur.st.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : perItem ? '<p class="hint pgnr">Set for each item. No diagram of this item type is on this device yet.</p>' : NREC;
+      if (pt && pt.parts.length) h += lbl(`Parts · ${pt.parts.length}`) + `<div class="acts pgshl">${cut('parts', pt.parts).map(k => { const q = PT.parts[k]; return `<button type="button" class="isf pgf" data-pgpt="${esc(k)}"><span class="sth pgps">${q.svg || ICON}</span><span><b>${esc(q.name)}</b><small>${esc(q.source.split(/[,:;(]/)[0].trim())}</small></span><i aria-hidden="true">›</i></button>`; }).join('')}${more('parts', pt.parts, '')}</div>`;
+      if (pt && pt.missing.length) h += fold('miss', 'Parts not in the library yet', pt.missing.length, `<div class="acts pgv">${pt.missing.map(j => { const q = PT.missing[j]; return `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(q.part)}</span><span class="f">${esc(STAT(q))}</span>${q.source ? `<span class="f">${esc(q.source)}</span>` : ''}${q.not_given || q.needs ? `<span class="f">${esc([q.not_given, q.needs].filter(Boolean).join(' · '))}</span>` : ''}</span></div></div>`; }).join('')}</div>`);
+      h += lbl(`Values read from the plans${c.reads.length ? ' · ' + c.reads.length : ''}`) + (c.reads.length ? kv(cut('reads', c.reads), more('reads', c.reads, '')) : NREC);
+      h += lbl('References') + (refs.length ? fold('refs', 'Plans, standards and specifications', refs.length, `<p class="pgrf">${refs.map(esc).join(' · ')}</p>`) : NREC);
+      h += lbl('Bid items') + (bid.length ? fold('bid', 'Bid items of this item type', bid.length, `<div class="acts pgv">${bid.map(q => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(q[1])}</span><span class="f">${esc(`BI ${q[0]} · ${q[2]}${q[3] ? ' · (' + q[3] + ') final pay' : ''}`)}</span></span></div></div>`).join('')}</div>`) : NREC);
+      if (ex) h += `<div class="acts" style="margin-top:16px">${row('data-pgo="1"', 'Open an example diagram', ex.title + (ex.sub ? ' · ' + ex.sub.replace(/"/g, '') : ''))}</div>`;
+      h += `<p class="hint pgnr" style="margin-top:14px">${esc([c.file, c.version && 'version ' + c.version].filter(Boolean).join(' · '))}</p>`;
+      return h;
+    };
+    const again = () => { const at = $('rcb'); if (at) { at.innerHTML = paint(); if (typeof s3Fill === 'function') s3Fill(at); } };
+    VF.page(famN(type) + ' recipe', '<div id="rcb"></div>', back); again();
+    $('pbody').oninput = null; $('pbody').onchange = e => { if (e.target.dataset.rcst) { RC.pick = e.target.value; again(); const el = $('rcst'); el && el.focus(); } };
+    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const here = () => setTimeout(() => pgRecipe(type, back), 0);
+      if (b.dataset.rcmore) { RC.open.add(b.dataset.rcmore); return again(); }
+      if (b.dataset.rcfold) { const k = b.dataset.rcfold; RC.open.has(k) ? RC.open.delete(k) : RC.open.add(k); return again(); }
+      if (b.dataset.pgsh) { const v = cov[+b.dataset.pgsh]; return pgShape(type, {w: v.w, r: v.rows[0]}, here); }
+      if (b.dataset.pgpt) return pgPart(b.dataset.pgpt, here);
       if (b.dataset.pgo && ex) pgOpen(type + '|' + ex.title); };
   }
   function pgPart(key, back) {      // one part of the parts library, as its part sheet shows it: drawing, dimensions, how it is placed, what is simplified or not drawn, what is checked before filing, the diagrams that use it. Read-only; every line is the stored data
