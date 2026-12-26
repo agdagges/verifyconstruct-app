@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="f07b44d4e830">
+<meta name="vc-build" content="6fab5fef6e03">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -874,7 +874,7 @@ function s3Shape(it) {
       const txt = e => e.textContent.replace(/\s+/g, ' ').trim();
       const pic = v => { const t = d.querySelector(`#tabs [data-v="${v}"]`); if (!t) return null; t.click(); const sv = d.querySelector('#view svg'), im = d.querySelector('#view img'); if (!sv && !(im && im.src)) return null; let src = im && !sv ? im.src : '';      // a plan can be the plan sheet picture itself
         if (sv) { const c = sv.cloneNode(true), st = d.createElementNS('http://www.w3.org/2000/svg', 'style'); for (const a of [...c.attributes]) if (a.name !== 'viewBox' && a.name !== 'xmlns') c.removeAttribute(a.name);      // only the view box is kept: a title with a quote in it leaves attributes that are not valid in a picture
-          st.textContent = 'text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}' + css; c.insertBefore(st, c.firstChild); for (const e of c.querySelectorAll('.hit')) e.remove(); c.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+          st.textContent = css + 'svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}';      /* the diagram's text takes its font from the page around it; a picture has no page, so the diagram page's own font is set on the drawing */ c.insertBefore(st, c.firstChild); for (const e of c.querySelectorAll('.hit')) e.remove(); c.setAttribute('preserveAspectRatio', 'xMidYMid meet');
           src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c).replace(/\s+/g, ' ')); }
         return {src, alt: d.getElementById('vt') ? txt(d.getElementById('vt')) : '', note: d.getElementById('vn') ? txt(d.getElementById('vn')) : '',
           leg: [...d.querySelectorAll('#leg span')].map(x => [x.querySelector('i') ? x.querySelector('i').style.background : '', txt(x)]), dims: [...d.querySelectorAll('#checks .row[data-x]')].map(txt)}; };
