@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="9f187c65c8f1">
+<meta name="vc-build" content="54207d4cdc6b">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -101,7 +101,13 @@ body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[dat
 .rfb{background:none;border:1px solid var(--accent);border-radius:999px;padding:0 9px;min-height:28px;font:inherit;font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer;white-space:nowrap;position:relative}.rfb::after{content:"";position:absolute;inset:-9px -4px}
 .isa{flex:none;display:flex;align-items:center;gap:8px;padding:8px 0;max-width:56%}.isa:empty{display:none}.isa .ago{color:var(--muted);font-size:18px}.btn.bld{border-color:var(--ok);color:var(--ok);font-weight:600;white-space:nowrap;min-height:36px;padding:6px 10px;font-size:13.5px}.wt{background:none;border:0;padding:4px 0;font:inherit;font-size:12.5px;color:var(--muted);text-align:right}button.wt{text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
 .issw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 40px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);margin:2px 0 8px}.issw button{background:none;border:0;border-left:1px solid var(--line);min-height:40px;padding:4px 2px;font:inherit;font-size:13.5px;font-weight:500;color:inherit;cursor:pointer}.issw button:first-child{border-left:0}.issw button[aria-pressed="true"]{background:var(--btn);color:#fff}
-.issw .secf{position:relative;display:flex;align-items:center;justify-content:center;padding:0;color:var(--muted)}.issw .secf.on{color:var(--ink)}.locd{max-height:82vh}.locd .locl{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}.locd .secr:first-child{font-weight:600}
+body.isown[data-tab="diagrams"] header.bar,body.isown[data-tab="diagrams"] .ish,body.isown[data-tab="diagrams"] #q,body.isown[data-tab="diagrams"] #isq{display:none!important}body.isown[data-tab="diagrams"] #t-diagrams{padding-top:0}
+.isot{position:sticky;top:0;z-index:4;margin:0 -16px;background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}.isot button{background:transparent;border:1px solid #6f87a0;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;flex:none;font:inherit}.isot span{font:600 20px/1.1 var(--display);letter-spacing:.02em;flex:1;min-width:0}
+.isfo.own{border:0;margin:0 -16px}.isfo.own .isst{position:sticky;top:var(--isoth,57px);z-index:3;background:var(--card);border-top:0;border-bottom:1px solid var(--line);padding:10px 16px 2px}
+.isfo.own .isarea{position:sticky;top:calc(var(--isoth,57px) + var(--issth,74px));z-index:2;background:var(--paper);margin:0;padding:5px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12.5px;scroll-margin-top:calc(var(--isoth,57px) + var(--issth,74px))}.isfo.own .isst+.isgr .isarea{border-top:0}
+.isfo.own .isr{background:var(--card);padding:0 16px;border-top:0;border-bottom:1px solid var(--line)}.isfo.own .hint{padding:14px 16px}.isfo.own .swx{border-top:0}
+.locme>span{display:flex;flex-direction:column;min-width:0}.locme .lmt{font-weight:600}.locme small{font-size:13px;color:var(--muted)}.locme .btn{flex:none}.locd .locl>.secn:empty{display:none}.locd .locl>.secn{margin:0 0 8px}.locd .secr.locme{font-weight:400}.locd .locl>.secr:nth-of-type(2){font-weight:600}
+.issw .secf{position:relative;display:flex;align-items:center;justify-content:center;padding:0;color:var(--muted)}.issw .secf.on{color:var(--ink)}.locd{max-height:82vh}.locd .locl{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}
 .isnr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin:0 0 6px}.isnr i{width:10px;height:10px;border-radius:3px;border:1.5px dashed var(--muted);box-sizing:border-box}.isfo .isarea{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.isarea .ise{font-weight:400;white-space:nowrap}.isnw{margin-top:14px}
 #vt b{display:block;font-weight:600;font-size:15px;line-height:1.2}#vt small{display:block;font-size:12.5px;font-weight:400;line-height:1.3;color:#c9d6e3;font-variant-numeric:tabular-nums}body:not(.vsheet) #vhist{display:none}
 .cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
@@ -1091,12 +1097,12 @@ function isRows() {      // every item: the diagrams the app holds, the stored i
 const ISM = {built: 'Built', building: 'Building', not: 'Not built'}, isMark = k => `<i class="ism m-${k}" aria-hidden="true">${k === 'built' ? '✓' : ''}</i><span class="sr">${ISM[k]}. </span>`;
 function isBar(q, w) {      // how far a build is, from how long builds of its kind have taken; nothing for one that waits
   if (!q || !/^(about|taking)/.test(w)) return ''; const p = (Date.now() - (q.t0 || q.at)) / 60000 / VF.est(q.fast); return `<div class="ispb" aria-hidden="true"><i style="width:${Math.round(Math.min(.95, Math.max(.04, p)) * 100)}%"></i></div>`; }
-function isRow(r, h, bare) {      // bare: the build time is said once on the area line, so the button reads Build
+function isRow(r, h, bare, plain) {      // bare: the build time is said once on the area line, so the button reads Build
   const w = r.state === 'building' ? isWait(r) : '';
   const body = `<span class="t">${esc(r.title)}</span>${r.sub ? `<span class="l">${staHTML(r.sub)}</span>` : ''}${h && h.t ? `<span class="hit">${esc(h.t)}</span>` : ''}${r.state === 'building' ? `<span class="l" data-run>${esc(['Building', w].filter(Boolean).join(' · '))}</span>` : r.stopped ? '<span class="l">Stopped</span>' : ''}`;
   const main = r.it ? `<button type="button" class="isw" data-key="${esc(r.key)}" data-stage="${h && h.s !== undefined ? h.s : 0}">${body}</button>` : `<div class="isw"${r.state === 'building' ? ' tabindex="0" aria-keyshortcuts="Delete"' : ''}>${body}</div>`;
   const act = r.state === 'not' && VF.on() ? `<button type="button" class="btn alt sm bld" data-ask="${esc(r.ask[0])}" data-asks="${esc(r.ask[1])}">Build${bare ? '' : ` · ${VF.est(r.st && r.st.state === 'ready')} min`}</button>` : r.rq && r.rq.status === 'needs info' ? '<button type="button" class="btn alt sm" data-rqs1="1">Answer</button>' : '', stop = r.state !== 'building' || !VF.on() ? '' : r.rq ? (r.rq.status === 'waiting for Mac' ? '' : r.rq.id) : '';
-  const row = `<div class="isr${r.it ? ' go' : ''}">${r.state === 'not' ? '<span class="sr">Not built. </span>' : isMark(r.state)}<div class="isc">${main}</div><span class="isa">${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}${r.it ? '<span class="ago" aria-hidden="true">›</span>' : ''}</span>${isBar(r.rq, w)}</div>`;
+  const row = `<div class="isr${r.it ? ' go' : ''}">${r.state === 'not' || (plain && r.state === 'built') ? `<span class="sr">${ISM[r.state]}. </span>` : isMark(r.state)}<div class="isc">${main}</div><span class="isa">${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}${r.it ? '<span class="ago" aria-hidden="true">›</span>' : ''}</span>${isBar(r.rq, w)}</div>`;
   return stop ? `<div class="swx" data-sw="is:${esc(stop)}">${row}<button type="button" class="swr" data-stop="${esc(stop)}" data-stopt="${esc(r.title)}">Remove</button></div>` : row;
 }
 const isGrp = l => `<div class="isg">${l.join('')}</div>`;
@@ -1106,6 +1112,7 @@ function draw() {
   if (SW.on) { SW.wait = true; return; }      // not under a finger that is swiping a row
   queueMicrotask(swShow);      // a row swiped open stays open
   const q = $('q').value.trim().toLowerCase();
+  document.body.classList.remove('isown');      // set again below when a type has the screen
   $('isq').innerHTML = VF.runHTML(); $('isq').hidden = !$('isq').innerHTML;      // every build, waiting or running, always at the top (user, 12/24/26)
   $('empty').style.display = 'none'; $('q').placeholder = VF.on() ? 'Search or add an item' : 'Item, station, sheet (D-23) or bid item';      // one box: the search also adds an item (New item, last row of a search)
   const rows = isRows();
@@ -1122,7 +1129,17 @@ function draw() {
   // gives a new picture. A type with no diagram yet has no final stage to draw and keeps the plain icon. A tap opens the type in place (FAM, kept).
   const types = new Set([...rows.map(r => r.type), ...(STATUS ? STATUS.types.map(t => t.type) : [])]), known = new Set(FAMS.flatMap(([, l]) => l.map(x => x[0]))), rest = [...types].filter(t => !known.has(t)).sort().map(t => [t, t]);
   const at = r => { const s = sOrd(r); return s == null ? 1e9 : s; }, pic = t => { const it = (rows.filter(r => r.type === t && r.it && r.it.stages && r.it.stages.length).sort((a, b) => at(a) - at(b) || a.key.localeCompare(b.key))[0] || {}).it; return `<span class="sth"${it ? ` data-s3="${esc(it.key)}|${it.stages.length - 1}"` : ''}>${TYPEICON}</span>`; };
-  $('list').innerHTML = [...FAMS, ['Other', rest]].map(([g, l]) => [g, l.filter(([t]) => types.has(t))]).filter(([, l]) => l.length).map(([g, l]) => `<p class="isarea">${esc(g)}</p>` + isGrp(l.map(([t, n]) => `<button type="button" class="isf" data-fam="${esc(t)}" aria-expanded="${t === FAM}">${pic(t)}<span>${esc(n)}</span><i aria-hidden="true">›</i></button>${t === FAM ? `<div class="isfo">${famHTML(rows, at)}</div>` : ''}`))).join('') || '<p class="hint">Loading the list…</p>';
+  // An open type has the screen to itself (user, 12/24/26: "When I press a construction item only show me the dropdown for that construction item"; built 12/25/26 after the drawn
+  // recommendations, "proceed with this design implementation"): a bar with Back and the type's name, under it the type's bar and its switch, both pinned while the rows scroll, then the
+  // rows edge to edge under slim location headings; the heading of the stretch on screen stays under the switch. The app's header, the title, the search box and the rows of running
+  // builds are off the screen meanwhile (body.isown). The page itself scrolls, so the place in the list is kept when a diagram is opened and closed (FAMY).
+  if (FAM && types.has(FAM)) {
+    document.body.classList.add('isown');
+    $('list').innerHTML = `<div class="isot"><button type="button" data-famx="1">◀ Back</button><span>${esc(famName(FAM))}</span></div><div class="isfo own">${famHTML(rows, at)}</div>`;
+    const o = $('list').querySelector('.isot'), s = $('list').querySelector('.isst'); if (o && s && o.offsetHeight) { $('list').style.setProperty('--isoth', o.offsetHeight + 'px'); $('list').style.setProperty('--issth', s.offsetHeight + 'px'); }
+    return;
+  }
+  $('list').innerHTML = [...FAMS, ['Other', rest]].map(([g, l]) => [g, l.filter(([t]) => types.has(t))]).filter(([, l]) => l.length).map(([g, l]) => `<p class="isarea">${esc(g)}</p>` + isGrp(l.map(([t, n]) => `<button type="button" class="isf" data-fam="${esc(t)}">${pic(t)}<span>${esc(n)}</span><i aria-hidden="true">›</i></button>`))).join('') || '<p class="hint">Loading the list…</p>';
   s3Fill($('list'));
 }
 const TYPEICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>';
@@ -1141,28 +1158,34 @@ function famHTML(rows, at) {      // the open type: its bar, the switch Built | 
   for (const r of show.sort(srt)) { const g = loc(r); if (!G.has(g)) G.set(g, []); G.get(g).push(r); }
   let h = bar;
   for (const [g, l] of G) { const e = F === 'not' && VF.on() ? [...new Set(l.map(r => VF.est(r.st && r.st.state === 'ready')))] : [], one = e.length === 1;
-    h += `<p class="isarea" data-area="${esc(g)}"><span>${esc(g)}</span>${one ? `<span class="ise">about ${e[0]} min each</span>` : ''}</p>${l.map(r => isRow(r, null, one)).join('')}`; }
+    h += `<div class="isgr"><p class="isarea" data-area="${esc(g)}"><span>${esc(g)}</span>${one ? `<span class="ise">about ${e[0]} min each</span>` : ''}</p>${l.map(r => isRow(r, null, one, true)).join('')}</div>`; }      // one block per location, so its heading stays under the switch only while its own rows are on screen
   if (!show.length) h += `<p class="hint">${all.length ? 'None in the locations shown.' : 'None right now.'}</p>`;
   return h;
 }
-let ISLOC = [];      // the open type's locations, south to north (famHTML)
+let ISLOC = [], LOCMY = '';      // the open type's locations, south to north (famHTML); the stretch "Only here" last found
+const locOf = R => R && R.primary && GPS ? (R.A ? GPS.areaOf(GPS.order(R.A[1])) : 'Ramps') : '';      // a station reading as a location of the list: the stretch along the main line, else Ramps
 const locOff = () => { const o = PREF.get('isloc', []); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; };
 function locSheet() {      // the Locations sheet: Daily Diary's Sections sheet (secSheet) with one switch per location and "All locations" first
   let d = $('locd'); if (!d) { d = document.createElement('dialog'); d.id = 'locd'; d.className = 'stopd secd locd'; d.setAttribute('aria-labelledby', 'locdt'); document.body.appendChild(d);
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-secx]')) return d.close(); const b = e.target.closest('[data-loc]'); if (!b) return;
+      if (b.dataset.loc === 'here') {      // "Only here": the stretch of freeway the phone is on, from the live station when it is on, else one reading of the phone's position
+        const note = s => { const n = $('locn'); if (n) n.textContent = s; }, done = R => { const g = locOf(R); if (!g) return note('Your position is not along the freeway.');
+          LOCMY = g; PREF.set('isloc', [...new Set([...locOff().filter(x => !ISLOC.includes(x)), ...ISLOC.filter(x => x !== g)])]); paint(); draw(); if (!ISLOC.includes(g)) note(`${famName(FAM)}: nothing in ${g}.`); };
+        if (!GPS) return note('The freeway lines are still loading.'); if (lvFresh()) return done(LV.r); if (!navigator.geolocation) return note('This device gives no position.');
+        note('Finding your position…'); navigator.geolocation.getCurrentPosition(p => done(GPS.station(p.coords.latitude, p.coords.longitude)), () => note('Location is off for this app.'), {enableHighAccuracy: true, timeout: 12000, maximumAge: 30000}); return; }
       const off = locOff(), g = b.dataset.loc === 'all' ? null : ISLOC[+b.dataset.loc];
       PREF.set('isloc', g == null ? (ISLOC.some(x => off.includes(x)) ? off.filter(x => !ISLOC.includes(x)) : [...new Set([...off, ...ISLOC])]) : off.includes(g) ? off.filter(x => x !== g) : [...off, g]); paint(); draw(); });
     d.addEventListener('close', () => { const b = $('isfl'); if (b) b.focus({preventScroll: true}); }); }
   const paint = () => { const off = locOff(), keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.loc : '', row = (k, name, on) => `<div class="secr"><span id="locl-${k}">${esc(name)}</span><button type="button" class="vsw" role="switch" data-loc="${k}" aria-checked="${on}" aria-labelledby="locl-${k}"><i></i></button></div>`;
-    d.innerHTML = `<div class="sech"><b id="locdt">Locations</b><button type="button" data-secx="1" aria-label="Close">×</button></div><div class="locl">${row('all', 'All locations', !ISLOC.some(g => off.includes(g)))}${ISLOC.map((g, i) => row(i, g, !off.includes(g))).join('')}</div>`;
+    const my = lvFresh() ? locOf(LV.r) : LOCMY;
+    d.innerHTML = `<div class="sech"><b id="locdt">Locations</b><button type="button" data-secx="1" aria-label="Close">×</button></div><div class="locl"><div class="secr locme"><span><span class="lmt">My location</span>${my ? `<small>${esc(my)}</small>` : ''}</span><button type="button" class="btn alt sm" data-loc="here">Only here</button></div><p class="secn" id="locn" aria-live="polite"></p>${row('all', 'All locations', !ISLOC.some(g => off.includes(g)))}${ISLOC.map((g, i) => row(i, g, !off.includes(g))).join('')}</div>`;
     if (keep) { const b = d.querySelector(`[data-loc="${keep}"]`); if (b) b.focus({preventScroll: true}); } };
   paint(); if (!d.open) d.showModal(); }
-function openFam(t) {      // a tap on a type opens it under its own row; a tap on the open one closes it
-  if (FAM === t) return closeFam(); FAM = t; ISF = ''; PREF.set('isfam', t); draw();
-  const head = [...$('list').querySelectorAll('[data-fam]')].find(e => e.dataset.fam === t); if (head) head.scrollIntoView({block: 'start'});
+function openFam(t) {      // a tap on a type opens it on its own screen (12/25/26; it opened under its own row)
+  FAM = t; ISF = ''; PREF.set('isfam', t); draw(); scrollTo(0, 0);
   const r = lvFresh() && LV.r && LV.r.A, a = r && GPS && [...$('list').querySelectorAll('[data-area]')].find(e => e.dataset.area === GPS.areaOf(GPS.order(r[1]))); if (a) a.scrollIntoView({block: 'start'});      // live station on: opens where you stand
 }
-function closeFam() { FAM = null; ISF = ''; PREF.set('isfam', ''); draw(); }
+function closeFam() { const was = FAM; FAM = null; ISF = ''; PREF.set('isfam', ''); draw(); const h = was && [...$('list').querySelectorAll('[data-fam]')].find(e => e.dataset.fam === was); if (h) h.scrollIntoView({block: 'center'}); else scrollTo(0, 0); }      // Back: the list again, at the type's row
 // ---- RFI points: named for one item from its row, at their stage in the diagram (rfiStage), and all together in More > RFI log with Open, Sent, Answered (kept in the shared record, VF.rfiPut) ----
 const rfiPlain = t => t.replace(/MVP (No\. )?\d+/g, 'MVP').replace(/\bG-\d+\b/g, 'the G sheet'), rfiId = (t, x) => { let h = 5381; for (const c of rfiPlain(t) + '|' + rfiPlain(x).slice(0, 160)) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 function rfiAll() {      // the same point on several items once
@@ -1206,7 +1229,7 @@ function readyNear(ll) {      // the one item with stored facts and no diagram t
 $('runs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 $('isq').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 $('list').addEventListener('click', e => {
-  const c = k => e.target.closest(k), fm = c('[data-fam]'); if (fm) return openFam(fm.dataset.fam); if (c('[data-new]')) return typeNew($('q').value.trim()); if (c('#isfl')) return locSheet();
+  const c = k => e.target.closest(k), fm = c('[data-fam]'); if (fm) return openFam(fm.dataset.fam); if (c('[data-new]')) return typeNew($('q').value.trim()); if (c('#isfl')) return locSheet(); if (c('[data-famx]')) return closeFam();
   const k = c('[data-f]'); if (k) { ISF = k.dataset.f; PREF.set('isf', ISF); draw(); return; }      // the switch: one of the three is always on, and it stays as he left it
   const rf = c('[data-rfi]'); if (rf) return rfiItem(rf.dataset.rfi); if (c('[data-rqs1]')) return VF.request(); const ap = c('[data-rqadd]'); if (ap) return VF.waitPage(ap.dataset.rqadd); const sp = c('[data-stop]'); if (sp) return VF.stopAsk(sp.dataset.stop, sp.dataset.stopt);
   const a = c('[data-ask]'); if (a) { a.disabled = true; const s = stFor(a.dataset.ask); (s && s.state === 'ready' ? VF.fastBuild(s) : VF.askBuild(a.dataset.ask, a.dataset.asks)).then(draw).catch(() => { a.disabled = false; }); return; }
@@ -1323,6 +1346,7 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
   css.textContent += `#vc-all{display:none;width:100%;margin:12px 0 0}.vc-focus #vc-all{display:block}.vc-focus header,.vc-focus #strip,.vc-focus #prev,.vc-focus #next,.vc-focus #photo,.vc-focus #tabs,.vc-focus #vt,.vc-focus #vn,.vc-focus #hint,.vc-focus #vc-rfi,.vc-focus #more,.vc-focus #foot,.vc-focus .vc-fold:not(.mh):not(#vc-nf),.vc-focus .vc-ref{display:none!important}
 body:not(.vc-focus) .vc-cb,body:not(.vc-focus) .vc-mv,body:not(.vc-focus) .vc-lim,body:not(.vc-focus) #vc-vq,body:not(.vc-focus) #vc-card,body:not(.vc-focus) #vc-qty{display:none!important}body:not(.vc-focus) .row.vc-on{background:none}
 @media (max-width:360px){.vc-mv{width:72px}}
+body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;padding:0 2px;margin:2px 0 8px}body:not(.vc-focus) .nav .t small{display:inline;font-size:13.5px}body:not(.vc-focus) .nav .t small::after{content:" · "}body:not(.vc-focus) .nav .t b{font-size:15px}
 #vc-next{display:block;width:100%;margin:12px 0 0}.vc-focus #vc-next,#vc-next[hidden]{display:none}
 #vc-exp{position:relative;height:0;z-index:2}#vc-exp button{position:absolute;right:8px;bottom:8px;width:40px;height:40px;border:1px solid #cfd6de;border-radius:9px;background:rgba(255,255,255,.94);color:#16324f;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}#vc-exp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;background:none}
 #vc-big{position:fixed;inset:0;z-index:50;background:var(--bg,#fff);display:flex;flex-direction:column}#vc-big[hidden]{display:none}#vc-big .bh{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
