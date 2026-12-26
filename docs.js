@@ -205,8 +205,9 @@ const VDOC = (() => {
   }
   function pgItems(type, j, back) {      // the items one row of an item type clears, each with its station and its reason
     const x = pgT(type), t = x && (x.todo || [])[j]; if (!t) return; const bi = PG().steps.indexOf('Built'), uniq = l => [...new Set(l)].join(' · ');
-    const all = x.items.filter(i => t.all === 'unbuilt' ? !i.s[bi] : t.all === 'rfi' ? i.q && i.q.length : i.r.some(z => z && t.w.includes(z)));
-    const why = i => t.all === 'rfi' ? uniq(i.q.map(q => q[0] + (q[1] && q[1] !== 'open' ? ` (${q[1]}${q[2] ? ' ' + q[2] : ''})` : ''))) : uniq(i.r.filter(z => z && (t.all || t.w.includes(z))));
+    const AP = 'answered, to work in', mine = q => (t.all === 'apply') === (q[1] === AP), qs = i => (i.q || []).filter(mine);      // an answer a chat still has to work in has its own row
+    const all = x.items.filter(i => t.all === 'unbuilt' ? !i.s[bi] : t.all === 'rfi' || t.all === 'apply' ? qs(i).length : i.r.some(z => z && t.w.includes(z)));
+    const why = i => t.all === 'rfi' || t.all === 'apply' ? uniq(qs(i).map(q => q[0] + (q[1] && q[1] !== 'open' && q[1] !== AP ? ` (${q[1]}${q[2] ? ' ' + q[2] : ''})` : q[2] ? ` (RFI ${q[2]})` : ''))) : uniq(i.r.filter(z => z && (t.all || t.w.includes(z))));
     const sub = i => [i.sta, why(i)].filter(Boolean).join(' · ');
     const list = q => { const hit = all.filter(i => !q || (i.t + ' ' + sub(i)).toLowerCase().includes(q));
       return (hit.length ? `<div class="acts">${hit.slice(0, 80).map(i => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(i.t)}</span><span class="f">${esc(sub(i))}</span></span></div></div>`).join('')}</div>` : '<p class="hint">Nothing matches.</p>') + (hit.length > 80 ? `<p class="hint">${hit.length - 80} more. Type a number, a station or a reason.</p>` : ''); };
