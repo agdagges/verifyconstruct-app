@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="6fab5fef6e03">
+<meta name="vc-build" content="c06198cb5a2b">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -877,7 +877,7 @@ function s3Shape(it) {
           st.textContent = css + 'svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}';      /* the diagram's text takes its font from the page around it; a picture has no page, so the diagram page's own font is set on the drawing */ c.insertBefore(st, c.firstChild); for (const e of c.querySelectorAll('.hit')) e.remove(); c.setAttribute('preserveAspectRatio', 'xMidYMid meet');
           src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c).replace(/\s+/g, ' ')); }
         return {src, alt: d.getElementById('vt') ? txt(d.getElementById('vt')) : '', note: d.getElementById('vn') ? txt(d.getElementById('vn')) : '',
-          leg: [...d.querySelectorAll('#leg span')].map(x => [x.querySelector('i') ? x.querySelector('i').style.background : '', txt(x)]), dims: [...d.querySelectorAll('#checks .row[data-x]')].map(txt)}; };
+          leg: [...d.querySelectorAll('#leg span')].map(x => [x.querySelector('i') ? x.querySelector('i').style.background : '', txt(x)]), dims: [...d.querySelectorAll('#checks .row[data-x]')].map(x => { const sy = x.querySelector('.sy'), a = sy ? txt(sy) : ''; return (a ? a + ' ' : '') + txt(x).slice(a.length).trim(); })}; };      // a dimension row as the diagram lists it: its number, then its value and what it is
       const sec = pic('sec'), plan = pic('plan'); if (!sec && !plan) throw 0;
       return {sec, plan, stage: strip.children.length};
     } finally { f.remove(); } };
