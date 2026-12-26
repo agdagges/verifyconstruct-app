@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="9ab06b874e22">
+<meta name="vc-build" content="5d8e86c5b310">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1248,25 +1248,45 @@ function reqPage(key) {
   VF.page(r.title, h, () => { if (TAB === 'diagrams') draw(); });
   $('pbody').onclick = e => { const a = e.target.closest('[data-ask]'); if (!a) return; a.disabled = true; const s = stFor(a.dataset.ask); (s && s.state === 'ready' ? VF.fastBuild(s) : VF.askBuild(a.dataset.ask, a.dataset.asks)).then(() => { VF.closePage(); draw(); }).catch(() => { a.disabled = false; }); };
 }
-function rfiLog(type) {      // 12/26/26 (user: "You should seperate the RFI log by each construction item to keep everything organized, concise, and clear"): the item types first, each with its count; a type opens its points under the heading of the construction item each belongs to
-  const tOf = o => [...o.types][0] || 'Other', nat = (a, b) => a.localeCompare(b, undefined, {numeric: true});
-  const all = rfiAll(), upd = rfiUpd(), n = k => all.filter(o => o.s === k).length, inT = all.filter(o => !type || tOf(o) === type), l = inT.filter(o => o.s === RFT), who = o => o.on.length > 4 ? `${o.on.length} items: ${o.on.slice(0, 3).join(', ')} and ${o.on.length - 3} more` : o.on.join(', ');
-  const seg = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${Object.keys(RST).map(k => `<button type="button" data-rft="${k}" aria-pressed="${k === RFT}">${RST[k]} ${inT.filter(o => o.s === k).length}</button>`).join('')}</div>`;
-  const card = o => `<div class="cardx" data-k="${o.k}"><b>${esc(o.t)}</b>${o.on.length > 1 ? `<span class="hint">${esc(who(o))}</span>` : ''}<span style="font-size:14.5px;line-height:1.45">${esc(o.x)}</span>${o.s === 'open' ? '' : `<span class="hint">${esc(rfiSay(o))}</span>`}${o.a ? `<span style="font-size:14.5px">Answer: ${esc(o.a)}</span>` : ''}${rfiSets(o) ? `<span class="hint">${esc(rfiSets(o))}${o.g && upd.has(o.keys[0]) ? ' · Updating the diagrams' : ''}</span>` : ''}` + (!VF.on() ? '' : `<span class="row">${o.s === 'open' ? '<button type="button" class="btn alt sm" data-rfs="sent">Mark sent</button>' : o.s === 'sent' ? '<button type="button" class="btn alt sm" data-rfs="answered">Add the answer</button><button type="button" class="lnk sm" data-rfs="open">Back to open</button>' : '<button type="button" class="lnk sm" data-rfs="sent0">Back to sent</button>'}</span>`) + '</div>';
-  if (!type) { const by = new Map(); for (const o of l) by.set(tOf(o), (by.get(tOf(o)) || 0) + 1);
-    VF.page('RFI log', seg + (l.length ? `<div class="acts" style="margin-top:12px">${[...by].sort((a, b) => nat(famName(a[0]), famName(b[0]))).map(([t, c]) => `<div class="act"><button type="button" class="acth" data-rftype="${esc(t)}"><span class="m"><span class="w">${esc(famName(t))}</span><span class="f">${pts(c)}</span></span><span class="ago" aria-hidden="true">›</span></button></div>`).join('')}</div>` : `<p class="hint">No ${RFT} points.</p>`));
-  } else { const by = new Map(), head = o => o.on.length === 1 ? o.on[0] : o.built ? `${o.on.length} ${o.built === o.on.length ? 'diagrams' : 'items'}` : `${o.on.length} items not built yet`; for (const o of l) { if (!by.has(head(o))) by.set(head(o), []); by.get(head(o)).push(o); }
-    VF.page(famName(type), seg + (l.length ? `<div class="row"><button type="button" class="btn sm" data-rfcopy="1">Copy ${RFT} points</button><span class="hint" id="rfimsg" aria-live="polite"></span></div>` : `<p class="hint">No ${RFT} points.</p>`) +
-      [...by].sort((a, b) => (b[1][0].on.length > 1) - (a[1][0].on.length > 1) || nat(a[0], b[0])).map(([h, ps]) => `<p class="plbl">${esc(h)}</p>` + ps.map(card).join('')).join(''), () => setTimeout(() => rfiLog(), 0)); }
+let RFQ = '';      // what is typed in the RFI log's search box; kept while the same screen is drawn again, cleared when the log or a type is opened
+const rfiWords = q => q.toLowerCase().split(/\s+/).filter(Boolean), rfiW = (w, t, whole) => { const p = w.split(' '), num = x => /^\d+$/.test(x); return new RegExp((num(p[0]) ? '(^|[^a-z0-9+])' : '(^|[^a-z0-9])') + p.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+') + (whole ? '($|[^a-z0-9])' : num(p[p.length - 1]) ? '(?![0-9])' : '')).test(String(t).toLowerCase()); };      // what was typed starts a word of the text ("barr" finds barrier); a typed number is the whole number, never the feet after the plus ("2" finds MVP 2, not MVP 22, 299+69 or 62+02; "194" finds 194+00); whole = it is the whole word
+function rfiLog(type, keep) {      // 12/26/26 (user: "You should seperate the RFI log by each construction item to keep everything organized, concise, and clear"): the item types first, each with its count; a type opens its points under the heading of the construction item each belongs to.
+  // Search box on top of both screens (user 12/26/26: "add a search bar for items on the top for these RFI logs", "it is important to be able to locate all of these points right away"): typing shows the matching points at once,
+  // open, sent and answered together, under their construction items; it looks in the item (name, number, station), the item type, the point's title and the RFI number.
+  if (!keep) RFQ = '';
+  const tOf = o => [...o.types][0] || 'Other', nat = (a, b) => a.localeCompare(b, undefined, {numeric: true}), plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const all = rfiAll(), upd = rfiUpd(), inT = all.filter(o => !type || tOf(o) === type); let l = [], ws = [];
+  // What is typed is looked for as it stands first ("MVP 33", "A 194", "RFI 77", "class 2"): in the item (name, number, station), its type and the RFI number, and in the point's title. Only when nothing holds it that way are the
+  // typed words looked for one by one ("mvp barrier": a word with a letter may be in the title, a number only in the item or the RFI number, because titles are full of numbers that are not the item).
+  const of = o => `${[...o.types].map(famName).join(' ')} ${o.no ? 'RFI ' + o.no : ''}`, ph = () => ws.join(' '), asIs = (o, n, whole) => rfiW(ph(), n + ' ' + of(o), whole), inItem = (o, n) => ws.every(w => rfiW(w, n + ' ' + of(o)) || (/[a-z]/.test(w) && rfiW(w, o.t)));
+  const find = ps => { const one = ps.filter(o => o.on.some(n => asIs(o, n)) || ((ws.length > 1 || ph().length > 2) && rfiW(ph(), o.t))); return one.length ? one : ps.filter(o => o.on.some(n => inItem(o, n))); };
+  const who = o => { const on = ws.length ? [...o.on].sort((x, y) => (asIs(o, y) - asIs(o, x)) || (inItem(o, y) - inItem(o, x))) : o.on; return on.length > 4 ? `${on.length} items: ${on.slice(0, 3).join(', ')} and ${on.length - 3} more` : on.join(', '); };      // in a search, the items that were typed come first
+  const card = o => `<div class="cardx" data-k="${o.k}"><b>${esc(o.t)}</b>${o.on.length > 1 ? `<span class="hint">${esc(who(o))}</span>` : ''}<span style="font-size:14.5px;line-height:1.45">${esc(o.x)}</span>${o.s === 'open' && !ws.length ? '' : `<span class="hint">${esc(rfiSay(o))}</span>`}${o.a ? `<span style="font-size:14.5px">Answer: ${esc(o.a)}</span>` : ''}${rfiSets(o) ? `<span class="hint">${esc(rfiSets(o))}${o.g && upd.has(o.keys[0]) ? ' · Updating the diagrams' : ''}</span>` : ''}` + (!VF.on() ? '' : `<span class="row">${o.s === 'open' ? '<button type="button" class="btn alt sm" data-rfs="sent">Mark sent</button>' : o.s === 'sent' ? '<button type="button" class="btn alt sm" data-rfs="answered">Add the answer</button><button type="button" class="lnk sm" data-rfs="open">Back to open</button>' : '<button type="button" class="lnk sm" data-rfs="sent0">Back to sent</button>'}</span>`) + '</div>';
+  const groups = (ps, head) => { const by = new Map(); for (const o of ps) { const h = head(o); if (!by.has(h)) by.set(h, []); by.get(h).push(o); }
+    const rank = ([h, g]) => g[0].on.length > 1 ? 1 : ws.length && asIs(g[0], h, true) ? 0 : 2;      // a search: the item that is exactly what was typed, then the points several items share, then the rest; no search: shared points first
+    return [...by].sort((a, b) => rank(a) - rank(b) || nat(a[0], b[0])).map(([h, g]) => `<p class="plbl">${esc(h)}</p>` + g.map(card).join('')).join(''); };
+  const shared = o => o.built ? `${o.on.length} ${o.built === o.on.length ? 'diagrams' : 'items'}` : `${o.on.length} items not built yet`, copy = t => `<div class="row"><button type="button" class="btn sm" data-rfcopy="1">${t}</button><span class="hint" id="rfimsg" aria-live="polite"></span></div>`;
+  const paint = () => { ws = rfiWords(RFQ); let h;
+    if (ws.length) { l = find(inT); const n = k => l.filter(o => o.s === k).length;      // a search: every status at once
+      h = l.length ? `<p class="hint" id="rfqn" style="margin:0 2px 10px">${pts(l.length)} · ${Object.keys(RST).filter(n).map(k => `${n(k)} ${RST[k].toLowerCase()}`).join(' · ')}</p>` + copy(`Copy ${plural(l.length, 'point')}`) + groups(l, o => o.on.length === 1 ? o.on[0] : (type ? '' : famName(tOf(o)) + ' · ') + shared(o)) : `<p class="hint" id="rfqn">No RFI points for “${esc(RFQ.trim())}”.</p>`;
+    } else { l = inT.filter(o => o.s === RFT);
+      h = `<div class="seg" style="grid-template-columns:repeat(3,1fr)">${Object.keys(RST).map(k => `<button type="button" data-rft="${k}" aria-pressed="${k === RFT}">${RST[k]} ${inT.filter(o => o.s === k).length}</button>`).join('')}</div>`;
+      if (!l.length) h += `<p class="hint">No ${RFT} points.</p>`;
+      else if (!type) { const by = new Map(); for (const o of l) by.set(tOf(o), (by.get(tOf(o)) || 0) + 1);
+        h += `<div class="acts" style="margin-top:12px">${[...by].sort((a, b) => nat(famName(a[0]), famName(b[0]))).map(([t, c]) => `<div class="act"><button type="button" class="acth" data-rftype="${esc(t)}"><span class="m"><span class="w">${esc(famName(t))}</span><span class="f">${pts(c)}</span></span><span class="ago" aria-hidden="true">›</span></button></div>`).join('')}</div>`; }
+      else h += copy(`Copy ${RFT} points`) + groups(l, o => o.on.length === 1 ? o.on[0] : shared(o)); }
+    $('rfb').innerHTML = h; };
+  VF.page(type ? famName(type) : 'RFI log', `<label class="sr" for="rfq">Search the RFI points</label><input class="txt" style="flex:none;width:100%;margin-bottom:10px" id="rfq" type="search" placeholder="Item, station or RFI number" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(RFQ)}"><div id="rfb"></div>`, type ? () => setTimeout(() => rfiLog(), 0) : null);
+  paint(); $('rfq').oninput = e => { RFQ = e.target.value; paint(); };
   $('pbody').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, box = b.closest('[data-k]'), o = box && all.find(x => x.k === box.dataset.k);
-    if (d.rft) { RFT = d.rft; PREF.set('rft', RFT); return rfiLog(type); }
+    if (d.rft) { RFT = d.rft; PREF.set('rft', RFT); return rfiLog(type, 1); }
     if (d.rftype) return rfiLog(d.rftype);
     if (d.rfcopy) { const txt = l.map(o => `${o.on.join(', ')}\n${o.t}\n${o.x}${o.no ? `\nRFI ${o.no}` : ''}${o.a ? `\nAnswer: ${o.a}` : ''}`).join('\n\n'); let ok = false;
       try { await navigator.clipboard.writeText(txt); ok = true; } catch (x) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (y) {} ta.remove(); }
       $('rfimsg').textContent = ok ? `Copied ${l.length}.` : 'Copying is not allowed here.'; return; }
-    if (!o) return; const put = v => { VF.rfiPut(o.k, {...v, title: o.t, on: o.on.slice(0, 6), keys: o.keys.slice(0, 60), type: [...o.types][0] || ''}); UPDT = 0; rfiLog(type); rfiNote(); };
-    const ask = (what, st) => o.built ? VF.newBuild(`${RFIRQ}: ${o.t}`.slice(0, 120), st, `${what} [${o.k}]. ${o.built} diagram${o.built === 1 ? '' : 's'} to update from the item values (tools/rfi/answer.py).`).then(() => { UPDT = 0; rfiLog(type); }).catch(() => {}) : null;
+    if (!o) return; const put = v => { VF.rfiPut(o.k, {...v, title: o.t, on: o.on.slice(0, 6), keys: o.keys.slice(0, 60), type: [...o.types][0] || ''}); UPDT = 0; rfiLog(type, 1); rfiNote(); };
+    const ask = (what, st) => o.built ? VF.newBuild(`${RFIRQ}: ${o.t}`.slice(0, 120), st, `${what} [${o.k}]. ${o.built} diagram${o.built === 1 ? '' : 's'} to update from the item values (tools/rfi/answer.py).`).then(() => { UPDT = 0; rfiLog(type, 1); }).catch(() => {}) : null;
     if (d.rfs === 'open') return put({s: 'open'}); if (d.rfs === 'sent0') { const had = o.g; put({s: 'sent', no: o.no || '', d: o.d || ''}); if (had) ask('RFI answer taken back', 'answer taken back'); return; }
     if (d.rfs === 'sent') { b.closest('.row').innerHTML = `<label class="sr" for="rfv">RFI number</label><input class="txt" id="rfv" placeholder="RFI number (optional)" autocomplete="off"><button type="button" class="btn sm" data-rfok="sent">Save</button>`; $('rfv').focus(); return; }
     if (d.rfs) { const ans = rfiAns(o), rw = b.closest('.row'); rw.className = 'rfa';      // the answer, and what it sets
