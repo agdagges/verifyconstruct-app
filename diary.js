@@ -651,7 +651,7 @@ const VD = (() => {
   function html(day) {
     const D = dayOf(day), rows = rowsOf(D), ok = rows.filter(r => r.ok).length, names = D.crews.reduce((n, c) => n + c.p.filter(p => plain(p.n)).length, 0); if (!SIG[day]) SIG[day] = sigOf(D); const eq = D.crews.reduce((n, c) => n + c.e.filter(e => plain(e.x)).length, 0), nw = D.wait.reduce((n, w) => n + w.ph.length, 0);
     const sub = r => r.k === 'item' ? r.sta : r.k === 'head' ? `${D.no ? 'No. ' + D.no + ' · ' : ''}${D.start} to ${D.stop} · ${D.weather}` : r.k === 'crew' ? (names ? plural(names, 'name') : '') : eq ? `${eq} listed` : '';
-    let h = `<button type="button" class="dvpr" data-a="nextopen" aria-label="${ok} of ${rows.length} done${ok < rows.length ? ', open the next one' : ''}"><b>${ok} of ${rows.length} done</b><span><i style="width:${Math.round(ok / rows.length * 100)}%"></i></span></button>`;
+    let h = '';      // no progress bar above the list (user, 12/25/26: "remove the progress bar on the daily diary section this is not needed"); every row has its own check mark
     if (nw) h += `<button type="button" class="dvbn" data-a="takeall"><span>${plural(nw, 'photo')} not in the diary</span><b>Add</b></button>`;
     for (const [t, l] of [['Contract Work', rows.filter(r => r.k === 'item' && !r.ta)], ['Extra Work', rows.filter(r => r.k === 'item' && r.ta)]]) if (l.length) h += `<span class="dvlb">${t}</span><div class="dvl">${l.map(r => rowHTML(r, sub(r))).join('')}</div>`;
     h += `<span class="dvlb">Day</span><div class="dvl">${rows.filter(r => r.k !== 'item').map(r => rowHTML(r, sub(r))).join('')}</div>`;
