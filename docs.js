@@ -129,7 +129,7 @@ const VDOC = (() => {
     if (VF.on()) try {
       if (k === 'rfi' || k === 'bid') {
         const files = k === 'rfi' ? (await list('rfi/')).map(stored) : (await list('specs/')).filter(o => /quantity|bid/i.test(o.key)).map(stored); FILED = new Set(files.map(r => r.w));
-        SEGS = [{pin: k === 'rfi' ? [{w: 'RFI log', r: 'Open, sent, answered', open: () => rfiLog()}] : [], rows: files, dated: 1}];
+        SEGS = [{pin: k === 'rfi' ? [{w: 'RFI log', r: 'Answers to fill out', open: () => rfiLog()}] : [], rows: files, dated: 1}];
       } else { const S = await VF.sheets();
         if (k === 'plans') { const by = new Map(); for (const d of S.plans) { const n = d.grp || 'Other sheets'; by.has(n) || by.set(n, []); by.get(n).push(d); }
           if (sub) SEGS = [{rows: (by.get(sub) || []).map(sheetRow)}];
@@ -292,13 +292,17 @@ const VDOC = (() => {
     h += `<div class="acts pgsl">${p.steps.map((s, k) => { const v = x.n[k], you = todo.some(([t]) => t.k === k && t.you);
       return `<div class="act"><button type="button" class="acth pgsr" data-pgs="${k}" aria-label="${esc(s)}: open the list of items"><span class="m"><span class="dl"><span class="w">${you ? YOU : ''}${esc(s)}</span><span class="r">${v === null ? 'Not tracked yet' : v >= x.total ? `${v} <span role="img" aria-label="done">✓</span>` : `${v} of ${x.total}`}</span></span></span>${GO}</button></div>`; }).join('')}</div>`;
     const rc = x.recipe ? row('data-pgrc="1"', famN(type) + ' recipe', rcSum(type)) : `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(famN(type) + ' recipe')}</span><span class="f">No recipe yet</span></span></div></div>`;      // the same recipe line on every item type (12/26/26): its cases, stages and values in one line, or "No recipe yet"
-    h += `<div class="acts" style="margin-top:16px">${rc}${typeof openFam === 'function' ? row('data-pgd="1"', 'Open diagrams', '') : ''}</div>`;
+    // Parts (user, 12/26/26: "At what point will parts for a construction item be built I don't see it in the progress section"; "Proceed with implementing this design proposal"): parts are made
+    // with the recipe, so they are a row under the steps, not a step. It says how many of the item type's parts are in the parts library, and opens the list (pgParts).
+    const pp = pgPartsOf(type), ps = !x.recipe ? '' : pp ? row('data-pgps="1"', 'Parts', `${pp.have.length} of ${pp.have.length + pp.miss.length} in the library` + (pp.todo ? ` · ${pp.todo} to answer` : '')) : `<div class="act"><div class="acth rdy"><span class="m"><span class="w">Parts</span><span class="f">None for this item type</span></span></div></div>`;
+    h += `<div class="acts" style="margin-top:16px">${rc}${ps}${typeof openFam === 'function' ? row('data-pgd="1"', 'Open diagrams', '') : ''}</div>`;
     VF.page(famN(type), h, () => setTimeout(() => prepare(all), 0));
     const pin = $('pbody').querySelector('.pgpin'); if (pin && pin.offsetHeight) $('pbody').style.setProperty('--pgph', pin.offsetHeight + 'px');
     $('pbody').oninput = null;
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.pgs) return pgStep(type, +d.pgs, all);
       if (d.pgrc) return pgRecipe(type, () => setTimeout(() => progress(type, all), 0));
+      if (d.pgps) return pgParts(type, () => setTimeout(() => progress(type, all), 0));
       if (d.pgd) { VF.page('', '', null); VF.closePage(); location.hash = 'diagrams'; setTimeout(() => openFam(type), 0); } };
   }
   // Since 12/26/26 (user: "Create a design proposal that is clear and concise for viewing every progress list. For example "Requirements Ready" should prompt me to
@@ -333,7 +337,7 @@ const VDOC = (() => {
     const x = pgT(type), t = x && (x.todo || [])[j]; if (!t) return; const bi = PG().steps.indexOf('Built'), uniq = l => [...new Set(l)].join(' · ');
     const AP = 'answered, to work in', mine = q => (t.all === 'apply') === (q[1] === AP), qs = i => (i.q || []).filter(mine);      // an answer a chat still has to work in has its own row
     const all = x.items.filter(i => t.all === 'unbuilt' ? !i.s[bi] : t.all === 'rfi' || t.all === 'apply' ? qs(i).length : i.r.some(z => z && t.w.includes(z)));
-    const why = i => t.all === 'rfi' || t.all === 'apply' ? uniq(qs(i).map(q => q[0] + (q[1] && q[1] !== 'open' && q[1] !== AP ? ` (${q[1]}${q[2] ? ' ' + q[2] : ''})` : q[2] ? ` (RFI ${q[2]})` : ''))) : uniq(i.r.filter(z => z && (t.all || t.w.includes(z))));
+    const why = i => t.all === 'rfi' || t.all === 'apply' ? uniq(qs(i).map(q => q[0] + (q[2] ? ` (RFI ${q[2]})` : ''))) : uniq(i.r.filter(z => z && (t.all || t.w.includes(z))));
     pgList(type, {title: t.do, who: t.who, items: () => all, why, back: ret || (() => setTimeout(() => progress(type, back), 0)), open: name => pgOne(type, name, t.k, () => setTimeout(() => pgItems(type, j, back, ret), 0))});      // ret = where Back goes when the row was opened from a step's Waiting list
   }
   function pgStep(type, k, back, cur) {      // every item of the type at one step: Done | Waiting (a step that is not tracked for the type lists every item)
@@ -352,7 +356,7 @@ const VDOC = (() => {
     const kv = l => `<div class="acts pgv pgkv">${l.map(d => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(d[1])}</span><span class="r">${esc(d[2] || '')}</span></span>${d[3] ? `<span class="f">${esc(d[3])}</span>` : ''}</span></div></div>`).join('')}</div>`;
     const T = x.todo || [], job = j => T.find(t => (t.w || []).includes(i.r[j])) || (j === bi && i.s.slice(0, bi).every(v => v !== 0) ? T.find(t => t.all === 'unbuilt') : j > bi && (i.q || []).length ? T.find(t => t.all === 'rfi') : null);      // what clears the step: the row of work that names its reason (a step often waits on an earlier one); else the builder, or the Engineer's answers
     const wait = j => { const t = job(j); return `<div class="acts pgv"><div class="act"><div class="acth rdy"><span class="m"><span class="w">${YOU && t && t.you ? YOU : ''}${esc(i.r[j] || 'Waiting')}</span>${t ? `<span class="f">${esc('Next: ' + t.do + (t.who ? ' · ' + t.who : ''))}</span>` : ''}</span></div></div></div>`; };
-    const st = q => q[1] === 'open' || !q[1] ? 'Open' : q[1][0].toUpperCase() + q[1].slice(1), cs = D.filter(d => d[1] === 'Section' || d[1] === 'Ground').map(d => d[2]).join(' · ');
+    const st = q => q[1] === 'answered, to work in' ? 'Answered · a chat works it in' : q[1] === 'answered' ? 'Answered' : 'Needs an answer',      /* answer only (12/26/26): a point needs an answer or has one */ cs = D.filter(d => d[1] === 'Section' || d[1] === 'Ground').map(d => d[2]).join(' · ');
     const body = j => { const s = p.steps[j], ok = i.s[j];
       if (ok == null) return note('Not tracked yet for this item type.');
       if (s === 'Listed') return kv([[0, 'Listed on', (i.sh || []).join(' · ') || 'the station lists', ''], ...of(0)]);
@@ -437,6 +441,21 @@ const VDOC = (() => {
       if (b.dataset.pgsh) { const v = cov[+b.dataset.pgsh]; return pgShape(type, {w: v.w, r: v.rows[0]}, here); }
       if (b.dataset.pgpt) return pgPart(b.dataset.pgpt, here);
       if (b.dataset.pgo && ex) pgOpen(type + '|' + ex.title); };
+  }
+  // The parts of an item type: the ones in the parts library, and the ones not in it yet with the answer each needs (the same point as in the RFI log, index.html rfiAll).
+  function pgPartsOf(type) { const PT = (PJ() || {}).parts, pt = PT && PT.types[type]; if (!pt) return null; const st = typeof VF !== 'undefined' && VF.rfis ? VF.rfis() : {};
+    const miss = pt.missing.map(j => { const m = PT.missing[j], v = typeof partKey === 'function' ? st[partKey(m.part)] : null; return {m, v: v ? (v.s === 'answered' ? v : null) : m.answer ? {no: m.answer.rfi_no, d: m.answer.answered, a: m.answer.answer} : null}; });      // the shared record first (the newest); else the answer stored with the app's data
+    return {have: pt.parts.map(k => [k, PT.parts[k]]), miss, todo: miss.filter(x => !x.v).length}; }
+  function pgParts(type, back) {
+    const pp = pgPartsOf(type); if (!pp) return; const lbl = t => `<p class="plbl">${esc(t)}</p>`, ICON = typeof TYPEICON === 'string' ? TYPEICON : '';
+    const why = m => m.status === 'no dimension' ? 'No dimension on the sheets' : m.status === 'to read' ? 'Sheet still to read' : 'Read, not drawn yet';
+    let h = `<p class="hint">${esc(famN(type))} · ${pp.have.length} of ${pp.have.length + pp.miss.length} in the library</p>`;
+    h += lbl(`In the library · ${pp.have.length}`) + (pp.have.length ? `<div class="acts pgshl">${pp.have.map(([k, q]) => `<button type="button" class="isf pgf" data-pgpt="${esc(k)}"><span class="sth pgps">${q.svg || ICON}</span><span><b>${esc(q.name)}</b><small>${esc(q.source.split(/[,:;(]/)[0].trim())}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>` : '<p class="hint pgnr">None yet.</p>');
+    if (pp.miss.length) h += lbl(`Not in the library yet · ${pp.miss.length}`) + `<div class="acts">${pp.miss.map(({m, v}, j) => `<div class="act"><button type="button" class="acth" data-pgpa="${j}"><span class="m"><span class="w">${v ? '' : YOU}${esc(m.part)}</span><span class="f">${esc(v ? `Answered${v.no ? ' · RFI ' + v.no : ''}${v.d ? ' · ' + v.d : ''} · a chat adds the part` : 'Needs an answer · ' + why(m))}</span></span>${GO}</button></div>`).join('')}</div>`;
+    VF.page('Parts', h, back);
+    $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const here = () => setTimeout(() => pgParts(type, back), 0);
+      if (b.dataset.pgpt) return pgPart(b.dataset.pgpt, here);
+      if (b.dataset.pgpa && typeof rfiLog === 'function') { RFQ = pp.miss[+b.dataset.pgpa].m.part; rfiLog(type, 1, here); } };      // the answer is filled out on the part's point of the RFI log; Back comes here
   }
   function pgPart(key, back) {      // one part of the parts library, as its part sheet shows it: drawing, dimensions, how it is placed, what is simplified or not drawn, what is checked before filing, the diagrams that use it. Read-only; every line is the stored data
     const q = ((PJ() || {}).parts || {parts: {}}).parts[key]; if (!q) return; const lbl = t => `<p class="plbl">${esc(t)}</p>`, para = t => `<p class="pgnt pgpp">${esc(t)}</p>`;
