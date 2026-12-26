@@ -387,7 +387,8 @@ const VDOC = (() => {
     const same = (a, b) => a.length === b.length && a.filter((v, k) => v !== b[k]).length <= 1, st = w => { const f = cases.find(v => v[0] === w); return f ? f[1] : cases.length === 1 ? cases[0][1] : undefined; };
     const gen = c.covers.find(v => v[0] === DRAWS); let cov;
     if (gen && cases.length > 1) { const built = pgRows().filter(r => r.type === type && r.it && r.it.stages && r.it.stages.length).sort((a, b) => pgAt(a) - pgAt(b));      // every diagram of the type on this device (the list's own titles differ from the diagrams' titles)
-      cov = cases.map(([w, t]) => ({w, n: null, st: t, rows: built.filter(r => t && same(t, r.it.stages))})); }      // no case per item yet: a built item goes under the case whose stages its diagram has
+      const of = r => { const k = cases.findIndex(v => v[1] && same(v[1], r.it.stages)), n = cases.map((v, j) => v[1] && v[1].length === r.it.stages.length ? j : -1).filter(j => j >= 0); return k >= 0 ? k : n.length === 1 ? n[0] : -1; };      // the same stages; or, when an item renamed some of its stages, the only case with that many
+      cov = cases.map(([w, t], j) => ({w, n: null, st: t, rows: built.filter(r => of(r) === j)})); }      // no case per item yet: a built item goes under the case whose stages its diagram has
     else cov = c.covers.map(([w, n, l]) => ({w: w === DRAWS ? famN(type) : w, n, st: st(w), rows: dev(l)})).concat(cases.filter(v => !c.covers.some(q => q[0] === v[0])).map(([w, t]) => ({w, n: 0, st: t, rows: []})));
     const lens = cov.map(v => v.st === undefined ? c.stages : v.st).filter(Boolean).map(t => t.length).filter(Boolean), lo = Math.min(...lens), hi = Math.max(...lens);
     return {x, c, cov, gaps: c.gaps || [], covered: c.covers.reduce((a, v) => a + v[1], 0), stages: !lens.length ? (cov.some(v => v.st === null) ? 'stages set for each item' : '') : lo === hi ? plural(lo, 'stage') : `${lo} to ${hi} stages`};
