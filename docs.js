@@ -369,16 +369,33 @@ const VDOC = (() => {
     const cnt = l => `<div class="acts pgv">${l.map(([w, n]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(w)}</span></span><span class="pgn">${n}</span></div></div>`).join('')}</div>`;
     const one = (l, kv) => `<div class="acts pgv${kv ? ' pgkv' : ''}">${l.map(([w, r, f]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r || '')}</span></span>${f ? `<span class="f">${esc(f)}</span>` : ''}</span></div></div>`).join('')}</div>`;
     const refs = typeof reqRefs === 'function' ? reqRefs(type) : [], bid = typeof PROJ !== 'undefined' && PROJ && PROJ.reqs && PROJ.reqs.types[type] ? PROJ.reqs.types[type].bid : [];
+    // Shapes (user, 12/26/26: "Will i be able to see the shapes stored in the recipe?"; "Proceed with this implementation"): one row per case the recipe covers that has a built item, with the
+    // picture of that diagram's last stage; a row opens the shape. The case's built items come from progress.json (covers[2]); the first one whose diagram the app holds is the one drawn.
+    const RT = new Map(pgRows().filter(r => r.type === type).map(r => [r.title, r])), shp = c.covers.filter(v => (v[2] || []).length).map(([w, n, l]) => ({w: w === 'Items the recipe draws' ? famN(type) : w, r: l.map(t => RT.get(t)).find(r => r && r.it && r.it.stages && r.it.stages.length)}));
     let h = `<p class="hint">${esc([c.file, c.version && 'version ' + c.version].filter(Boolean).join(' · '))}</p>`;
     if (c.covers.length) h += lbl(`Covers · ${c.covers.reduce((a, v) => a + v[1], 0)}`) + cnt(c.covers);
     if (c.gaps.length) h += lbl(`Not covered yet · ${c.gaps.reduce((a, v) => a + v[1], 0)}`) + cnt(c.gaps);
+    if (shp.length) h += lbl(`Shapes · ${shp.length}`) + `<div class="acts pgshl">${shp.map((x, j) => x.r ? `<button type="button" class="isf pgf" data-pgsh="${j}"><span class="sth" data-s3="${esc(x.r.it.key)}|${x.r.it.stages.length - 1}">${typeof TYPEICON === 'string' ? TYPEICON : ''}</span><span><b>${esc(x.w)}</b><small>${esc('Drawn from ' + x.r.title)}</small></span><i aria-hidden="true">›</i></button>` : `<div class="isf pgf"><span class="sth">${typeof TYPEICON === 'string' ? TYPEICON : ''}</span><span><b>${esc(x.w)}</b><small>Its diagram is not on this device yet</small></span></div>`).join('')}</div>`;
     if (c.stages.length) h += lbl(`Stages · ${c.stages.length}`) + `<ol class="pgol">${c.stages.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` + (c.covers.length > 1 ? '<p class="hint">An item gets the stages of its own case.</p>' : '');
     if (c.reads.length) h += lbl('Reads from the plans') + one(c.reads.map(([w, r]) => [w, r]), 1);
     if (refs.length) h += lbl(`References · ${refs.length}`) + `<p class="pgrf">${refs.map(esc).join(' · ')}</p>`;
     if (bid.length) h += lbl('Bid items') + one(bid.map(b => [b[1], '', `BI ${b[0]} · ${b[2]}${b[3] ? ' · (' + b[3] + ') final pay' : ''}`]));
     if (ex) h += `<div class="acts" style="margin-top:16px">${row('data-pgo="1"', 'Open an example diagram', ex.title + (ex.sub ? ' · ' + ex.sub.replace(/"/g, '') : ''))}</div>`;
     VF.page(famN(type) + ' recipe', h, back);
-    $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.pgo && ex) pgOpen(type + '|' + ex.title); };
+    if (typeof s3Fill === 'function') s3Fill($('pbody'));
+    $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.pgsh) return pgShape(type, shp[+b.dataset.pgsh], () => setTimeout(() => pgRecipe(type, back), 0));
+      if (b.dataset.pgo && ex) pgOpen(type + '|' + ex.title); };
+  }
+  function pgShape(type, x, back) {      // one shape of a recipe: the section and the plan its diagram draws at the last stage (the finished item), with the diagram's own dimensions, legend and numbered dimension rows
+    const r = x && x.r; if (!r || typeof s3Shape !== 'function') return; const lbl = t => `<p class="plbl">${esc(t)}</p>`;
+    const h = `<p class="rqst">${esc('Drawn from ' + r.title)}${r.sub ? ' · ' + (typeof staHTML === 'function' ? staHTML(r.sub) : esc(r.sub)) : ''}</p><div id="pgshv" aria-live="polite">${lbl('Section')}<div class="pgsv">Drawing…</div></div><div class="acts" style="margin-top:16px">${row('data-pgo="1"', 'Open the diagram', 'Every stage, with its checks')}</div>`;
+    VF.page(x.w, h, back);
+    $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.pgo) pgOpen(type + '|' + r.title); };
+    const leg = v => v.leg.map(l => l.join('|')).join('\n'), view = (name, v, first) => v ? lbl(name) + `<div class="pgsv"><img src="${v.src}" alt="${esc(v.alt || name + ' of ' + x.w)}"></div>` + (v.note && !(first && first.note === v.note) ? `<p class="pgnt">${esc(v.note)}</p>` : '') + (v.leg.length && !(first && leg(first) === leg(v)) ? `<p class="pglg">${v.leg.map(([f, t]) => `<span><i style="background:${esc(f)}"></i>${esc(t)}</span>`).join('')}</p>` : '') : '';      // a legend or a note the section already shows is not repeated under the plan
+    s3Shape(r.it).then(o => { const at = $('pgshv'); if (!at || $('pt').textContent !== x.w) return; const dims = [...new Set([...(o.sec ? o.sec.dims : []), ...(o.plan ? o.plan.dims : [])])];
+      at.innerHTML = view('Section', o.sec) + view('Plan', o.plan, o.sec) + (dims.length ? lbl('Dimensions') + `<div class="acts pgv">${dims.map(t => `<div class="act"><div class="acth rdy"><span class="m"><span class="f" style="margin:0;color:inherit">${esc(t)}</span></span></div></div>`).join('')}</div>` : ''); },
+      () => { const at = $('pgshv'); if (at) at.innerHTML = lbl('Section') + '<div class="pgsv">The drawing could not be loaded. Open the diagram instead.</div>'; });
   }
   function project(id) {      // the readiness list of one project; without an id, the project of this app with the list of all projects
     const p = PJ(); if (!p) return; const back = id ? () => setTimeout(() => project(), 0) : () => { if (document.body.dataset.tab === 'docs') draw(); };
