@@ -147,52 +147,67 @@ const VDOC = (() => {
   // ---- Diagrams (prepare at import, Phase 0, 12/25/26): what the batch builder knows about every item the plans list (today.json proj.prepare, tools/batch/prepare.py):
   // how many diagrams are ready, how many it can prepare by itself, how many need someone and why. "Prepare all diagrams" is the one approval for all of them (the rule of
   // 12/23/26, a build only on the inspector's tap, stays: one tap for the import, not one per item); the builder then prepares the queue with no one in the chat. The button is
-  // only there when there is something to prepare. ----
+  // only there when there is something to prepare. Since 12/26/26 the page is the progress of every item type (below): one line and one bar, the types still to build
+  // with what is next, the fully built types folded; the count cells and the list of reasons are gone (each reason is on its item type's screen as what to do). ----
   const PREPALL = 'Prepare all diagrams', PP = () => { const p = PJ(); return p && p.prepare ? p.prepare : null; }, prepRq = () => VF.on() ? VF.openRqs().find(x => x.item === PREPALL) : null;
-  const ppLine = t => [`${t.ready} ready`, t.preparing ? `${t.preparing} to prepare` : '', t.needs ? `${t.needs} need someone` : ''].filter(Boolean).join(' · ');
   function prepRow() { const p = PP(); if (!p) return ''; const t = p.totals, g = PG(); return row('data-pp="1"', 'Diagrams', prepRq() ? `Preparing ${t.preparing} · ${t.ready} of ${t.total} ready` : `${t.ready} of ${t.total} ready` + (t.preparing ? ` · ${t.preparing} to prepare` : '') + (t.needs ? ` · ${t.needs} need someone` : ''), t.preparing || t.needs ? WARN : READ, g ? pgBar(g.totals.built, g.totals.total) : ''); }
-  function prepare() {
-    const p = PP(); if (!p) return; const t = p.totals, rq = prepRq(), why = new Map(); for (const n of p.needs) why.set(n[4], (why.get(n[4]) || 0) + 1);
-    const cell = (n, l) => `<div><b>${n}</b><span>${l}</span></div>`, Y = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-    let h = `<div class="ppt">${cell(t.ready, 'Ready')}${cell(t.preparing, rq ? 'Preparing' : 'To prepare')}${cell(t.needs, 'Need someone')}</div>`;
-    h += rq ? `<p class="hint">Preparing ${t.preparing} diagram${t.preparing === 1 ? '' : 's'}. Each one shows under Ready on the Diagrams tab when it is done.</p>` : t.preparing ? (VF.on() ? `<button type="button" class="btn pbw" data-ppgo="1">Prepare all diagrams · ${t.preparing}</button><p class="hint">One approval for all ${t.preparing}. They are prepared without you, in the order of the plans, south to north.</p>` : '') : `<p class="hint">Every diagram that can be prepared from what has been read is ready. ${t.needs ? 'The rest need someone: the reasons are below.' : ''}</p>`;
-    h += lbl('By item type') + `<div class="acts">${p.types.map(x => { const g = pgT(x.type); return row(`data-ppt="${esc(x.type)}"`, famN(x.type), g ? `${g.n[4]} of ${g.total} built` : ppLine(x), x.needs || x.preparing ? WARN : READ, g ? pgBar(g.n[4], g.total) : ''); }).join('')}</div>`;      // progress (12/26/26): one bar on every item type; a type opens its steps
-    if (why.size) h += lbl('Why they need someone') + `<div class="acts">${[...why].sort((a, b) => b[1] - a[1]).map(([w, n]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(Y(w))}</span><span class="f">${n} item${n === 1 ? '' : 's'}</span></span></div></div>`).join('')}</div>`;
-    h += `<p class="hint">List made ${esc(p.made)}${p.approval ? ` · approved ${esc(p.approval.at || '')}` : ''}</p>`;
+  function prepare(all) {      // all: the item types that are fully built are listed too (the folded line was tapped)
+    const p = PP(); if (!p) return; const t = p.totals, rq = prepRq();
+    let h = `<div class="pgtop"><p class="hint">${t.ready} of ${t.total} built${t.preparing ? ` · ${t.preparing} to prepare` : ''}</p>${pgBar(t.ready, t.total)}</div>`;
+    if (rq) h += `<p class="hint pgtop">Preparing ${t.preparing} diagram${t.preparing === 1 ? '' : 's'}. Each one shows under Ready on the Diagrams tab when it is done.</p>`;
+    else if (t.preparing && VF.on()) h += `<button type="button" class="btn pbw" data-ppgo="1">Prepare all diagrams · ${t.preparing}</button><p class="hint pgtop">One approval for all ${t.preparing}. They are prepared without you, in the order of the plans, south to north.</p>`;
+    const tr = x => { const g = pgT(x.type), nx = g && g.todo && g.todo[0]; return row(`data-ppt="${esc(x.type)}"`, famN(x.type), `${x.ready} of ${x.total} built`, '', pgBar(x.ready, x.total) + (nx ? `<span class="f">Next: ${esc(nx.do)}</span>` : '')); };
+    const work = p.types.filter(x => x.ready < x.total), done = p.types.filter(x => x.ready >= x.total);      // an item type with nothing left to build folds into one line
+    if (work.length) h += `<div class="acts">${work.map(tr).join('')}</div>`;
+    if (done.length) h += `<div class="acts" style="margin-top:10px"><div class="act"><button type="button" class="acth" data-ppf="1" aria-expanded="${all ? 'true' : 'false'}"><span class="m"><span class="w">${plural(done.length, 'item type')} fully built</span></span>${GO}</button></div>${all ? done.map(tr).join('') : ''}</div>`;
+    h += `<p class="hint" style="margin-top:12px">List made ${esc(p.made)}${p.approval ? ` · approved ${esc(p.approval.at || '')}` : ''}</p>`;
     VF.page('Diagrams', h, () => { if (document.body.dataset.tab === 'docs') draw(); });
+    $('pbody').oninput = null;
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.ppgo) { b.disabled = true; return VF.newBuild(PREPALL, '', 'Sent from Documents (Prepare all diagrams).').then(prepare).catch(() => { b.disabled = false; }); }
-      if (b.dataset.ppt && pgT(b.dataset.ppt)) return progress(b.dataset.ppt);
+      if (b.dataset.ppgo) { b.disabled = true; return VF.newBuild(PREPALL, '', 'Sent from Documents (Prepare all diagrams).').then(() => prepare(all)).catch(() => { b.disabled = false; }); }
+      if (b.dataset.ppf) return prepare(!all);
+      if (b.dataset.ppt && pgT(b.dataset.ppt)) return progress(b.dataset.ppt, all);
       if (b.dataset.ppt && typeof openFam === 'function') { VF.closePage(); location.hash = 'diagrams'; setTimeout(() => openFam(b.dataset.ppt), 0); } };
   }
   // ---- Progress (12/26/26; user: "Is there a way we can track the progress of every construction item I want to see exactly what has already been done ... and what is
-  // waiting"; "I want this progress bar to be scalabale to all construction items"; "Proceed with this design implementation"; then "Make this design clean, simple, and
-  // concise"): the same steps for every item type, counted by tools/batch/progress.py from the item list, the item records and the diagrams in the app (today.json
-  // proj.progress), never typed. One bar on every item type row of Diagrams (built of all). A type opens its five steps with their counts, always in the order a full
-  // diagram is built (user, 12/26/26: "Makesure the progress is always listed in the chronological order of how the full construction item diagram is built"): Listed,
-  // Located, Values read, Recipe covers it, Built. A step that has items waiting opens the list of them, south to north, each with its reason. Located and Values read
-  // are counted only for a type that is on the Item Value Engine; on a type that is not they say "Not tracked yet" in their place. No legend, no squares, no page per item. ----
+  // waiting"; "I want this progress bar to be scalabale to all construction items"; "Make this design clean, simple, and concise"; "I want this design to be more simple
+  // and concise for tracking with more detail on how to resolve each item type"; "do you think we can merge the 5 step counts with this design proposal to keep everything
+  // organized and concise"; "Are there any more progress rows you recommend we add?"; "Proceed with this design implementation"). The same steps for every item type,
+  // counted by tools/batch/progress.py from the item list, the requirement library, the item records, the diagrams in the app and the RFI register (today.json
+  // proj.progress), never typed: Listed, Requirements ready, Located, Values read, Recipe covers it, Built, RFI points settled.
+  //   Diagrams: one line and one bar (built of all), then every item type that still has diagrams to build with its bar and "Next: ..." (the first thing to do, in build
+  //   order); the item types that are fully built fold into one line, which opens them.
+  //   An item type: its steps as headings with their counts, always in the order a full diagram is built (user, 12/26/26: "Makesure the progress is always listed in the
+  //   chronological order of how the full construction item diagram is built"), and under each step what to do about the items that wait on it: what, who, how many items
+  //   (or "1 job" for one piece of work for the whole type). The orange dot is on a row where the inspector has a part (a decision, a field reading, sending an RFI). A
+  //   step with nothing waiting is one line with a check; Located and Values read say "Not tracked yet" on a type that is not on the Item Value Engine, and the row under
+  //   them is the job that starts the tracking. The words come from tools/batch/resolutions.json, the same table for every item type.
+  //   A row opens its items, south to north, each with its station and its reason. No legend, no squares, no page per item. ----
   const PG = () => { const p = PJ(); return p && p.progress && p.progress.types ? p.progress : null; }, pgT = t => { const p = PG(); return p ? p.types.find(x => x.type === t) : null; };
   const pct = (a, n) => n ? Math.round(1000 * a / n) / 10 : 0, famN = t => typeof famName === 'function' ? famName(t) : t, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const pgBar = (a, n) => `<span class="pgb" aria-hidden="true"><i style="width:${pct(a, n)}%"></i></span>`;
-  function progress(type) {
-    const x = pgT(type), p = PG(); if (!x) return;      // every step, always in the order a diagram is built (p.steps), on every item type
-    const done = (s, f) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(s)}</span><span class="f">${f}</span>${pgBar(1, 1)}</span>${READ}</div></div>`, off = s => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(s)}</span><span class="f">Not tracked yet</span></span></div></div>`;
-    let h = `<p class="hint">${plural(x.total, 'item')}${x.tracked ? ' · ' + x.finished + ' finished' : ''}</p>`;
-    h += `<div class="acts">${p.steps.map((s, k) => { if (x.n[k] === null) return off(s); const w = x.total - x.n[k], f = `${x.n[k]} of ${x.total}`; return w ? row(`data-pgs="${k}"`, s, f, '', pgBar(x.n[k], x.total)) : done(s, f); }).join('')}</div>`;
+  const pgBar = (a, n) => `<span class="pgb" aria-hidden="true"><i style="width:${pct(a, n)}%"></i></span>`, YOU = '<span class="pgy" role="img" aria-label="Needs you"></span>';
+  function progress(type, all) {
+    const x = pgT(type), p = PG(); if (!x) return; const bi = p.steps.indexOf('Built'), todo = (x.todo || []).map((t, j) => [t, j]);
+    const line = ([t, j]) => `<div class="act"><button type="button" class="acth" data-pgr="${j}"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span>${t.who ? `<span class="f">${esc(t.who)}</span>` : ''}</span><span class="pgn">${t.job ? '1 job' : t.n}</span>${GO}</button></div>`;
+    let h = `<div class="pgtop"><p class="hint">${x.n[bi]} of ${x.total} built${x.tracked ? ' · ' + x.finished + ' finished' : ''}</p>${pgBar(x.n[bi], x.total)}</div>`;
+    h += p.steps.map((s, k) => { const v = x.n[k], rows = todo.filter(([t]) => t.k === k);      // every step, always in the order a diagram is built
+      return `<h3 class="pgh"><span>${esc(s)}</span><span>${v === null ? 'Not tracked yet' : `${v} of ${x.total}` + (v >= x.total ? ' <span role="img" aria-label="done">✓</span>' : '')}</span></h3>` + (rows.length ? `<div class="acts">${rows.map(line).join('')}</div>` : ''); }).join('');
     if (typeof openFam === 'function') h += `<div class="acts" style="margin-top:16px">${row('data-pgd="1"', 'Open diagrams', '')}</div>`;
-    VF.page(famN(type), h, () => setTimeout(prepare, 0));
+    VF.page(famN(type), h, () => setTimeout(() => prepare(all), 0));
     $('pbody').oninput = null;
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.pgs) return pgItems(type, +d.pgs);
+      if (d.pgr) return pgItems(type, +d.pgr, all);
       if (d.pgd) { VF.page('', '', null); VF.closePage(); location.hash = 'diagrams'; setTimeout(() => openFam(type), 0); } };
   }
-  function pgItems(type, k) {      // the items of a type that wait on step k, each with its reason
-    const x = pgT(type); if (!x) return; const all = x.items.filter(i => i.s[k] === 0);
-    const list = q => { const hit = all.filter(i => !q || (i.t + ' ' + (i.sta || '') + ' ' + i.r[k]).toLowerCase().includes(q));
-      return (hit.length ? `<div class="acts">${hit.slice(0, 80).map(i => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(i.t)}</span><span class="f">${esc(i.r[k])}</span></span></div></div>`).join('')}</div>` : '<p class="hint">Nothing matches.</p>') + (hit.length > 80 ? `<p class="hint">${hit.length - 80} more. Type a number or a reason.</p>` : ''); };
-    const h = `<p class="hint">${plural(all.length, 'item')} waiting</p>` + (all.length > 40 ? `<label class="sr" for="pgq">Search these items</label><input class="txt" style="flex:none;width:100%;margin-bottom:10px" id="pgq" type="search" placeholder="Number or reason" autocomplete="off" autocapitalize="off">` : '') + `<div id="pgl">${list('')}</div>`;
-    VF.page(PG().steps[k], h, () => setTimeout(() => progress(type), 0));
+  function pgItems(type, j, back) {      // the items one row of an item type clears, each with its station and its reason
+    const x = pgT(type), t = x && (x.todo || [])[j]; if (!t) return; const bi = PG().steps.indexOf('Built'), uniq = l => [...new Set(l)].join(' · ');
+    const all = x.items.filter(i => t.all === 'unbuilt' ? !i.s[bi] : t.all === 'rfi' ? i.q && i.q.length : i.r.some(z => z && t.w.includes(z)));
+    const why = i => t.all === 'rfi' ? uniq(i.q.map(q => q[0] + (q[1] && q[1] !== 'open' ? ` (${q[1]}${q[2] ? ' ' + q[2] : ''})` : ''))) : uniq(i.r.filter(z => z && (t.all || t.w.includes(z))));
+    const sub = i => [i.sta, why(i)].filter(Boolean).join(' · ');
+    const list = q => { const hit = all.filter(i => !q || (i.t + ' ' + sub(i)).toLowerCase().includes(q));
+      return (hit.length ? `<div class="acts">${hit.slice(0, 80).map(i => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(i.t)}</span><span class="f">${esc(sub(i))}</span></span></div></div>`).join('')}</div>` : '<p class="hint">Nothing matches.</p>') + (hit.length > 80 ? `<p class="hint">${hit.length - 80} more. Type a number, a station or a reason.</p>` : ''); };
+    const h = `<p class="hint pgtop">${plural(all.length, 'item')}${t.who ? ' · ' + esc(t.who) : ''}</p>` + (all.length > 40 ? `<label class="sr" for="pgq">Search these items</label><input class="txt" style="flex:none;width:100%;margin-bottom:10px" id="pgq" type="search" placeholder="Number, station or reason" autocomplete="off" autocapitalize="off">` : '') + `<div id="pgl">${list('')}</div>`;
+    VF.page(t.do, h, () => setTimeout(() => progress(type, back), 0));
     $('pbody').onclick = null; $('pbody').oninput = e => { if (e.target.id === 'pgq') $('pgl').innerHTML = list(e.target.value.trim().toLowerCase()); };
   }
   function project(id) {      // the readiness list of one project; without an id, the project of this app with the list of all projects
