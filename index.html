@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="c06198cb5a2b">
+<meta name="vc-build" content="acae53b0cf47">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -281,6 +281,8 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .vcorr{display:flex;align-items:center;gap:10px;background:#e3edf8;color:#16324f;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:600;line-height:1.3}.vcorr[hidden]{display:none}.vcorr span{flex:1;min-width:0}
 .vcorr button{flex:none;min-height:40px;border-radius:8px;border:1.5px solid currentColor;background:none;color:inherit;font-weight:600;font-size:14.5px;padding:0 12px;cursor:pointer}
 .vres{margin:0;font-size:15.5px;font-weight:600;line-height:1.35}.vres:empty{display:none}
+.kall{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.kall[hidden]{display:none}.kall b{display:block;font-size:16px}.kall small{display:block;font-size:13px;color:var(--muted);margin-top:2px}.kall i{font-style:normal;color:var(--muted);font-size:20px}      /* At a stake: the line that opens Stake checks (12/26/26) */
+.skavg{display:flex;gap:14px;align-items:center}.skavg svg{flex:none}.skavg b{display:block;font-size:19px;line-height:1.25}.sklist{display:grid;gap:8px}.skflag{margin:0;color:var(--accent);font-weight:600;font-size:14.5px;line-height:1.35}#pbody .skgo{width:100%;justify-content:center;min-height:50px;font-size:16px}
 .vstk{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:600}.vstk span{flex:1;min-width:0}.vstk button[aria-pressed="true"]{background:var(--btn);color:#fff;border-color:var(--btn)}
 #toffer{display:flex;flex-direction:column;gap:8px;border:1.5px solid var(--ink);border-radius:10px;padding:10px;background:var(--card)}#toffer[hidden]{display:none}#toft,#cvoft{font-size:15px;font-weight:600;line-height:1.3;margin:0}
 .cvoffer{display:flex;flex-direction:column;gap:8px}.cvw{min-height:48px;border-radius:10px;border:1.5px solid #fff;background:none;color:#fff;font-weight:600;font-size:15.5px;cursor:pointer;font-variant-numeric:tabular-nums}.cvw[hidden]{display:none}.cvoffer .vtwo{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.cvw.on{background:#fff;color:#000}
@@ -409,8 +411,8 @@ label.dvpk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width
     <div class="row"><button class="btn sm" id="saveall" type="button">Save everything</button><span class="hint" id="savemsg" role="status" aria-live="polite"></span></div>
   </div>
   <div class="cardx"><b>Check for update</b><p class="hint" id="upat"></p><p class="hint" id="built"></p><div class="row" id="uprow" style="display:none"><button class="btn sm" id="upnow" type="button">Check for update</button><span class="hint" id="upmsg" role="status" aria-live="polite"></span></div><p class="hint" id="sync2" data-sync></p></div>
-  <div class="cardx" id="stkcard" style="display:none"><b>Stake corrections</b><p class="hint" id="stknote"></p>
-    <div class="row"><button class="btn alt sm" id="stkcopy" type="button">Copy</button><button class="btn alt sm" id="stkclr" type="button">Remove all</button><span class="hint" id="stkmsg" role="status" aria-live="polite"></span></div></div>
+  <div class="cardx" id="stkcard" style="display:none"><b>Stake checks</b><p class="hint" id="stknote"></p>
+    <div class="row"><button class="btn sm" id="stkopen" type="button">Open</button><button class="btn alt sm" id="stkcopy" type="button">Copy</button><button class="btn alt sm" id="stkclr" type="button">Remove all</button><span class="hint" id="stkmsg" role="status" aria-live="polite"></span></div></div>
   <div class="cardx" id="lockcard" style="display:none">
     <b>Remove access code</b>
     <p class="hint">Removes the code from this phone. The app will ask for it the next time it opens.</p>
@@ -601,9 +603,10 @@ body.viewing #view{display:flex}
   <p class="verr" id="kerr" aria-live="polite"></p>
   <p class="vres" id="kres" role="status" aria-live="polite"></p>
   <div class="vtwo"><button type="button" class="vbtn" id="kck">Check only</button><button type="button" class="vact" id="kgo">Correct</button></div>
+  <button type="button" class="kall" id="kall" hidden><span><b id="kalln"></b><small id="kalls"></small></span><i aria-hidden="true">›</i></button>
 </div></div>
 
-<script src="gps_station.js?v=6296d8b7e19e"></script>
+<script src="gps_station.js?v=3ce2b62443cd"></script>
 <script src="field.js?v=8f7043bc5c4b"></script>
 <script src="diary.js?v=a5030f9f1655"></script>
 <script src="docs.js?v=68496b8ba6d5"></script>
@@ -1802,17 +1805,25 @@ document.addEventListener('visibilitychange', lvWake);      // the phone drops t
 const STK = (() => {
   const AT = 'vc-stakes'; let L = []; try { L = JSON.parse(localStorage.getItem(AT) || '[]') || []; } catch (e) {}
   for (const c of L) if (!c.id) c.id = 'sk-' + Math.round(c.t).toString(36) + 'local';
-  const keep = () => { L.sort((a, b) => a.t - b.t); try { localStorage.setItem(AT, JSON.stringify(L.slice(-300))); } catch (e) {} }, fade = (x, a, b) => Math.max(0, Math.min(1, (b - x) / (b - a)));
+  // The fixed correction (user 12/26/26: "At what point would you make this correction constant across the project aligment for stationing"; "Proceed with this design implementation"):
+  // one N, E shift for the whole project, the least-squares fit of every check on this phone (GPS.stakeFit, with its rule of 12 checks). The inspector turns it on from the
+  // Stake checks screen once the rule is met, and off again there. While it is on it follows the checks as they are added or removed. Kept on the phone ('vc-stakefix').
+  const FX = 'vc-stakefix'; let fix = null, cache = null; try { fix = JSON.parse(localStorage.getItem(FX) || 'null'); } catch (e) {} if (fix && !(isFinite(fix.dN) && isFinite(fix.dE))) fix = null;
+  const saveFix = () => { try { if (fix) localStorage.setItem(FX, JSON.stringify(fix)); else localStorage.removeItem(FX); } catch (e) {} };
+  const fit = () => !GPS ? null : cache || (cache = GPS.stakeFit(L, {since: fix ? fix.t : 0}));
+  const fixed = () => { if (!fix) return null; const f = fit(); if (f && f.shift && (f.shift.dN !== fix.dN || f.shift.dE !== fix.dE || f.good !== fix.n)) { fix.dN = f.shift.dN; fix.dE = f.shift.dE; fix.n = f.good; saveFix(); } return fix; };
+  const keep = () => { cache = null; L.sort((a, b) => a.t - b.t); try { localStorage.setItem(AT, JSON.stringify(L.slice(-300))); } catch (e) {} }, fade = (x, a, b) => Math.max(0, Math.min(1, (b - x) / (b - a)));
   function apply(N, E, now) {      // "only" checks measured the reading and correct nothing
-    const use = L.filter(c => !c.only), near = use.filter(c => Math.hypot(N - c.N, E - c.E) <= 800); let v = [0, 0], how = '', by = null, w = 0;
+    const use = L.filter(c => !c.only), near = use.filter(c => Math.hypot(N - c.N, E - c.E) <= 800), fx = fixed(); let v = fx ? [fx.dN, fx.dE] : [0, 0], how = fx ? 'fixed' : '', by = null, w = 0;      // the fixed correction first; a stake correction nearby works on top of it and fades back to it
     if (near.length >= 3) { v = [near.reduce((s, c) => s + c.dN, 0) / near.length, near.reduce((s, c) => s + c.dE, 0) / near.length]; how = 'area'; }
     for (let i = use.length - 1; i >= 0; i--) { const c = use[i], k = Math.min(fade((now - c.t) / 60000, 10, 15), fade(Math.hypot(N - c.N, E - c.E), 400, 600)); if (k > 0) { v = [v[0] + k * (c.dN - v[0]), v[1] + k * (c.dE - v[1])]; how = 'stake'; by = c; w = k; break; } }
     return {N: N + v[0], E: E + v[1], how, by, w, ft: Math.hypot(v[0], v[1])};
   }
-  return {apply, all: () => L, has: id => L.some(c => c.id === id), add(c) { L.push(c); keep(); }, drop(id) { const n = L.length; L = L.filter(c => c.id !== id); if (L.length !== n) keep(); return L.length !== n; }, clear() { L = []; keep(); }};
+  return {apply, all: () => L, has: id => L.some(c => c.id === id), add(c) { L.push(c); keep(); }, drop(id) { const n = L.length; L = L.filter(c => c.id !== id); if (L.length !== n) keep(); return L.length !== n; }, clear() { L = []; keep(); },
+    fit, fix: () => fix, setFix(on) { if (on) { const f = fit(); if (!f || !f.shift) return false; fix = {t: Date.now(), dN: f.shift.dN, dE: f.shift.dE, n: f.good}; } else fix = null; cache = null; saveFix(); return true; }};
 })();
 function stakeAgain() { if (LV.ne && LV.r) { const c = STK.apply(LV.ne[0], LV.ne[1], Date.now()); LV.how = c.how; LV.stk = c; LV.r = GPS.stationNE(c.N, c.E); } lvPaint(); stakeCard(); }      // the reading on screen with the checks as they are now
-function stakeOpen() { $('kq').value = ''; $('ko').value = ''; $('kerr').textContent = ''; $('kres').textContent = ''; $('ksheet').hidden = false; $('kq').focus(); }
+function stakeOpen() { $('kq').value = ''; $('ko').value = ''; $('kerr').textContent = ''; $('kres').textContent = ''; stakeCard(); $('ksheet').hidden = false; $('kq').focus(); }
 function stakeSave(only) {      // only = "Check only": says how far the reading is from the stake and changes nothing
   const say = t => { $('kerr').textContent = t; }, m = $('kq').value.trim().match(/^(?:"?([A-Za-z][A-Za-z0-9]*)"?\s+)?(\d{1,4})\+(\d{2}(?:\.\d+)?)$/), o = $('ko').value.trim(), om = o.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft)?\s*(lt|rt|left|right)$/i);
   say(''); $('kres').textContent = '';
@@ -1836,17 +1847,50 @@ function stakeUndo() { const c = LV.stk && LV.stk.by; if (!c) return; STK.drop(c
 function stakeMerge() {      // stake checks made on another device come in with the shared record; one taken back there is taken back here
   let n = 0; for (const x of VF.stakes()) { if (x.gone) { if (STK.drop(x.id)) n++; } else if (x.c && !STK.has(x.id) && isFinite(x.c.dN) && isFinite(x.c.dE)) { STK.add({...x.c, id: x.id}); n++; } } if (n) stakeAgain();
 }
-function stakeCard() { const all = STK.all(), n = all.filter(c => !c.only).length, k = all.length - n; $('stkcard').style.display = all.length ? 'flex' : 'none'; $('stknote').textContent = `${plural(n, 'stake correction')} and ${plural(k, 'check')} on this phone. A correction moves the live station nearby; a check only measured it.`; $('stkclr').textContent = 'Remove all'; }
+const missSay = (ds, dx) => { const a = Math.round(ds), b = dx === null || dx === undefined ? 0 : Math.round(dx), p = []; if (a) p.push(`${Math.abs(a)} ft ${a > 0 ? 'ahead' : 'behind'}`); if (b) p.push(`${Math.abs(b)} ft ${b > 0 ? 'right' : 'left'}`); return p.join(', ') || 'on the stake'; };      // how far the phone read from the stake
+function stakeCard() { const all = STK.all(), n = all.filter(c => !c.only).length, k = all.length - n, f = STK.fit(), fx = STK.fix(); $('stkcard').style.display = all.length ? 'flex' : 'none'; $('stknote').textContent = `${plural(n, 'stake correction')} and ${plural(k, 'check')} on this phone.` + (fx ? ' The fixed correction is on.' : ' A correction moves the live station nearby; a check only measured it.'); $('stkclr').textContent = 'Remove all';
+  $('kall').hidden = !all.length || !$('camv').hidden; $('kalln').textContent = `Stake checks · ${all.length}`; $('kalls').textContent = fx ? 'Fixed correction on' : f && f.good ? 'Average ' + missSay(f.avg.ds, f.avg.nx ? f.avg.dx : null) : 'None counted yet'; }      // the line is not offered over the camera: the list opens under it
+const stakeCopyText = () => JSON.stringify(STK.all().map(c => ({lat: +c.lat.toFixed(7), lon: +c.lon.toFixed(7), line: c.line, sta: c.sta, off: +c.off.toFixed(1), src: `stake ${c.only ? 'check' : 'correction'} in the app ${new Date(c.t).toLocaleString()}, ± ${c.acc} ft${c.typedOff ? '' : ', offset as read'}` + (c.read ? `, read ${c.read[0]} ft along${c.read[1] === null ? '' : ' and ' + c.read[1] + ' ft across'}${c.was ? ' (corrected reading)' : ''}` : '')})), null, 1);      // in the form of tools/gps_station/GPS_Station_Checks.json, for the chat converter
+// ---- Stake checks (user 12/26/26: "Propose a design and example of how this stake checks feature would look"; "Proceed with this design implementation"): every check on one screen.
+// On top the average miss in the words of the sheet (ahead or behind the stake, left or right of it) with a small plot (the middle is the stake, rings at 5 and 10 ft, up is ahead), then
+// either what the rule still needs, or "Apply as a fixed correction", or the correction that is on with "Take the correction off". Under it one row per check, newest first; a swipe removes a row.
+// The rule and the fit: GPS.stakeFit (app/gps_station.js). Opened from the "At a stake" sheet (the Stake checks line) and from Settings (Stake checks, Open). ----
+function stakePage() {
+  const f = STK.fit(); if (!f) return; const fx = STK.fix(), all = STK.all(), by = new Map(f.rows.map(r => [r.id, r])), R = f.rule;
+  const lab = r => GPS.label(r.line, r.line === GPS.lines[0] ? GPS.order(r.sta) : r.sta), when = t => { const d = new Date(t); return `${mdy(d)} · ${d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}`; };
+  const C = 60, K = 4.4, cl = v => Math.max(-12.5, Math.min(12.5, v)), col = r => `var(--${r.same ? 'btn' : 'accent'})`;
+  const dots = f.rows.map(r => { const x = (C + cl(r.dx === null ? 0 : r.dx) * K).toFixed(1), y = (C - cl(r.ds) * K).toFixed(1); return r.good ? `<circle cx="${x}" cy="${y}" r="3.6" fill="${r.dx === null ? 'none' : col(r)}" stroke="${col(r)}" stroke-width="1.6"/>` : `<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 2"/>`; }).join('');
+  const plot = `<svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Each check's miss around the stake"><g fill="none" stroke="var(--muted)" stroke-width="0.8"><circle cx="60" cy="60" r="22"/><circle cx="60" cy="60" r="44"/><path d="M60 8V112M8 60H112"/></g>${dots}</svg>`;
+  const part = f.shift && f.shift.partial ? `<p class="hint">Stations are corrected. Left and right are not yet: type the stake's offset on ${plural(f.shift.need, 'check')}.</p>` : '';
+  let h = '';
+  if (!all.length) h = '<p class="hint">No stake checks yet. Stand at a stake, open At a stake from the live station, type the stake\'s station, then Check only.</p>';
+  else {
+    h += `<p style="margin:0;font-weight:600">${plural(f.n, 'check')}${f.span && f.n > 1 ? ' · ' + esc(lab(f.span[0])) + ' to ' + esc(lab(f.span[1])) : ''}</p>`;
+    if (f.good) h += `<div class="skavg">${plot}<span><span class="hint">Average miss</span><b>${esc(missSay(f.avg.ds, f.avg.nx ? f.avg.dx : null))}</b><span class="hint">Same way at ${f.same} of ${plural(f.good, 'stake')}</span></span></div><p class="hint">The middle is the stake. Rings at 5 and 10 ft. Up is ahead.${f.avg.nx ? '' : ' Left and right are not known: no stake offset was typed.'}</p>`;
+    if (fx) h += `<div class="vcorr"><span>Fixed correction on since ${mdy(new Date(fx.t))}, from ${plural(fx.n, 'check')}. Every live reading on the project is moved by it.</span></div>` + part +
+      (f.since && f.since.n >= 3 && Math.abs(f.since.ds) > 3 ? `<p class="skflag">The ${f.since.n} checks since then still read ${esc(missSay(f.since.ds, null))}. Look at the rows, or take the correction off.</p>` : '') +
+      `<div class="row"><button type="button" class="btn alt" data-skfix="0">Take the correction off</button></div>`;
+    else if (f.ok) h += `<button type="button" class="btn skgo" data-skfix="1">Apply as a fixed correction</button><p class="hint">Moves every live reading on the project by the average of these checks. You can take it off here.</p>` + part;
+    else h += `<p style="margin:0;font-size:14.5px;line-height:1.4"><b>To make it constant:</b> ${esc(f.missing.join(' · '))}.</p><p class="hint">Needed: ${R.n} checks on a reading of ± ${R.acc} ft or better, on ${R.days} days, ${R.each} in each third of the project, and an average that has stopped moving.</p>`;
+    h += '<div class="sklist">' + all.slice().sort((a, b) => b.t - a.t).map(c => { const r = by.get(c.id); if (!r) return '';
+      return `<div class="swx" data-sw="sk:${esc(c.id)}"><div class="cardx"><span class="row" style="justify-content:space-between"><b>${esc(lab(r))}${r.typed ? `, ${Math.abs(r.off).toFixed(0)}′ ${r.off > 0 ? 'Rt' : 'Lt'}` : ''}</b><span${r.good && !r.same ? ' class="skflag"' : ''}>${esc(missSay(r.ds, r.dx))}</span></span><span class="hint">${when(r.t)} · ± ${r.acc} ft · ${r.only ? 'Check only' : 'Correction'}${r.typed ? '' : ' · station only'}${r.good ? '' : ` · not counted (worse than ± ${R.acc} ft)`}</span></div><button type="button" class="swr" data-skrm="${esc(c.id)}">Remove</button></div>`; }).join('') + '</div>';
+    h += `<div class="row"><button type="button" class="btn alt sm" data-skcopy="1">Copy all</button><span class="hint" id="skmsg" role="status" aria-live="polite"></span></div><p class="hint">Swipe a row left to remove it.</p>`;
+  }
+  VF.page('Stake checks', `<div style="display:flex;flex-direction:column;gap:12px">${h}</div>`);
+  $('pbody').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.skrm) { const c = STK.all().find(x => x.id === d.skrm); if (c) { STK.drop(c.id); VF.stakeDrop(c); } stakeAgain(); return stakePage(); }
+    if (d.skfix) { STK.setFix(d.skfix === '1'); stakeAgain(); return stakePage(); }
+    if (d.skcopy) { let ok = false; try { await navigator.clipboard.writeText(stakeCopyText()); ok = true; } catch (x) {} $('skmsg').textContent = ok ? 'Copied.' : 'Could not copy on this device.'; } };
+}
 $('kgo').addEventListener('click', () => stakeSave(false)); $('kck').addEventListener('click', () => stakeSave(true)); $('kshx').addEventListener('click', () => { $('ksheet').hidden = true; });
 for (const b of document.querySelectorAll('[data-undo]')) b.addEventListener('click', stakeUndo);
 for (const id of ['kq', 'ko']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 for (const id of ['kq', 'ko']) $(id).addEventListener('input', () => { $('kerr').textContent = ''; $('kres').textContent = ''; });
 $('lvstake').addEventListener('click', stakeOpen); $('cvstake').addEventListener('click', stakeOpen);
-$('stkcopy').addEventListener('click', async () => {      // in the form of tools/gps_station/GPS_Station_Checks.json, for the chat converter
-  const t = JSON.stringify(STK.all().map(c => ({lat: +c.lat.toFixed(7), lon: +c.lon.toFixed(7), line: c.line, sta: c.sta, off: +c.off.toFixed(1), src: `stake ${c.only ? 'check' : 'correction'} in the app ${new Date(c.t).toLocaleString()}, ± ${c.acc} ft${c.typedOff ? '' : ', offset as read'}` + (c.read ? `, read ${c.read[0]} ft along${c.read[1] === null ? '' : ' and ' + c.read[1] + ' ft across'}${c.was ? ' (corrected reading)' : ''}` : '')})), null, 1);
-  let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {} $('stkmsg').textContent = ok ? 'Copied.' : 'Could not copy on this device.';
-});
-$('stkclr').addEventListener('click', e => { if (e.target.textContent !== 'Tap again to remove') { e.target.textContent = 'Tap again to remove'; return; } for (const c of STK.all().slice()) VF.stakeDrop(c); STK.clear(); $('stkmsg').textContent = ''; stakeAgain(); });
+$('stkcopy').addEventListener('click', async () => { let ok = false; try { await navigator.clipboard.writeText(stakeCopyText()); ok = true; } catch (e) {} $('stkmsg').textContent = ok ? 'Copied.' : 'Could not copy on this device.'; });
+$('kall').addEventListener('click', () => { $('ksheet').hidden = true; if (!$('live').hidden) lvHide(); stakePage(); });
+$('stkopen').addEventListener('click', () => { $('setsheet').hidden = true; stakePage(); });
+$('stkclr').addEventListener('click', e => { if (e.target.textContent !== 'Tap again to remove') { e.target.textContent = 'Tap again to remove'; return; } for (const c of STK.all().slice()) VF.stakeDrop(c); STK.clear(); STK.setFix(false); $('stkmsg').textContent = ''; stakeAgain(); });
 
 // ---- Verify fills the screen between the title and the tabs; sheets stay above the keyboard ----
 function fitVerify() {

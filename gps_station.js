@@ -111,7 +111,51 @@
     const s = line === MAIN ? sOf(sta) : sta; if (!(s >= L.segs[0][1] && s <= L.segs[L.segs.length - 1][2])) return null;
     return L.point(s, off);
   }
-  return { station, stationNE, point, label, fmtOne, offOne, where, written, order, sheetAt, areaOf, ll2ne, lines: [MAIN, ...Object.keys(LINES)] };
+  // ---- stake checks into one correction for the whole project (user, 12/26/26: "At what point would you make this correction constant across the project
+  // aligment for stationing after how many checks", then "Proceed with this design implementation"). A check is what the app keeps when the inspector stands at
+  // a stake and types its station: {N, E: the phone's steadied position before any correction (grid ft), dN, dE: the stake minus that position, line, sta, off,
+  // typedOff, acc: the phone's ± ft, t: time (ms), id}. Every check measures how far the phone was off there, a "Check only" as much as a correction.
+  // The rule (STAKE_RULE): 12 checks taken on a reading of ± 15 ft or better, on 3 different days, 3 in each third of the project (the layout sheets' range
+  // along the main line), and an average that moves less than 1 ft when the last 3 checks are added. The shift is the least-squares N, E shift: every check
+  // gives its miss along the line; a check whose offset was typed also gives its miss across it. A check without a typed offset says nothing across the line,
+  // so where the checks do not fix one direction (fewer than 3 checks' worth: no typed offsets, stations on stretches that all run the same way), the shift
+  // is given in the direction they do fix and left at zero in the other (partial: true): stations are corrected, left and right not yet.
+  const STAKE_RULE = { n: 12, acc: 15, days: 3, each: 3, stable: 1, last: 3 };
+  function stakeFit(list, o = {}) {
+    const R = Object.assign({}, STAKE_RULE, o.rule || {}), dayOf = o.day || (t => new Date(t).toDateString());
+    const lim = SH.length ? [Math.min(...SH.map(h => h[1])), Math.max(...SH.map(h => h[2]))] : [A.segs[0][1], A.segs[A.segs.length - 1][2]];
+    const dir = (L, s) => { const s1 = L.segs[L.segs.length - 1][2], a = L.point(s + 1 > s1 ? s - 1 : s), b = L.point(s + 1 > s1 ? s : s + 1), h = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / h, (b[1] - a[1]) / h]; };
+    const rows = [];
+    for (const c of list || []) {
+      if (!c || ![c.N, c.E, c.dN, c.dE].every(v => typeof v === 'number' && isFinite(v))) continue;
+      const L = c.line === MAIN ? A : LINES[c.line]; if (!L) continue;
+      const pN = c.N + c.dN, pE = c.E + c.dE, [tn, te] = dir(L, L.project(pN, pE)[0]), al = c.dN * tn + c.dE * te, ac = c.dE * tn - c.dN * te, sA = A.project(pN, pE)[0];
+      rows.push({ id: c.id, t: c.t, line: c.line, sta: c.sta, off: c.off, typed: !!c.typedOff, only: !!c.only, acc: c.acc, dN: c.dN, dE: c.dE, tn, te, al, ac,
+        ds: -al, dx: c.typedOff ? -ac : null,      // the phone read ds ft ahead of the stake (behind when negative) and dx ft right of it (left when negative)
+        sA, third: Math.max(0, Math.min(2, Math.floor(3 * (sA - lim[0]) / (lim[1] - lim[0])))), day: dayOf(c.t), good: typeof c.acc === 'number' && c.acc <= R.acc });
+    }
+    const solve = g => { let a = 0, b = 0, d = 0, vN = 0, vE = 0;
+      for (const r of g) { a += r.tn * r.tn; b += r.tn * r.te; d += r.te * r.te; vN += r.tn * r.al; vE += r.te * r.al; if (r.typed) { a += r.te * r.te; b -= r.te * r.tn; d += r.tn * r.tn; vN -= r.te * r.ac; vE += r.tn * r.ac; } }
+      const h = Math.hypot(a - d, 2 * b), l1 = (a + d + h) / 2, l2 = (a + d - h) / 2; if (l1 < 3) return null;      // too few checks
+      if (l2 >= 3) { const det = a * d - b * b; return { dN: (d * vN - b * vE) / det, dE: (a * vE - b * vN) / det, partial: false, need: 0 }; }
+      let eN = b, eE = l1 - a; if (Math.hypot(eN, eE) < 1e-9) { eN = l1 - d; eE = b; } if (Math.hypot(eN, eE) < 1e-9) { eN = 1; eE = 0; } const n = Math.hypot(eN, eE); eN /= n; eE /= n;      // the direction the checks fix
+      const k = (eN * vN + eE * vE) / l1; return { dN: k * eN, dE: k * eE, partial: true, need: Math.ceil(3 - l2) }; };      // need: checks with a typed offset that would fix the other direction
+    const G = rows.filter(r => r.good).sort((p, q) => p.t - q.t), shift = solve(G), prev = G.length > R.last ? solve(G.slice(0, -R.last)) : null;
+    const move = shift && prev ? Math.hypot(shift.dN - prev.dN, shift.dE - prev.dE) : null, days = new Set(G.map(r => r.day)).size, thirds = [0, 1, 2].map(i => G.filter(r => r.third === i).length);
+    const mean = v => v.length ? v.reduce((x, y) => x + y, 0) / v.length : null, typed = G.filter(r => r.typed), ref = shift || (G.length ? { dN: mean(G.map(r => r.al * r.tn)), dE: mean(G.map(r => r.al * r.te)) } : null);
+    for (const r of rows) r.same = !ref ? true : r.typed ? r.dN * ref.dN + r.dE * ref.dE > 0 : r.al * (r.tn * ref.dN + r.te * ref.dE) > 0;      // leans the way the average does
+    const missing = [], more = (n, w) => `${n} more ${w}${n === 1 ? '' : 's'}`;
+    if (G.length < R.n) missing.push(more(R.n - G.length, 'check'));
+    if (days < R.days) missing.push(more(R.days - days, 'day'));
+    ['South', 'Middle', 'North'].forEach((nm, i) => { if (thirds[i] < R.each) missing.push(`${nm}: ${R.each - thirds[i]} more`); });
+    if (G.length >= R.n && !shift) missing.push('the offset typed on more checks');
+    else if (G.length >= R.n && (move === null || move >= R.stable)) missing.push(move === null ? 'a steadier average' : `a steadier average (it moved ${move.toFixed(1)} ft with the last ${R.last})`);
+    let since = null; if (o.since && shift) { const g = G.filter(r => r.t > o.since), was = solve(G.filter(r => r.t <= o.since)) || shift; if (g.length) since = { n: g.length, ds: -mean(g.map(r => r.al - (r.tn * was.dN + r.te * was.dE))) }; }      // the checks made after the correction was applied, against what the checks before it said: still ds ft ahead (behind when negative), along the line
+    const by = rows.slice().sort((p, q) => p.sA - q.sA);
+    return { rule: R, rows, n: rows.length, good: G.length, days, thirds, shift, move, same: G.filter(r => r.same).length, avg: { ds: mean(G.map(r => r.ds)), dx: mean(typed.map(r => r.dx)), nx: typed.length },
+      missing, ok: !missing.length, span: by.length ? [by[0], by[by.length - 1]] : null, since };
+  }
+  return { station, stationNE, point, label, fmtOne, offOne, where, written, order, sheetAt, areaOf, ll2ne, stakeFit, lines: [MAIN, ...Object.keys(LINES)] };
  }
  // Steadies a stream of position fixes (12/22/26). Each fix: grid N, E (ft), the phone's accuracy (ft), the time (ms), and the phone's speed (ft/s)
  // and course (degrees from north) when it gives them. The position is carried forward with the speed and course, then pulled toward the new fix by
