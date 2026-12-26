@@ -376,6 +376,12 @@ const VDOC = (() => {
     if (c.covers.length) h += lbl(`Covers · ${c.covers.reduce((a, v) => a + v[1], 0)}`) + cnt(c.covers);
     if (c.gaps.length) h += lbl(`Not covered yet · ${c.gaps.reduce((a, v) => a + v[1], 0)}`) + cnt(c.gaps);
     if (shp.length) h += lbl(`Shapes · ${shp.length}`) + `<div class="acts pgshl">${shp.map((x, j) => x.r ? `<button type="button" class="isf pgf" data-pgsh="${j}"><span class="sth" data-s3="${esc(x.r.it.key)}|${x.r.it.stages.length - 1}">${typeof TYPEICON === 'string' ? TYPEICON : ''}</span><span><b>${esc(x.w)}</b><small>${esc('Drawn from ' + x.r.title)}</small></span><i aria-hidden="true">›</i></button>` : `<div class="isf pgf"><span class="sth">${typeof TYPEICON === 'string' ? TYPEICON : ''}</span><span><b>${esc(x.w)}</b><small>Its diagram is not on this device yet</small></span></div>`).join('')}</div>`;
+    // Parts (user, 12/26/26: "Do you recommend seeing the parts library as well in this progress section?"; "Proceed with this design implementation and ensure that all parts and
+    // components used to create a construction item diagram are always stored as data"): the parts the recipe of this item type places, from the parts library stored as data
+    // (components.json, tools/batch/components.py), then the parts of its families that are not in the library yet. An item type whose recipe places no part has no Parts section.
+    const PT = (PJ() || {}).parts, pt = PT && PT.types[type], STAT = m => m.status === 'no dimension' ? 'No dimension on the sheets · RFI candidate' : m.status === 'to read' ? 'Sheet still to read' : 'Read, not drawn yet';
+    if (pt && pt.parts.length) h += lbl(`Parts · ${pt.parts.length}`) + `<div class="acts pgshl">${pt.parts.map(k => { const q = PT.parts[k]; return `<button type="button" class="isf pgf" data-pgpt="${esc(k)}"><span class="sth pgps">${q.svg || (typeof TYPEICON === 'string' ? TYPEICON : '')}</span><span><b>${esc(q.name)}</b><small>${esc(q.source.split(/[,:;(]/)[0].trim())}</small></span><i aria-hidden="true">›</i></button>`; }).join('')}</div>`;
+    if (pt && pt.missing.length) h += lbl(`Not in the library yet · ${pt.missing.length}`) + `<div class="acts pgv">${pt.missing.map(j => { const m = PT.missing[j]; return `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(m.part)}</span><span class="f">${esc(STAT(m))}</span>${m.source ? `<span class="f">${esc(m.source)}</span>` : ''}${m.not_given || m.needs ? `<span class="f">${esc([m.not_given, m.needs].filter(Boolean).join(' · '))}</span>` : ''}</span></div></div>`; }).join('')}</div>`;
     if (c.stages.length) h += lbl(`Stages · ${c.stages.length}`) + `<ol class="pgol">${c.stages.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` + (c.covers.length > 1 ? '<p class="hint">An item gets the stages of its own case.</p>' : '');
     if (c.reads.length) h += lbl('Reads from the plans') + one(c.reads.map(([w, r]) => [w, r]), 1);
     if (refs.length) h += lbl(`References · ${refs.length}`) + `<p class="pgrf">${refs.map(esc).join(' · ')}</p>`;
@@ -385,7 +391,20 @@ const VDOC = (() => {
     if (typeof s3Fill === 'function') s3Fill($('pbody'));
     $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.pgsh) return pgShape(type, shp[+b.dataset.pgsh], () => setTimeout(() => pgRecipe(type, back), 0));
+      if (b.dataset.pgpt) return pgPart(b.dataset.pgpt, () => setTimeout(() => pgRecipe(type, back), 0));
       if (b.dataset.pgo && ex) pgOpen(type + '|' + ex.title); };
+  }
+  function pgPart(key, back) {      // one part of the parts library, as its part sheet shows it: drawing, dimensions, how it is placed, what is simplified or not drawn, what is checked before filing, the diagrams that use it. Read-only; every line is the stored data
+    const q = ((PJ() || {}).parts || {parts: {}}).parts[key]; if (!q) return; const lbl = t => `<p class="plbl">${esc(t)}</p>`, para = t => `<p class="pgnt pgpp">${esc(t)}</p>`;
+    let h = `<p class="rqst">${esc(q.source)}</p><p class="hint">${esc(q.family + ' · read ' + q.read)}</p>`;
+    h += `<div class="pgsv pgpd">${q.svg || 'No drawing is stored for this part.'}</div>`;
+    if (q.dims.length) h += lbl('Dimensions') + `<div class="acts pgv pgkv">${q.dims.map(d => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(d[0])}</span><span class="r">${esc(d[1])}</span></span></span></div></div>`).join('')}</div>` + (q.closes ? para('Closes: ' + q.closes) : '');
+    if (q.placement) h += lbl('How it is placed') + para(q.placement);
+    if (q.approx) h += lbl('Drawn simplified') + para(q.approx);
+    if (q.not_drawn) h += lbl('Not drawn') + para(q.not_drawn);
+    if (q.checks.length) h += lbl('Checked before filing') + para('Drawn size compared with the sheet: ' + q.checks.join(', ') + '. A mismatch stops the build.');
+    h += lbl('Used by') + (q.used.length ? `<div class="acts pgv">${q.used.map(u => `<div class="act"><div class="acth rdy"><span class="m"><span class="f" style="margin:0;color:inherit">${esc(u)}</span></span></div></div>`).join('')}</div>` : para('No diagram yet.'));
+    VF.page(q.name, h, back); $('pbody').oninput = null; $('pbody').onclick = null;
   }
   function pgShape(type, x, back) {      // one shape of a recipe: the section and the plan its diagram draws at the last stage (the finished item), with the diagram's own dimensions, legend and numbered dimension rows
     const r = x && x.r; if (!r || typeof s3Shape !== 'function') return; const lbl = t => `<p class="plbl">${esc(t)}</p>`;
