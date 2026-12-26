@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="823d237f7022">
+<meta name="vc-build" content="9f187c65c8f1">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -100,7 +100,8 @@ body[data-tab="verify"] #t-verify,body[data-tab="diagrams"] #t-diagrams,body[dat
 .isw .t{font-weight:600;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}.isw .l,.isw .hit{font-size:13.5px;color:var(--muted);line-height:1.35;font-variant-numeric:tabular-nums}
 .rfb{background:none;border:1px solid var(--accent);border-radius:999px;padding:0 9px;min-height:28px;font:inherit;font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer;white-space:nowrap;position:relative}.rfb::after{content:"";position:absolute;inset:-9px -4px}
 .isa{flex:none;display:flex;align-items:center;gap:8px;padding:8px 0;max-width:56%}.isa:empty{display:none}.isa .ago{color:var(--muted);font-size:18px}.btn.bld{border-color:var(--ok);color:var(--ok);font-weight:600;white-space:nowrap;min-height:36px;padding:6px 10px;font-size:13.5px}.wt{background:none;border:0;padding:4px 0;font:inherit;font-size:12.5px;color:var(--muted);text-align:right}button.wt{text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:32px}
-.issw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);margin:2px 0 8px}.issw button{background:none;border:0;border-left:1px solid var(--line);min-height:40px;padding:4px 2px;font:inherit;font-size:13.5px;font-weight:500;color:inherit;cursor:pointer}.issw button:first-child{border-left:0}.issw button[aria-pressed="true"]{background:var(--btn);color:#fff}
+.issw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 40px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);margin:2px 0 8px}.issw button{background:none;border:0;border-left:1px solid var(--line);min-height:40px;padding:4px 2px;font:inherit;font-size:13.5px;font-weight:500;color:inherit;cursor:pointer}.issw button:first-child{border-left:0}.issw button[aria-pressed="true"]{background:var(--btn);color:#fff}
+.issw .secf{position:relative;display:flex;align-items:center;justify-content:center;padding:0;color:var(--muted)}.issw .secf.on{color:var(--ink)}.locd{max-height:82vh}.locd .locl{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}.locd .secr:first-child{font-weight:600}
 .isnr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin:0 0 6px}.isnr i{width:10px;height:10px;border-radius:3px;border:1.5px dashed var(--muted);box-sizing:border-box}.isfo .isarea{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.isarea .ise{font-weight:400;white-space:nowrap}.isnw{margin-top:14px}
 #vt b{display:block;font-weight:600;font-size:15px;line-height:1.2}#vt small{display:block;font-size:12.5px;font-weight:400;line-height:1.3;color:#c9d6e3;font-variant-numeric:tabular-nums}body:not(.vsheet) #vhist{display:none}
 .cardx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
@@ -1130,15 +1131,32 @@ function famHTML(rows, at) {      // the open type: its bar, the switch Built | 
   // (PREF isf). A Not built row has no ring in front (it looked like a tick box) and a small Build button; the build time is said once on the area line when it is the same for the area.
   const mine = rows.filter(r => r.type === FAM), read = !!(STATUS && STATUS.types.some(t => t.type === FAM)), n = k => mine.filter(r => r.state === k).length, C = [['built', n('built')], ['building', n('building')], ['not', n('not')]];
   const sv = PREF.get('isf', ''), F = ISF || (sv && n(sv) ? sv : n('built') ? 'built' : n('building') ? 'building' : 'not');
-  const bar = `<div class="isst"><div class="isbar" aria-hidden="true">${C.filter(c => c[1]).map(([k, v]) => `<i class="b-${k}" style="flex:${v}"></i>`).join('')}${read ? '' : `<i class="b-open" style="flex:${Math.max(3, mine.length)}"></i>`}</div><div class="issw" role="group" aria-label="Show">${C.map(([k]) => `<button type="button" data-f="${k}" aria-pressed="${F === k}">${ISM[k]}</button>`).join('')}</div>${read ? '' : '<p class="isnr"><i></i>Plans not read</p>'}</div>`;
-  const show = mine.filter(r => r.state === F), G = new Map();
-  for (const r of show.sort((a, b) => at(a) - at(b) || a.title.localeCompare(b.title, undefined, {numeric: true}))) { const s = sOrd(r), g = s == null || !GPS ? (r.line && r.line !== 'A' ? 'Ramps' : 'Other') : GPS.areaOf(s); if (!G.has(g)) G.set(g, []); G.get(g).push(r); }
+  // Locations filter (user, 12/25/26: "Add a filter to the diagram section for all tabs in the same format as the daily diary section for street and freeway location displayed"): the last cell of
+  // the switch is the filter button of Daily Diary's section bar; its sheet has one switch per location of this type (the cross-street stretches of the freeway, south to north, then Ramps and
+  // Other). A location switched off is left out of Built, Building and Not built alike, for every type, and stays off (PREF isloc). The bar still counts the whole type. A search is not filtered.
+  const loc = r => { const s = sOrd(r); return s == null || !GPS ? (r.line && r.line !== 'A' ? 'Ramps' : 'Other') : GPS.areaOf(s); }, srt = (a, b) => at(a) - at(b) || a.title.localeCompare(b.title, undefined, {numeric: true});
+  ISLOC = [...new Set(mine.slice().sort(srt).map(loc))]; const off = locOff(), offN = ISLOC.filter(g => off.includes(g)).length;
+  const bar = `<div class="isst"><div class="isbar" aria-hidden="true">${C.filter(c => c[1]).map(([k, v]) => `<i class="b-${k}" style="flex:${v}"></i>`).join('')}${read ? '' : `<i class="b-open" style="flex:${Math.max(3, mine.length)}"></i>`}</div><div class="issw" role="group" aria-label="Show">${C.map(([k]) => `<button type="button" data-f="${k}" aria-pressed="${F === k}">${ISM[k]}</button>`).join('')}<button type="button" id="isfl" class="secf${offN ? ' on' : ''}" aria-haspopup="dialog" aria-label="Locations shown${offN ? `, ${offN} hidden` : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button></div>${read ? '' : '<p class="isnr"><i></i>Plans not read</p>'}</div>`;
+  const all = mine.filter(r => r.state === F), show = all.filter(r => !off.includes(loc(r))), G = new Map();
+  for (const r of show.sort(srt)) { const g = loc(r); if (!G.has(g)) G.set(g, []); G.get(g).push(r); }
   let h = bar;
   for (const [g, l] of G) { const e = F === 'not' && VF.on() ? [...new Set(l.map(r => VF.est(r.st && r.st.state === 'ready')))] : [], one = e.length === 1;
     h += `<p class="isarea" data-area="${esc(g)}"><span>${esc(g)}</span>${one ? `<span class="ise">about ${e[0]} min each</span>` : ''}</p>${l.map(r => isRow(r, null, one)).join('')}`; }
-  if (!show.length) h += '<p class="hint">None right now.</p>';
+  if (!show.length) h += `<p class="hint">${all.length ? 'None in the locations shown.' : 'None right now.'}</p>`;
   return h;
 }
+let ISLOC = [];      // the open type's locations, south to north (famHTML)
+const locOff = () => { const o = PREF.get('isloc', []); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; };
+function locSheet() {      // the Locations sheet: Daily Diary's Sections sheet (secSheet) with one switch per location and "All locations" first
+  let d = $('locd'); if (!d) { d = document.createElement('dialog'); d.id = 'locd'; d.className = 'stopd secd locd'; d.setAttribute('aria-labelledby', 'locdt'); document.body.appendChild(d);
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-secx]')) return d.close(); const b = e.target.closest('[data-loc]'); if (!b) return;
+      const off = locOff(), g = b.dataset.loc === 'all' ? null : ISLOC[+b.dataset.loc];
+      PREF.set('isloc', g == null ? (ISLOC.some(x => off.includes(x)) ? off.filter(x => !ISLOC.includes(x)) : [...new Set([...off, ...ISLOC])]) : off.includes(g) ? off.filter(x => x !== g) : [...off, g]); paint(); draw(); });
+    d.addEventListener('close', () => { const b = $('isfl'); if (b) b.focus({preventScroll: true}); }); }
+  const paint = () => { const off = locOff(), keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.loc : '', row = (k, name, on) => `<div class="secr"><span id="locl-${k}">${esc(name)}</span><button type="button" class="vsw" role="switch" data-loc="${k}" aria-checked="${on}" aria-labelledby="locl-${k}"><i></i></button></div>`;
+    d.innerHTML = `<div class="sech"><b id="locdt">Locations</b><button type="button" data-secx="1" aria-label="Close">×</button></div><div class="locl">${row('all', 'All locations', !ISLOC.some(g => off.includes(g)))}${ISLOC.map((g, i) => row(i, g, !off.includes(g))).join('')}</div>`;
+    if (keep) { const b = d.querySelector(`[data-loc="${keep}"]`); if (b) b.focus({preventScroll: true}); } };
+  paint(); if (!d.open) d.showModal(); }
 function openFam(t) {      // a tap on a type opens it under its own row; a tap on the open one closes it
   if (FAM === t) return closeFam(); FAM = t; ISF = ''; PREF.set('isfam', t); draw();
   const head = [...$('list').querySelectorAll('[data-fam]')].find(e => e.dataset.fam === t); if (head) head.scrollIntoView({block: 'start'});
@@ -1188,7 +1206,7 @@ function readyNear(ll) {      // the one item with stored facts and no diagram t
 $('runs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 $('isq').addEventListener('click', e => { const b = e.target.closest('button'); if (b) VF.cardClick(b); });
 $('list').addEventListener('click', e => {
-  const c = k => e.target.closest(k), fm = c('[data-fam]'); if (fm) return openFam(fm.dataset.fam); if (c('[data-new]')) return typeNew($('q').value.trim());
+  const c = k => e.target.closest(k), fm = c('[data-fam]'); if (fm) return openFam(fm.dataset.fam); if (c('[data-new]')) return typeNew($('q').value.trim()); if (c('#isfl')) return locSheet();
   const k = c('[data-f]'); if (k) { ISF = k.dataset.f; PREF.set('isf', ISF); draw(); return; }      // the switch: one of the three is always on, and it stays as he left it
   const rf = c('[data-rfi]'); if (rf) return rfiItem(rf.dataset.rfi); if (c('[data-rqs1]')) return VF.request(); const ap = c('[data-rqadd]'); if (ap) return VF.waitPage(ap.dataset.rqadd); const sp = c('[data-stop]'); if (sp) return VF.stopAsk(sp.dataset.stop, sp.dataset.stopt);
   const a = c('[data-ask]'); if (a) { a.disabled = true; const s = stFor(a.dataset.ask); (s && s.state === 'ready' ? VF.fastBuild(s) : VF.askBuild(a.dataset.ask, a.dataset.asks)).then(draw).catch(() => { a.disabled = false; }); return; }
