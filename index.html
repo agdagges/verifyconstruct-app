@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="8ec9cd688e7f">
+<meta name="vc-build" content="98c826fe31ed">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2756,7 +2756,7 @@ function upFree() {      // nothing on the screen would be lost by loading the a
   return ![...document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]), textarea')].some(e => e.id !== 'code' && e.value.trim() && e.offsetParent);
 }
 async function upFind() {      // true: the site has a newer page or newer data than the ones running here
-  const idx = JSON.stringify(JSON.parse(new TextDecoder().decode(await dec('enc/index.bin')))), r = await fetch('./'); if (!r.ok) throw new Error('net');
+  const idx = JSON.stringify(JSON.parse(new TextDecoder().decode(await dec('enc/index.bin')))), r = await fetch('./', {cache: 'no-cache'}); if (!r.ok) throw new Error('net');      /* always asked for again (12/26/26): the browser kept the page for up to 10 minutes, so the app did not see its own new version and showed the recipe screen without Parts right after a publish */
   const b = upBuild(await r.text()), mine = (document.querySelector('meta[name="vc-build"]') || {}).content || ''; return idx !== UPV || (!!b && b !== mine);
 }
 function upBar(text, button) { const b = $('upbar'); b.children[0].textContent = text; b.children[1].hidden = !button; b.hidden = false; }
