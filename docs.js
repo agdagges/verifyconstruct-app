@@ -343,7 +343,7 @@ const VDOC = (() => {
     const x = pgT(type), p = PG(), i = x && x.items.find(z => z.t === name); if (!i) return;
     const r = pgRows().find(z => z.type === type && z.title === name), D = i.d || [], of = n => D.filter(d => d[0] === n), bi = p.steps.indexOf('Built'), note = t => `<p class="hint">${esc(t)}</p>`;
     const kv = l => `<div class="acts pgv pgkv">${l.map(d => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(d[1])}</span><span class="r">${esc(d[2] || '')}</span></span>${d[3] ? `<span class="f">${esc(d[3])}</span>` : ''}</span></div></div>`).join('')}</div>`;
-    const job = j => (x.todo || []).find(t => t.k === j && ((t.w || []).includes(i.r[j]) || t.all === 'unbuilt' || t.all === 'rfi'));
+    const T = x.todo || [], job = j => T.find(t => (t.w || []).includes(i.r[j])) || (j === bi && i.s.slice(0, bi).every(v => v !== 0) ? T.find(t => t.all === 'unbuilt') : j > bi && (i.q || []).length ? T.find(t => t.all === 'rfi') : null);      // what clears the step: the row of work that names its reason (a step often waits on an earlier one); else the builder, or the Engineer's answers
     const wait = j => { const t = job(j); return `<div class="acts pgv"><div class="act"><div class="acth rdy"><span class="m"><span class="w">${YOU && t && t.you ? YOU : ''}${esc(i.r[j] || 'Waiting')}</span>${t ? `<span class="f">${esc('Next: ' + t.do + (t.who ? ' · ' + t.who : ''))}</span>` : ''}</span></div></div></div>`; };
     const st = q => q[1] === 'open' || !q[1] ? 'Open' : q[1][0].toUpperCase() + q[1].slice(1), cs = D.filter(d => d[1] === 'Section' || d[1] === 'Ground').map(d => d[2]).join(' · ');
     const body = j => { const s = p.steps[j], ok = i.s[j];
@@ -353,7 +353,7 @@ const VDOC = (() => {
       if (s === 'Located') return (of(2).length ? kv(of(2)) : i.sta ? kv([[2, 'Stations', i.sta.replace(/"/g, ''), '']]) : '') + (ok ? '' : wait(j));
       if (s === 'Values read') return (of(3).length ? kv(of(3)) : '') + (ok ? '' : wait(j));
       if (s === 'Recipe covers it') return (ok ? (cs ? kv([[4, 'Case', cs, '']]) : '') : wait(j)) + (x.recipe ? `<div class="acts">${row('data-pgrc="1"', 'Recipe', [x.recipe.file, x.recipe.version && 'version ' + x.recipe.version].filter(Boolean).join(' · '))}</div>` : '');
-      if (s === 'Built') return ok && r ? `<div class="acts">${row('data-pgo="1"', 'Open the diagram', (r.sub || i.sta || '').replace(/"/g, ''))}</div>` : ok ? note('Built.') : wait(j);
+      if (s === 'Built') return ok && r && r.it ? `<div class="acts">${row('data-pgo="1"', 'Open the diagram', (r.sub || i.sta || '').replace(/"/g, ''))}</div>` : ok ? note('Built. Its diagram is not on this device yet.') : wait(j);
       return (i.q || []).length ? kv(i.q.map(q => [6, q[0], st(q), q[2] ? 'RFI ' + q[2] : ''])) + (ok ? '' : wait(j)) : ok ? note('No open RFI point.') : wait(j); };
     const n = i.s.filter(v => v).length, state = v => v == null ? 'Not tracked' : v ? '<span role="img" aria-label="done">✓</span> Done' : 'Waiting';
     let h = `<p class="rqst">${typeof staHTML === 'function' ? staHTML((r && r.sub) || i.sta || '') : esc(i.sta || '')}</p><p class="hint">${n} of ${p.steps.length} steps done</p>`;
