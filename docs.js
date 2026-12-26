@@ -114,8 +114,7 @@ const VDOC = (() => {
   const list = async pre => (await (await api('/docs/' + pre)).json()).objects.filter(o => !o.key.endsWith('/'));
   const stored = o => { const name = o.key.split('/').pop(); const at = Date.parse(o.uploaded) || 0; return {w: name, r: at ? mdy(new Date(at)) : sz(o.size), at, open: () => openStored({key: o.key, size: o.size, name})}; };
   const mine = () => CUR ? shown(CUR.k).filter(m => !(m.st === 'stored' && FILED.has(m.name))) : [];
-  const SECN = () => { const p = PJ(); return (p && p.spec_sections) || {}; }, secName = n => SECN()[n] ? `${n} ${SECN()[n]}` : `Section ${n}`,      // "Section 19" on a phone whose data is older than the titles
-    serOf = c => (/^[A-Z]+/.exec(c) || ['Other'])[0];
+  const SECN = () => { const p = PJ(); return (p && p.spec_sections) || {}; }, secName = n => `${n} ${SECN()[n] || ''}`.trim(), serOf = c => (/^[A-Z]+/.exec(c) || ['Other'])[0];
   const sheetRow = d => { const rp = rep(d); return {w: d.code || 'Sheet ' + d.no, r: 'Sheet ' + d.no, f: [rp ? `Replaced by ${rp.name}, ${mdy(new Date(rp.at))}` : '', d.rev, d.warn].filter(Boolean).join(' · '), q: d.name, open: () => VF.openDoc(d)}; };
   const stdRow = d => ({w: d.code, r: d.no, f: [d.name, d.warn].filter(Boolean).join(' · '), open: () => VF.openDoc(d)});
   const specRow = d => ({w: `${d.code} ${d.name}`.trim(), r: d.no.replace(/^.* p\. /, 'p. '), open: () => VF.openDoc(d)});
