@@ -142,7 +142,27 @@ const VDOC = (() => {
   const blank = n => { const p = PJ(), pk = ((p && p.packs) || []).find(x => x.id === n.pack); return (p ? p.rows : []).map(r => r.k === 'standards' ? {...r, s: pk ? 'ok' : 'none', l: pk ? pk.name + ' pack' : 'No standards pack chosen'} : r.k === 'stdplans' && pk ? {...r, s: 'ok', l: 'With the ' + pk.name + ' pack'} : {...r, s: 'none', l: 'Not read yet'}); };      // a project just made: the same rows, nothing read
   function projRows() {
     const p = PJ(); if (!p) return ''; const n = open(p.rows), A = affAll();
-    return `<div class="acts pjr">${row('data-pj="1"', p.name, n ? `${p.standards_name} · ${n} of ${p.rows.length} to finish` : `${p.standards_name} · documents read`, n ? WARN : READ)}${A.n ? row('data-afp="1"', `${A.n} diagram${A.n > 1 ? 's' : ''} affected`, A.by.map(b => b.name).join(', '), WARN) : ''}</div>`;
+    return `<div class="acts pjr">${row('data-pj="1"', p.name, n ? `${p.standards_name} · ${n} of ${p.rows.length} to finish` : `${p.standards_name} · documents read`, n ? WARN : READ)}${prepRow()}${A.n ? row('data-afp="1"', `${A.n} diagram${A.n > 1 ? 's' : ''} affected`, A.by.map(b => b.name).join(', '), WARN) : ''}</div>`;
+  }
+  // ---- Diagrams (prepare at import, Phase 0, 12/25/26): what the batch builder knows about every item the plans list (today.json proj.prepare, tools/batch/prepare.py):
+  // how many diagrams are ready, how many it can prepare by itself, how many need someone and why. "Prepare all diagrams" is the one approval for all of them (the rule of
+  // 12/23/26, a build only on the inspector's tap, stays: one tap for the import, not one per item); the builder then prepares the queue with no one in the chat. The button is
+  // only there when there is something to prepare. ----
+  const PREPALL = 'Prepare all diagrams', PP = () => { const p = PJ(); return p && p.prepare ? p.prepare : null; }, prepRq = () => VF.on() ? VF.openRqs().find(x => x.item === PREPALL) : null;
+  const ppLine = t => [`${t.ready} ready`, t.preparing ? `${t.preparing} to prepare` : '', t.needs ? `${t.needs} need someone` : ''].filter(Boolean).join(' · ');
+  function prepRow() { const p = PP(); if (!p) return ''; const t = p.totals; return row('data-pp="1"', 'Diagrams', prepRq() ? `Preparing ${t.preparing} · ${t.ready} of ${t.total} ready` : `${t.ready} of ${t.total} ready` + (t.preparing ? ` · ${t.preparing} to prepare` : '') + (t.needs ? ` · ${t.needs} need someone` : ''), t.preparing || t.needs ? WARN : READ); }
+  function prepare() {
+    const p = PP(); if (!p) return; const t = p.totals, rq = prepRq(), why = new Map(); for (const n of p.needs) why.set(n[4], (why.get(n[4]) || 0) + 1);
+    const cell = (n, l) => `<div><b>${n}</b><span>${l}</span></div>`, Y = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+    let h = `<div class="ppt">${cell(t.ready, 'Ready')}${cell(t.preparing, rq ? 'Preparing' : 'To prepare')}${cell(t.needs, 'Need someone')}</div>`;
+    h += rq ? `<p class="hint">Preparing ${t.preparing} diagram${t.preparing === 1 ? '' : 's'}. Each one shows under Ready on the Diagrams tab when it is done.</p>` : t.preparing ? (VF.on() ? `<button type="button" class="btn pbw" data-ppgo="1">Prepare all diagrams · ${t.preparing}</button><p class="hint">One approval for all ${t.preparing}. They are prepared without you, in the order of the plans, south to north.</p>` : '') : `<p class="hint">Every diagram that can be prepared from what has been read is ready. ${t.needs ? 'The rest need someone: the reasons are below.' : ''}</p>`;
+    h += lbl('By item type') + `<div class="acts">${p.types.map(x => row(`data-ppt="${esc(x.type)}"`, typeof famName === 'function' ? famName(x.type) : x.type, ppLine(x), x.needs || x.preparing ? WARN : READ)).join('')}</div>`;
+    if (why.size) h += lbl('Why they need someone') + `<div class="acts">${[...why].sort((a, b) => b[1] - a[1]).map(([w, n]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(Y(w))}</span><span class="f">${n} item${n === 1 ? '' : 's'}</span></span></div></div>`).join('')}</div>`;
+    h += `<p class="hint">List made ${esc(p.made)}${p.approval ? ` · approved ${esc(p.approval.at || '')}` : ''}</p>`;
+    VF.page('Diagrams', h, () => { if (document.body.dataset.tab === 'docs') draw(); });
+    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.ppgo) { b.disabled = true; return VF.newBuild(PREPALL, '', 'Sent from Documents (Prepare all diagrams).').then(prepare).catch(() => { b.disabled = false; }); }
+      if (b.dataset.ppt && typeof openFam === 'function') { VF.closePage(); location.hash = 'diagrams'; setTimeout(() => openFam(b.dataset.ppt), 0); } };
   }
   function project(id) {      // the readiness list of one project; without an id, the project of this app with the list of all projects
     const p = PJ(); if (!p) return; const back = id ? () => setTimeout(() => project(), 0) : () => { if (document.body.dataset.tab === 'docs') draw(); };
@@ -268,7 +288,7 @@ const VDOC = (() => {
     $('imfile').addEventListener('change', e => { imAdd(e.target.files, false); }); $('imscan').addEventListener('change', e => { imAdd(e.target.files, true); });
     $('imlist').addEventListener('click', e => { const b = e.target.closest('[data-imx]'); if (b) { PICK.splice(+b.dataset.imx, 1); imDraw(); } });
     $('imlist').addEventListener('change', e => { const s = e.target.closest('[data-img]'); if (s && PICK[+s.dataset.img]) { PICK[+s.dataset.img].g = s.value; $('imerr').textContent = ''; } });
-    $('dglist').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-afp]')) affPage(); });
+    $('dglist').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-afp]')) affPage(); });
     $('shq').addEventListener('input', () => { $('t-docs').classList.toggle('q', !!$('shq').value.trim()); });      // the search itself is field.js's sheet search (VF.wire): typing shows its results in place of the groups
     $('gear').addEventListener('click', () => { $('setsheet').hidden = false; }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
     $('setsheet').addEventListener('click', e => { if (e.target === $('setsheet')) $('setsheet').hidden = true; });
