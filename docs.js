@@ -168,17 +168,18 @@ const VDOC = (() => {
   // ---- Progress (12/26/26; user: "Is there a way we can track the progress of every construction item I want to see exactly what has already been done ... and what is
   // waiting"; "I want this progress bar to be scalabale to all construction items"; "Proceed with this design implementation"; then "Make this design clean, simple, and
   // concise"): the same steps for every item type, counted by tools/batch/progress.py from the item list, the item records and the diagrams in the app (today.json
-  // proj.progress), never typed. One bar on every item type row of Diagrams (built of all). A type opens its steps (Located, Values read, Recipe covers it, Built: Listed
-  // is the item count) with their counts; a step that has items waiting opens the list of them, each with its reason. Located and Values read are counted only for a type
-  // that is on the Item Value Engine; a type that is not shows the other two. No legend, no squares, no page per item. A new item type needs nothing here. ----
+  // proj.progress), never typed. One bar on every item type row of Diagrams (built of all). A type opens its five steps with their counts, always in the order a full
+  // diagram is built (user, 12/26/26: "Makesure the progress is always listed in the chronological order of how the full construction item diagram is built"): Listed,
+  // Located, Values read, Recipe covers it, Built. A step that has items waiting opens the list of them, south to north, each with its reason. Located and Values read
+  // are counted only for a type that is on the Item Value Engine; on a type that is not they say "Not tracked yet" in their place. No legend, no squares, no page per item. ----
   const PG = () => { const p = PJ(); return p && p.progress && p.progress.types ? p.progress : null; }, pgT = t => { const p = PG(); return p ? p.types.find(x => x.type === t) : null; };
   const pct = (a, n) => n ? Math.round(1000 * a / n) / 10 : 0, famN = t => typeof famName === 'function' ? famName(t) : t, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const pgBar = (a, n) => `<span class="pgb" aria-hidden="true"><i style="width:${pct(a, n)}%"></i></span>`;
   function progress(type) {
-    const x = pgT(type), p = PG(); if (!x) return; const ks = [1, 2, 3, 4].filter(k => x.n[k] !== null);
+    const x = pgT(type), p = PG(); if (!x) return;      // every step, always in the order a diagram is built (p.steps), on every item type
+    const done = (s, f) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(s)}</span><span class="f">${f}</span>${pgBar(1, 1)}</span>${READ}</div></div>`, off = s => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(s)}</span><span class="f">Not tracked yet</span></span></div></div>`;
     let h = `<p class="hint">${plural(x.total, 'item')}${x.tracked ? ' · ' + x.finished + ' finished' : ''}</p>`;
-    h += `<div class="acts">${ks.map(k => { const w = x.total - x.n[k], f = `${x.n[k]} of ${x.total}`; return w ? row(`data-pgs="${k}"`, p.steps[k], f, '', pgBar(x.n[k], x.total)) : `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(p.steps[k])}</span><span class="f">${f}</span>${pgBar(1, 1)}</span>${READ}</div></div>`; }).join('')}</div>`;
-    if (!x.tracked) h += `<p class="hint">Located and Values read are not tracked for this item type yet.</p>`;
+    h += `<div class="acts">${p.steps.map((s, k) => { if (x.n[k] === null) return off(s); const w = x.total - x.n[k], f = `${x.n[k]} of ${x.total}`; return w ? row(`data-pgs="${k}"`, s, f, '', pgBar(x.n[k], x.total)) : done(s, f); }).join('')}</div>`;
     if (typeof openFam === 'function') h += `<div class="acts" style="margin-top:16px">${row('data-pgd="1"', 'Open diagrams', '')}</div>`;
     VF.page(famN(type), h, () => setTimeout(prepare, 0));
     $('pbody').oninput = null;
