@@ -641,11 +641,11 @@ const VF = (() => {
   }
   // A diagram as data (prepare at import, Phase 0, 12/25/26): a record with `data` names the item's data file (vc-item-data/1: title, item file, where each picture is, which page
   // code). The page is made here from the one page code, the item's data and its pictures; it is the same page the builder writes today (tools/batch/item_data.py prove, tests/data_page_check.js).
-  // No record has `data` until the store takes the three new paths (PREPARE.md); a record without it opens its own page as before.
+  // The parts are in the store's folder item-data/ (not app-items/: that folder is listed in one page of 1,000 names, and 700 pictures in it would hide diagrams). A record without `data` opens its own page as before.
   /*composePage*/ const composePage = (sh, d, uris) => { const a = sh.indexOf('__TITLE__'), b = sh.indexOf('__ITEM__'), c = sh.indexOf('__IMAGES__'); if (!(a >= 0 && a < b && b < c)) throw new Error('page code'); return sh.slice(0, a) + d.title + sh.slice(a + 9, b) + d.item + sh.slice(b + 8, c) + '{' + Object.keys(uris).sort().map(k => JSON.stringify(k) + ': ' + JSON.stringify(uris[k])).join(', ') + '}' + sh.slice(c + 10); }; /*end composePage*/
   const dataURI = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok('data:image/jpeg;base64,' + String(f.result).split(',')[1]); f.onerror = no; f.readAsDataURL(blob); });
-  async function viewData(it) { const d = await (await docFetch(it.data, 'd')).json(), sh = await (await docFetch('app-items/' + d.shell, 'd')).text(), u = {}; await Promise.all(Object.entries(d.images).map(async ([p, n]) => { u[p] = await dataURI(await (await docFetch('app-items/' + n, 'd')).blob()); })); return composePage(sh, d, u); }
-  async function view(it) { return it.data ? viewData(it) : (await docFetch(it.file, it.vsha)).text(); }
+  async function viewData(it) { const d = await (await docFetch(it.data, 'd')).json(), sh = await (await docFetch('item-data/' + d.shell, 'd')).text(), u = {}; await Promise.all(Object.entries(d.images).map(async ([p, n]) => { u[p] = await dataURI(await (await docFetch('item-data/' + n, 'd')).blob()); })); return composePage(sh, d, u); }
+  async function view(it) { if (it.data) { try { return await viewData(it); } catch (e) {} } return (await docFetch(it.file, it.vsha)).text(); }      // the page itself when its data cannot be read
 
   // ---- diagram requests ----
   let RQ = [], BS = null, shots = [];
