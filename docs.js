@@ -8,6 +8,11 @@
 // 12/26/26 (user, on the drawn proposal: "Proceed with this design implementation"): the tab is one line per group under two headings, Progress under them, and
 // "+ Import documents" is the bar pinned over the tabs like the Add bar of Daily Diary. The Import sheet is laid out like "Add to the diary": a row of the six sections
 // (where the document goes), then Files and Scan with camera. The section row took the place of "Goes in" on every picked document.
+// 12/26/26, a section opened (user: "Proceed with this design implementation and make sure each import replaces the existing sheets themselves"): every section has the
+// same layout: a search box, then its own documents on one line each; the long books open one level at a time (the plan set by plan section, the two
+// specification books by section, the Standard Plans by letter series with "Revised on this contract" first); an imported document is one more row of the list,
+// under no heading. An imported plan PDF is read page by page (`scan`): every page that is a sheet of the plan set takes that sheet's place wherever the app opens
+// it (`rep`, used by field.js's viewer); the earlier sheet stays in storage and can be opened from the viewer.
 // Shares index.html's globals: $, esc, mdy, TODAY, APPCODE, MATCH_URL, rfiLog, and VF (field.js).
 const VDOC = (() => {
   // The groups, in the order shown. The same keys are in services/stage_match/stage_match.js (IMPORT_GROUPS) and tools/docs/file_imports.py (FOLDERS).
@@ -24,9 +29,10 @@ const VDOC = (() => {
   // ---- what is on this phone: the list (kv 'list') and each file (store 'f', by id). Kept for good: nothing here is ever cleared by the app. ----
   let dbp = null; const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('vc-docs', 1); r.onupgradeneeded = () => { r.result.createObjectStore('f'); r.result.createObjectStore('kv'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
   const tx = async (st, mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(st, mode), q = fn(t.objectStore(st)); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error('Storage refused.')); }); };
-  let L = [], REM = [], REMAT = 0, loading = null; const UP = {};      // L: {id, name, size, type, g, at, st: 'phone' | 'stored', key, big, gone}; REM: stored imports this phone does not hold; UP[id]: percent sent
-  const load = () => loading || (loading = tx('kv', 'readonly', s => s.get('list')).then(l => { L = Array.isArray(l) ? l : []; }).catch(() => {}));
-  const keep = () => tx('kv', 'readwrite', s => s.put(L, 'list')).catch(() => {});
+  let L = [], REM = [], REMAT = 0, loading = null, MAPS = {}, RIX = null; const UP = {}, SC = {};      // MAPS[id]: {s: [[sheet number, page], ...], n: pages} of an imported plan PDF (kv 'maps'); SC[id]: 'Reading sheets 3 of 12'; RIX: sheet number -> its newest replacement
+        // L: {id, name, size, type, g, at, st: 'phone' | 'stored', key, big, gone}; REM: stored imports this phone does not hold; UP[id]: percent sent
+  const load = () => loading || (loading = Promise.all([tx('kv', 'readonly', s => s.get('list')).then(l => { L = Array.isArray(l) ? l : []; }), tx('kv', 'readonly', s => s.get('maps')).then(m => { MAPS = m && typeof m === 'object' ? m : {}; })]).catch(() => {}));
+  const keep = () => { RIX = null; return tx('kv', 'readwrite', s => s.put(L, 'list')).catch(() => {}); }, keepMaps = () => { RIX = null; return tx('kv', 'readwrite', s => s.put(MAPS, 'maps')).catch(() => {}); };
   const blobOf = id => tx('f', 'readonly', s => s.get(id)).catch(() => null);
   const shown = k => [...L.filter(m => m.g === k && !m.gone), ...REM.filter(m => m.g === k && !L.some(x => x.id === m.id))].sort((a, b) => b.at - a.at);
 
@@ -40,7 +46,7 @@ const VDOC = (() => {
   const api = async path => { const r = await fetch(base() + path, {headers: {'X-VC-Code': APPCODE}}); if (!r.ok) { const e = new Error(`The service answered ${r.status}.`); e.status = r.status; throw e; } return r; };
   async function remote() {      // imports stored by another phone or a chat
     if (!VF.on() || Date.now() - REMAT < 60000 || !(await svc())) return; REMAT = Date.now();
-    try { const j = await (await api('/docs/imports/')).json(); REM = j.objects.map(o => { const p = o.key.split('/'); return p.length === 4 && GK[p[1]] ? {id: p[2], g: p[1], name: p[3], size: o.size, at: Date.parse(o.uploaded) || 0, st: 'stored', key: o.key} : null; }).filter(Boolean); again(); } catch (e) {}
+    try { const j = await (await api('/docs/imports/')).json(); RIX = null; REM = j.objects.map(o => { const p = o.key.split('/'); return p.length === 4 && GK[p[1]] ? {id: p[2], g: p[1], name: p[3], size: o.size, at: Date.parse(o.uploaded) || 0, st: 'stored', key: o.key} : null; }).filter(Boolean); again(); scanAll(); } catch (e) {}
   }
   const send = (m, blob) => new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open('PUT', `${base()}/imports/${enc(`${m.g}/${m.id}/${m.name}`)}`); x.setRequestHeader('X-VC-Code', APPCODE); x.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
     x.upload.onprogress = e => { if (e.lengthComputable) { const n = Math.min(99, Math.round(e.loaded / e.total * 100)); if (n !== UP[m.id]) { UP[m.id] = n; again(); } } };
@@ -83,7 +89,9 @@ const VDOC = (() => {
   // one line: the name, then on the right what the app knows (a count, the name of the book) and, in the accent color, what waits; `more` is a bar under the line
   const line = (attr, w, r, wait, more) => `<div class="act"><button type="button" class="acth" ${attr}><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r || '')}${r && wait ? ' · ' : ''}${wait ? `<b>${esc(wait)}</b>` : ''}</span></span>${more || ''}</span>${GO}</button></div>`;
   const say = m => UP[m.id] != null ? `Uploading ${UP[m.id]}%` : m.st === 'stored' ? '' : m.big ? 'On this phone only: over 95 MB' : 'On this phone';
-  const docRow = m => `<div class="swx" data-sw="doc:${m.id}">${row(`data-im="${m.id}"`, m.name, [mdy(new Date(m.at)), sz(m.size), say(m)].filter(Boolean).join(' · '), GO, UP[m.id] != null ? `<span class="dgp"><i style="width:${UP[m.id]}%"></i></span>` : '')}<button type="button" class="swr" data-imrm="${m.id}">Remove</button></div>`;
+  const repSay = m => SC[m.id] || (MAPS[m.id] ? (MAPS[m.id].s.length ? `Replaces ${plural(MAPS[m.id].s.length, 'sheet')}` + (MAPS[m.id].n > MAPS[m.id].s.length ? ` · ${plural(MAPS[m.id].n - MAPS[m.id].s.length, 'page')} not a sheet of the plan set` : '') : 'No sheet of the plan set found in it') : '');
+  const note = m => [repSay(m), say(m)].filter(Boolean).join(' · ');
+  const docRow = m => `<div class="swx" data-sw="doc:${m.id}">${line(`data-im="${m.id}"`, m.name, mdy(new Date(m.at)), '', (note(m) ? `<span class="f">${esc(note(m))}</span>` : '') + (UP[m.id] != null ? `<span class="dgp"><i style="width:${UP[m.id]}%"></i></span>` : ''))}<button type="button" class="swr" data-imrm="${m.id}">Remove</button></div>`;
 
   // ---- the tab ----
   // the right side of a group's line: the count the readiness list states for it (2,353 sheets, 589 plans, 352 items) or the name of the Special Provisions; nothing where the data states neither
@@ -96,42 +104,104 @@ const VDOC = (() => {
     $('dglist').innerHTML = lbl('Project') + grp(TOP) + lbl(p && p.standards_name ? p.standards_name + ' standards' : 'Standards') + grp(STD) + progRows();
     pump(); remote();
   }
-  function again() { if (document.body.dataset.tab === 'docs' && $('page').hidden) draw0(); if (CUR && !$('page').hidden && $('dgim')) $('dgim').innerHTML = imRows(); }
+  function again() { if (document.body.dataset.tab === 'docs' && $('page').hidden) draw0(); if (CUR && !$('page').hidden && $('dgrows')) rows(); }
   let dq = 0; const draw0 = () => { cancelAnimationFrame(dq); dq = requestAnimationFrame(() => { const t = $('dglist'); if (!t) return; for (const g of G) { const b = t.querySelector(`[data-dg="${g.k}"] .r`); if (b) b.textContent = right(g); } }); };
 
-  // ---- a group, alone on the screen: its imported documents, then what storage holds for it ----
-  let CUR = null, ROWS = [], FILED = new Set();      // ROWS: {w, f, open} of the stored documents of the open page; FILED: their names (an import the Mac has filed and copied back shows once, as the stored document)
-  const imRows = () => { const l = shown(CUR.k).filter(m => !(m.st === 'stored' && FILED.has(m.name))); return CUR.sub || !l.length ? '' : `<div class="acts">${l.map(docRow).join('')}</div>`; };
+  // ---- a section, alone on the screen (12/26/26): a search box, then its own documents. SEGS: the rows shown with nothing typed, in one or more cards (a card may have a
+  // heading); ALL: every document of the section, which a typed search looks through (so "L-21" typed on Project plans finds the sheet, not only its plan section);
+  // an imported document is a row of the same list: by date among the files of RFIs and CCOs and the Bid item list, after the section's own rows in the books. ----
+  let CUR = null, SEGS = [], ALL = [], VIS = [], FILED = new Set(), HOT = '';      // VIS: the rows as drawn (data-row is an index into it); FILED: names of the stored files (an import the Mac has filed and copied back shows once); HOT: the import just made, lit once
   const list = async pre => (await (await api('/docs/' + pre)).json()).objects.filter(o => !o.key.endsWith('/'));
-  const stored = o => { const name = o.key.split('/').pop(); return {w: name, f: sz(o.size), open: () => openStored({key: o.key, size: o.size, name})}; };
-  async function group(k, sub) {
-    await load(); CUR = {k, sub: sub || '', q: ''}; ROWS = []; FILED = new Set();
-    VF.page(sub || GK[k].n, `<div id="dgim">${imRows()}</div><div id="dgst"><p class="hint"><span class="spin" aria-hidden="true"></span>Opening…</p></div>`, sub ? () => setTimeout(() => group(k), 0) : () => { CUR = null; if (document.body.dataset.tab === 'docs') draw(); });
+  const stored = o => { const name = o.key.split('/').pop(); const at = Date.parse(o.uploaded) || 0; return {w: name, r: at ? mdy(new Date(at)) : sz(o.size), at, open: () => openStored({key: o.key, size: o.size, name})}; };
+  const mine = () => CUR ? shown(CUR.k).filter(m => !(m.st === 'stored' && FILED.has(m.name))) : [];
+  const SECN = () => { const p = PJ(); return (p && p.spec_sections) || {}; }, secName = n => `${n} ${SECN()[n] || ''}`.trim(), serOf = c => (/^[A-Z]+/.exec(c) || ['Other'])[0];
+  const sheetRow = d => { const rp = rep(d); return {w: d.code || 'Sheet ' + d.no, r: 'Sheet ' + d.no, f: [rp ? `Replaced by ${rp.name}, ${mdy(new Date(rp.at))}` : '', d.rev, d.warn].filter(Boolean).join(' · '), q: d.name, open: () => VF.openDoc(d)}; };
+  const stdRow = d => ({w: d.code, r: d.no, f: [d.name, d.warn].filter(Boolean).join(' · '), open: () => VF.openDoc(d)});
+  const specRow = d => ({w: `${d.code} ${d.name}`.trim(), r: d.no.replace(/^.* p\. /, 'p. '), open: () => VF.openDoc(d)});
+  const HOLD = {plans: 'Sheet number or title', sp: 'Section number or title', stdspecs: 'Section number or title', stdplans: 'Plan number or title', bid: 'Name', rfi: 'Name'};
+  async function group(k, sub, hot) {
+    await load(); CUR = {k, sub: sub || '', q: ''}; SEGS = []; ALL = []; FILED = new Set(); HOT = hot || '';
+    const title = !sub ? GK[k].n : k === 'plans' ? sub : k === 'stdplans' ? (sub === 'rev' ? 'Revised on this contract' : sub + ' plans') : secName(sub);
+    VF.page(title, `<label class="sr" for="dgq">Search this section</label><input class="txt" style="flex:none;width:100%;margin-bottom:10px" id="dgq" type="search" placeholder="${HOLD[k]}" autocomplete="off" autocapitalize="off"><div id="dgrows"><p class="hint"><span class="spin" aria-hidden="true"></span>Opening…</p></div><div id="dgst"></div>`, sub ? () => setTimeout(() => group(k), 0) : () => { CUR = null; if (document.body.dataset.tab === 'docs') draw(); });
     $('pbody').onclick = click; $('pbody').oninput = e => { if (e.target.id === 'dgq' && CUR) { CUR.q = e.target.value; rows(); } };
-    const mine = CUR; let msg = '';
+    const cur = CUR; let msg = '';
     if (VF.on()) try {
-      if (k === 'rfi') ROWS = [{w: 'RFI log', f: 'Open, sent, answered', open: () => rfiLog()}, ...(await list('rfi/')).map(stored)];
-      else if (k === 'bid') ROWS = (await list('specs/')).filter(o => /quantity|bid/i.test(o.key)).map(stored);
-      else { const S = await VF.sheets(), doc = d => () => VF.openDoc(d);
-        if (k === 'plans' && !sub) { const by = new Map(); for (const d of S.plans) { const n = d.grp || 'Other sheets'; by.has(n) || by.set(n, []); by.get(n).push(d); }
-          ROWS = [...by].map(([n, l]) => { const c = l.map(d => d.code).filter(Boolean); return {w: n, f: c.length > 1 ? `${c[0]} to ${c[c.length - 1]}` : c[0] || `Sheet ${l[0].no}`, open: () => group('plans', n)}; }); }
-        else if (k === 'plans') ROWS = S.plans.filter(d => (d.grp || 'Other sheets') === sub).map(d => ({w: d.code || 'Sheet ' + d.no, f: `Sheet ${d.no}${d.rev ? ' · ' + d.rev : ''}${d.warn ? ' · ' + d.warn : ''}`, open: doc(d)}));
-        else if (k === 'stdplans') ROWS = S.D.filter(d => d.t === 'std').map(d => ({w: d.code, f: `${d.name} · ${d.no}${d.warn ? ' · ' + d.warn : ''}`, open: doc(d)}));
-        else ROWS = S.D.filter(d => d.t === 'spec' && d.book === (k === 'sp' ? 'sp' : 'ss')).map(d => ({w: `${d.code} ${d.name}`.trim(), f: d.no, open: doc(d)}));
+      if (k === 'rfi' || k === 'bid') {
+        const files = k === 'rfi' ? (await list('rfi/')).map(stored) : (await list('specs/')).filter(o => /quantity|bid/i.test(o.key)).map(stored); FILED = new Set(files.map(r => r.w));
+        SEGS = [{pin: k === 'rfi' ? [{w: 'RFI log', r: 'Open, sent, answered', open: () => rfiLog()}] : [], rows: files, dated: 1}];
+      } else { const S = await VF.sheets();
+        if (k === 'plans') { const by = new Map(); for (const d of S.plans) { const n = d.grp || 'Other sheets'; by.has(n) || by.set(n, []); by.get(n).push(d); }
+          if (sub) SEGS = [{rows: (by.get(sub) || []).map(sheetRow)}];
+          else { SEGS = [{rows: [...by].map(([n, l]) => { const c = l.map(d => d.code).filter(Boolean); return {w: n, r: c.length > 1 ? `${c[0]} to ${c[c.length - 1]}` : c[0] || `Sheet ${l[0].no}`, open: () => group('plans', n)}; }), own: 1}]; ALL = S.plans.map(sheetRow); } }
+        else if (k === 'stdplans') { const std = S.D.filter(d => d.t === 'std'), rev = S.plans.filter(d => d.rsp);
+          if (sub === 'rev') SEGS = [{rows: rev.map(d => ({...sheetRow(d), f: [d.name, d.rev, d.warn].filter(Boolean).join(' · ')}))}];
+          else if (sub) SEGS = [{rows: std.filter(d => serOf(d.code) === sub).map(stdRow)}];
+          else { const by = new Map(); for (const d of std) { const n = serOf(d.code); by.set(n, (by.get(n) || 0) + 1); }
+            SEGS = [...(rev.length ? [{h: 'This contract', rows: [{w: 'Revised on this contract', hot: String(rev.length), open: () => group(k, 'rev')}]}] : []), {h: `All ${std.length} plans`, rows: [...by].map(([n, c]) => ({w: n + ' plans', r: String(c), open: () => group(k, n)})), own: 1}];
+            ALL = [...rev.map(d => ({...sheetRow(d), f: [d.name, d.rev, d.warn].filter(Boolean).join(' · ')})), ...std.map(stdRow)]; } }
+        else { const book = S.D.filter(d => d.t === 'spec' && d.book === (k === 'sp' ? 'sp' : 'ss')), secOf = d => d.code.split('-')[0];
+          if (sub) SEGS = [{rows: book.filter(d => secOf(d) === sub).map(specRow)}];
+          else { const by = new Map(); for (const d of book) { const n = secOf(d); by.set(n, (by.get(n) || 0) + 1); }
+            SEGS = [{rows: [...by].map(([n]) => ({w: secName(n), q: 'section ' + n, open: () => group(k, n)})), own: 1}]; ALL = book.map(specRow); } }
       }
-    } catch (e) { msg = navigator.onLine === false || !e.status ? 'No signal. The stored documents of this group show when there is signal.' : e.message; }
-    if (CUR !== mine || $('page').hidden || !$('dgst')) return;
-    if (k === 'rfi' || k === 'bid') { FILED = new Set(ROWS.map(r => r.w)); $('dgim').innerHTML = imRows(); }
-    $('dgst').innerHTML = (ROWS.length > 40 ? `<label class="sr" for="dgq">Search this group</label><input class="txt" style="flex:none;width:100%" id="dgq" type="search" placeholder="Number or title" autocomplete="off" autocapitalize="off">` : '') + `<div id="dgrows"></div>` + (msg ? `<p class="hint">${esc(msg)}</p>` : '');
-    rows();
+    } catch (e) { msg = navigator.onLine === false || !e.status ? 'No signal. The stored documents of this section show when there is signal.' : e.message; }
+    if (CUR !== cur || $('page').hidden || !$('dgrows')) return;
+    if (!SEGS.length) SEGS = [{rows: [], own: 1, dated: k === 'rfi' || k === 'bid'}];
+    $('dgst').innerHTML = msg ? `<p class="hint">${esc(msg)}</p>` : ''; rows();
   }
   function rows() {
-    const q = (CUR.q || '').trim().toLowerCase(), hit = ROWS.map((r, i) => [r, i]).filter(([r]) => !q || (r.w + ' ' + r.f).toLowerCase().includes(q)), b = $('dgrows'); if (!b) return;
-    b.innerHTML = (hit.length ? `<div class="acts">${hit.slice(0, 80).map(([r, i]) => row(`data-row="${i}"`, r.w, r.f)).join('')}</div>` : '') + (hit.length > 80 ? `<p class="hint">${hit.length - 80} more. Type a number or part of the title.</p>` : !hit.length && q ? '<p class="hint">Nothing matches.</p>' : '');
+    const b = $('dgrows'); if (!b || !CUR) return; const q = (CUR.q || '').trim().toLowerCase(), im = CUR.sub ? [] : mine().map(m => ({im: m, w: m.name, at: m.at})); VIS = [];
+    const txt = r => `${r.w} ${r.r || ''} ${r.f || ''} ${r.q || ''}`.toLowerCase(), put = r => { VIS.push(r); const i = VIS.length - 1; return r.im ? docRow(r.im) : line(`data-row="${i}"`, r.w, r.r, r.hot, r.f ? `<span class="f">${esc(r.f)}</span>` : ''); };
+    const card = l => l.length ? `<div class="acts">${l.map(put).join('')}</div>` : ''; let h = '';
+    if (q) { const src = [...(ALL.length ? ALL : SEGS.flatMap(g => [...(g.pin || []), ...g.rows])), ...im], hit = src.filter(r => txt(r).includes(q));
+      h = card(hit.slice(0, 80)) + (hit.length > 80 ? `<p class="hint">${hit.length - 80} more. Type more of the number or the title.</p>` : !hit.length ? '<p class="hint">Nothing matches.</p>' : ''); }
+    else { let left = 0; SEGS.forEach((g, n) => { const last = n === SEGS.length - 1; let l = g.dated ? [...g.rows, ...im].sort((x, y) => (y.at || 0) - (x.at || 0)) : last ? [...g.rows, ...im] : g.rows; l = [...(g.pin || []), ...l];
+        const cutAt = l.length > 400 ? 400 : l.length; left += l.length - cutAt; h += (g.h && l.length ? lbl(g.h) : '') + card(l.slice(0, cutAt)); });
+      if (left) h += `<p class="hint">${left} more. Type a number or part of the title.</p>`; if (!VIS.length && VF.on() && !$('dgst').textContent) h = '<p class="hint">Nothing in this section yet. Import documents adds to it.</p>'; }
+    b.innerHTML = h;
+    if (HOT) { const e = b.querySelector(`[data-im="${HOT}"]`), x = e && e.closest('.swx'); HOT = ''; if (x) { x.classList.add('isnew'); x.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); } }
   }
   function click(e) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.imrm) return drop(d.imrm); if (d.im) return openIm(d.im); if (d.row && ROWS[+d.row]) return ROWS[+d.row].open();
+    if (d.imrm) return drop(d.imrm); if (d.im) return openIm(d.im); if (d.row && VIS[+d.row] && VIS[+d.row].open) return VIS[+d.row].open();
+  }
+
+  // ---- an imported plan PDF replaces the sheets it holds (12/26/26). Every page is read on the phone: the page is the sheet whose code is printed large on it (the
+  // title block; codes in notes and callouts are small) or, on a sheet without a code, whose number stands under SHEET beside TOTAL in the header. MAPS[id] keeps
+  // [sheet number, page] for the pages that are sheets of the plan set. The newest import that holds a sheet takes its place in the viewer, the section lists and the
+  // search; removing the import brings the earlier sheet back. Nothing in storage is replaced: the earlier sheet stays there, and the viewer can open it.
+  // A document stored by another phone is read here once (up to 40 MB) so both devices show the same sheets. ----
+  const isPlanPdf = m => m.g === 'plans' && !m.gone && ext(m.name) === 'pdf';
+  function sheetOfPage(items, S, long) {
+    const it = items.filter(i => i.str && i.str.trim()).map(i => ({s: i.str.trim().toUpperCase(), h: Math.hypot(i.transform[0], i.transform[1]) || i.height || 0, x: i.transform[4], y: i.transform[5]}));
+    const by = new Map(); for (const i of it) if (S.by['plan' + i.s] && i.h > (by.get(i.s) || 0)) by.set(i.s, i.h);
+    const ord = [...by].sort((a, b) => b[1] - a[1]);
+    if (ord.length && ord[0][1] >= long * 0.009 && (ord.length === 1 || ord[0][1] >= ord[1][1] * 1.4)) return String(S.by['plan' + ord[0][0]][0].no);
+    const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), tot = it.filter(i => i.s === 'TOTAL'), nums = it.filter(i => /^\d{1,4}[A-Z]?$/.test(i.s));
+    for (const a of it.filter(i => i.s === 'SHEET')) { if (!tot.some(t => far(a, t) < long * 0.05)) continue; const n = nums.map(n => [far(a, n), n.s]).sort((x, y) => x[0] - y[0])[0]; if (n && n[0] < long * 0.03 && S.plans.some(d => String(d.no) === n[1])) return n[1]; }
+    return '';
+  }
+  async function scan(m, blob) {
+    if (SC[m.id] || MAPS[m.id] || !VF.on()) return; SC[m.id] = 'Reading sheets'; again();
+    try { const S = await VF.sheets(), P = await VF.pdfjs(), doc = await P.getDocument({data: await blob.arrayBuffer(), isEvalSupported: false}).promise, out = [], seen = new Set();
+      for (let p = 1; p <= doc.numPages; p++) { const pg = await doc.getPage(p), v = pg.getViewport({scale: 1}), no = sheetOfPage((await pg.getTextContent()).items, S, Math.max(v.width, v.height)); pg.cleanup();
+        if (no && !seen.has(no)) { seen.add(no); out.push([no, p]); } if (p % 5 === 0 || p === doc.numPages) { SC[m.id] = `Reading sheets ${p} of ${doc.numPages}`; again(); } }
+      MAPS[m.id] = {s: out, n: doc.numPages}; await keepMaps(); doc.destroy();
+      const codes = out.map(([no]) => (S.plans.find(d => String(d.no) === no) || {}).code).filter(Boolean), own = L.find(x => x.id === m.id);      // the diagrams that cite a replaced sheet show under Diagrams affected
+      if (own && codes.length) { own.cites = own.cites || {sheets: [], std: [], sections: []}; own.cites.sheets = [...new Set([...(own.cites.sheets || []), ...codes])]; await keep(); }
+    } catch (e) {} delete SC[m.id]; again(); if (document.body.dataset.tab === 'docs' && $('page').hidden) draw();
+  }
+  let scanning = false;
+  async function scanAll() {      // what this phone holds, then what another phone stored; one document at a time
+    if (scanning || !VF.on()) return; scanning = true;
+    try { await load(); for (const m of L.filter(x => isPlanPdf(x) && !MAPS[x.id])) { const b = await blobOf(m.id); if (b) await scan(m, b); }
+      for (const m of REM.filter(x => isPlanPdf(x) && !MAPS[x.id] && !L.some(y => y.id === x.id) && x.size <= 40 * 1048576)) { try { await scan(m, await (await api('/docs/' + enc(m.key))).blob()); } catch (e) { break; } }
+    } finally { scanning = false; }
+  }
+  function rep(d) {      // the import that takes this sheet's place: {id, name, at, p (its page), key}
+    if (!d || d.t !== 'plan') return null;
+    if (!RIX) { RIX = new Map(); for (const m of [...L, ...REM]) { if (!isPlanPdf(m) || !MAPS[m.id]) continue; for (const [no, p] of MAPS[m.id].s) { const c = RIX.get(no); if (!c || m.at > c.at) RIX.set(no, {id: m.id, name: m.name, at: m.at, p, key: m.key || ''}); } } }
+    return RIX.get(String(d.no)) || null;
   }
 
   // ---- the project (12/25/26; user: "i want this design proposal to be scalable to other project documents"): one line above the groups with the project's name;
@@ -292,7 +362,7 @@ const VDOC = (() => {
     try { await show(o.name, await (await api('/docs/' + enc(o.key))).blob(), back()); } catch (e) { alertLine(navigator.onLine === false || !e.status ? 'No signal. This document opens when there is signal.' : e.message); }
   }
   async function openIm(id) {
-    const m = L.find(x => x.id === id) || REM.find(x => x.id === id); if (!m) return; const b = await blobOf(id);
+    const m = L.find(x => x.id === id) || REM.find(x => x.id === id); if (!m) return; const b = await blobOf(id); if (b && isPlanPdf(m) && !MAPS[m.id]) scan(m, b);
     if (!b) return m.key ? openStored(m) : alertLine('This document is no longer on this phone.');
     if (ext(m.name) === 'pdf') return VF.openDoc({t: 'doc', code: m.name, no: sz(m.size), key: 'phone/' + m.id, v: '1', blob: async () => b});
     show(m.name, b, back());
@@ -303,7 +373,7 @@ const VDOC = (() => {
   function drop(id) {
     const m = L.find(x => x.id === id), r = REM.find(x => x.id === id); if (!m && !r) return;
     if (m && m.st !== 'stored') L = L.filter(x => x !== m); else if (m) m.gone = 1; else L.push({...r, gone: 1});
-    REM = REM.filter(x => x.id !== id); tx('f', 'readwrite', s => s.delete(id)).catch(() => {}); keep(); again(); pump();
+    REM = REM.filter(x => x.id !== id); tx('f', 'readwrite', s => s.delete(id)).catch(() => {}); if (MAPS[id]) { delete MAPS[id]; keepMaps(); } keep(); again(); pump();
   }
 
   // ---- import (12/26/26, laid out like "Add to the diary"): the row of sections says where the documents go, then Files (the phone's file browser, with the cloud
@@ -330,7 +400,7 @@ const VDOC = (() => {
     catch (e) { $('imerr').textContent = done.length ? `${done.length} of ${PICK.length} imported. This phone has no room for the rest.` : 'This phone has no room for this document.'; }
     $('imgo').disabled = false; await keep(); if (!done.length) return; if (done.length < PICK.length) { PICK = PICK.slice(done.length); imDraw(); } else imClose();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    await group(g); pump();
+    await group(g, '', done[0].id); pump(); scanAll();
   }
 
   function init() {
@@ -344,10 +414,11 @@ const VDOC = (() => {
     $('shq').addEventListener('input', () => { $('t-docs').classList.toggle('q', !!$('shq').value.trim()); });      // the search itself is field.js's sheet search (VF.wire): typing shows its results in place of the groups
     $('gear').addEventListener('click', () => { $('setsheet').hidden = false; }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
     $('setsheet').addEventListener('click', e => { if (e.target === $('setsheet')) $('setsheet').hidden = true; });
-    addEventListener('online', () => pump());
+    addEventListener('online', () => { pump(); scanAll(); });
     setInterval(() => { if (!document.hidden && L.some(m => (m.st === 'phone' && !m.big) || m.gone)) pump(); }, 60000);
     if (document.body.dataset.tab === 'docs') draw();
+    setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, cites, affected, project, open: imOpen, state: () => ({L, REM, SVC})};
+  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, state: () => ({L, REM, SVC, MAPS})};
 })();
