@@ -114,7 +114,8 @@ const VDOC = (() => {
   const list = async pre => (await (await api('/docs/' + pre)).json()).objects.filter(o => !o.key.endsWith('/'));
   const stored = o => { const name = o.key.split('/').pop(); const at = Date.parse(o.uploaded) || 0; return {w: name, r: at ? mdy(new Date(at)) : sz(o.size), at, open: () => openStored({key: o.key, size: o.size, name})}; };
   const mine = () => CUR ? shown(CUR.k).filter(m => !(m.st === 'stored' && FILED.has(m.name))) : [];
-  const SECN = () => { const p = PJ(); return (p && p.spec_sections) || {}; }, secName = n => `${n} ${SECN()[n] || ''}`.trim(), serOf = c => (/^[A-Z]+/.exec(c) || ['Other'])[0];
+  const SECN = () => { const p = PJ(); return (p && p.spec_sections) || {}; }, secName = n => SECN()[n] ? `${n} ${SECN()[n]}` : `Section ${n}`,      // "Section 19" on a phone whose data is older than the titles
+    serOf = c => (/^[A-Z]+/.exec(c) || ['Other'])[0];
   const sheetRow = d => { const rp = rep(d); return {w: d.code || 'Sheet ' + d.no, r: 'Sheet ' + d.no, f: [rp ? `Replaced by ${rp.name}, ${mdy(new Date(rp.at))}` : '', d.rev, d.warn].filter(Boolean).join(' · '), q: d.name, open: () => VF.openDoc(d)}; };
   const stdRow = d => ({w: d.code, r: d.no, f: [d.name, d.warn].filter(Boolean).join(' · '), open: () => VF.openDoc(d)});
   const specRow = d => ({w: `${d.code} ${d.name}`.trim(), r: d.no.replace(/^.* p\. /, 'p. '), open: () => VF.openDoc(d)});
@@ -225,22 +226,43 @@ const VDOC = (() => {
   // with what is next, the fully built types folded; the count cells and the list of reasons are gone (each reason is on its item type's screen as what to do). ----
   const PREPALL = 'Prepare all diagrams', PP = () => { const p = PJ(); return p && p.prepare ? p.prepare : null; }, prepRq = () => VF.on() ? VF.openRqs().find(x => x.item === PREPALL) : null;
   function prepRow() { const p = PP(); if (!p) return ''; const t = p.totals, g = PG(), w = (t.preparing || 0) + (t.needs || 0); return line('data-pp="1"', 'Diagrams', `${t.ready} of ${t.total}`, prepRq() ? `preparing ${t.preparing}` : w ? `${w} waiting` : '', g ? pgBar(g.totals.built, g.totals.total) : ''); }
-  function prepare(all) {      // all: the item types that are fully built are listed too (the folded line was tapped)
-    const p = PP(); if (!p) return; const t = p.totals, rq = prepRq();
-    let h = `<div class="pgtop"><p class="hint">${t.ready} of ${t.total} built${t.preparing ? ` · ${t.preparing} to prepare` : ''}</p>${pgBar(t.ready, t.total)}</div>`;
+  // Since 12/26/26 (user: "Organize Diagrams in the same design as the diagrams section of this application for the documents section"; "Proceed with this design
+  // implementation. Add a search item bar on top similar to the one on the diagram section of this application as well") the page follows the Diagrams tab: a search box,
+  // then every item type under the Diagrams tab's own headings and in its order (FAMS), each row with the type's picture, its name, its bar and its count. The fully
+  // built types sit in their groups ("All built"); the folded line and the "Next:" line are gone (what is next is on the type's own screen). A search lists the item
+  // types and the items that match, each item under its type; an item opens as it does on the Diagrams tab (its diagram, or its requirements page).
+  const pgRows = () => typeof isRows === 'function' ? isRows() : [], pgAt = r => { const v = r && typeof sOrd === 'function' ? sOrd(r) : null; return v == null ? 1e9 : v; };
+  const pgLoc = r => { const v = r && typeof sOrd === 'function' ? sOrd(r) : null; return v == null || typeof GPS === 'undefined' || !GPS ? (r && r.line && r.line !== 'A' ? 'Ramps' : 'Other') : GPS.areaOf(v); };      // the Diagrams tab's locations: the cross-street stretch, else Ramps or Other
+  const pgPic = (t, rows) => { const it = (rows.filter(r => r.type === t && r.it && r.it.stages && r.it.stages.length).sort((a, b) => pgAt(a) - pgAt(b) || a.key.localeCompare(b.key))[0] || {}).it; return `<span class="sth"${it ? ` data-s3="${esc(it.key)}|${it.stages.length - 1}"` : ''}>${typeof TYPEICON === 'string' ? TYPEICON : ''}</span>`; };      // the picture the Diagrams tab shows for the type
+  // a progress item is matched to its row of the Diagrams tab by its type and name (the app's copy of the progress carries the item's name, not its key)
+  const pgOpen = id => { const [type, name] = id.split('|'), r = pgRows().find(x => x.type === type && x.title === name); if (!r) return false; VF.page('', '', null); VF.closePage(); location.hash = 'diagrams'; setTimeout(() => r.it ? openItem(r.key) : typeof reqPage === 'function' && reqPage(r.key), 0); return true; };
+  const pgItem = (type, i, sub) => `<button type="button" class="isf pgi" data-pgi="${esc(type + '|' + i.t)}"><span><b>${esc(i.t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
+  function prepare(q0) {
+    const p = PP(); if (!p) return; const t = p.totals, rq = prepRq(), g = PG(), rows = pgRows(), q1 = typeof q0 === 'string' ? q0 : '';
+    const fams = typeof FAMS !== 'undefined' ? FAMS : [], known = new Set(fams.flatMap(([, l]) => l.map(x => x[0]))), rest = p.types.filter(x => !known.has(x.type)).map(x => [x.type, x.type]);
+    const tr = x => `<button type="button" class="isf pgf" data-ppt="${esc(x.type)}">${pgPic(x.type, rows)}<span><span class="pgw"><b>${esc(famN(x.type))}</b><span class="pgn">${x.ready >= x.total ? 'All built' : `${x.ready} of ${x.total}`}</span></span>${pgBar(x.ready, x.total)}</span><i aria-hidden="true">›</i></button>`;
+    const list = q => {
+      const grp = (name, l) => l.length ? `<p class="isarea">${esc(name)}</p><div class="isg">${l.join('')}</div>` : '';
+      if (!q) return [...fams, ['Other', rest]].map(([name, l]) => grp(name, l.map(([k]) => p.types.find(x => x.type === k)).filter(Boolean).map(tr))).join('');
+      const ty = p.types.filter(x => famN(x.type).toLowerCase().includes(q) || x.type.toLowerCase().includes(q)); let h = grp('Item types', ty.map(tr)), n = 0;
+      for (const x of g ? g.types.slice().sort((a, b) => famN(a.type).localeCompare(famN(b.type))) : []) {
+        const hit = x.items.filter(i => (i.t + ' ' + (i.sta || '') + ' ' + i.r.filter(Boolean).join(' ')).toLowerCase().includes(q)).slice(0, Math.max(0, 60 - n)); n += hit.length;
+        h += grp(famN(x.type), hit.map(i => pgItem(x.type, i, [i.sta, [...new Set(i.r.filter(Boolean))][0] || (i.s[g.steps.indexOf('Built')] ? 'Built' : '')].filter(Boolean).join(' · '))));
+      }
+      return h || '<p class="hint">Nothing matches.</p>';
+    };
+    let h = `<label class="sr" for="ppq">Search an item</label><input class="txt pgq" id="ppq" type="search" placeholder="Search an item" autocomplete="off" autocapitalize="off" value="${esc(q1)}">`;
+    h += `<div class="pgtop"><p class="hint">${t.ready} of ${t.total} built${t.preparing ? ` · ${t.preparing} to prepare` : ''}</p>${pgBar(t.ready, t.total)}</div>`;
     if (rq) h += `<p class="hint pgtop">Preparing ${t.preparing} diagram${t.preparing === 1 ? '' : 's'}. Each one shows under Ready on the Diagrams tab when it is done.</p>`;
     else if (t.preparing && VF.on()) h += `<button type="button" class="btn pbw" data-ppgo="1">Prepare all diagrams · ${t.preparing}</button><p class="hint pgtop">One approval for all ${t.preparing}. They are prepared without you, in the order of the plans, south to north.</p>`;
-    const tr = x => { const g = pgT(x.type), nx = g && g.todo && g.todo[0]; return row(`data-ppt="${esc(x.type)}"`, famN(x.type), `${x.ready} of ${x.total} built`, '', pgBar(x.ready, x.total) + (nx ? `<span class="f">Next: ${esc(nx.do)}</span>` : '')); };
-    const work = p.types.filter(x => x.ready < x.total), done = p.types.filter(x => x.ready >= x.total);      // an item type with nothing left to build folds into one line
-    if (work.length) h += `<div class="acts">${work.map(tr).join('')}</div>`;
-    if (done.length) h += `<div class="acts" style="margin-top:10px"><div class="act"><button type="button" class="acth" data-ppf="1" aria-expanded="${all ? 'true' : 'false'}"><span class="m"><span class="w">${plural(done.length, 'item type')} fully built</span></span>${GO}</button></div>${all ? done.map(tr).join('') : ''}</div>`;
-    h += `<p class="hint" style="margin-top:12px">List made ${esc(p.made)}${p.approval ? ` · approved ${esc(p.approval.at || '')}` : ''}</p>`;
+    h += `<div id="ppl" class="pgl">${list(q1.trim().toLowerCase())}</div><p class="hint" style="margin-top:12px">List made ${esc(p.made)}${p.approval ? ` · approved ${esc(p.approval.at || '')}` : ''}</p>`;
     VF.page('Diagrams', h, () => { if (document.body.dataset.tab === 'docs') draw(); });
-    $('pbody').oninput = null;
-    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.ppgo) { b.disabled = true; return VF.newBuild(PREPALL, '', 'Sent from Documents (Prepare all diagrams).').then(() => prepare(all)).catch(() => { b.disabled = false; }); }
-      if (b.dataset.ppf) return prepare(!all);
-      if (b.dataset.ppt && pgT(b.dataset.ppt)) return progress(b.dataset.ppt, all);
+    const fill = () => { if (typeof s3Fill === 'function') s3Fill($('ppl')); }; fill();
+    $('pbody').oninput = e => { if (e.target.id === 'ppq') { $('ppl').innerHTML = list(e.target.value.trim().toLowerCase()); fill(); } };
+    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = $('ppq') ? $('ppq').value : '';
+      if (b.dataset.ppgo) { b.disabled = true; return VF.newBuild(PREPALL, '', 'Sent from Documents (Prepare all diagrams).').then(() => prepare(q)).catch(() => { b.disabled = false; }); }
+      if (b.dataset.pgi) return pgOpen(b.dataset.pgi);
+      if (b.dataset.ppt && pgT(b.dataset.ppt)) return progress(b.dataset.ppt, q);
       if (b.dataset.ppt && typeof openFam === 'function') { VF.closePage(); location.hash = 'diagrams'; setTimeout(() => openFam(b.dataset.ppt), 0); } };
   }
   // ---- Progress (12/26/26; user: "Is there a way we can track the progress of every construction item I want to see exactly what has already been done ... and what is
@@ -263,27 +285,41 @@ const VDOC = (() => {
   function progress(type, all) {
     const x = pgT(type), p = PG(); if (!x) return; const bi = p.steps.indexOf('Built'), todo = (x.todo || []).map((t, j) => [t, j]);
     const line = ([t, j]) => `<div class="act"><button type="button" class="acth" data-pgr="${j}"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span>${t.who ? `<span class="f">${esc(t.who)}</span>` : ''}</span><span class="pgn">${t.job ? '1 job' : t.n}</span>${GO}</button></div>`;
-    let h = `<div class="pgtop"><p class="hint">${x.n[bi]} of ${x.total} built${x.tracked ? ' · ' + x.finished + ' finished' : ''}</p>${pgBar(x.n[bi], x.total)}</div>`;
+    let h = `<div class="pgtop pgpin"><p class="hint">${x.n[bi]} of ${x.total} built${x.tracked ? ' · ' + x.finished + ' finished' : ''}</p>${pgBar(x.n[bi], x.total)}</div>`;      // pinned while the steps scroll, as the bar of an open type on the Diagrams tab
     h += p.steps.map((s, k) => { const v = x.n[k], rows = todo.filter(([t]) => t.k === k);      // every step, always in the order a diagram is built
-      return `<h3 class="pgh"><span>${esc(s)}</span><span>${v === null ? 'Not tracked yet' : `${v} of ${x.total}` + (v >= x.total ? ' <span role="img" aria-label="done">✓</span>' : '')}</span></h3>` + (rows.length ? `<div class="acts">${rows.map(line).join('')}</div>` : ''); }).join('');
+      return `<div class="pgs"><h3 class="pgh"><span>${esc(s)}</span><span>${v === null ? 'Not tracked yet' : `${v} of ${x.total}` + (v >= x.total ? ' <span role="img" aria-label="done">✓</span>' : '')}</span></h3>` + (rows.length ? `<div class="acts">${rows.map(line).join('')}</div>` : '') + '</div>'; }).join('');      // one block per step, so its heading stays under the bar only while its own rows are on screen
     if (typeof openFam === 'function') h += `<div class="acts" style="margin-top:16px">${row('data-pgd="1"', 'Open diagrams', '')}</div>`;
     VF.page(famN(type), h, () => setTimeout(() => prepare(all), 0));
+    const pin = $('pbody').querySelector('.pgpin'); if (pin && pin.offsetHeight) $('pbody').style.setProperty('--pgph', pin.offsetHeight + 'px');
     $('pbody').oninput = null;
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.pgr) return pgItems(type, +d.pgr, all);
       if (d.pgd) { VF.page('', '', null); VF.closePage(); location.hash = 'diagrams'; setTimeout(() => openFam(type), 0); } };
   }
-  function pgItems(type, j, back) {      // the items one row of an item type clears, each with its station and its reason
+  function pgItems(type, j, back) {      // the items one row of an item type clears: south to north under the Diagrams tab's location headings, with its Locations filter; a row opens the item
     const x = pgT(type), t = x && (x.todo || [])[j]; if (!t) return; const bi = PG().steps.indexOf('Built'), uniq = l => [...new Set(l)].join(' · ');
     const AP = 'answered, to work in', mine = q => (t.all === 'apply') === (q[1] === AP), qs = i => (i.q || []).filter(mine);      // an answer a chat still has to work in has its own row
     const all = x.items.filter(i => t.all === 'unbuilt' ? !i.s[bi] : t.all === 'rfi' || t.all === 'apply' ? qs(i).length : i.r.some(z => z && t.w.includes(z)));
     const why = i => t.all === 'rfi' || t.all === 'apply' ? uniq(qs(i).map(q => q[0] + (q[1] && q[1] !== 'open' && q[1] !== AP ? ` (${q[1]}${q[2] ? ' ' + q[2] : ''})` : q[2] ? ` (RFI ${q[2]})` : ''))) : uniq(i.r.filter(z => z && (t.all || t.w.includes(z))));
-    const sub = i => [i.sta, why(i)].filter(Boolean).join(' · ');
-    const list = q => { const hit = all.filter(i => !q || (i.t + ' ' + sub(i)).toLowerCase().includes(q));
-      return (hit.length ? `<div class="acts">${hit.slice(0, 80).map(i => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(i.t)}</span><span class="f">${esc(sub(i))}</span></span></div></div>`).join('')}</div>` : '<p class="hint">Nothing matches.</p>') + (hit.length > 80 ? `<p class="hint">${hit.length - 80} more. Type a number, a station or a reason.</p>` : ''); };
-    const h = `<p class="hint pgtop">${plural(all.length, 'item')}${t.who ? ' · ' + esc(t.who) : ''}</p>` + (all.length > 40 ? `<label class="sr" for="pgq">Search these items</label><input class="txt" style="flex:none;width:100%;margin-bottom:10px" id="pgq" type="search" placeholder="Number, station or reason" autocomplete="off" autocapitalize="off">` : '') + `<div id="pgl">${list('')}</div>`;
+    const RW = pgRows().filter(r => r.type === type), R = new Map(RW.map(r => [r.title, r])), row = i => R.get(i.t), sub = i => [(row(i) && row(i).sub) || i.sta, why(i)].filter(Boolean).join(' · ');
+    const srt = (a, b) => pgAt(row(a)) - pgAt(row(b)) || a.t.localeCompare(b.t, undefined, {numeric: true}), loc = i => pgLoc(row(i)), sorted = all.slice().sort(srt);
+    const typeLocs = [...new Set(pgRows().filter(r => r.type === type).sort((a, b) => pgAt(a) - pgAt(b) || a.title.localeCompare(b.title, undefined, {numeric: true})).map(pgLoc))];      // the locations of the whole type, as the Diagrams tab lists them
+    const list = q => { const off = typeof locOff === 'function' ? locOff() : [], hit = sorted.filter(i => (!q || (i.t + ' ' + sub(i)).toLowerCase().includes(q)) && (q || !off.includes(loc(i)))), G = new Map();
+      for (const i of hit.slice(0, 120)) { const g = loc(i); if (!G.has(g)) G.set(g, []); G.get(g).push(i); }
+      return ([...G].map(([g, l]) => `<div class="isgr"><p class="isarea" data-area="${esc(g)}"><span>${esc(g)}</span></p>${l.map(i => pgItem(type, i, sub(i))).join('')}</div>`).join('') || `<p class="hint">${q ? 'Nothing matches.' : sorted.length ? 'None in the locations shown.' : 'None right now.'}</p>`) + (hit.length > 120 ? `<p class="hint">${hit.length - 120} more. Type a number, a station or a reason.</p>` : ''); };
+    const offN = () => typeof locOff === 'function' ? typeLocs.filter(g => locOff().includes(g)).length : 0;
+    const flt = () => typeof locSheet === 'function' ? `<button type="button" id="pgfl" class="secf${offN() ? ' on' : ''}" aria-haspopup="dialog" aria-label="Locations shown${offN() ? `, ${offN()} hidden` : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>` : '';
+    const h = `<div class="pgtop pgpin pgir"><span class="pgiq"><label class="sr" for="pgq">Search these items</label><input class="txt pgq" id="pgq" type="search" placeholder="Search an item" autocomplete="off" autocapitalize="off"></span><span id="pgfb">${flt()}</span><p class="hint">${plural(all.length, 'item')}${t.who ? ' · ' + esc(t.who) : ''}</p></div><div id="pgl" class="pgl isfo own">${list('')}</div>`;
     VF.page(t.do, h, () => setTimeout(() => progress(type, back), 0));
-    $('pbody').onclick = null; $('pbody').oninput = e => { if (e.target.id === 'pgq') $('pgl').innerHTML = list(e.target.value.trim().toLowerCase()); };
+    const pin = $('pbody').querySelector('.pgpin'); if (pin && pin.offsetHeight) $('pbody').style.setProperty('--pgph', pin.offsetHeight + 'px');
+    const paint = () => { $('pgl').innerHTML = list($('pgq').value.trim().toLowerCase()); $('pgfb').innerHTML = flt(); };
+    $('pbody').oninput = e => { if (e.target.id === 'pgq') $('pgl').innerHTML = list(e.target.value.trim().toLowerCase()); };
+    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.pgi) return pgOpen(b.dataset.pgi);
+      if (b.id === 'pgfl') {      // the Locations sheet of the Diagrams tab, for this type's locations; what it switches off stays off there too (one setting)
+        const was = FAM; FAM = type; ISLOC = typeLocs.slice(); locSheet(); const d = $('locd');
+        const done = () => { d.removeEventListener('close', done); FAM = was; if (typeof window.draw === 'function') window.draw(); if (!$('page').hidden && $('pgl')) { paint(); const f = $('pgfl'); if (f) f.focus({preventScroll: true}); } };
+        if (d) d.addEventListener('close', done); } };
   }
   function project(id) {      // the readiness list of one project; without an id, the project of this app with the list of all projects
     const p = PJ(); if (!p) return; const back = id ? () => setTimeout(() => project(), 0) : () => { if (document.body.dataset.tab === 'docs') draw(); };
