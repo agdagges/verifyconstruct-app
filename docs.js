@@ -287,39 +287,98 @@ const VDOC = (() => {
     const line = ([t, j]) => `<div class="act"><button type="button" class="acth" data-pgr="${j}"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span>${t.who ? `<span class="f">${esc(t.who)}</span>` : ''}</span><span class="pgn">${t.job ? '1 job' : t.n}</span>${GO}</button></div>`;
     let h = `<div class="pgtop pgpin"><p class="hint">${x.n[bi]} of ${x.total} built${x.tracked ? ' · ' + x.finished + ' finished' : ''}</p>${pgBar(x.n[bi], x.total)}</div>`;      // pinned while the steps scroll, as the bar of an open type on the Diagrams tab
     h += p.steps.map((s, k) => { const v = x.n[k], rows = todo.filter(([t]) => t.k === k);      // every step, always in the order a diagram is built
-      return `<div class="pgs"><h3 class="pgh"><span>${esc(s)}</span><span>${v === null ? 'Not tracked yet' : `${v} of ${x.total}` + (v >= x.total ? ' <span role="img" aria-label="done">✓</span>' : '')}</span></h3>` + (rows.length ? `<div class="acts">${rows.map(line).join('')}</div>` : '') + '</div>'; }).join('');      // one block per step, so its heading stays under the bar only while its own rows are on screen
+      const rc = s === 'Recipe covers it' && x.recipe ? row('data-pgrc="1"', 'Recipe', [x.recipe.file, x.recipe.version && 'version ' + x.recipe.version].filter(Boolean).join(' · ')) : '';      // the recipe of the type: what it covers, what it does not yet, its stages
+      return `<div class="pgs"><h3 class="pgh"><button type="button" class="pghb" data-pgs="${k}" aria-label="${esc(s)}: open the list of items"><span>${esc(s)}</span><span>${v === null ? 'Not tracked yet' : `${v} of ${x.total}` + (v >= x.total ? ' <span role="img" aria-label="done">✓</span>' : '')}</span>${GO}</button></h3>` + (rows.length || rc ? `<div class="acts">${rc}${rows.map(line).join('')}</div>` : '') + '</div>'; }).join('');      // one block per step, so its heading stays under the bar only while its own rows are on screen
     if (typeof openFam === 'function') h += `<div class="acts" style="margin-top:16px">${row('data-pgd="1"', 'Open diagrams', '')}</div>`;
     VF.page(famN(type), h, () => setTimeout(() => prepare(all), 0));
     const pin = $('pbody').querySelector('.pgpin'); if (pin && pin.offsetHeight) $('pbody').style.setProperty('--pgph', pin.offsetHeight + 'px');
     $('pbody').oninput = null;
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.pgr) return pgItems(type, +d.pgr, all);
+      if (d.pgs) return pgStep(type, +d.pgs, all);
+      if (d.pgrc) return pgRecipe(type, () => setTimeout(() => progress(type, all), 0));
       if (d.pgd) { VF.page('', '', null); VF.closePage(); location.hash = 'diagrams'; setTimeout(() => openFam(type), 0); } };
   }
-  function pgItems(type, j, back) {      // the items one row of an item type clears: south to north under the Diagrams tab's location headings, with its Locations filter; a row opens the item
-    const x = pgT(type), t = x && (x.todo || [])[j]; if (!t) return; const bi = PG().steps.indexOf('Built'), uniq = l => [...new Set(l)].join(' · ');
-    const AP = 'answered, to work in', mine = q => (t.all === 'apply') === (q[1] === AP), qs = i => (i.q || []).filter(mine);      // an answer a chat still has to work in has its own row
-    const all = x.items.filter(i => t.all === 'unbuilt' ? !i.s[bi] : t.all === 'rfi' || t.all === 'apply' ? qs(i).length : i.r.some(z => z && t.w.includes(z)));
-    const why = i => t.all === 'rfi' || t.all === 'apply' ? uniq(qs(i).map(q => q[0] + (q[1] && q[1] !== 'open' && q[1] !== AP ? ` (${q[1]}${q[2] ? ' ' + q[2] : ''})` : q[2] ? ` (RFI ${q[2]})` : ''))) : uniq(i.r.filter(z => z && (t.all || t.w.includes(z))));
-    const RW = pgRows().filter(r => r.type === type), R = new Map(RW.map(r => [r.title, r])), row = i => R.get(i.t), sub = i => [(row(i) && row(i).sub) || i.sta, why(i)].filter(Boolean).join(' · ');
-    const srt = (a, b) => pgAt(row(a)) - pgAt(row(b)) || a.t.localeCompare(b.t, undefined, {numeric: true}), loc = i => pgLoc(row(i)), sorted = all.slice().sort(srt);
-    const typeLocs = [...new Set(pgRows().filter(r => r.type === type).sort((a, b) => pgAt(a) - pgAt(b) || a.title.localeCompare(b.title, undefined, {numeric: true})).map(pgLoc))];      // the locations of the whole type, as the Diagrams tab lists them
-    const list = q => { const off = typeof locOff === 'function' ? locOff() : [], hit = sorted.filter(i => (!q || (i.t + ' ' + sub(i)).toLowerCase().includes(q)) && (q || !off.includes(loc(i)))), G = new Map();
+  // Since 12/26/26 (user: "Create a design proposal that is clear and concise for viewing every progress list. For example "Requirements Ready" should prompt me to
+  // a list of MVP's to select from which will allow me to see the requirements tied to each MVP"; "Proceed with this design implementation") every step heading of an
+  // item type opens the list of the type's items for that step (Done | Waiting), and an item opens one read-only screen with its seven steps in build order, the step
+  // you came from open. Everything shown is what progress.json says (tools/batch/progress.py writes it from the plan, the item records and the recipes); nothing is typed here.
+  function pgList(type, o) {      // one list of a type's items: south to north under the Diagrams tab's location headings, with its search and its Locations filter. o = {title, who, seg, cur, items(cur), why(i, cur), open(name, cur), back}
+    let cur = o.cur || 0; const RW = pgRows().filter(r => r.type === type), R = new Map(RW.map(r => [r.title, r])), row = i => R.get(i.t), sub = i => [(row(i) && row(i).sub) || i.sta, o.why(i, cur)].filter(Boolean).join(' · ');
+    const srt = (a, b) => pgAt(row(a)) - pgAt(row(b)) || a.t.localeCompare(b.t, undefined, {numeric: true}), loc = i => pgLoc(row(i)), sorted = () => o.items(cur).slice().sort(srt);
+    const typeLocs = [...new Set(RW.slice().sort((a, b) => pgAt(a) - pgAt(b) || a.title.localeCompare(b.title, undefined, {numeric: true})).map(pgLoc))];      // the locations of the whole type, as the Diagrams tab lists them
+    const list = q => { const all = sorted(), off = typeof locOff === 'function' ? locOff() : [], hit = all.filter(i => (!q || (i.t + ' ' + sub(i)).toLowerCase().includes(q)) && (q || !off.includes(loc(i)))), G = new Map();
       for (const i of hit.slice(0, 120)) { const g = loc(i); if (!G.has(g)) G.set(g, []); G.get(g).push(i); }
-      return ([...G].map(([g, l]) => `<div class="isgr"><p class="isarea" data-area="${esc(g)}"><span>${esc(g)}</span></p>${l.map(i => pgItem(type, i, sub(i))).join('')}</div>`).join('') || `<p class="hint">${q ? 'Nothing matches.' : sorted.length ? 'None in the locations shown.' : 'None right now.'}</p>`) + (hit.length > 120 ? `<p class="hint">${hit.length - 120} more. Type a number, a station or a reason.</p>` : ''); };
+      return ([...G].map(([g, l]) => `<div class="isgr"><p class="isarea" data-area="${esc(g)}"><span>${esc(g)}</span></p>${l.map(i => pgItem(type, i, sub(i))).join('')}</div>`).join('') || `<p class="hint">${q ? 'Nothing matches.' : all.length ? 'None in the locations shown.' : 'None right now.'}</p>`) + (hit.length > 120 ? `<p class="hint">${hit.length - 120} more. Type a number, a station or a reason.</p>` : ''); };
     const offN = () => typeof locOff === 'function' ? typeLocs.filter(g => locOff().includes(g)).length : 0;
     const flt = () => typeof locSheet === 'function' ? `<button type="button" id="pgfl" class="secf${offN() ? ' on' : ''}" aria-haspopup="dialog" aria-label="Locations shown${offN() ? `, ${offN()} hidden` : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></button>` : '';
-    const h = `<div class="pgtop pgpin pgir"><span class="pgiq"><label class="sr" for="pgq">Search these items</label><input class="txt pgq" id="pgq" type="search" placeholder="Search an item" autocomplete="off" autocapitalize="off"></span><span id="pgfb">${flt()}</span><p class="hint">${plural(all.length, 'item')}${t.who ? ' · ' + esc(t.who) : ''}</p></div><div id="pgl" class="pgl isfo own">${list('')}</div>`;
-    VF.page(t.do, h, () => setTimeout(() => progress(type, back), 0));
+    const seg = () => o.seg ? o.seg.map(([n, c], j) => `<button type="button" data-pgseg="${j}" aria-pressed="${j === cur}">${esc(n)} · ${c}</button>`).join('') : '', hint = () => `${plural(o.items(cur).length, 'item')}${o.who ? ' · ' + esc(o.who) : ''}`;
+    const h = `<div class="pgtop pgpin pgir">${o.seg ? `<div class="seg pg2" id="pgsg" role="group" aria-label="Show">${seg()}</div>` : ''}<span class="pgiq"><label class="sr" for="pgq">Search these items</label><input class="txt pgq" id="pgq" type="search" placeholder="Search an item" autocomplete="off" autocapitalize="off"></span><span id="pgfb">${flt()}</span><p class="hint" id="pghn">${hint()}</p></div><div id="pgl" class="pgl isfo own">${list('')}</div>`;
+    VF.page(o.title, h, o.back);
     const pin = $('pbody').querySelector('.pgpin'); if (pin && pin.offsetHeight) $('pbody').style.setProperty('--pgph', pin.offsetHeight + 'px');
-    const paint = () => { $('pgl').innerHTML = list($('pgq').value.trim().toLowerCase()); $('pgfb').innerHTML = flt(); };
+    const paint = () => { $('pgl').innerHTML = list($('pgq').value.trim().toLowerCase()); $('pgfb').innerHTML = flt(); $('pghn').innerHTML = hint(); if ($('pgsg')) $('pgsg').innerHTML = seg(); };
     $('pbody').oninput = e => { if (e.target.id === 'pgq') $('pgl').innerHTML = list(e.target.value.trim().toLowerCase()); };
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.pgi) return pgOpen(b.dataset.pgi);
+      if (b.dataset.pgi) return o.open(b.dataset.pgi.split('|')[1], cur);
+      if (b.dataset.pgseg) { cur = +b.dataset.pgseg; paint(); $('pbody').scrollTop = 0; const f = $('pgsg').querySelector('[aria-pressed="true"]'); if (f) f.focus({preventScroll: true}); return; }
       if (b.id === 'pgfl') {      // the Locations sheet of the Diagrams tab, for this type's locations; what it switches off stays off there too (one setting)
         const was = FAM; FAM = type; ISLOC = typeLocs.slice(); locSheet(); const d = $('locd');
         const done = () => { d.removeEventListener('close', done); FAM = was; if (typeof window.draw === 'function') window.draw(); if (!$('page').hidden && $('pgl')) { paint(); const f = $('pgfl'); if (f) f.focus({preventScroll: true}); } };
         if (d) d.addEventListener('close', done); } };
+  }
+  function pgItems(type, j, back) {      // the items one row of an item type clears; an item opens its screen at the row's step
+    const x = pgT(type), t = x && (x.todo || [])[j]; if (!t) return; const bi = PG().steps.indexOf('Built'), uniq = l => [...new Set(l)].join(' · ');
+    const AP = 'answered, to work in', mine = q => (t.all === 'apply') === (q[1] === AP), qs = i => (i.q || []).filter(mine);      // an answer a chat still has to work in has its own row
+    const all = x.items.filter(i => t.all === 'unbuilt' ? !i.s[bi] : t.all === 'rfi' || t.all === 'apply' ? qs(i).length : i.r.some(z => z && t.w.includes(z)));
+    const why = i => t.all === 'rfi' || t.all === 'apply' ? uniq(qs(i).map(q => q[0] + (q[1] && q[1] !== 'open' && q[1] !== AP ? ` (${q[1]}${q[2] ? ' ' + q[2] : ''})` : q[2] ? ` (RFI ${q[2]})` : ''))) : uniq(i.r.filter(z => z && (t.all || t.w.includes(z))));
+    pgList(type, {title: t.do, who: t.who, items: () => all, why, back: () => setTimeout(() => progress(type, back), 0), open: name => pgOne(type, name, t.k, () => setTimeout(() => pgItems(type, j, back), 0))});
+  }
+  function pgStep(type, k, back, cur) {      // every item of the type at one step: Done | Waiting (a step that is not tracked for the type lists every item)
+    const x = pgT(type), p = PG(); if (!x) return; const nt = x.n[k] === null, done = x.items.filter(i => i.s[k]), wait = x.items.filter(i => !i.s[k]);
+    pgList(type, {title: p.steps[k], who: nt ? 'Not tracked yet for this item type' : '', seg: nt ? null : [['Done', done.length], ['Waiting', wait.length]], cur: cur != null ? cur : done.length ? 0 : 1,
+      items: c => nt ? x.items : c ? wait : done, why: (i, c) => !nt && c ? i.r[k] || '' : '', back: () => setTimeout(() => progress(type, back), 0),
+      open: (name, c) => pgOne(type, name, k, () => setTimeout(() => pgStep(type, k, back, c), 0))});
+  }
+  function pgOne(type, name, k, back) {      // one item: its seven steps in the order a diagram is built, each with what that step found for it; read-only
+    const x = pgT(type), p = PG(), i = x && x.items.find(z => z.t === name); if (!i) return;
+    const r = pgRows().find(z => z.type === type && z.title === name), D = i.d || [], of = n => D.filter(d => d[0] === n), bi = p.steps.indexOf('Built'), note = t => `<p class="hint">${esc(t)}</p>`;
+    const kv = l => `<div class="acts pgv pgkv">${l.map(d => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(d[1])}</span><span class="r">${esc(d[2] || '')}</span></span>${d[3] ? `<span class="f">${esc(d[3])}</span>` : ''}</span></div></div>`).join('')}</div>`;
+    const job = j => (x.todo || []).find(t => t.k === j && ((t.w || []).includes(i.r[j]) || t.all === 'unbuilt' || t.all === 'rfi'));
+    const wait = j => { const t = job(j); return `<div class="acts pgv"><div class="act"><div class="acth rdy"><span class="m"><span class="w">${YOU && t && t.you ? YOU : ''}${esc(i.r[j] || 'Waiting')}</span>${t ? `<span class="f">${esc('Next: ' + t.do + (t.who ? ' · ' + t.who : ''))}</span>` : ''}</span></div></div></div>`; };
+    const st = q => q[1] === 'open' || !q[1] ? 'Open' : q[1][0].toUpperCase() + q[1].slice(1), cs = D.filter(d => d[1] === 'Section' || d[1] === 'Ground').map(d => d[2]).join(' · ');
+    const body = j => { const s = p.steps[j], ok = i.s[j];
+      if (ok == null) return note('Not tracked yet for this item type.');
+      if (s === 'Listed') return kv([[0, 'Listed on', (i.sh || []).join(' · ') || 'the station lists', ''], ...of(0)]);
+      if (s === 'Requirements ready') return ok ? (typeof reqChecksHTML === 'function' && reqChecksHTML(type)) || note('The checks of this item type are read.') : wait(j);
+      if (s === 'Located') return (of(2).length ? kv(of(2)) : i.sta ? kv([[2, 'Stations', i.sta.replace(/"/g, ''), '']]) : '') + (ok ? '' : wait(j));
+      if (s === 'Values read') return (of(3).length ? kv(of(3)) : '') + (ok ? '' : wait(j));
+      if (s === 'Recipe covers it') return (ok ? (cs ? kv([[4, 'Case', cs, '']]) : '') : wait(j)) + (x.recipe ? `<div class="acts">${row('data-pgrc="1"', 'Recipe', [x.recipe.file, x.recipe.version && 'version ' + x.recipe.version].filter(Boolean).join(' · '))}</div>` : '');
+      if (s === 'Built') return ok && r ? `<div class="acts">${row('data-pgo="1"', 'Open the diagram', (r.sub || i.sta || '').replace(/"/g, ''))}</div>` : ok ? note('Built.') : wait(j);
+      return (i.q || []).length ? kv(i.q.map(q => [6, q[0], st(q), q[2] ? 'RFI ' + q[2] : ''])) + (ok ? '' : wait(j)) : ok ? note('No open RFI point.') : wait(j); };
+    const n = i.s.filter(v => v).length, state = v => v == null ? 'Not tracked' : v ? '<span role="img" aria-label="done">✓</span> Done' : 'Waiting';
+    let h = `<p class="rqst">${typeof staHTML === 'function' ? staHTML((r && r.sub) || i.sta || '') : esc(i.sta || '')}</p><p class="hint">${n} of ${p.steps.length} steps done</p>`;
+    h += p.steps.map((s, j) => `<details class="pgd"${j === k ? ' open' : ''}><summary class="pgh"><span>${esc(s)}</span><span class="${i.s[j] ? 'ok' : i.s[j] == null ? '' : 'wt'}">${state(i.s[j])}<i aria-hidden="true">›</i></span></summary><div class="pgdb">${body(j)}</div></details>`).join('');
+    VF.page(name, h, back);
+    $('pbody').oninput = null; const at = $('pbody').querySelector('details[open]'); if (at && k > 1) at.scrollIntoView({block: 'start'});
+    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.pgo) return pgOpen(type + '|' + name);
+      if (b.dataset.pgrc) return pgRecipe(type, () => setTimeout(() => pgOne(type, name, p.steps.indexOf('Recipe covers it'), back), 0)); };
+  }
+  function pgRecipe(type, back) {      // the recipe of an item type (user, 12/26/26: simple and concise): what it covers, what it does not cover yet, its stages, what it reads from the plans, its references and bid items, an example
+    const x = pgT(type), c = x && x.recipe; if (!c) return; const lbl = t => `<p class="plbl">${esc(t)}</p>`, rows = pgRows().filter(r => r.type === type && r.it).sort((a, b) => pgAt(a) - pgAt(b)), ex = rows[0];
+    const cnt = l => `<div class="acts pgv">${l.map(([w, n]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(w)}</span></span><span class="pgn">${n}</span></div></div>`).join('')}</div>`;
+    const one = (l, kv) => `<div class="acts pgv${kv ? ' pgkv' : ''}">${l.map(([w, r, f]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r || '')}</span></span>${f ? `<span class="f">${esc(f)}</span>` : ''}</span></div></div>`).join('')}</div>`;
+    const refs = typeof reqRefs === 'function' ? reqRefs(type) : [], bid = typeof PROJ !== 'undefined' && PROJ && PROJ.reqs && PROJ.reqs.types[type] ? PROJ.reqs.types[type].bid : [];
+    let h = `<p class="hint">${esc([c.file, c.version && 'version ' + c.version].filter(Boolean).join(' · '))}</p>`;
+    if (c.covers.length) h += lbl(`Covers · ${c.covers.reduce((a, v) => a + v[1], 0)}`) + cnt(c.covers);
+    if (c.gaps.length) h += lbl(`Not covered yet · ${c.gaps.reduce((a, v) => a + v[1], 0)}`) + cnt(c.gaps);
+    if (c.stages.length) h += lbl(`Stages · ${c.stages.length}`) + `<ol class="pgol">${c.stages.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` + (c.covers.length > 1 ? '<p class="hint">An item gets the stages of its own case.</p>' : '');
+    if (c.reads.length) h += lbl('Reads from the plans') + one(c.reads.map(([w, r]) => [w, r]), 1);
+    if (refs.length) h += lbl(`References · ${refs.length}`) + `<p class="pgrf">${refs.map(esc).join(' · ')}</p>`;
+    if (bid.length) h += lbl('Bid items') + one(bid.map(b => [b[1], '', `BI ${b[0]} · ${b[2]}${b[3] ? ' · (' + b[3] + ') final pay' : ''}`]));
+    if (ex) h += `<div class="acts" style="margin-top:16px">${row('data-pgo="1"', 'Open an example diagram', ex.title + (ex.sub ? ' · ' + ex.sub.replace(/"/g, '') : ''))}</div>`;
+    VF.page(famN(type) + ' recipe', h, back);
+    $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.pgo && ex) pgOpen(type + '|' + ex.title); };
   }
   function project(id) {      // the readiness list of one project; without an id, the project of this app with the list of all projects
     const p = PJ(); if (!p) return; const back = id ? () => setTimeout(() => project(), 0) : () => { if (document.body.dataset.tab === 'docs') draw(); };
