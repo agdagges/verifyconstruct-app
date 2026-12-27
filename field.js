@@ -817,8 +817,9 @@ var VLimit = (function () {
     d = ft - lim.n; return Math.abs(d) <= e ? {s: 'same', d: 0} : d > 0 ? {s: 'more', d: d} : {s: 'less', d: -d};
   }
   /* The line under a measured value: {c: 'ok' | 'no' | 'pl', t}. Always says how the value was read, so a misread is seen. null = nothing to say. */
-  function say(lim, text) {
+  function say(lim, text, soft) {
     if (!lim) return null; var ft = read(text, lim), j = judge(lim, ft); if (!j) return null; var as = fmt(ft, lim.u), by = diff(j.d, lim.u);
+    if (soft) { var d = ft - lim.n, e = lim.u === 'f' ? 0.0049 : 0.0026; return {c: 'pl', t: as + (lim.n == null || isNaN(d) ? '' : ' · ' + (Math.abs(d) <= e ? 'as drawn' : diff(Math.abs(d), lim.u) + (d > 0 ? ' more' : ' less') + ' than drawn')) + ' · not settled, no pass or fail'}; }      /* soft (12/27/26): an open RFI question covers this value, so it is only compared with what is drawn */
     if (j.s === 'meets') return {c: 'ok', t: as + ' · Meets'};
     if (j.s === 'under') return {c: 'no', t: as + ' · Under by ' + by};
     if (j.s === 'over') return {c: 'no', t: as + ' · Over by ' + by};
