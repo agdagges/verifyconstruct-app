@@ -225,7 +225,7 @@ const VDOC = (() => {
   // only there when there is something to prepare. Since 12/26/26 the page is the progress of every item type (below): one line and one bar, the types still to build
   // with what is next, the fully built types folded; the count cells and the list of reasons are gone (each reason is on its item type's screen as what to do). ----
   const PREPALL = 'Prepare all diagrams', PP = () => { const p = PJ(); return p && p.prepare ? p.prepare : null; }, prepRq = () => VF.on() ? VF.openRqs().find(x => x.item === PREPALL) : null;
-  function prepRow() { const p = PP(); if (!p) return ''; const t = p.totals, g = PG(), w = (t.preparing || 0) + (t.needs || 0); const nu = p.types.filter(pgOff).length; return line('data-pp="1"', 'Diagrams', `${t.ready} of ${t.total}`, [prepRq() ? `preparing ${t.preparing}` : w ? `${w} waiting` : '', nu ? `${plural(nu, 'type')} not read` : ''].filter(Boolean).join(' · '), g ? pgBar(g.totals.built, g.totals.total) : ''); }
+  function prepRow() { const p = PP(); if (!p) return ''; const t = p.totals, g = PG(), w = (t.preparing || 0) + (t.needs || 0); const nu = p.types.filter(pgOff).length; return line('data-pp="1"', 'Diagrams', `${t.ready} of ${t.total}`, prepRq() ? `preparing ${t.preparing}` : w ? `${w} waiting` : '', (g ? pgBar(g.totals.built, g.totals.total) : '') + (nu ? `<span class="pgnr"><i></i>${plural(nu, 'item type')}: plans not read</span>` : '')); }
   // Since 12/26/26 (user: "Organize Diagrams in the same design as the diagrams section of this application for the documents section"; "Proceed with this design
   // implementation. Add a search item bar on top similar to the one on the diagram section of this application as well") the page follows the Diagrams tab: a search box,
   // then every item type under the Diagrams tab's own headings and in its order (FAMS), each row with the type's picture, its name, its bar and its count. The fully
@@ -240,7 +240,7 @@ const VDOC = (() => {
   function prepare(q0) {
     const p = PP(); if (!p) return; const t = p.totals, rq = prepRq(), g = PG(), rows = pgRows(), q1 = typeof q0 === 'string' ? q0 : '';
     const fams = typeof FAMS !== 'undefined' ? FAMS : [], known = new Set(fams.flatMap(([, l]) => l.map(x => x[0]))), rest = p.types.filter(x => !known.has(x.type)).map(x => [x.type, x.type]);
-    const tr = x => `<button type="button" class="isf pgf" data-ppt="${esc(x.type)}">${pgPic(x.type, rows)}<span><span class="pgw"><b>${esc(famN(x.type))}</b><span class="pgn">${pgCnt(x.ready, x.total, pgOff(x))}</span></span>${pgBarX(x.ready, x.total, pgOff(x))}</span><i aria-hidden="true">›</i></button>`;
+    const tr = x => `<button type="button" class="isf pgf" data-ppt="${esc(x.type)}">${pgPic(x.type, rows)}<span><span class="pgw"><b>${esc(famN(x.type))}</b><span class="pgn">${pgCnt(x.ready, x.total, pgOff(x))}</span></span>${pgBarX(x.ready, x.total, pgOff(x))}${pgOff(x) ? PNR : ''}</span><i aria-hidden="true">›</i></button>`;
     const list = q => {
       const grp = (name, l) => l.length ? `<p class="isarea">${esc(name)}</p><div class="isg">${l.join('')}</div>` : '';
       if (!q) return [...fams, ['Other', rest]].map(([name, l]) => grp(name, l.map(([k]) => p.types.find(x => x.type === k)).filter(Boolean).map(tr))).join('');
@@ -284,10 +284,11 @@ const VDOC = (() => {
   const pct = (a, n) => n ? Math.round(1000 * a / n) / 10 : 0, famN = t => typeof famName === 'function' ? famName(t) : t, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   // Plans not read (user, 12/26/26, on "JPCP · All built" with two diagrams built and the plans never read: "this is wrong ... I don't want false information on the
   // application like this"): an item type whose items were never listed from the plans (prepare.json and progress.json, listed: false) holds only the diagrams already
-  // built, so nobody knows how many it has. It never reads "All built" or "N of N" and its bar is never full: the count is "N built · plans not read" and the bar ends
+  // built, so nobody knows how many it has. It never reads "All built" or "N of N" and its bar is never full: the count is "N built", with "Plans not read" under a bar that ends
   // in the dashed rest of the Diagrams tab; its Listed step reads "Plans not read" and opens the one job that lists its items. pgCnt and pgBarX are the only places a
   // type's count and bar are written (tests/progress_views_check.py stops "All built" anywhere else).
-  const pgOff = x => !!x && x.listed === false, pgCnt = (a, n, off) => off ? `${a} built · plans not read` : a >= n ? 'All built' : `${a} of ${n}`;
+  const pgOff = x => !!x && x.listed === false, pgCnt = (a, n, off) => off ? `${a} built` : a >= n ? 'All built' : `${a} of ${n}`;
+  const PNR = '<span class="pgnr"><i></i>Plans not read</span>';      // the Diagrams tab's own line and dashed mark (.isnr), under the bar of a row
   const pgBarX = (a, n, off) => off ? `<span class="pgb pgo" aria-hidden="true">${a ? '<i></i>' : ''}<b></b></span>` : pgBar(a, n);
   const pgBar = (a, n) => `<span class="pgb" aria-hidden="true"><i style="width:${pct(a, n)}%"></i></span>`, YOU = '<span class="pgy" role="img" aria-label="Needs you"></span>';
   function progress(type, all) {
