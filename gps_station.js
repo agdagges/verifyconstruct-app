@@ -66,7 +66,7 @@
     return segs;
   };
   const TIE_ONLY = new Set(AL.lines.filter(l => l.tie_only).map(l => l.name));   // cross street lines that only place other lines: never offered as a station
-  const LINES = {}, pt = o => (o.line === MAIN ? A : LINES[o.line]).point(o.sta, o.off || 0);
+  const LINES = {}, pt = o => (o.line === MAIN ? A : LINES[o.line]).point(o.line === MAIN ? sOf(o.sta) : o.sta, o.off || 0);
   for (const l of AL.lines) {   // each line starts at a point on an earlier line; "back" = that far behind the tie along the first tangent
     const segs = build(l.start, l.elements); let [N, E] = pt(l.origin);
     if (l.origin.back) { const ar = rad(segs[0][3] + FIT.rot); N -= l.origin.back * Math.cos(ar); E -= l.origin.back * Math.sin(ar); }
