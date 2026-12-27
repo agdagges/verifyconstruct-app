@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="cffcf374fd24">
+<meta name="vc-build" content="f30fb38f032c">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1261,7 +1261,7 @@ function rfiAll() {      // the same point on several items once
   for (const o of g.values()) if (o.on.length > 1) { o.t = rfiPlain(o.t); o.x = rfiPlain(o.x); }
   const PT = PROJ && PROJ.parts; if (PT) for (const [type, x] of Object.entries(PT.types)) for (const j of x.missing) { const m = PT.missing[j], k = partKey(m.part);      // a part that is not in the library yet: one point under each item type that needs it
     if (g.has(k)) { g.get(k).types.add(type); continue; } const v = st[k] || {s: 'open'};
-    g.set(k, {k, t: m.part, x: [m.source, m.not_given, m.needs].filter(Boolean).join(' · '), on: ['Parts'], keys: [], types: new Set([type]), built: 0, part: 1, s: v.s, no: v.no, d: v.d, a: v.a, ch: v.ch, g: v.g, by: v.by, q: 'k:' + k, rec: null}); }
+    g.set(k, {k, t: m.part, x: [m.source, m.not_given, m.needs].filter(Boolean).join(' · '), on: ['Parts'], keys: [], types: new Set([type]), built: 0, part: 1, s: v.s, no: v.no, d: v.d, a: v.a, ch: v.ch, g: v.g, by: v.by, q: 'k:' + k, rec: RFPART}); }
   return [...g.values()];
 }
 // ---- Questions, recommendations and "No answer yet" (user, 12/27/26: "Propose a design for answering RFI questions for diagrams. The inspector and engineers won't always have an
@@ -1274,6 +1274,7 @@ function rfiAll() {      // the same point on several items once
 // A point the project data does not know yet (a diagram published a moment ago, before the lists are) still gets its recommendation, from the diagram itself (rfl's fourth value), and joins the
 // question of its item type and title when that question is one several diagrams ask (rfiQT); a question asked by one item is never joined by title.
 function rfiQT(D) { if (D._qt) return D._qt; const n = {}; for (const p of Object.values(D.pts)) n[p[0]] = (n[p[0]] || 0) + 1; const m = {}; for (const [q, v] of Object.entries(D.qs)) if (n[q] > 1 && !v[6]) m[v[0] + '|' + v[1]] = q; return (D._qt = m); }
+const RFPART = {kind: 'practice', value: 'Keep this part drawn simplified', why: 'The contract documents give no size for it. The manufacturer\'s drawing or the Engineer gives it.'};      // a part that is not in the library has its recommendation too (review, 12/27/26: six points showed none)
 const RFQD = () => (PROJ && PROJ.rfq) || {pts: {}, qs: {}}, RFKIND = {documents: 'From the contract documents', practice: 'General practice'};
 const rfiNorm = s => String(s || '').toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim(), rfiSame = (Q, t) => { if (RFISAME.test(t)) return true; const a = rfiNorm(t), b = rfiNorm(Q.rec && Q.rec.kind !== 'none' && Q.rec.value); return a.length >= 6 && !!b && (a === b || b.startsWith(a) || a.startsWith(b)); };      // the answer is what is drawn: "as drawn", or the recommendation in its own words ("Match the lane")
 const rfiSt = o => o.s === 'answered' ? 'answered' : o.s === 'parked' ? 'parked' : 'open';
@@ -1298,7 +1299,7 @@ function rfiSoft(type, B, s) {      // the Measure rows of this stage that an RF
 }
 const RFIRQ = 'RFI answer', rfiAns = o => { const t = [...o.types]; return t.length === 1 && PROJ && PROJ.answers && PROJ.answers[t[0]] ? PROJ.answers[t[0]].filter(a => a.all || a.shared || o.keys.length === 1) : []; };      // a point on several items offers only a value one answer sets for all of them
 const staNum = t => { const m = String(t).trim().match(/^(\d+)\+(\d\d(?:\.\d+)?)$/); return m ? +m[1] * 100 + +m[2] : null; }, staTxt = v => `${Math.floor(v / 100)}+${(v % 100).toFixed(2).padStart(5, '0')}`;
-const rfiSets = o => { if (o.s !== 'answered') return ''; if (o.part) return 'A chat adds the part to the library from this answer and rebuilds its diagrams.'; if (o.ch === 'other') return 'A chat has to work this answer into the diagram.'; if (!o.g) return ''; const a = rfiAns(o).find(x => x.value === o.g.value) || (PROJ && PROJ.answers && Object.values(PROJ.answers).flat().find(x => x.value === o.g.value)) || {name: o.g.value}; return `Sets ${a.name}: ${rfiVal(a, o.g.v)}`; };
+const rfiSets = o => { if (o.s !== 'answered') return ''; if (o.part) return o.by === 'rec' ? 'The part stays drawn simplified.' : 'A chat adds the part to the library from this answer and rebuilds its diagrams.'; if (o.ch === 'other') return 'A chat has to work this answer into the diagram.'; if (!o.g) return ''; const a = rfiAns(o).find(x => x.value === o.g.value) || (PROJ && PROJ.answers && Object.values(PROJ.answers).flat().find(x => x.value === o.g.value)) || {name: o.g.value}; return `Sets ${a.name}: ${rfiVal(a, o.g.v)}`; };
 let UPDC = new Set(), UPDT = 0;      // the diagrams an RFI answer request is making again (looked up at most once a second)
 function rfiUpd() { if (!VF.on()) return UPDC; if (Date.now() - UPDT < 1000) return UPDC; UPDT = Date.now(); const l = VF.openRqs().filter(q => q.item.startsWith(RFIRQ)); UPDC = new Set(); if (!l.length) return UPDC; const all = rfiAll(); for (const q of l) for (const k of (((q.note || '').match(/\[([a-z0-9 ]+)\]/) || [])[1] || '').split(' ')) { const o = k && all.find(x => x.k === k); if (o) o.keys.forEach(x => UPDC.add(x)); } return UPDC; }
 const rfiDone = o => o.s === 'answered', rfiSay = o => rfiDone(o) ? `${o.by === 'rec' ? 'Recommendation used' : 'Answered'}${o.no ? ` · RFI ${o.no}` : ''}${o.d ? ` · ${o.d}` : ''}` : o.s === 'parked' ? 'No answer yet' : `Needs an answer${o.no ? ` · RFI ${o.no}` : ''}`;
