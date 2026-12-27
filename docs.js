@@ -234,7 +234,58 @@ const VDOC = (() => {
   // Progress, under the groups (12/26/26): Project setup (the readiness rows that are read, of all of them) and Diagrams, each one line with its bar and, in the accent color, what waits
   function progRows() {
     const p = PJ(); if (!p) return ''; const n = open(p.rows), N = p.rows.length, A = affAll();
-    return lbl('Progress') + `<div class="acts">${line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, n ? `${n} left` : '', pgBar(N - n, N))}${prepRow()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
+    return lbl('Progress') + `<div class="acts">${line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, n ? `${n} left` : '', pgBar(N - n, N))}${prepRow()}${bmLine()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
+  }
+  // ---- How diagrams are built (12/27/26; user: "Propose a design to where i can track how construction item diagrams are built whenever a feature, program, or component gets
+  // added"; "i want to understand the components, programs, features, etc. of how construction item diagrams are built"; on the drawn screens, "Proceed with this design
+  // implementation"): the third row of Progress. Its page lists the seven steps of the progress screens in build order, each with the engine that does it and how many
+  // pieces it has, then "What changed", newest first; a step opens its pieces, a piece opens on its own page (what it does, kind, the day it was added, what it holds, the
+  // check that guards it, its files, its own lines of what changed). Read-only; every word and number is the stored data (today.json proj.built, made by
+  // tools/batch/build_map.py from tools/batch/pieces.json: a new program of the engine that is on no piece stops the checks, so this screen cannot fall behind).
+  // New = added on or after the day the inspector last opened the screen (kept on the phone, vc-bmseen); before the first visit, the last two days.
+  const BM = () => { const p = PJ(); return p && p.built && p.built.steps && p.built.pieces ? p.built : null; };
+  const bmDay = t => { const m = /^(\d\d)\/(\d\d)\/(\d\d)$/.exec(t || ''); return m ? new Date(2000 + +m[3], +m[1] - 1, +m[2]).getTime() : 0; }, bmToday = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  const bmSeen = () => { let t = 0; try { t = bmDay(localStorage.getItem('vc-bmseen')); } catch (e) {} return t || bmToday() - 864e5; };
+  let bmSince = 0;      // the day "New" counts from during one visit of the screen
+  const bmNew = (d, since) => bmDay(d) >= (since || bmSince || bmSeen());
+  const bmHold = c => c ? `${c.n}${c.of != null ? ' of ' + c.of : ''}` : '', bmHolds = c => c ? `${bmHold(c)} ${c.word}${c.note ? ' · ' + c.note : ''}` : '';
+  const bmRow = (attr, name, sub, right) => `<button type="button" class="isf pgi" ${attr}><span><span class="pgw"><b>${esc(name)}</b>${right ? `<span class="pgn">${right}</span>` : ''}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
+  const bmPc = (b, id, sub) => { const x = b.pieces[id]; return bmRow(`data-bmp="${esc(id)}"`, x.name, sub || x.kind, [esc(bmHold(x.count)), bmNew(x.added) ? '<b class="bmn">New</b>' : ''].filter(Boolean).join(' · ')); };
+  function bmLine() { const b = BM(); if (!b) return ''; const l = Object.values(b.pieces), k = l.filter(x => bmNew(x.added, bmSeen())).length; return line('data-bm="1"', 'How diagrams are built', plural(l.length, 'piece'), k ? `${k} new` : ''); }
+  function bmPage(q0) {
+    const b = BM(); if (!b) return; const q1 = typeof q0 === 'string' ? q0 : '';
+    if (typeof q0 !== 'string') { bmSince = bmSeen(); try { const d = new Date(), z = n => String(n).padStart(2, '0'); localStorage.setItem('vc-bmseen', `${z(d.getMonth() + 1)}/${z(d.getDate())}/${z(d.getFullYear() % 100)}`); } catch (e) {} }      // a new visit: New counts from the last one, and this one is kept
+    const list = q => {
+      if (!q) {
+        const st = b.steps.map((s, k) => { const nw = s.pieces.filter(i => bmNew(b.pieces[i].added)).length; return bmRow(`data-bms="${k}"`, `${k + 1} ${s.w}`, s.engine, esc(plural(s.pieces.length, 'piece')) + (nw ? ` · <b class="bmn">${nw} new</b>` : '')); }).join('');
+        const ch = b.log.slice(0, 12).map(e => bmRow(`data-bmp="${esc(e.p)}"`, e.t, `${e.d} · ${b.steps[e.s].w}`, '')).join('');
+        return `<div class="isg">${st}</div>${ch ? `<p class="isarea">What changed</p><div class="isg">${ch}</div>` : ''}`;
+      }
+      const hit = (x, s) => [x.name, x.kind, x.does, x.check || '', s.w, s.engine, x.files.join(' ')].join(' ').toLowerCase().includes(q);
+      return b.steps.map((s, k) => { const l = s.pieces.filter(i => hit(b.pieces[i], s)); return l.length ? `<p class="isarea">${k + 1} ${esc(s.w)}</p><div class="isg">${l.map(i => bmPc(b, i)).join('')}</div>` : ''; }).join('') || '<p class="hint">Nothing matches.</p>';
+    };
+    const h = `<label class="sr" for="bmq">Search a piece</label><input class="txt pgq" id="bmq" type="search" placeholder="Search a piece" autocomplete="off" autocapitalize="off" value="${esc(q1)}"><div id="bml" class="pgl bml">${list(q1.trim().toLowerCase())}</div>`;
+    VF.page('How diagrams are built', h, () => { bmSince = 0; if (document.body.dataset.tab === 'docs') draw(); });
+    $('pbody').oninput = e => { if (e.target.id === 'bmq') $('bml').innerHTML = list(e.target.value.trim().toLowerCase()); };
+    $('pbody').onclick = e => { const x = e.target.closest('button'); if (!x) return; const q = $('bmq') ? $('bmq').value : '', again = () => setTimeout(() => bmPage(q), 0);
+      if (x.dataset.bms) return bmStep(+x.dataset.bms, again); if (x.dataset.bmp) return bmPiece(x.dataset.bmp, again); };
+  }
+  function bmStep(k, back) {      // one step: its engine, then its pieces in the order of the list
+    const b = BM(), s = b && b.steps[k]; if (!s) return;
+    VF.page(`${k + 1} ${s.w}`, `<div class="pgtop"><p class="hint">${esc(s.engine)} · ${esc(plural(s.pieces.length, 'piece'))}</p></div><div class="pgl bml"><div class="isg">${s.pieces.map(i => bmPc(b, i)).join('')}</div></div>`, back);
+    $('pbody').oninput = null; $('pbody').onclick = e => { const x = e.target.closest('button'); if (x && x.dataset.bmp) bmPiece(x.dataset.bmp, () => setTimeout(() => bmStep(k, back), 0)); };
+  }
+  function bmPiece(id, back) {      // one piece, read-only: every line is the stored data
+    const b = BM(), x = b && b.pieces[id]; if (!x) return; const s = b.steps[x.step], para = t => `<p class="pgnt pgpp">${esc(t)}</p>`;
+    const kv = rows => `<div class="acts pgv pgkv">${rows.filter(r => r[1]).map(r => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(r[0])}</span><span class="r">${esc(r[1])}</span></span></span></div></div>`).join('')}</div>`;
+    const mine = b.log.filter(e => e.p === id), file = f => f.split('/').pop();
+    let h = `<p class="rqst">${esc(x.does)}</p>`;
+    h += kv([['Kind', x.kind], ['Added', x.added], ['Step', `${x.step + 1} ${s.w}`], ['Engine', s.engine], ['Holds', bmHolds(x.count)]]);
+    if (b.kinds && b.kinds[x.kind]) h += `<p class="hint bmk">${esc(x.kind + ': ' + b.kinds[x.kind].charAt(0).toLowerCase() + b.kinds[x.kind].slice(1) + '.')}</p>`;
+    if (x.check) h += lbl('Check') + para(x.check);
+    h += lbl(x.files.length === 1 ? 'File' : 'Files') + para(x.files.map(file).join(', '));
+    if (mine.length) h += lbl('What changed') + kv(mine.map(e => [e.d, e.t]));
+    VF.page(x.name, h, back); $('pbody').oninput = null; $('pbody').onclick = null;
   }
   // ---- Diagrams (prepare at import, Phase 0, 12/25/26): what the batch builder knows about every item the plans list (today.json proj.prepare, tools/batch/prepare.py):
   // how many diagrams are ready, how many it can prepare by itself, how many need someone and why. "Prepare all diagrams" is the one approval for all of them (the rule of
@@ -676,7 +727,7 @@ const VDOC = (() => {
     $('imfile').addEventListener('change', e => { imAdd(e.target.files, false); }); $('imscan').addEventListener('change', e => { imAdd(e.target.files, true); });
     $('imlist').addEventListener('click', e => { const b = e.target.closest('[data-imx]'); if (b) { PICK.splice(+b.dataset.imx, 1); imDraw(); } });
     $('imsec').addEventListener('click', e => { const b = e.target.closest('[data-imsec]'); if (!b || !GK[b.dataset.imsec]) return; SEC = b.dataset.imsec; imDraw(); const n = $('imsec').querySelector('[aria-pressed="true"]'); if (n) n.focus({preventScroll: true}); });
-    $('dglist').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-afp]')) affPage(); });
+    $('dglist').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-afp]')) affPage(); });
     $('shq').addEventListener('input', () => { $('t-docs').classList.toggle('q', !!$('shq').value.trim()); });      // the search itself is field.js's sheet search (VF.wire): typing shows its results in place of the groups
     $('gear').addEventListener('click', () => { $('setsheet').hidden = false; }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
     $('setsheet').addEventListener('click', e => { if (e.target === $('setsheet')) $('setsheet').hidden = true; });
