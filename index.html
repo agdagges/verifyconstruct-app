@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="7a12e800c785">
+<meta name="vc-build" content="bf98694ee973">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1618,6 +1618,7 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
   new w.MutationObserver(apply).observe(box, {childList: true});
   if (FOC) d.body.classList.add('vc-focus');      // before it is drawn: the section takes the width it has here
   if (want >= 0 && want < w.B.stages.length && (FOC || want !== now())) w.CIDV.go(want, FOC ? 'sec' : undefined); else apply();
+  if (lvFresh()) lvSec(LV.r);
 }
 
 // ---- "QS quantity and plan" on an opened Item Stage (user, 12/23/26: "Proceed with the this design implementation"; then "it should be QS quantity and plan comparison"): the QS quantity is what the plan dimensions give between the stage's Begin and End,
@@ -1785,7 +1786,13 @@ function lvPaint() {      // the one reading, shown on the Verify bar, the large
   const k = got && LV.how === 'stake' && LV.stk && LV.stk.by ? LV.stk : null, kage = k ? (Date.now() - k.by.t) / 60000 : 0, kt = k ? `Corrected ${Math.round(k.ft)} ft at ${staText(k.by.sta)} · ` + (kage < 10 ? `${Math.max(1, Math.ceil(10 - kage))} min left` : `fading, ${Math.max(1, Math.ceil(15 - kage))} min left`) : '';      // which stake check moves the reading, and for how long: in full for 10 minutes, then fading out by 15
   for (const id of ['lvcorr', 'kcorr']) { $(id).hidden = !k; $(id).firstElementChild.textContent = kt; }
   camNear(); typeLive();
-  lvItems(got && r.primary ? r : null);
+  lvItems(got && r.primary ? r : null); if (got && !stale) lvSec(r);
+}
+// Section at your station (user, 12/26/26, "Proceed with this recommended design proposal"): the open diagram of a long stretch shows the section of the run the phone stands in (CIDV.secAt); a run
+// picked by hand in the diagram stays.
+function lvSec(r) {
+  if (!r || !document.body.classList.contains('viewing')) return; const f = $('frame'), it = ITEMS.find(i => i.key === f.dataset.key), p = it && parseItem(it), c = p && r.all.find(x => x[0] === p.line); if (!c) return;
+  const m = GPS.label(c[0], c[1]).match(/(\d+)\+(\d+(?:\.\d+)?)/); try { const v = f.contentWindow.CIDV; if (m && v && v.secAt) v.secAt(+m[1] * 100 + +m[2], c[2] > 0 ? 'Rt' : 'Lt'); } catch (e) {}
 }
 function lvItems(r) {      // diagrams at this spot; the list is drawn again only when it changes, so a tap is not lost to an update
   const here = r ? ITEMS.filter(i => { const p = parseItem(i); return p && r.all.some(c => c[0] === p.line && c[1] >= Math.min(p.ca, p.cb) - 100 && c[1] <= Math.max(p.ca, p.cb) + 100 && (!p.side || Math.abs(c[2]) < 20 || (c[2] > 0 ? 'Rt' : 'Lt') === p.side)); }) : [];
