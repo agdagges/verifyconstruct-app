@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="9ec05390a6ae">
+<meta name="vc-build" content="c6049adf75f2">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -348,7 +348,7 @@ body[data-tab="docs"] #home{display:flex;flex-direction:column;padding-bottom:va
 label.dvpk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.sr:focus-visible+label.dvpk{outline:2px solid var(--accent);outline-offset:2px}
 #t-docs.q #dglist{display:none}#t-docs:not(.q) #shchips,#t-docs:not(.q) #shlist{display:none}
 .rfa{display:grid;gap:8px}.rfa .txt{flex:none;width:100%;box-sizing:border-box}.rfa .btn{justify-self:start}      /* RFI log: the answer and what it sets (12/26/26) */
-.pgb{display:flex;height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:7px}.pgb i{display:block;background:var(--ok)}      /* progress (12/26/26): the bar of an item type */
+.pgb{display:flex;height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:7px}.pgb i{display:block;background:var(--ok)}.pgb.pgo{background:none;gap:2px;height:6px}.pgb.pgo i{flex:1;border-radius:3px 0 0 3px}.pgb.pgo b{flex:3;box-sizing:border-box;border:1.5px dashed var(--muted);border-radius:3px}      /* progress (12/26/26): the bar of an item type */
 /* Documents > Diagrams in the design of the Diagrams tab (12/26/26): a search box, the item types under the tab's headings with picture, bar and count; the bar of a type
    and the heading of the step on screen stay pinned; a step's items under location headings with the Locations filter */
 .pgq{flex:none;width:100%}.isf.pgf>span:not(.sth) b,.isf.pgi>span b{display:block;font-weight:600}.pgw{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.pgw .pgn{font-weight:400}.isf.pgf .pgb{margin-top:6px}
@@ -612,7 +612,7 @@ body.viewing #view{display:flex}
 <script src="gps_station.js?v=3ce2b62443cd"></script>
 <script src="field.js?v=8f7043bc5c4b"></script>
 <script src="diary.js?v=a5030f9f1655"></script>
-<script src="docs.js?v=aa9feb41c651"></script>
+<script src="docs.js?v=c818b4690abb"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -1201,7 +1201,7 @@ function famHTML(rows, at) {      // the open type: its bar, the switch Built | 
   // Design of 12/25/26 (user: "Proceed with this implementation"): the three names were a colour legend that also filtered, which nothing showed; they are one switch now, kept as he left it
   // (PREF isf). A Not built row has no ring in front (it looked like a tick box). Since 12/25/26 (prepare at import, Phase 0) the three are Ready | Preparing | Needs someone, every item the plans list
   // has a row, a row that needs someone says why and opens the requirements page of its type (reqPage), and Build is on that page, not on the row.
-  const mine = rows.filter(r => r.type === FAM), read = !!(STATUS && STATUS.types.some(t => t.type === FAM)) || !!(PROJ && PROJ.prepare && PROJ.prepare.types.some(t => t.type === FAM)), n = k => mine.filter(r => r.state === k).length, C = [['built', n('built')], ['building', n('building')], ['not', n('not')]];
+  const mine = rows.filter(r => r.type === FAM), pt = PROJ && PROJ.prepare ? PROJ.prepare.types.find(t => t.type === FAM) : null, read = pt ? pt.listed !== false : !!(STATUS && STATUS.types.some(t => t.type === FAM)) /* listed: false = the plans were not read for the type; its rows are only the diagrams already built (12/26/26) */, n = k => mine.filter(r => r.state === k).length, C = [['built', n('built')], ['building', n('building')], ['not', n('not')]];
   const sv = PREF.get('isf', ''), F = ISF || (sv && n(sv) ? sv : n('built') ? 'built' : n('building') ? 'building' : 'not');
   // Locations filter (user, 12/25/26: "Add a filter to the diagram section for all tabs in the same format as the daily diary section for street and freeway location displayed"): the last cell of
   // the switch is the filter button of Daily Diary's section bar; its sheet has one switch per location of this type (the cross-street stretches of the freeway, south to north, then Ramps and

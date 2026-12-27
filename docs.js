@@ -225,7 +225,7 @@ const VDOC = (() => {
   // only there when there is something to prepare. Since 12/26/26 the page is the progress of every item type (below): one line and one bar, the types still to build
   // with what is next, the fully built types folded; the count cells and the list of reasons are gone (each reason is on its item type's screen as what to do). ----
   const PREPALL = 'Prepare all diagrams', PP = () => { const p = PJ(); return p && p.prepare ? p.prepare : null; }, prepRq = () => VF.on() ? VF.openRqs().find(x => x.item === PREPALL) : null;
-  function prepRow() { const p = PP(); if (!p) return ''; const t = p.totals, g = PG(), w = (t.preparing || 0) + (t.needs || 0); return line('data-pp="1"', 'Diagrams', `${t.ready} of ${t.total}`, prepRq() ? `preparing ${t.preparing}` : w ? `${w} waiting` : '', g ? pgBar(g.totals.built, g.totals.total) : ''); }
+  function prepRow() { const p = PP(); if (!p) return ''; const t = p.totals, g = PG(), w = (t.preparing || 0) + (t.needs || 0); const nu = p.types.filter(pgOff).length; return line('data-pp="1"', 'Diagrams', `${t.ready} of ${t.total}`, [prepRq() ? `preparing ${t.preparing}` : w ? `${w} waiting` : '', nu ? `${plural(nu, 'type')} not read` : ''].filter(Boolean).join(' · '), g ? pgBar(g.totals.built, g.totals.total) : ''); }
   // Since 12/26/26 (user: "Organize Diagrams in the same design as the diagrams section of this application for the documents section"; "Proceed with this design
   // implementation. Add a search item bar on top similar to the one on the diagram section of this application as well") the page follows the Diagrams tab: a search box,
   // then every item type under the Diagrams tab's own headings and in its order (FAMS), each row with the type's picture, its name, its bar and its count. The fully
@@ -240,7 +240,7 @@ const VDOC = (() => {
   function prepare(q0) {
     const p = PP(); if (!p) return; const t = p.totals, rq = prepRq(), g = PG(), rows = pgRows(), q1 = typeof q0 === 'string' ? q0 : '';
     const fams = typeof FAMS !== 'undefined' ? FAMS : [], known = new Set(fams.flatMap(([, l]) => l.map(x => x[0]))), rest = p.types.filter(x => !known.has(x.type)).map(x => [x.type, x.type]);
-    const tr = x => `<button type="button" class="isf pgf" data-ppt="${esc(x.type)}">${pgPic(x.type, rows)}<span><span class="pgw"><b>${esc(famN(x.type))}</b><span class="pgn">${x.ready >= x.total ? 'All built' : `${x.ready} of ${x.total}`}</span></span>${pgBar(x.ready, x.total)}</span><i aria-hidden="true">›</i></button>`;
+    const tr = x => `<button type="button" class="isf pgf" data-ppt="${esc(x.type)}">${pgPic(x.type, rows)}<span><span class="pgw"><b>${esc(famN(x.type))}</b><span class="pgn">${pgCnt(x.ready, x.total, pgOff(x))}</span></span>${pgBarX(x.ready, x.total, pgOff(x))}</span><i aria-hidden="true">›</i></button>`;
     const list = q => {
       const grp = (name, l) => l.length ? `<p class="isarea">${esc(name)}</p><div class="isg">${l.join('')}</div>` : '';
       if (!q) return [...fams, ['Other', rest]].map(([name, l]) => grp(name, l.map(([k]) => p.types.find(x => x.type === k)).filter(Boolean).map(tr))).join('');
@@ -252,7 +252,8 @@ const VDOC = (() => {
       return h || '<p class="hint">Nothing matches.</p>';
     };
     let h = `<label class="sr" for="ppq">Search an item</label><input class="txt pgq" id="ppq" type="search" placeholder="Search an item" autocomplete="off" autocapitalize="off" value="${esc(q1)}">`;
-    h += `<div class="pgtop"><p class="hint">${t.ready} of ${t.total} built${t.preparing ? ` · ${t.preparing} to prepare` : ''}</p>${pgBar(t.ready, t.total)}</div>`;
+    const nu = p.types.filter(pgOff).length;
+    h += `<div class="pgtop"><p class="hint">${t.ready} of ${t.total} built${t.preparing ? ` · ${t.preparing} to prepare` : ''}${nu ? ` · ${plural(nu, 'item type')} not read from the plans` : ''}</p>${pgBar(t.ready, t.total)}</div>`;
     if (rq) h += `<p class="hint pgtop">Preparing ${t.preparing} diagram${t.preparing === 1 ? '' : 's'}. Each one shows under Ready on the Diagrams tab when it is done.</p>`;
     else if (t.preparing && VF.on()) h += `<button type="button" class="btn pbw" data-ppgo="1">Prepare all diagrams · ${t.preparing}</button><p class="hint pgtop">One approval for all ${t.preparing}. They are prepared without you, in the order of the plans, south to north.</p>`;
     h += `<div id="ppl" class="pgl">${list(q1.trim().toLowerCase())}</div><p class="hint" style="margin-top:12px">List made ${esc(p.made)}${p.approval ? ` · approved ${esc(p.approval.at || '')}` : ''}</p>`;
@@ -281,16 +282,23 @@ const VDOC = (() => {
   //   A row opens its items, south to north, each with its station and its reason. No legend, no squares, no page per item. ----
   const PG = () => { const p = PJ(); return p && p.progress && p.progress.types ? p.progress : null; }, pgT = t => { const p = PG(); return p ? p.types.find(x => x.type === t) : null; };
   const pct = (a, n) => n ? Math.round(1000 * a / n) / 10 : 0, famN = t => typeof famName === 'function' ? famName(t) : t, plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  // Plans not read (user, 12/26/26, on "JPCP · All built" with two diagrams built and the plans never read: "this is wrong ... I don't want false information on the
+  // application like this"): an item type whose items were never listed from the plans (prepare.json and progress.json, listed: false) holds only the diagrams already
+  // built, so nobody knows how many it has. It never reads "All built" or "N of N" and its bar is never full: the count is "N built · plans not read" and the bar ends
+  // in the dashed rest of the Diagrams tab; its Listed step reads "Plans not read" and opens the one job that lists its items. pgCnt and pgBarX are the only places a
+  // type's count and bar are written (tests/progress_views_check.py stops "All built" anywhere else).
+  const pgOff = x => !!x && x.listed === false, pgCnt = (a, n, off) => off ? `${a} built · plans not read` : a >= n ? 'All built' : `${a} of ${n}`;
+  const pgBarX = (a, n, off) => off ? `<span class="pgb pgo" aria-hidden="true">${a ? '<i></i>' : ''}<b></b></span>` : pgBar(a, n);
   const pgBar = (a, n) => `<span class="pgb" aria-hidden="true"><i style="width:${pct(a, n)}%"></i></span>`, YOU = '<span class="pgy" role="img" aria-label="Needs you"></span>';
   function progress(type, all) {
     const x = pgT(type), p = PG(); if (!x) return; const bi = p.steps.indexOf('Built'), todo = (x.todo || []).map((t, j) => [t, j]);
     const line = ([t, j]) => `<div class="act"><button type="button" class="acth" data-pgr="${j}"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span>${t.who ? `<span class="f">${esc(t.who)}</span>` : ''}</span><span class="pgn">${t.job ? '1 job' : t.n}</span>${GO}</button></div>`;
-    let h = `<div class="pgtop pgpin"><p class="hint">${x.n[bi]} of ${x.total} built${x.tracked ? ' · ' + x.finished + ' finished' : ''}</p>${pgBar(x.n[bi], x.total)}</div>`;      // pinned while the steps scroll, as the bar of an open type on the Diagrams tab
+    let h = `<div class="pgtop pgpin"><p class="hint">${pgOff(x) ? `${x.n[bi]} built · plans not read` : `${x.n[bi]} of ${x.total} built`}${x.tracked ? ' · ' + x.finished + ' finished' : ''}</p>${pgBarX(x.n[bi], x.total, pgOff(x))}</div>`;      // pinned while the steps scroll, as the bar of an open type on the Diagrams tab
     // Since 12/26/26 (user, on a picture of this screen: "I feel like this current design is clutterred"; on the drawn proposal, "Proceed with this design implementation") the screen is one
     // row per step, always in the order a diagram is built: the step and its count, with the dot on a step that waits on the user. The rows of work ("Read the ground", ...) moved one
     // tap in, to the top of the step's Waiting list ("What clears these", pgStep); the recipe and Open diagrams are two plain rows under the steps.
     h += `<div class="acts pgsl">${p.steps.map((s, k) => { const v = x.n[k], you = todo.some(([t]) => t.k === k && t.you);
-      return `<div class="act"><button type="button" class="acth pgsr" data-pgs="${k}" aria-label="${esc(s)}: open the list of items"><span class="m"><span class="dl"><span class="w">${you ? YOU : ''}${esc(s)}</span><span class="r">${v === null ? 'Not tracked yet' : v >= x.total ? `${v} <span role="img" aria-label="done">✓</span>` : `${v} of ${x.total}`}</span></span></span>${GO}</button></div>`; }).join('')}</div>`;
+      return `<div class="act"><button type="button" class="acth pgsr" data-pgs="${k}" aria-label="${esc(s)}: open the list of items"><span class="m"><span class="dl"><span class="w">${you ? YOU : ''}${esc(s)}</span><span class="r">${v === null ? (k === 0 ? 'Plans not read' : 'Not tracked yet') : v >= x.total ? (pgOff(x) ? `${v}` : `${v} <span role="img" aria-label="done">✓</span>`) : `${v} of ${x.total}`}</span></span></span>${GO}</button></div>`; }).join('')}</div>`;
     const rc = x.recipe ? row('data-pgrc="1"', famN(type) + ' recipe', rcSum(type)) : `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(famN(type) + ' recipe')}</span><span class="f">No recipe yet</span></span></div></div>`;      // the same recipe line on every item type (12/26/26): its cases, stages and values in one line, or "No recipe yet"
     // Parts (user, 12/26/26: "At what point will parts for a construction item be built I don't see it in the progress section"; "Proceed with implementing this design proposal"): parts are made
     // with the recipe, so they are a row under the steps, not a step. It says how many of the item type's parts are in the parts library, and opens the list (pgParts).
@@ -336,7 +344,7 @@ const VDOC = (() => {
   function pgItems(type, j, back, ret) {      // the items one row of an item type clears; an item opens its screen at the row's step
     const x = pgT(type), t = x && (x.todo || [])[j]; if (!t) return; const bi = PG().steps.indexOf('Built'), uniq = l => [...new Set(l)].join(' · ');
     const AP = 'answered, to work in', mine = q => (t.all === 'apply') === (q[1] === AP), qs = i => (i.q || []).filter(mine);      // an answer a chat still has to work in has its own row
-    const all = x.items.filter(i => t.all === 'unbuilt' ? !i.s[bi] : t.all === 'rfi' || t.all === 'apply' ? qs(i).length : i.r.some(z => z && t.w.includes(z)));
+    const all = x.items.filter(i => t.all === 'type' ? true : t.all === 'unbuilt' ? !i.s[bi] : t.all === 'rfi' || t.all === 'apply' ? qs(i).length : i.r.some(z => z && t.w.includes(z)));
     const why = i => t.all === 'rfi' || t.all === 'apply' ? uniq(qs(i).map(q => q[0] + (q[2] ? ` (RFI ${q[2]})` : ''))) : uniq(i.r.filter(z => z && (t.all || t.w.includes(z))));
     pgList(type, {title: t.do, who: t.who, items: () => all, why, back: ret || (() => setTimeout(() => progress(type, back), 0)), open: name => pgOne(type, name, t.k, () => setTimeout(() => pgItems(type, j, back, ret), 0))});      // ret = where Back goes when the row was opened from a step's Waiting list
   }
@@ -345,8 +353,8 @@ const VDOC = (() => {
     // What clears the waiting items (12/26/26): the rows of work that name a reason one of them waits on (a step often waits on an earlier one), and the rows of this step itself
     // (the builder, the Engineer's answers), each with how many of this step's waiting items it clears. A row opens its items and comes back here.
     const T = x.todo || [], jobs = T.map((t, j) => [t, j, (t.w || []).length ? wait.filter(i => t.w.includes(i.r[k])).length : t.k === k ? Math.min(t.n, wait.length) : 0]).filter(([t, , n]) => n > 0);
-    const top = c => !nt && c === 1 && jobs.length ? `<p class="plbl pgjl">What clears these</p><div class="acts">${jobs.map(([t, j, n]) => `<div class="act"><button type="button" class="acth" data-pgr="${j}"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span>${t.who ? `<span class="f">${esc(t.who)}</span>` : ''}</span><span class="pgn">${t.job ? '1 job' : n}</span>${GO}</button></div>`).join('')}</div>` : '';
-    pgList(type, {title: p.steps[k], top, job: (j, c) => pgItems(type, j, back, () => setTimeout(() => pgStep(type, k, back, c), 0)), who: nt ? 'Not tracked yet for this item type' : '', seg: nt ? null : [['Done', done.length], ['Waiting', wait.length]], cur: cur != null ? cur : done.length ? 0 : 1,
+    const top = c => (nt ? k === 0 : c === 1) && jobs.length ? `<p class="plbl pgjl">What clears these</p><div class="acts">${jobs.map(([t, j, n]) => `<div class="act"><button type="button" class="acth" data-pgr="${j}"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span>${t.who ? `<span class="f">${esc(t.who)}</span>` : ''}</span><span class="pgn">${t.job ? '1 job' : n}</span>${GO}</button></div>`).join('')}</div>` : '';
+    pgList(type, {title: p.steps[k], top, job: (j, c) => pgItems(type, j, back, () => setTimeout(() => pgStep(type, k, back, c), 0)), who: nt ? (k === 0 ? 'Plans not read: only the built diagrams are listed' : 'Not tracked yet for this item type') : '', seg: nt ? null : [['Done', done.length], ['Waiting', wait.length]], cur: cur != null ? cur : done.length ? 0 : 1,
       items: c => nt ? x.items : c ? wait : done, why: (i, c) => !nt && c ? i.r[k] || '' : '', back: () => setTimeout(() => progress(type, back), 0),
       open: (name, c) => pgOne(type, name, k, () => setTimeout(() => pgStep(type, k, back, c), 0))});
   }
@@ -358,7 +366,7 @@ const VDOC = (() => {
     const wait = j => { const t = job(j); return `<div class="acts pgv"><div class="act"><div class="acth rdy"><span class="m"><span class="w">${YOU && t && t.you ? YOU : ''}${esc(i.r[j] || 'Waiting')}</span>${t ? `<span class="f">${esc('Next: ' + t.do + (t.who ? ' · ' + t.who : ''))}</span>` : ''}</span></div></div></div>`; };
     const st = q => q[1] === 'answered, to work in' ? 'Answered · a chat works it in' : q[1] === 'answered' ? 'Answered' : 'Needs an answer',      /* answer only (12/26/26): a point needs an answer or has one */ cs = D.filter(d => d[1] === 'Section' || d[1] === 'Ground').map(d => d[2]).join(' · ');
     const body = j => { const s = p.steps[j], ok = i.s[j];
-      if (ok == null) return note('Not tracked yet for this item type.');
+      if (ok == null) return note(j === 0 ? 'The plans were not read for this item type. This item is listed because its diagram was built.' : 'Not tracked yet for this item type.');
       if (s === 'Listed') return kv([[0, 'Listed on', (i.sh || []).join(' · ') || 'the station lists', ''], ...of(0)]);
       if (s === 'Requirements ready') return ok ? (typeof reqChecksHTML === 'function' && reqChecksHTML(type)) || note('The checks of this item type are read.') : wait(j);
       if (s === 'Located') return (of(2).length ? kv(of(2)) : i.sta ? kv([[2, 'Stations', i.sta.replace(/"/g, ''), '']]) : '') + (ok ? '' : wait(j));
@@ -366,9 +374,9 @@ const VDOC = (() => {
       if (s === 'Recipe covers it') return (ok ? (cs ? kv([[4, 'Case', cs, '']]) : '') : wait(j)) + (x.recipe ? `<div class="acts">${row('data-pgrc="1"', 'Recipe', [x.recipe.file, x.recipe.version && 'version ' + x.recipe.version].filter(Boolean).join(' · '))}</div>` : '');
       if (s === 'Built') return ok && r && r.it ? `<div class="acts">${row('data-pgo="1"', 'Open the diagram', (r.sub || i.sta || '').replace(/"/g, ''))}</div>` : ok ? note('Built. Its diagram is not on this device yet.') : wait(j);
       return (i.q || []).length ? kv(i.q.map(q => [6, q[0], st(q), q[2] ? 'RFI ' + q[2] : ''])) + (ok ? '' : wait(j)) : ok ? note('No open RFI point.') : wait(j); };
-    const n = i.s.filter(v => v).length, state = v => v == null ? 'Not tracked' : v ? '<span role="img" aria-label="done">✓</span> Done' : 'Waiting';
+    const n = i.s.filter(v => v).length, state = (v, j) => v == null ? (j === 0 ? 'Plans not read' : 'Not tracked') : v ? '<span role="img" aria-label="done">✓</span> Done' : 'Waiting';
     let h = `<p class="rqst">${typeof staHTML === 'function' ? staHTML((r && r.sub) || i.sta || '') : esc(i.sta || '')}</p><p class="hint">${n} of ${p.steps.length} steps done</p>`;
-    h += p.steps.map((s, j) => `<details class="pgd"${j === k ? ' open' : ''}><summary class="pgh"><span>${esc(s)}</span><span class="${i.s[j] ? 'ok' : i.s[j] == null ? '' : 'wt'}">${state(i.s[j])}<i aria-hidden="true">›</i></span></summary><div class="pgdb">${body(j)}</div></details>`).join('');
+    h += p.steps.map((s, j) => `<details class="pgd"${j === k ? ' open' : ''}><summary class="pgh"><span>${esc(s)}</span><span class="${i.s[j] ? 'ok' : i.s[j] == null ? '' : 'wt'}">${state(i.s[j], j)}<i aria-hidden="true">›</i></span></summary><div class="pgdb">${body(j)}</div></details>`).join('');
     VF.page(name, h, back);
     $('pbody').oninput = null; const at = $('pbody').querySelector('details[open]'); if (at && k > 1) at.scrollIntoView({block: 'start'});
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
