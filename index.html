@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="3fb1430e07b7">
+<meta name="vc-build" content="cffcf374fd24">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1120,7 +1120,7 @@ const PILL = {built: ['sb', 'Ready'], building: ['sg', 'Preparing'], not: ['', '
   ['Grading and slopes', [['Roadside Grading', 'Roadside grading'], ['Slope Paving', 'Slope paving'], ['Retaining Wall Toe Backfill and Grading', 'RW toe backfill']]]];
 const famName = t => { for (const [, l] of FAMS) for (const [k, n] of l) if (k === t) return n; return t; };
 const stAll = () => STATUS ? STATUS.types.flatMap(t => t.items.map(i => ({...i, type: t.type}))) : [];
-const rfBuilt = key => { const i = ITEMS.find(x => x.key === key); return i && i.rfl ? i.rfl.map(([t, x, g]) => [t, t, x, g]) : (STATUS && (STATUS.rfis[key] || (stAll().find(s => s.id === key) || {}).rf)) || []; };      // a diagram's own RFI points (rfl, records made since 12/23/26), else the list read from its package
+const rfBuilt = key => { const i = ITEMS.find(x => x.key === key); return i && i.rfl ? i.rfl.map(([t, x, g, rc]) => [t, t, x, g, rc]) : (STATUS && (STATUS.rfis[key] || (stAll().find(s => s.id === key) || {}).rf)) || []; };      // a diagram's own RFI points (rfl, records made since 12/23/26), else the list read from its package
 function stFor(feature) { const w = String(feature || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' '); return stAll().find(s => s.t.toLowerCase().split(' ').every(x => w.includes(x))) || null; }
 const pts = n => `${n} RFI point${n > 1 ? 's' : ''}`, up5 = m => Math.max(5, Math.ceil(m / 5) * 5);
 function isWait(r) {      // what a row under way says: the time left, from how long builds of its kind have taken (VF.est)
@@ -1257,7 +1257,7 @@ function closeFam() { const was = FAM; FAM = null; ISF = ''; PREF.set('isfam', '
 const rfiPlain = t => t.replace(/MVP (No\. )?\d+/g, 'MVP').replace(/\bG-\d+\b/g, 'the G sheet'), rfiId = (t, x) => { let h = 5381; for (const c of rfiPlain(t) + '|' + rfiPlain(x).slice(0, 160)) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 const partKey = n => 'p' + rfiId('Part: ' + n, '');      // the id of a missing part's point in the shared record (tools/rfi/sync.py makes the same one)
 function rfiAll() {      // the same point on several items once
-  const g = new Map(), st = VF.rfis(), D = RFQD(); for (const r of isRows()) for (const [, t, x] of r.rf) { const k = rfiId(t, x); if (!g.has(k)) { const v = st[k] || {s: 'open'}; g.set(k, {k, t, x, on: [], keys: [], types: new Set(), built: 0, s: v.s, no: v.no, d: v.d, a: v.a, ch: v.ch, g: v.g, by: v.by, q: (D.pts[k] || [])[0] || 'k:' + k, rec: D.pts[k] && D.pts[k][1] ? {kind: D.pts[k][1], value: D.pts[k][2], why: D.pts[k][3]} : null}); } const o = g.get(k); o.on.push(r.it ? r.it.title : r.title); o.keys.push(r.key); if (r.type) o.types.add(r.type); if (r.it) o.built++; }
+  const g = new Map(), st = VF.rfis(), D = RFQD(), QT = rfiQT(D); for (const r of isRows()) for (const [, t, x, , rc] of r.rf) { const k = rfiId(t, x); if (!g.has(k)) { const v = st[k] || {s: 'open'}, P = D.pts[k] || (rc && rc[0] ? [QT[r.type + '|' + rfiPlain(t)] || '', ...rc] : [QT[r.type + '|' + rfiPlain(t)] || '']); g.set(k, {k, t, x, on: [], keys: [], types: new Set(), built: 0, s: v.s, no: v.no, d: v.d, a: v.a, ch: v.ch, g: v.g, by: v.by, q: P[0] || 'k:' + k, rec: P[1] ? {kind: P[1], value: P[2], why: P[3]} : null}); } const o = g.get(k); o.on.push(r.it ? r.it.title : r.title); o.keys.push(r.key); if (r.type) o.types.add(r.type); if (r.it) o.built++; }
   for (const o of g.values()) if (o.on.length > 1) { o.t = rfiPlain(o.t); o.x = rfiPlain(o.x); }
   const PT = PROJ && PROJ.parts; if (PT) for (const [type, x] of Object.entries(PT.types)) for (const j of x.missing) { const m = PT.missing[j], k = partKey(m.part);      // a part that is not in the library yet: one point under each item type that needs it
     if (g.has(k)) { g.get(k).types.add(type); continue; } const v = st[k] || {s: 'open'};
@@ -1271,7 +1271,11 @@ function rfiAll() {      // the same point on several items once
 // written to every one of its points. A question is To answer, No answer yet (s = 'parked': set aside, nothing changes, it no longer counts as work owed) or Answered. Every question
 // shows its recommendation: from the contract documents, general practice, or none ("No recommendation": only the field or the Engineer can settle it); it is what the diagram draws.
 // "Use recommendation" closes the question with it (by = 'rec': marked "Recommendation used", never shown as the Engineer's answer).
+// A point the project data does not know yet (a diagram published a moment ago, before the lists are) still gets its recommendation, from the diagram itself (rfl's fourth value), and joins the
+// question of its item type and title when that question is one several diagrams ask (rfiQT); a question asked by one item is never joined by title.
+function rfiQT(D) { if (D._qt) return D._qt; const n = {}; for (const p of Object.values(D.pts)) n[p[0]] = (n[p[0]] || 0) + 1; const m = {}; for (const [q, v] of Object.entries(D.qs)) if (n[q] > 1 && !v[6]) m[v[0] + '|' + v[1]] = q; return (D._qt = m); }
 const RFQD = () => (PROJ && PROJ.rfq) || {pts: {}, qs: {}}, RFKIND = {documents: 'From the contract documents', practice: 'General practice'};
+const rfiNorm = s => String(s || '').toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim(), rfiSame = (Q, t) => { if (RFISAME.test(t)) return true; const a = rfiNorm(t), b = rfiNorm(Q.rec && Q.rec.kind !== 'none' && Q.rec.value); return a.length >= 6 && !!b && (a === b || b.startsWith(a) || a.startsWith(b)); };      // the answer is what is drawn: "as drawn", or the recommendation in its own words ("Match the lane")
 const rfiSt = o => o.s === 'answered' ? 'answered' : o.s === 'parked' ? 'parked' : 'open';
 const rfiRecShort = o => !o.rec || !o.rec.kind ? '' : o.rec.kind === 'none' || !o.rec.value ? 'No recommendation' : 'Recommended: ' + o.rec.value;
 const rfiAnsOf = o => { const l = [...new Set((o.pts || [o]).filter(rfiDone).map(p => p.by === 'rec' ? 'Recommendation used' : p.a || 'Answered'))]; return l.length === 1 ? l[0] : `${l.length} answers`; };
@@ -1292,7 +1296,7 @@ function rfiSoft(type, B, s) {      // the Measure rows of this stage that an RF
     for (const a of A) if (a.row && a.point && new RegExp(a.point, 'i').test(rfiPlain(r.title))) out.push(new RegExp(a.row, 'i')); }
   return out;
 }
-const RFIRQ = 'RFI answer', rfiAns = o => { const t = [...o.types]; return t.length === 1 && PROJ && PROJ.answers && PROJ.answers[t[0]] ? PROJ.answers[t[0]].filter(a => a.all || o.keys.length === 1) : []; };      // a point on several items offers only a value one answer sets for all of them
+const RFIRQ = 'RFI answer', rfiAns = o => { const t = [...o.types]; return t.length === 1 && PROJ && PROJ.answers && PROJ.answers[t[0]] ? PROJ.answers[t[0]].filter(a => a.all || a.shared || o.keys.length === 1) : []; };      // a point on several items offers only a value one answer sets for all of them
 const staNum = t => { const m = String(t).trim().match(/^(\d+)\+(\d\d(?:\.\d+)?)$/); return m ? +m[1] * 100 + +m[2] : null; }, staTxt = v => `${Math.floor(v / 100)}+${(v % 100).toFixed(2).padStart(5, '0')}`;
 const rfiSets = o => { if (o.s !== 'answered') return ''; if (o.part) return 'A chat adds the part to the library from this answer and rebuilds its diagrams.'; if (o.ch === 'other') return 'A chat has to work this answer into the diagram.'; if (!o.g) return ''; const a = rfiAns(o).find(x => x.value === o.g.value) || (PROJ && PROJ.answers && Object.values(PROJ.answers).flat().find(x => x.value === o.g.value)) || {name: o.g.value}; return `Sets ${a.name}: ${rfiVal(a, o.g.v)}`; };
 let UPDC = new Set(), UPDT = 0;      // the diagrams an RFI answer request is making again (looked up at most once a second)
@@ -1352,7 +1356,7 @@ function rfiSave(Q, text, how) {      // the answer onto the shared record, for 
   if (how === 'rec') { all(o => ({s: 'answered', by: 'rec', d: TODAY, a: 'Recommendation used: ' + ((o.rec && o.rec.value) || (Q.rec && Q.rec.value) || ''), ch: 'none'})); return back(); }
   if (!text) { all(o => ({s: 'open', no: o.no || ''})); return back(); }
   const r = rfiRead(Q, text), no = (text.match(RFINO) || [])[1] || Q.no || '';
-  all({s: 'answered', no: no.slice(0, 20), d: TODAY, a: text.slice(0, 1500), ch: r ? 'value' : !Q.part && RFISAME.test(text) ? 'none' : 'other', ...(r ? {g: {value: r.a.value, v: r.v, ...(r.a.all && Q.keys.length > 1 ? {all: 1} : {})}} : {})});
+  all({s: 'answered', no: no.slice(0, 20), d: TODAY, a: text.slice(0, 1500), ch: r ? 'value' : !Q.part && rfiSame(Q, text) ? 'none' : 'other', ...(r ? {g: {value: r.a.value, v: r.v, ...(r.a.all && Q.keys.length > 1 ? {all: 1} : {})}} : {})});
   if (r) { if (!P.every(o => rfiDone(o) && o.g && o.g.value === r.a.value && o.g.v === r.v)) ask('RFI answered', ''); } else back();
 }
 function rfiAnswer(k, back, alone) {      // the answer screen of one question; back = what Back and Save return to; opened from one of its points it shows that item's own wording
@@ -1363,7 +1367,7 @@ function rfiAnswer(k, back, alone) {      // the answer screen of one question; 
   VF.page(Q.t, `<p class="rfqs">${esc((from && from.x) || Q.x || 'Each diagram states its own details. The answer below is saved for all of them.')}</p>${rfiMany(Q) ? `<p class="hint">${esc(rfiMany(Q))}</p>` : ''}${recH}${state}` + (ok ? `<div class="rfa"><label class="sr" for="rfv">Answer</label><textarea class="txt" id="rfv" rows="4" placeholder="Type the answer">${esc(was)}</textarea><span class="hint" id="rfe" aria-live="polite"></span><button type="button" class="btn pbw" id="rfsave">Save</button><div class="rf2">${hasRec && Q.by !== 'rec' ? '<button type="button" class="btn alt" id="rfrec">Use recommendation</button>' : ''}${Q.s !== 'parked' ? '<button type="button" class="btn alt" id="rfpark">No answer yet</button>' : ''}</div>${Q.s !== 'open' ? `<button type="button" class="lnk sm" id="rfdel">${Q.s === 'parked' ? 'Move back to To answer' : 'Remove the answer'}</button>` : ''}</div>` : `${was ? `<p class="rfqs"><b>${esc(was)}</b></p>` : ''}<p class="hint">${VF.on() ? 'The answers are still loading. Go back and open the question again.' : 'Answers are typed in the installed app.'}</p>`) + ones, back || null);
   $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('[data-one]'); if (b) rfiAnswer(b.dataset.one, () => setTimeout(() => rfiAnswer(k, back, alone), 0), 1); }; if (!ok) return;
   const say = () => { const t = $('rfv').value.trim(), r = t && rfiRead(Q, t), g = Q.s === 'answered' ? Q.g : null, n = Q.built, dia = n ? ` and update ${n} diagram${n === 1 ? '' : 's'}` : '', same = r && g && g.value === r.a.value && g.v === r.v;
-    $('rfe').textContent = !t ? '' : r ? `Sets ${r.a.name}: ${rfiVal(r.a, r.v)}` : Q.part ? 'A chat adds the part from this answer.' : RFISAME.test(t) ? 'The diagram stays as it is.' : 'A chat works this answer into the diagram.'; $('rfsave').textContent = 'Save' + ((r && !same) || (t && !r && g) ? dia : ''); };
+    $('rfe').textContent = !t ? '' : r ? `Sets ${r.a.name}: ${rfiVal(r.a, r.v)}` : Q.part ? 'A chat adds the part from this answer.' : rfiSame(Q, t) ? 'The diagram stays as it is.' : 'A chat works this answer into the diagram.'; $('rfsave').textContent = 'Save' + ((r && !same) || (t && !r && g) ? dia : ''); };
   $('rfv').oninput = say; say(); if (Q.s === 'open' && !hasRec) $('rfv').focus();      // with a recommendation on screen the keyboard stays down until the box is tapped
   const done = (text, how) => { rfiSave(Q, text, how); VF.closePage(); };
   $('rfsave').onclick = () => { const t = $('rfv').value.trim(); if (!t) { $('rfe').textContent = 'Type the answer first, or pick one of the two buttons below.'; $('rfv').focus(); return; } done(t); };
@@ -1412,7 +1416,7 @@ function rfiStage(d, w, s) {      // the RFI points that touch the stage on scre
   let el = d.getElementById('vc-rfi'); const box = d.getElementById('checks'); if (!el) { el = d.createElement('div'); el.id = 'vc-rfi'; box.parentNode.insertBefore(el, box); }
   const st = VF.rfis(), D = RFQD(), l = (w.B.rfis || []).filter(r => (String(r.stages || '').match(/\d+/g) || []).map(Number).includes(s + 1)), ids = new Set(rfiAll().map(o => o.k)), stOf = r => rfiSt(st[rfiId(r.title, r.text)] || {});
   const sum = l.length && l.every(r => stOf(r) === 'answered') ? ' · Answered' : l.length && l.every(r => stOf(r) !== 'open') ? ' · No answer yet' : '';
-  el.innerHTML = l.length ? `<details${PREF.get('rfi', false) ? ' open' : ''}><summary>${pts(l.length)}${sum}</summary><div>` + l.map(r => { const k = rfiId(r.title, r.text), o = st[k] || {}, z = rfiSt(o), p = D.pts[k], rec = p && p[1] ? (p[1] === 'none' || !p[2] ? 'No recommendation' : 'Recommended: ' + p[2]) : '';
+  el.innerHTML = l.length ? `<details${PREF.get('rfi', false) ? ' open' : ''}><summary>${pts(l.length)}${sum}</summary><div>` + l.map(r => { const k = rfiId(r.title, r.text), o = st[k] || {}, z = rfiSt(o), p = D.pts[k] || (r.rec && r.rec.kind ? ['', r.rec.kind, r.rec.value] : null), rec = p && p[1] ? (p[1] === 'none' || !p[2] ? 'No recommendation' : 'Recommended: ' + p[2]) : '';
     const t = `<b>${esc(r.title)}.</b> ${esc(r.text)}` + (z === 'answered' ? `<br><b>✓ ${esc(o.by === 'rec' ? o.a || 'Recommendation used' : o.a || 'Answered')}</b>` : `<br><b>${z === 'parked' ? 'No answer yet' + (rec ? ' · ' : '') : ''}${esc(rec)}</b>`);
     return ids.has(k) ? `<button type="button" class="vcq" data-vcq="${k}"><span>${t}</span><em>${z === 'answered' ? 'Change' : 'Answer'} ›</em></button>` : `<p>${t}</p>`; }).join('') + '</div></details>' : '';      // one row with the count; open or folded as he left it
   el.onclick = e => { const b = e.target.closest('[data-vcq]'); if (b) rfiAnswer(b.dataset.vcq, () => setTimeout(() => rfiStage(d, w, s), 0)); };
