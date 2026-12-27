@@ -299,7 +299,8 @@ const VDOC = (() => {
     // progress"; "Should we merge the two?" of the recipe step and the recipe row; on the drawn screens, "Proceed with this design implementation"): Items, Requirements, Location, Values,
     // Recipe, Diagram, always in the order a diagram is built, each with what is left ("2 left") or a check when nothing is. RFI is its own card with its open points: it holds no diagram
     // back. The recipe and its parts are inside Recipe; the built diagrams are the Done list of Diagram, so there is no "Open diagrams" row. The words are data (progress.json words).
-    const pp = pgPartsOf(type), pts = new Set(x.items.flatMap(i => (i.q || []).filter(q => q[1] !== TOWORK).map(q => q[0]))).size;
+    const pp = pgPartsOf(type), here = new Map(pgRows().filter(r => r.type === type).map(r => [r.title, r])), live = x.items.filter(i => (i.q || []).length).every(i => (here.get(i.t) || {rf: []}).rf.length);
+    const pts = live && typeof rfiAll === 'function' ? rfiAll().filter(o => !o.part && o.types.has(type) && !rfiDone(o)).length : new Set(x.items.flatMap(i => (i.q || []).filter(q => q[1] !== TOWORK).map(q => q[0]))).size;      // the points still to answer, as the RFI log counts them, so an answer shows at once; from the project data when a diagram is not on this device
     const stp = (k, r, you) => `<div class="act"><button type="button" class="acth pgsr" data-pgs="${k}" aria-label="${esc(pgW(k))}: ${esc(r || 'done')}, open the list"><span class="m"><span class="dl"><span class="w">${you || todo.some(([t]) => t.k === k && t.you) ? YOU : ''}${esc(pgW(k))}</span><span class="r">${r ? esc(r) : '<span role="img" aria-label="done">✓</span>'}</span></span></span>${GO}</button></div>`;
     const left = k => { const v = x.n[k]; return v === null ? (k === 0 ? 'Plans not read' : 'Not tracked yet') : v < x.total ? `${x.total - v} left` : pgOff(x) ? `${v} so far` : ''; };      // a type whose plans were not read never gets a check: nobody knows how many items it has
     h += `<div class="acts pgsl">${p.steps.slice(0, p.build || 6).map((s, k) => stp(k, left(k), k === RECS && pp && pp.todo)).join('')}</div>`;
@@ -368,6 +369,7 @@ const VDOC = (() => {
       items: c => nt ? x.items : c ? wait : done, why: (i, c) => !nt && c ? i.r[k] || '' : '', back: ret,
       open: (name, c) => { if (k === DIAS && !c && pgRows().some(r => r.type === type && r.title === name && r.it)) return pgOpen(type + '|' + name); pgOne(type, name, k, again(c)); }});      // a built item of Diagram opens its diagram
   }
+  const pgPts = r => { if (!r || !(r.rf || []).length || typeof rfiAll !== 'function') return null; const ks = r.rf.map(([, t, x]) => rfiId(t, x)); return rfiAll().filter(o => ks.includes(o.k)); };      // null: the item's points are not on this device
   function pgOne(type, name, k, back) {      // one item: its seven steps in the order a diagram is built, each with what that step found for it; read-only
     const x = pgT(type), p = PG(), i = x && x.items.find(z => z.t === name); if (!i) return;
     const r = pgRows().find(z => z.type === type && z.title === name), D = i.d || [], of = n => D.filter(d => d[0] === n), bi = p.steps.indexOf('Built'), note = t => `<p class="hint">${esc(t)}</p>`;
@@ -375,7 +377,10 @@ const VDOC = (() => {
     const T = x.todo || [], job = j => T.find(t => (t.w || []).includes(i.r[j])) || (j === bi && i.s.slice(0, bi).every(v => v !== 0) ? T.find(t => t.all === 'unbuilt') : j > bi && (i.q || []).length ? T.find(t => t.all === 'rfi') : null);      // what clears the step: the row of work that names its reason (a step often waits on an earlier one); else the builder, or the Engineer's answers
     const wait = j => { const t = job(j); return `<div class="acts pgv"><div class="act"><div class="acth rdy"><span class="m"><span class="w">${YOU && t && t.you ? YOU : ''}${esc(i.r[j] || 'Waiting')}</span>${t ? `<span class="f">${esc('Next: ' + t.do + (t.who ? ' · ' + t.who : ''))}</span>` : ''}</span></div></div></div>`; };
     const st = q => q[1] === 'answered, to work in' ? 'Answered · a chat works it in' : q[1] === 'answered' ? 'Answered' : 'Needs an answer',      /* answer only (12/26/26): a point needs an answer or has one */ cs = D.filter(d => d[1] === 'Section' || d[1] === 'Ground').map(d => d[2]).join(' · ');
-    const body = j => { const s = p.steps[j], ok = i.s[j];
+    // the item's RFI points as the diagram names them, each with its answer from the shared record: a row opens the one answer screen and comes back here (user, 12/26/26: "I don't have any option or area where i can fill out the answeer to an RFI")
+    const rq = pgPts(r), open = rq ? rq.filter(o => !rfiDone(o)) : [], upd = rq && typeof rfiUpd === 'function' ? rfiUpd() : new Set();
+    const ask = o => { const dn = rfiDone(o), f = dn ? o.a + (o.g && r && upd.has(r.key) ? ' · Updating the diagram' : '') : rfiMany(o); return `<div class="act"><button type="button" class="acth" data-pgq="${esc(o.k)}"><span class="m"><span class="w">${dn ? '<span role="img" aria-label="answered">✓</span> ' : YOU}${esc(o.t)}</span>${f ? `<span class="f">${esc(f)}</span>` : ''}</span><span class="pgq2${dn ? ' dn' : ''}">${dn ? 'Change' : 'Answer'}</span>${GO}</button></div>`; };
+    const body = j => { const s = p.steps[j], ok = i.s[j]; if (j === ASKS && rq) return `<div class="acts">${open.concat(rq.filter(rfiDone)).map(ask).join('')}</div>`;
       if (ok == null) return note(j === 0 ? 'The plans were not read for this item type. This item is listed because its diagram was built.' : 'Not tracked yet for this item type.');
       if (s === 'Listed') return kv([[0, 'Listed on', (i.sh || []).join(' · ') || 'the station lists', ''], ...of(0)]);
       if (s === 'Requirements ready') return ok ? (typeof reqChecksHTML === 'function' && reqChecksHTML(type)) || note('The checks of this item type are read.') : wait(j);
@@ -384,13 +389,14 @@ const VDOC = (() => {
       if (s === 'Recipe covers it') return (ok ? (cs ? kv([[4, 'Type', cs, '']]) : '') : wait(j)) + (x.recipe ? `<div class="acts">${row('data-pgrc="1"', 'Recipe', [x.recipe.file, x.recipe.version && 'version ' + x.recipe.version].filter(Boolean).join(' · '))}</div>` : '');
       if (s === 'Built') return ok && r && r.it ? `<div class="acts">${row('data-pgo="1"', 'Open the diagram', (r.sub || i.sta || '').replace(/"/g, ''))}</div>` : ok ? note('Built. Its diagram is not on this device yet.') : wait(j);
       return (i.q || []).length ? kv(i.q.map(q => [6, q[0], st(q), q[2] ? 'RFI ' + q[2] : ''])) + (ok ? '' : wait(j)) : ok ? note('No open RFI point.') : wait(j); };
-    const n = i.s.filter(v => v).length, state = (v, j) => v == null ? (j === 0 ? 'Plans not read' : 'Not tracked') : v ? '<span role="img" aria-label="done">✓</span> Done' : 'Waiting';
+    const n = i.s.filter((v, j) => j === ASKS && rq ? !open.length : v).length, state = (v, j) => j === ASKS && rq && open.length ? `${open.length} open` : j === ASKS && rq ? '<span role="img" aria-label="done">✓</span> Done' : v == null ? (j === 0 ? 'Plans not read' : 'Not tracked') : v ? '<span role="img" aria-label="done">✓</span> Done' : 'Waiting';
     let h = `<p class="rqst">${typeof staHTML === 'function' ? staHTML((r && r.sub) || i.sta || '') : esc(i.sta || '')}</p><p class="hint">${n} of ${p.steps.length} steps done</p>`;
-    h += p.steps.map((s, j) => `<details class="pgd"${j === k ? ' open' : ''}><summary class="pgh"><span>${esc(pgW(j))}</span><span class="${i.s[j] ? 'ok' : i.s[j] == null ? '' : 'wt'}">${state(i.s[j], j)}<i aria-hidden="true">›</i></span></summary><div class="pgdb">${body(j)}</div></details>`).join('');
+    h += p.steps.map((s, j) => `<details class="pgd"${j === k ? ' open' : ''}><summary class="pgh"><span>${esc(pgW(j))}</span><span class="${(j === ASKS && rq ? !open.length : i.s[j]) ? 'ok' : i.s[j] == null ? '' : 'wt'}">${state(i.s[j], j)}<i aria-hidden="true">›</i></span></summary><div class="pgdb">${body(j)}</div></details>`).join('');
     VF.page(name, h, back);
     $('pbody').oninput = null; const at = $('pbody').querySelector('details[open]'); if (at && k > 1) at.scrollIntoView({block: 'start'});
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.pgo) return pgOpen(type + '|' + name);
+      if (b.dataset.pgq) return rfiAnswer(b.dataset.pgq, () => setTimeout(() => pgOne(type, name, ASKS, back), 0));
       if (b.dataset.pgrc) return pgRecipe(type, () => setTimeout(() => pgOne(type, name, RECS, back), 0)); };
   }
   // ---- The recipe of an item type: one layout for every type (user, 12/26/26, asked for "a clear and concise recipe for each construction item listing in the documents section";
@@ -477,7 +483,7 @@ const VDOC = (() => {
     VF.page('Parts', h, back);
     $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const here = () => setTimeout(() => pgParts(type, back), 0);
       if (b.dataset.pgpt) return pgPart(b.dataset.pgpt, here);
-      if (b.dataset.pgpa && typeof rfiLog === 'function') { RFQ = pp.miss[+b.dataset.pgpa].m.part; rfiLog(type, 1, here); } };      // the answer is filled out on the part's point of the RFI log; Back comes here
+      if (b.dataset.pgpa && typeof rfiAnswer === 'function') rfiAnswer(partKey(pp.miss[+b.dataset.pgpa].m.part), here); };      // the answer is typed on the one answer screen; Save and Back come here
   }
   function pgPart(key, back) {      // one part of the parts library, as its part sheet shows it: drawing, dimensions, how it is placed, what is simplified or not drawn, what is checked before filing, the diagrams that use it. Read-only; every line is the stored data
     const q = ((PJ() || {}).parts || {parts: {}}).parts[key]; if (!q) return; const lbl = t => `<p class="plbl">${esc(t)}</p>`, para = t => `<p class="pgnt pgpp">${esc(t)}</p>`;
