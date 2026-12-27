@@ -623,6 +623,7 @@ const VF = (() => {
     const whole = x => { const sh = d.getElementById('sheet'), at = sh && (sh.querySelector('.b') || sh.querySelector('.p')); if (!sh || !sh.classList.contains('open') || !at) return openDoc(x); const old = d.getElementById('vc-whole'); if (old) old.remove();
       const b = d.createElement('button'); b.type = 'button'; b.id = 'vc-whole'; b.className = 'vc-btn alt'; b.textContent = 'Whole sheet'; b.onclick = () => openDoc(x); at.prepend(b); };
     const tap = r => { const o = r.at >= 0 ? refsEl.children[r.at] : null; if (o && o.textContent === r.label) { o.click(); if (r.doc) whole(r.doc); } else if (r.doc) openDoc(r.doc); };
+    d._vcFull = label => { const r = rows.find(r => r.key === refCode(label).key); if (r && r.doc) { openDoc(r.doc); return true; } return false; };      // the row sheet's one button (12/27/26): the stored sheet or page
     d._vcRef = label => { const k = refCode(label).key, r = rows.find(r => r.key === k); if (r) tap(r); return !!r; };      // a row tag: the same as a tap on that reference's row
     const tags = () => { for (const b of d.querySelectorAll('#checks .rt button')) { const r = rows.find(r => r.key === refCode(b.dataset.l || '').key); if (r && (r.at >= 0 || r.doc)) b.disabled = false; } }; d._vcTags = tags;      // a tag the page has no part for opens the whole sheet once the stored documents have it
     const draw = () => { box.textContent = '';
@@ -641,6 +642,7 @@ const VF = (() => {
     for (const x of seen) { const k = docKey(x), r = rows.find(r => r.key === k); if (r) r.doc = r.doc || x; else rows.push({code: (x.t === 'spec' ? (x.book === 'sp' ? 'SP ' : 'Std Spec ') : x.t === 'std' ? 'Std Plan ' : '') + x.code, key: k, what: '', kind: refKind(x.code, x), at: -1, label: '', doc: x}); }
     if (seen.length) { draw(); tags(); }
   }
+  const refFull = (d, label) => !!(d._vcFull && d._vcFull(label));
   const refTap = (d, label, src) => { if (d._vcRef && d._vcRef(label)) return; const w = d.defaultView; if (src && w && w.CIDV && w.CIDV.source) w.CIDV.source(src); };
 
   // ---- diagrams built in the cloud (12/22/26): app-items/<key>.json and its viewer, added to the diagrams of the installed bundle. ----
@@ -757,7 +759,7 @@ const VF = (() => {
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
   return {dropPhoto: r => { add(r.day, r.item, r.stage, 'photo:' + r.id, ''); del('blobs', r.id).catch(() => {}); settle(r.day, r.item, r.stage); keep(); sync(); },      // a photo just added from the diary, taken back (Undo)
-    refTap, dayChecks, dayPut, pinch, pdfjs, unremove, saveWait, saveWaits, settle, noteOf: (d, item, s) => (R.cur[`${d}|${item}|${s}|note`] || {}).v || '', waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, cardRow, cardKey, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, allRqs: allRq, est, askBuild, newBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).some(x => x.status !== 'cancelled'), stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, asked, seenIn, lastShot, movePage, cardShots: (day, item, stage) => stagePhotos(day, item, stage).length, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+    refFull, refTap, dayChecks, dayPut, pinch, pdfjs, unremove, saveWait, saveWaits, settle, noteOf: (d, item, s) => (R.cur[`${d}|${item}|${s}|note`] || {}).v || '', waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, cardRow, cardKey, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, allRqs: allRq, est, askBuild, newBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).some(x => x.status !== 'cancelled'), stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, asked, seenIn, lastShot, movePage, cardShots: (day, item, stage) => stagePhotos(day, item, stage).length, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
 
 // ---- VLimit: the same text as engine/limits.js, which is the source (tests/limits_check.js keeps the two equal; change it there, then copy) ----
