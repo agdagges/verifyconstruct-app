@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="8482c0efdf3a">
+<meta name="vc-build" content="3fb1430e07b7">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -208,7 +208,9 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .vshut svg{width:42%;height:42%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.vshut:active{transform:scale(.97)}
 .vlab{font:600 25px/1 var(--display);letter-spacing:.02em}
 .vpend{background:none;border:1.5px solid var(--ink);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:600;font-size:15px;min-height:44px;cursor:pointer}.vpend[hidden]{display:none}
-#vmsg{margin:0;color:#b3261e;font-weight:600;text-align:center;font-size:15px}#vmsg:empty{display:none}
+#vmsg{margin:0;color:#b3261e;font-weight:600;text-align:center;font-size:15px}#vmsg:empty{display:none}#vmsg.ok{color:var(--ink);font-weight:500}#vmsg.ok .lnk{padding:6px 4px;font-size:15px}
+.wst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:none}.wsb{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 8px 12px;min-height:150px;box-sizing:border-box;cursor:pointer;font:inherit;text-align:center;-webkit-tap-highlight-color:transparent}.wsb.on{border:2px solid var(--ok)}
+.wsb .sth{width:100%;height:84px;border:0;background:none}.wsb .sth img{max-width:100%;max-height:84px;object-fit:contain}.wsb b{font-size:16.5px;font-weight:600}.wsb small{font-size:13.5px;color:var(--muted);line-height:1.25}.grw .sth{width:64px;height:68px}.grw .use{margin-left:auto;font-style:normal;font-weight:600;color:var(--ok);padding-left:8px}
 .vtwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:none}.vtwo[hidden]{display:none}
 .vbtn,.vact{display:flex;align-items:center;justify-content:center;gap:9px;min-height:60px;box-sizing:border-box;border-radius:12px;font-weight:600;font-size:17px;cursor:pointer;padding:0 10px;text-align:center;-webkit-tap-highlight-color:transparent}
 .vbtn{background:var(--card);color:var(--ink);border:1.5px solid var(--ink)}.vact{background:var(--btn);color:#fff;border:0;width:100%}.vbtn.sm{min-height:50px;font-size:15.5px}
@@ -611,7 +613,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=8e8ed09bd904"></script>
-<script src="field.js?v=3d14a6787ea6"></script>
+<script src="field.js?v=860a8c56989e"></script>
 <script src="diary.js?v=a5030f9f1655"></script>
 <script src="docs.js?v=a6b3c1fd3858"></script>
 <script>
@@ -1550,7 +1552,7 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
 #vc-bz>*{display:block;width:100%;height:auto;max-height:100%;border-radius:0;transform-origin:50% 50%;will-change:transform;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#vc-bv{justify-content:center;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#vc-bv[hidden]{display:none}
 .vc-focus .row.vc-obs{display:flex}.vc-focus .mh.vc-fold{cursor:default;pointer-events:none}.vc-focus .mh.vc-fold::after{content:""}.vc-focus .vc-cb{width:28px;height:28px;margin-top:6px}@media (max-width:520px){.card.vw .leg{padding-left:12px;padding-right:12px}}@media (prefers-color-scheme:dark){.row .sy svg *{stroke:#8fbcf0}}`;
   css.textContent += `#vc-psw{flex:none;width:auto;height:44px;display:flex;align-items:center;gap:7px;border:0;background:none;padding:0 0 0 4px;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer}#vc-psw[hidden]{display:none}
-#vc-psw svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}body:not(.vc-focus) #vc-psw{display:none}#photo{display:none!important}
+#vc-psw svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.vc-focus .nav .t.vc-stl{cursor:pointer}.vc-focus .nav .t.vc-stl::after{content:" \\25BE";color:var(--mut)}body:not(.vc-focus) .vc-sn{display:none}.vc-sn{flex:none;align-self:center;display:inline-flex;color:#d9661a}.vc-sn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}@media (prefers-color-scheme:dark){.vc-sn{color:#f08a3c}}body:not(.vc-focus) #vc-psw{display:none}#photo{display:none!important}
 #vc-psw i{display:block;flex:none;width:46px;height:28px;border-radius:14px;background:#7b8794;position:relative}#vc-psw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .12s}
 #vc-psw[aria-checked="true"] i{background:#2a6ab5}#vc-psw[aria-checked="true"] i::after{left:21px}
 .vcg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.vcg .vpi{height:auto;aspect-ratio:1;min-height:0;min-width:0}.vcg .vpi img{object-fit:cover}
@@ -1585,6 +1587,11 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
     sw.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 15.5l-4.6-4.6a1.4 1.4 0 0 0-2 0L6.5 19"/></svg><span>Photos</span><i></i>';
     const show = () => sw.setAttribute('aria-checked', !!PREF.get('photos', true)); show(); nav.appendChild(sw);
     sw.onclick = () => { PREF.set('photos', !PREF.get('photos', true)); show(); VF.photoCard(d, now(), it.key, FOC ? CARD : null); }; }
+  // The stage line (12/27/26): on a stage sheet that holds field photos the stage name is a button, "Stage 4 of 7 · ... ▾". A tap opens "Change stage" (VF.movePage), which moves the card's photos
+  // to the stage the inspector picks; it took the place of "Correct" and "Change" on the photo's result sheet. In the full diagram, and on a card without photos, the name is plain text.
+  const tl = nav && nav.querySelector('.t');
+  if (tl && VF.on()) { const mine = () => FOC && CARD && CARD.item === it.key && CARD.stage === now() && VF.cardShots(CARD.day, it.key, now()) > 0, go = () => { if (mine()) VF.movePage(CARD.day, it.key, now()); };
+    tl.onclick = go; tl.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && mine()) { e.preventDefault(); go(); } }; tl._mine = mine; }
   let VQ = () => {}, PAST = '';      // the quantity from verified rows of the stage on screen, and the earlier day its stage sheet belongs to (both set by apply)
   // The drawing on the whole screen (12/25/26): the button in its corner, or a tap on it, shows the drawing the page makes for its own enlarged view, here with two fingers to zoom (to 6 times),
   // one finger to move it and two quick taps (VF.pinch, as on a field photo). The views are under it in the full diagram; a stage sheet has its section only. A 3D view is shown at the angle it has.
@@ -1644,6 +1651,10 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
     };
     const MR = mrows.length && !mrows[0].dataset.vr ? dimRows(d, box, mrows, mIdx, nx) : mrows; MR.forEach(el => el.dataset.vx !== undefined ? deco(el, {x: el.dataset.vx}, true) : deco(el, {k: +el.dataset.vk}, true));
     orows.forEach((el, i) => { el.classList.add('vc-obs'); deco(el, {k: oIdx[i]}, false); });
+    // Seen in a field photo (12/27/26): a small camera on an Observe row that the match saw done in a photo of this card. It never ticks the box: the card is checked only by the inspector's own ticks.
+    { const sn = FOC && CARD && CARD.item === it.key && CARD.stage === s && VF.on() ? VF.seenIn(CARD.day, it.key, s) : new Set();
+      orows.forEach((el, i) => { const on = sn.has(oIdx[i]), old = el.querySelector('.vc-sn'); if (on && !old) { const m = d.createElement('span'); m.className = 'vc-sn'; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Seen in a field photo'); m.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.2"/></svg>'; el.insertBefore(m, el.querySelector('.vc-cb')); } else if (!on && old) old.remove(); });
+      const t = nav && nav.querySelector('.t'); if (t && t._mine) { const on = t._mine(); t.classList.toggle('vc-stl', on); if (on) { t.setAttribute('role', 'button'); t.tabIndex = 0; t.setAttribute('aria-label', `Stage ${s + 1} of ${w.B.stages.length}, ${stage.name || ''}. Change stage`); } else { t.removeAttribute('role'); t.removeAttribute('tabindex'); t.removeAttribute('aria-label'); } } }
     function head() { const on = l => l.filter(r => (r.querySelector('.vc-cb') || {}).checked).length, mH = [...box.children].find(e => e.classList.contains('mh') && e.textContent.startsWith('Measure'));      // the counts are the stage sheet's; the full diagram is only read
       if (mH && MR.length) mH.textContent = FOC ? `Measure · ${on(MR)} of ${MR.length} checked` : 'Measure'; if (obsH) obsH.textContent = FOC ? `Observe and witness · ${on(orows)} of ${orows.length} checked` : 'Observe and witness'; }
     if (obsH) { obsH.classList.add('vc-fold'); obsH.classList.toggle('vc-open', obsOpen); obsH.setAttribute('role', 'button'); obsH.tabIndex = 0; head();
@@ -1798,7 +1809,7 @@ let TRK = null;
 const liveOK = () => 'geolocation' in navigator && (ENC || /[?&]live\b/.test(location.search));      // the Claude page is not given positions
 const lvStrips = f => document.querySelectorAll('.lvstrip').forEach(f);
 const lvFresh = () => LV.id !== null && !!(LV.r && LV.r.primary) && Date.now() - LV.at < 6000;
-const vsay = t => { $('vmsg').textContent = t || ''; fitVerify(); };
+const vsay = t => { ADDED = null; $('vmsg').className = ''; $('vmsg').textContent = t || ''; fitVerify(); };
 function lvWake() { if (LV.id === null || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return; navigator.wakeLock.request('screen').then(l => { LV.lock = l; }).catch(() => {}); }
 function lvShow(sta, off, where, acc, also) { $('lvsta').textContent = sta; $('lvoff').textContent = off; $('lvwhere').textContent = where; $('lvacc').textContent = acc; $('lvalso').textContent = also; }
 function lvFix(p) {
@@ -2087,7 +2098,7 @@ function mbMatch(s, it, m) {
     `<div class="vtwo"><button type="button" class="vbtn" id="mbchg" aria-expanded="false" aria-controls="mbalt">Change</button><button type="button" class="vact" data-open="${esc(it.key)}" data-stage="${m.stage - 1}">Correct</button></div>` +
     `<div id="mbalt" hidden>${m.evidence ? `<p class="ev">${esc(m.evidence)}</p>` : ''}${chooser([it, ...c.cands.filter(i => i.key !== it.key)], m, !c.all)}</div>`);
 }
-function mbPick(s, it, msg) { mbShow(shotTop(s, 1) + `<span class="mt">${esc(it.title)}</span>` + (msg ? `<span class="vst">${esc(msg)}</span>` : '') + shotAt(s) + stageList([it], null, 1)); }
+function mbPick(s, it, msg, other) { mbShow(shotTop(s, 1) + (other ? otherRow(other.it, other.stage) : '') + `<span class="mt">${esc(it.title)}</span>` + (msg ? `<span class="vst">${esc(msg)}</span>` : '') + shotAt(s) + stageList([it], null, 1)); if (other) s3Fill($('matchbox')); }      // other = the item the photo shows when it is not the one picked in the camera
 // A photo with no diagram to go on (the item pinned in the camera has none, or the match found none): a diagram is built only when the inspector taps
 // "Build diagram" (user, 12/23/26: "The photo doesn't automatically start the build right? I would want this to be clicked on by the inspector"). Until then
 // the photo is kept on the phone with the photos that wait (hold: 1; the line on Verify counts it), and can be put on another item, typed, or removed.
@@ -2111,11 +2122,12 @@ async function mbBuild(s) {      // only for an item with no diagram (user, 12/2
   mbShow(shotTop(s, np > 1) + (p ? `<span class="mt">${esc(p.name)}</span><span class="vwh">${esc(p.sta)}</span>${run.length ? '<span class="vst">Its diagram is being built</span>' : ''}` + shotAt(s) + `<div class="vtwo"><button type="button" class="vbtn" id="mbchg" aria-expanded="false" aria-controls="mbalt">Change</button>${go || '<button type="button" class="vact" id="mbdone">Done</button>'}</div><div id="mbalt" hidden>${chooser(c.cands, null, !c.all)}</div>`
     : `<span class="vst">No match among the diagrams here</span>` + shotAt(s) + go + chooser(c.cands, null, !c.all)) + drop);
 }
-async function askMatch(s, cands, all) {      // {m, model} from the stage match service, {err} when it refuses, {off} when it cannot be reached
+let MV2 = false; try { MV2 = localStorage.getItem('vc-mv') === '2'; } catch (e) {}      // the service has answered as version 2: a picked item may be sent with the items around it (12/27/26)
+async function askMatch(s, cands, all, pin) {      // {m, model} from the stage match service, {err} when it refuses, {off} when it cannot be reached; pin = the key of the item picked in the camera
   if (navigator.onLine === false) return {off: true};
-  const payload = {image: (s.raw || s.url).split(',')[1], where: s.where, candidates: cands.slice(0, 8).map(i => ({key: i.key, title: i.title, loc: i.loc.join(' · '), look: i.look || '',
-    stages: i.stages.map((n, k) => ({name: n, checks: all ? [] : ((i.checks || [])[k] || []).map(c => c[1])}))}))};
+  const payload = {image: (s.raw || s.url).split(',')[1], where: s.where, candidates: cands.slice(0, 8).map(i => VF.asked(i, all, pin === i.key))};      // with the stage last photographed, each stage's look and the inspector's corrections (field.js, asked)
   try { const r = await fetch(MATCH_URL, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-VC-Code': APPCODE}, body: JSON.stringify(payload)}), j = await r.json().catch(() => ({}));
+    if (r.ok && j.v >= 2 && !MV2) { MV2 = true; try { localStorage.setItem('vc-mv', '2'); } catch (e) {} }
     return r.ok ? {m: j.match, model: j.model} : {err: j.error || `The match service answered ${r.status}.`}; }
   catch (e) { return {off: true}; }
 }
@@ -2173,11 +2185,12 @@ async function matchSet(l, my, shown, lim) {
   if (!MATCH_URL) { MB = null; TRAY = TRAY.filter(p => !l.includes(p)); trLim(null); SHOT = asSet(l, {lim}); return mbChoose(SHOT, ''); }
   let n = 0; const say = () => { if (shown()) { const e = $('trsay'); if (e) e.textContent = l.length > 1 ? `Finding the item · ${n} of ${l.length}` : 'Finding the item'; } }; if (shown()) mbShow(shotsOf(l) + `<span class="vst"><span class="spin" aria-hidden="true"></span><span id="trsay"></span></span>`); say();
   const todo = l.slice(), one = async () => { for (let p; (p = todo.shift());) { const pit = p.pit = diaOf(p.pick);      // the item pinned in the camera: only its stage is asked; with no diagram yet nothing is
-    if (p.pick && !pit) p.a = {none: true}; else { const c = pit ? {cands: [pit], all: false} : candsOf(p.ll); p.a = await askMatch(p, c.cands, c.all); p.seen = pit ? null : seenOf(c); } n++; say(); } };
+    if (p.pick && !pit) p.a = {none: true}; else { const nr = pit && MV2 ? candsOf(p.ll) : null, c = pit ? {cands: [pit, ...(nr && !nr.all ? nr.cands.filter(i => i !== pit).slice(0, 5) : [])], all: false} : candsOf(p.ll); p.a = await askMatch(p, c.cands, c.all, pit ? pit.key : ''); p.seen = pit ? null : seenOf(c); } n++; say(); } };
   await Promise.all([one(), one(), one()]);
   const G = new Map(), put = (k, kind, p, x) => { const g = G.get(k) || {kind, l: [], w: 0, ...x}; g.l.push(p); G.set(k, g); return g; }, wt = {high: 3, medium: 2, low: 1};
   for (const p of l) { const {a, pit} = p, m = p.m = a.m || null, it = m && m.item_key && ITEMS.find(i => i.key === m.item_key), w = m && wt[m.confidence] || 1;
     if (a.none) put('b|' + p.pick.t + p.pick.sta, 'build', p); else if (a.off) put('off', 'wait', p); else if (!m) put(pit ? 'e|' + pit.key : 'err', pit ? 'pick' : 'choose', p, {it: pit, msg: a.err || 'No answer from the match service'});
+    else if (pit && it && it !== pit && m.stage >= 1 && m.stage <= it.stages.length) put('o|' + pit.key + '|' + it.key + '|' + m.stage, 'pick', p, {it: pit, msg: 'Pick the stage', other: {it, stage: m.stage}});      // the photo shows another item than the one picked: offered, never filed by itself
     else if (pit && (it !== pit || !m.stage)) put('e|' + pit.key, 'pick', p, {it: pit, msg: 'Pick the stage'}); else if (!it || !m.stage || m.stage > it.stages.length) put('none', 'build', p); else put(it.key + '|' + m.stage, 'match', p, {it, stage: m.stage}).w += w; }
   const ms = [...G.values()].filter(g => g.kind === 'match').sort((x, y) => y.w - x.w || y.l.length - x.l.length), top = ms[0];
   for (const [k, g] of [...G]) { if (g === top || !top || !(g.kind === 'match' || g.kind === 'pick' && g.it === top.it)) continue;
@@ -2185,21 +2198,42 @@ async function matchSet(l, my, shown, lim) {
     for (const p of go) { p.m = {item_key: top.it.key, stage: top.stage, confidence: 'low', evidence: 'Put with the other photos of the same set. ' + ((p.m && p.m.evidence) || '')}; top.l.push(p); } }
   const out = [...G.values()].sort((x, y) => (y === top) - (x === top));
   const kept = []; for (const g of out) { const id = 'st-' + g.l[0].pend, best = g.l.slice().sort((x, y) => (wt[y.m && y.m.confidence] || 0) - (wt[x.m && x.m.confidence] || 0))[0].m, sk = g.l.find(p => stakeOf(p.m));
-    if (g.kind === 'match' && VF.on()) { const ok = []; for (const p of g.l) try { p.saved = litPhoto(await VF.savePhoto(p.url, g.it.key, g.stage - 1, p.m, p.where, p.taken, p.at, p.head)); ok.push(p); } catch (e) { kept.push(p); } await settled(ok); }      // one the phone could not store stays on the sheet of photos not matched yet
+    if (g.kind === 'match' && VF.on()) { const ok = []; for (const p of g.l) try { p.saved = litPhoto(await VF.savePhoto(p.url, g.it.key, g.stage - 1, p.m, p.where, p.taken, p.at, p.head)); ok.push(p); } catch (e) { kept.push(p); } await settled(ok); g.had = ok.length > 0 && VF.cardShots(ok[0].saved.day, g.it.key, g.stage - 1) > ok.length; }      // had: the card already held photos of that day; one the phone could not store stays on the sheet of photos not matched yet
     else if (VF.on()) for (const p of g.l) try { p.set = id; if (p === g.l[0] && g === (top || out[0])) p.lim = lim; await VF.pendDel(p.pend); await VF.pendAdd({...pendOf(p), m: p.m, ...(g.kind === 'wait' || !p.m && g.kind !== 'build' ? {} : {hold: 1, ...(g.kind === 'pick' ? {nost: 1} : {})})}); } catch (e) {}
     g.s = asSet(g.l, {lim: g === (top || out[0]) ? lim : null, m: best && {...best, stake: sk ? sk.m.stake : null}}); for (const p of g.l) { delete p.a; delete p.pit; } }
   TRAY = TRAY.filter(p => !l.includes(p) || kept.includes(p)); if (!TRAY.length) trLim(null); pendPaint(); drawWork();
   if (!shown()) { for (const g of out) if (g.s.saved) noteLim(g.it.key, g.stage - 1, g.s.lim); return; }
-  MB = null; if (out.length === 1) return setOpen(out[0]); SET = out; setShow();
+  MB = null; if (out.length === 1) return setOpen(out[0]); for (const g of out) if (direct(g)) g.done = true; SET = out; setShow();      // a sure match is on its card: nothing to answer on its row
 }
 function near(p, it) { if (!p.ll || !GPS) return true; const r = GPS.station(p.ll[0], p.ll[1]); return !offItem(it, r); }
-function setOpen(g) { const s = SHOT = g.s; if (g.kind === 'match') mbMatch(s, g.it, s.m); else if (g.kind === 'pick') mbPick(s, g.it, g.msg); else if (g.kind === 'build') mbBuild(s); else if (g.kind === 'wait') mbWait(s); else mbChoose(s, g.msg); }
+// ---- From the photo to its stage sheet (user, 12/27/26: "The point is an Inspector can easily verify the construction item with no friction"; "The app only needs to do this stage matching when
+// the field photo is taken. Proceed with the implementing the proposed design"). The stage is matched only from the photo, after the shutter: nothing about the stage shows in the camera.
+// A sure match opens the stage sheet of its card by itself (no result sheet, no "Correct"); the stage is changed on the sheet's own stage line. Further photos of a card that already
+// has photos of that day join it and Verify stays, with one line "Added to ... · Change". An unsure match asks "Which stage?" with the two stage pictures, best first, and "Other stage".
+// A photo that shows another item than the one picked in the camera offers that item with "Use". A stake read in the photo keeps the result sheet, which has its Begin and End. ----
+const direct = g => g.kind === 'match' && VF.on() && !!g.s.saved && (g.s.m.confidence || 'low') === 'high' && !stakeOf(g.s.m);
+let ADDED = null;
+function goCard(g) { const s = g.s, w = s.saved; if (s.lim) { noteLim(g.it.key, g.stage - 1, s.lim); s.lim = null; } setDone(s); mbClose(); if (SET) return;
+  if (!g.had) return openCard(w.day, w.item, w.stage);
+  ADDED = g; const e = $('vmsg'); e.className = 'ok'; e.innerHTML = `<span>Added to ${esc(g.it.title)} · Stage ${g.stage}</span> <button type="button" class="lnk" id="vchg">Change</button>`; fitVerify(); }
+function mbWhich(s, it, m) {
+  const c = candsOf(s.ll), ok = (x, a) => x && a.stage >= 1 && a.stage <= x.stages.length, al = m.alternatives || [], a2 = al.find(a => a.item_key === it.key && ok(it, a) && a.stage !== m.stage), n2 = a2 ? a2.stage : m.stage < it.stages.length ? m.stage + 1 : m.stage - 1, sk = stakeOf(m);
+  const oth = al.map(a => ({a, it: ITEMS.find(i => i.key === a.item_key)})).find(x => x.it && x.it !== it && ok(x.it, x.a));
+  const tile = (n, on) => `<button type="button" class="wsb${on ? ' on' : ''}" data-open="${esc(it.key)}" data-stage="${n - 1}"><span class="sth" data-s3="${esc(it.key)}|${n - 1}"></span><b>Stage ${n}</b><small>${esc(it.stages[n - 1] || '')}</small></button>`;
+  mbShow(shotTop(s, 1) + `<span class="mt">${esc(it.title)}</span><span class="vst">Which stage?</span>` + shotAt(s) + `<div class="wst">${tile(m.stage, true)}${n2 >= 1 ? tile(n2, false) : ''}</div>` +
+    (sk ? `<div class="vstk"><span>Stake reads ${esc(sk)}</span><button type="button" class="btn alt sm" data-stk="b" aria-pressed="false">Begin</button><button type="button" class="btn alt sm" data-stk="e" aria-pressed="false">End</button></div>` : '') + (oth ? otherRow(oth.it, oth.a.stage) : '') +
+    `<button type="button" class="vbtn sm" id="mbchg" aria-expanded="false" aria-controls="mbalt">Other stage</button><div id="mbalt" hidden>${chooser([it, ...c.cands.filter(i => i.key !== it.key)], m, !c.all)}</div>`);
+  s3Fill($('matchbox'));
+}
+const otherRow = (it, n) => `<span class="vst">Looks like another item</span><button type="button" class="grw" data-open="${esc(it.key)}" data-stage="${n - 1}"><span class="sth" data-s3="${esc(it.key)}|${n - 1}"></span><span><b>${esc(it.title)}</b><small>Stage ${n} · ${esc(it.stages[n - 1] || '')}</small></span><em class="use">Use</em></button>`;
+function setOpen(g) { const s = SHOT = g.s; if (g.kind === 'match') { if (direct(g) && !SET) return goCard(g); if ((s.m.confidence || 'low') === 'high') mbMatch(s, g.it, s.m); else mbWhich(s, g.it, s.m); } else if (g.kind === 'pick') mbPick(s, g.it, g.msg, g.other); else if (g.kind === 'build') mbBuild(s); else if (g.kind === 'wait') mbWait(s); else mbChoose(s, g.msg); }
 function setShow() {      // the photos of one set show more than one item or stage: a row for each
   mbShow(SET.map((g, i) => `<button type="button" class="grw${g.done ? ' ok' : ''}" data-gr="${i}"${g.done ? ' disabled' : ''}><img alt="" src="${g.s.url}"><span><b>${esc(g.kind === 'match' || g.kind === 'pick' ? g.it.title : g.kind === 'wait' ? 'Waiting for signal' : g.s.pick ? g.s.pick.name : g.kind === 'choose' ? 'Choose the item' : 'No match among the diagrams here')}</b><small>${[g.kind === 'match' ? `Stage ${g.stage} · ${esc(g.it.stages[g.stage - 1] || '')}` : g.kind === 'pick' ? 'Pick the stage' : '', plural(setOf(g.s).length, 'photo')].filter(Boolean).join(' · ')}${g.done ? ' · ✓' : ''}</small></span></button>`).join('') + `<button type="button" class="vact" id="mbdone">Done</button>`);
 }
 const setDone = s => { const g = SET && SET.find(x => x.s === s); if (g) g.done = true; };
 $('cam').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const to = CAMTO, g = to ? camRead() : null; if (!to) TRAYON = true; camClose(true); if (to) to.done(f, null, g); else trayAdd([f], true, null); });
 $('vshx').addEventListener('click', mbClose);
+$('vmsg').addEventListener('click', e => { if (!e.target.closest('#vchg') || !ADDED) return; const g = ADDED; vsay(''); SHOT = g.s; mbMatch(g.s, g.it, g.s.m); const a = $('mbalt'); if (a) { a.hidden = false; $('mbchg').setAttribute('aria-expanded', 'true'); } });      // the photo that joined its card: its sheet, with the other stages and items open
 $('matchbox').addEventListener('click', async e => {      // picking a stage saves the photo with it, or moves it there if the match had put it elsewhere
   const chg = e.target.closest('#mbchg'); if (chg) { const a = $('mbalt'); a.hidden = !a.hidden; chg.setAttribute('aria-expanded', !a.hidden); if (!a.hidden) a.scrollIntoView({block: 'nearest'}); return; }
   if (e.target.closest('#mbdone')) return mbClose();
