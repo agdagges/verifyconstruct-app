@@ -614,28 +614,34 @@ const VF = (() => {
   const bidRows = b => { b = String(b || '').trim(); return !b || /^none$/i.test(b) ? [] : b.split(/\s+·\s+(?=\d+[A-Z]?\s+[^·]*?\([A-Z]{1,5}\)(?:,\s*F)?(?:\s+·|$))/).map(p => { const m = /^(\d+[A-Z]?)\s+(.*?)\s*\(([A-Z]{1,5})\)(,\s*F)?\s*(?:·\s*([\s\S]*))?$/.exec(p); return m ? {n: m[1], name: m[2], unit: m[3] + (m[4] ? ' (F)' : ''), more: (m[5] || '').trim()} : {text: p}; }); };      // (F) = final pay item
   const docKey = x => x.t === 'spec' ? 'spec:' + (x.book === 'sp' ? 'sp' : 'ss') + x.code : x.t === 'std' ? 'std:' + x.code : 'plan:' + x.code;
   async function refButtons(d, refsEl, item, stage) {
-    if (!refsEl) return; let box = d.getElementById('vc-sheets'); if (!box) { box = d.createElement('div'); box.id = 'vc-sheets'; box.className = 'vc-ref'; refsEl.after(box); }
-    const bidEl = d.getElementById('bids'), bid = bidEl ? bidEl.textContent.trim() : '', sig = stage + '|' + refsEl.textContent + '|' + bid; if (box.dataset.sig === sig) return; box.dataset.sig = sig;
+    // A page made since 12/27/26 shows each requirement's source on its own row ("Show references"), so the list here is only the bid items, always shown; `rows` is still made,
+    // for the taps on the row tags (refTap). A page made before keeps the three groups under the References fold.
+    const only = !!(d.defaultView && d.defaultView.CIDV && d.defaultView.CIDV.refs);
+    if (!refsEl) return; let box = d.getElementById('vc-sheets'); if (!box) { box = d.createElement('div'); box.id = 'vc-sheets'; box.className = only ? 'vc-bid' : 'vc-ref'; refsEl.after(box); }
+    const bidEl = d.getElementById('bids'), bid = bidEl ? bidEl.textContent.trim() : '', sig = stage + '|' + refsEl.textContent + '|' + bid; if (box.dataset.sig === sig) { if (d._vcTags) d._vcTags(); return; } box.dataset.sig = sig;
     const rows = []; [...refsEl.children].forEach((el, i) => { const c = refCode(el.textContent); if (rows.some(r => r.key === c.key)) return; rows.push({...c, kind: refKind(el.textContent), at: el.tagName === 'BUTTON' ? i : -1, label: el.textContent}); });
     const whole = x => { const sh = d.getElementById('sheet'), at = sh && (sh.querySelector('.b') || sh.querySelector('.p')); if (!sh || !sh.classList.contains('open') || !at) return openDoc(x); const old = d.getElementById('vc-whole'); if (old) old.remove();
       const b = d.createElement('button'); b.type = 'button'; b.id = 'vc-whole'; b.className = 'vc-btn alt'; b.textContent = 'Whole sheet'; b.onclick = () => openDoc(x); at.prepend(b); };
     const tap = r => { const o = r.at >= 0 ? refsEl.children[r.at] : null; if (o && o.textContent === r.label) { o.click(); if (r.doc) whole(r.doc); } else if (r.doc) openDoc(r.doc); };
+    d._vcRef = label => { const k = refCode(label).key, r = rows.find(r => r.key === k); if (r) tap(r); return !!r; };      // a row tag: the same as a tap on that reference's row
+    const tags = () => { for (const b of d.querySelectorAll('#checks .rt button')) { const r = rows.find(r => r.key === refCode(b.dataset.l || '').key); if (r && (r.at >= 0 || r.doc)) b.disabled = false; } }; d._vcTags = tags;      // a tag the page has no part for opens the whole sheet once the stored documents have it
     const draw = () => { box.textContent = '';
-      for (const [k, name] of [['p', 'Plan views'], ['s', 'Section views'], ['t', 'Requirement text']]) { const l = rows.filter(r => r.kind === k); if (!l.length) continue;
+      for (const [k, name] of only ? [] : [['p', 'Plan views'], ['s', 'Section views'], ['t', 'Requirement text']]) { const l = rows.filter(r => r.kind === k); if (!l.length) continue;
         const h = d.createElement('div'); h.className = 'vc-shl'; h.textContent = name; box.appendChild(h);
         for (const r of l) { const go = r.at >= 0 || r.doc, e = d.createElement(go ? 'button' : 'div'); e.className = 'vc-rr'; if (go) { e.type = 'button'; e.onclick = () => tap(r); }
           if (r.code) { const c = d.createElement('b'); c.textContent = r.code; e.appendChild(c); } const w = d.createElement('span'); w.textContent = r.what; e.appendChild(w); if (go) { const a = d.createElement('i'); a.textContent = '›'; a.setAttribute('aria-hidden', 'true'); e.appendChild(a); } box.appendChild(e); } }
       const m = /^(\d+[A-Z]?)\s+(.*?)\s*\(([A-Z]{1,4})\)\s*(?:·\s*([\s\S]*))?$/.exec(bid);      // "295 Concrete (Ditch Lining) (CY) · measured: ... · 53.0 CY (b, see RFI)"
-      const br = bidRows(bid); if (br.length) { const h = d.createElement('div'); h.className = 'vc-shl'; h.textContent = 'Bid item' + (br.length > 1 ? 's' : ''); box.appendChild(h); }
+      const br = bidRows(bid); if (br.length) { const h = d.createElement('div'); h.className = only ? 'mh' : 'vc-shl'; h.textContent = 'Bid item' + (br.length > 1 ? 's' : ''); box.appendChild(h); }
       for (const q of br) { if (q.text) { const x = d.createElement('div'); x.className = 'vc-rd'; x.textContent = q.text; box.appendChild(x); continue; }
         const e = d.createElement(q.more ? 'button' : 'div'); e.className = 'vc-rr'; const c = d.createElement('b'); c.textContent = q.n; const w = d.createElement('span'); w.textContent = q.name + ' · ' + q.unit; e.append(c, w); box.appendChild(e);
         if (q.more) { e.type = 'button'; e.setAttribute('aria-expanded', 'false'); const a = d.createElement('i'); a.textContent = '›'; a.setAttribute('aria-hidden', 'true'); e.appendChild(a); const x = d.createElement('div'); x.className = 'vc-rd'; x.textContent = q.more; x.hidden = true; box.appendChild(x);
           e.onclick = () => { x.hidden = !x.hidden; e.setAttribute('aria-expanded', !x.hidden); a.textContent = x.hidden ? '›' : '⌄'; }; } } };
-    draw(); if (!on()) return; try { await sheets(); } catch (e) { return; } if (box.dataset.sig !== sig) return;
+    draw(); tags(); if (!on()) return; try { await sheets(); } catch (e) { return; } if (box.dataset.sig !== sig) return;
     const seen = []; for (const r of (item.refs || [])[stage] || []) for (const x of find(r)) if (!seen.includes(x)) seen.push(x);
     for (const x of seen) { const k = docKey(x), r = rows.find(r => r.key === k); if (r) r.doc = r.doc || x; else rows.push({code: (x.t === 'spec' ? (x.book === 'sp' ? 'SP ' : 'Std Spec ') : x.t === 'std' ? 'Std Plan ' : '') + x.code, key: k, what: '', kind: refKind(x.code, x), at: -1, label: '', doc: x}); }
-    if (seen.length) draw();
+    if (seen.length) { draw(); tags(); }
   }
+  const refTap = (d, label, src) => { if (d._vcRef && d._vcRef(label)) return; const w = d.defaultView; if (src && w && w.CIDV && w.CIDV.source) w.CIDV.source(src); };
 
   // ---- diagrams built in the cloud (12/22/26): app-items/<key>.json and its viewer, added to the diagrams of the installed bundle. ----
   // The newer of the two copies is shown. Diagrams are not reviewed by the user (12/23/26): a revision is asked for in chat.
@@ -751,7 +757,7 @@ const VF = (() => {
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
   return {dropPhoto: r => { add(r.day, r.item, r.stage, 'photo:' + r.id, ''); del('blobs', r.id).catch(() => {}); settle(r.day, r.item, r.stage); keep(); sync(); },      // a photo just added from the diary, taken back (Undo)
-    dayChecks, dayPut, pinch, pdfjs, unremove, saveWait, saveWaits, settle, noteOf: (d, item, s) => (R.cur[`${d}|${item}|${s}|note`] || {}).v || '', waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, cardRow, cardKey, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, newBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).some(x => x.status !== 'cancelled'), stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, asked, seenIn, lastShot, movePage, cardShots: (day, item, stage) => stagePhotos(day, item, stage).length, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+    refTap, dayChecks, dayPut, pinch, pdfjs, unremove, saveWait, saveWaits, settle, noteOf: (d, item, s) => (R.cur[`${d}|${item}|${s}|note`] || {}).v || '', waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, cardRow, cardKey, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, est, askBuild, newBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).some(x => x.status !== 'cancelled'), stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, asked, seenIn, lastShot, movePage, cardShots: (day, item, stage) => stagePhotos(day, item, stage).length, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
 
 // ---- VLimit: the same text as engine/limits.js, which is the source (tests/limits_check.js keeps the two equal; change it there, then copy) ----

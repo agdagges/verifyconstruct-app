@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="1ff3d8d7f7e8">
+<meta name="vc-build" content="52664208b996">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -613,7 +613,7 @@ body.viewing #view{display:flex}
 </div></div>
 
 <script src="gps_station.js?v=8e8ed09bd904"></script>
-<script src="field.js?v=2b06903d45d5"></script>
+<script src="field.js?v=ad07a0b4c7cd"></script>
 <script src="diary.js?v=a5030f9f1655"></script>
 <script src="docs.js?v=8e50a255eba6"></script>
 <script>
@@ -1555,7 +1555,7 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
 #vc-big{position:fixed;inset:0;z-index:50;background:var(--bg,#fff);display:flex;flex-direction:column}#vc-big[hidden]{display:none}#vc-big .bh{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px}
 #vc-bx{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:9px;background:none;font:inherit;font-size:18px;color:inherit;cursor:pointer}#vc-bz{flex:1;min-height:0;display:flex;align-items:center;overflow:hidden;touch-action:pan-y;background:#fff}
 #vc-bz>*{display:block;width:100%;height:auto;max-height:100%;border-radius:0;transform-origin:50% 50%;will-change:transform;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#vc-bv{justify-content:center;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}#vc-bv[hidden]{display:none}
-.vc-focus .row.vc-obs{display:flex}.vc-focus .mh.vc-fold{cursor:default;pointer-events:none}.vc-focus .mh.vc-fold::after{content:""}.vc-focus .vc-cb{width:28px;height:28px;margin-top:6px}@media (max-width:520px){.card.vw .leg{padding-left:12px;padding-right:12px}}@media (prefers-color-scheme:dark){.row .sy svg *{stroke:#8fbcf0}}`;
+.vc-focus .row.vc-obs{display:flex}.vc-focus .mh.vc-fold{cursor:default;pointer-events:none}.vc-focus .mh.vc-fold .rsw{pointer-events:auto}.mh.vc-fold .mt{flex:1;min-width:0}.vc-focus .mh.vc-fold::after{content:""}.vc-focus .vc-cb{width:28px;height:28px;margin-top:6px}@media (max-width:520px){.card.vw .leg{padding-left:12px;padding-right:12px}}@media (prefers-color-scheme:dark){.row .sy svg *{stroke:#8fbcf0}}`;
   css.textContent += `#vc-psw{flex:none;width:auto;height:44px;display:flex;align-items:center;gap:7px;border:0;background:none;padding:0 0 0 4px;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer}#vc-psw[hidden]{display:none}
 #vc-psw svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.vc-focus .nav .t.vc-stl{cursor:pointer}.vc-focus .nav .t.vc-stl::after{content:" \\25BE";color:var(--mut)}body:not(.vc-focus) .vc-sn{display:none}.vc-sn{flex:none;align-self:center;display:inline-flex;color:#d9661a}.vc-sn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}@media (prefers-color-scheme:dark){.vc-sn{color:#f08a3c}}body:not(.vc-focus) #vc-psw{display:none}#photo{display:none!important}
 #vc-psw i{display:block;flex:none;width:46px;height:28px;border-radius:14px;background:#7b8794;position:relative}#vc-psw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .12s}
@@ -1570,15 +1570,20 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
   // drawing's note line and "Tap the drawing to enlarge it." (a tap still enlarges), the bottom card (all RFI points, model checks, source sheets, legend text) and the footer.
   css.textContent += `header,#prev,#next,#vt,#vn,#hint,#more,#foot{display:none!important}.strip{padding-top:12px}
 #vc-card{padding-top:0;padding-bottom:0}#vc-card .vc-fold{border-top:0;margin:0}#vc-card textarea{display:none;margin-bottom:12px}#vc-card.vc-note-open textarea{display:block}
-.vc-gone,#reflist,#rfis{display:none!important}#vc-sheets .vc-shl{margin:12px 0 2px}#vc-sheets .vc-shl:first-child{margin-top:2px}.vc-rr{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:44px;padding:8px 0;margin:0;border:0;border-top:1px solid #eef0f3;border-radius:0;background:none;font:inherit;font-size:14.5px;line-height:1.35;color:inherit;text-align:left}button.vc-rr{cursor:pointer}.vc-rr b{flex:none;min-width:98px;font-weight:600}.vc-rr span{flex:1;min-width:0;color:#5d6b7a;overflow-wrap:anywhere}.vc-rr i{flex:none;font-style:normal;font-size:18px;color:#8a96a3}.vc-rd{font-size:13.5px;line-height:1.45;color:#5d6b7a;padding:0 0 10px}#vc-whole{margin:0 0 10px}
+.vc-gone,#reflist,#rfis{display:none!important}#vc-sheets .vc-shl{margin:12px 0 2px}#vc-sheets .vc-shl:first-child{margin-top:2px}.vc-rr{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:44px;padding:8px 0;margin:0;border:0;border-top:1px solid #eef0f3;border-radius:0;background:none;font:inherit;font-size:14.5px;line-height:1.35;color:inherit;text-align:left}button.vc-rr{cursor:pointer}.vc-rr b{flex:none;min-width:98px;font-weight:600}.vc-rr span{flex:1;min-width:0;color:#5d6b7a;overflow-wrap:anywhere}.vc-rr i{flex:none;font-style:normal;font-size:18px;color:#8a96a3}.vc-rd{font-size:13.5px;line-height:1.45;color:#5d6b7a;padding:0 0 10px}#vc-whole{margin:0 0 10px}#vc-sheets.vc-bid{display:block;padding:0}#vc-sheets.vc-bid .mh{margin:12px 0 2px}@media (prefers-color-scheme:dark){.rt b{background:#23364a}.rt button,.rt>span{color:#8fbcf0}}
 #vc-rfi .vcq{display:block;width:100%;min-height:44px;padding:9px 0;border:0;border-top:1px solid rgba(138,71,8,.22);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}#vc-rfi .vcq span{display:block}#vc-rfi .vcq em{display:block;margin-top:6px;font-style:normal;font-weight:600;color:var(--accent,#c55a11)}#vc-rfi details>div p{margin:0 0 8px}#vc-rfi details>div p:last-child{margin:0}.row>div>b:first-child{font-weight:700}`;
   css.textContent += `.vc-lim{font-size:13.5px;line-height:1.3;font-weight:600;margin-top:5px;min-height:0}.vc-lim:empty{display:none}.vc-lim.ok{color:#16324f}.vc-lim.no{color:#b3261e}.vc-lim.pl{color:#5d6b7a;font-weight:500}
 .vc-vq{border-top:1px solid #eef0f3;padding:10px 0 6px}.vc-vq .vqh,.vc-vq .vqs{font-size:13.5px;color:#5d6b7a;line-height:1.4}.vc-vq .vqn{font-size:24px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
 .vc-focus .row:not(.vc-on) .vc-lim{display:none}@media (prefers-color-scheme:dark){.vc-lim.ok{color:#8fbcf0}.vc-lim.no{color:var(--red)}.vc-lim.pl,.vc-vq .vqh,.vc-vq .vqs{color:var(--mut)}.vc-vq{border-top-color:var(--line)}}`;      // limits and the quantity from verified rows (12/25/26); the app's own colors, nothing green
   d.head.appendChild(css);
   const box = d.getElementById('checks'), cardEl = box.parentNode, lbls = [...cardEl.querySelectorAll('.lbl')], refs = d.getElementById('refs'), bids = d.getElementById('bids');
-  const rt = d.createElement('button'); rt.type = 'button'; rt.className = 'vc-fold'; rt.textContent = 'References';
-  if (lbls[0]) cardEl.insertBefore(rt, lbls[0]);
+  // Sources on the rows (user, 12/27/26: "putting a filter for showing references next to every field requirement"; "The reference section is not needed for these diagrams anymore
+  // if we just have the filter"; "Proceed with this full design proposal"): a page made since then (w.CIDV.refs) has the "Show references" switch on its Measure line and a tag under
+  // each row; the switch stays as the inspector left it (PREF rowrefs, off at first) and a tag opens what the row of the old References list opened (VF.refTap). The References
+  // fold is not made for such a page: under the requirements only the bid items are left (VF.refButtons). A page made before keeps the fold and the list.
+  const ROWREF = !!w.CIDV.refs, rt = d.createElement('button'); rt.type = 'button'; rt.className = 'vc-fold'; rt.textContent = 'References';
+  if (ROWREF) { w.CIDV.refs(!!PREF.get('rowrefs', false)); w.CIDV.onRefs = on => PREF.set('rowrefs', !!on); w.CIDV.onRef = (label, src) => VF.refTap(d, label, src); }
+  if (lbls[0] && !ROWREF) cardEl.insertBefore(rt, lbls[0]);
   for (const el of [...lbls, refs, bids]) if (el) el.classList.add('vc-gone');      // the diagram's own reference and bid item lines are drawn again as one list (VF.refButtons)
   rt.onclick = () => { const o = cardEl.classList.toggle('vc-refs-open'); rt.classList.toggle('vc-open', o); PREF.set('refs', o); }; if (PREF.get('refs', false)) { cardEl.classList.add('vc-refs-open'); rt.classList.add('vc-open'); }
   const extra = d.createElement('div'); extra.className = 'card'; extra.id = 'vc-card';
@@ -1661,7 +1666,8 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
       orows.forEach((el, i) => { const on = sn.has(oIdx[i]), old = el.querySelector('.vc-sn'); if (on && !old) { const m = d.createElement('span'); m.className = 'vc-sn'; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Seen in a field photo'); m.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.2"/></svg>'; el.insertBefore(m, el.querySelector('.vc-cb')); } else if (!on && old) old.remove(); });
       const t = nav && nav.querySelector('.t'); if (t && t._mine) { const on = t._mine(); t.classList.toggle('vc-stl', on); if (on) { t.setAttribute('role', 'button'); t.tabIndex = 0; t.setAttribute('aria-label', `Stage ${s + 1} of ${w.B.stages.length}, ${stage.name || ''}. Change stage`); } else { t.removeAttribute('role'); t.removeAttribute('tabindex'); t.removeAttribute('aria-label'); } } }
     function head() { const on = l => l.filter(r => (r.querySelector('.vc-cb') || {}).checked).length, mH = [...box.children].find(e => e.classList.contains('mh') && e.textContent.startsWith('Measure'));      // the counts are the stage sheet's; the full diagram is only read
-      if (mH && MR.length) mH.textContent = FOC ? `Measure · ${on(MR)} of ${MR.length} checked` : 'Measure'; if (obsH) obsH.textContent = FOC ? `Observe and witness · ${on(orows)} of ${orows.length} checked` : 'Observe and witness'; }
+      const put = (h, s) => { (h.querySelector(':scope > .mt') || h).textContent = s; };      // the heading's words; the "Show references" switch beside them stays (12/27/26)
+      if (mH && MR.length) put(mH, FOC ? `Measure · ${on(MR)} of ${MR.length} checked` : 'Measure'); if (obsH) put(obsH, FOC ? `Observe and witness · ${on(orows)} of ${orows.length} checked` : 'Observe and witness'); }
     if (obsH) { obsH.classList.add('vc-fold'); obsH.classList.toggle('vc-open', obsOpen); obsH.setAttribute('role', 'button'); obsH.tabIndex = 0; head();
       const tog = () => { obsOpen = !obsOpen; PREF.set('obs', obsOpen); box.classList.toggle('vc-obs-open', obsOpen); obsH.classList.toggle('vc-open', obsOpen); }; obsH.onclick = tog; obsH.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } }; }
     box.classList.toggle('vc-obs-open', obsOpen);
