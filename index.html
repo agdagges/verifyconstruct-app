@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="d8c7ac2d7570">
+<meta name="vc-build" content="c153df3fad63">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1789,10 +1789,10 @@ function lvPaint() {      // the one reading, shown on the Verify bar, the large
   lvItems(got && r.primary ? r : null); if (got && !stale) lvSec(r);
 }
 // Section at your station (user, 12/26/26, "Proceed with this recommended design proposal"): the open diagram of a long stretch shows the section of the run the phone stands in (CIDV.secAt); a run
-// picked by hand in the diagram stays.
+// picked by hand in the diagram stays. The side counts only where a diagram has both sides (the median): a ramp's slab reaches across its own line.
 function lvSec(r) {
   if (!r || !document.body.classList.contains('viewing')) return; const f = $('frame'), it = ITEMS.find(i => i.key === f.dataset.key), p = it && parseItem(it), c = p && r.all.find(x => x[0] === p.line); if (!c) return;
-  const m = GPS.label(c[0], c[1]).match(/(\d+)\+(\d+(?:\.\d+)?)/); try { const v = f.contentWindow.CIDV; if (m && v && v.secAt) v.secAt(+m[1] * 100 + +m[2], c[2] > 0 ? 'Rt' : 'Lt'); } catch (e) {}
+  const m = GPS.label(c[0], c[1]).match(/(\d+)\+(\d+(?:\.\d+)?)/); try { const v = f.contentWindow.CIDV; if (m && v && v.secAt) v.secAt(+m[1] * 100 + +m[2], new Set(v.sections.map(x => x.side)).size > 1 ? (c[2] > 0 ? 'Rt' : 'Lt') : ''); } catch (e) {}
 }
 function lvItems(r) {      // diagrams at this spot; the list is drawn again only when it changes, so a tap is not lost to an update
   const here = r ? ITEMS.filter(i => { const p = parseItem(i); return p && r.all.some(c => c[0] === p.line && c[1] >= Math.min(p.ca, p.cb) - 100 && c[1] <= Math.max(p.ca, p.cb) + 100 && (!p.side || Math.abs(c[2]) < 20 || (c[2] > 0 ? 'Rt' : 'Lt') === p.side)); }) : [];
