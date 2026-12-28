@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="548eaff0a719">
+<meta name="vc-build" content="a27b2c9f1420">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -480,9 +480,13 @@ label.dvpk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width
 #view .top span{font-weight:500;font-size:14px;line-height:1.25;min-width:0;overflow-wrap:anywhere}
 #frame{flex:1;border:0;width:100%;background:#fff}
 body.viewing #view{display:flex}
+body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
+#printdoc{display:none}
+@media print{html,body{height:auto!important;overflow:visible!important;position:static!important;background:#fff!important}body>*:not(#printdoc){display:none!important}#printdoc{display:block!important}}
+@page{size:letter;margin:.5in}
 </style>
 <div id="view">
-  <div class="top"><button type="button" id="back">◀ Back</button><span id="vt" style="flex:1"></span><button type="button" id="vhist">History</button></div>
+  <div class="top"><button type="button" id="back">◀ Back</button><span id="vt" style="flex:1"></span><button type="button" id="vexp">Export PDF</button><button type="button" id="vhist">History</button></div>
   <button type="button" class="lvstrip" hidden></button>
   <iframe id="frame" title="Construction Item Diagram, stage by stage"></iframe>
 </div>
@@ -617,7 +621,7 @@ body.viewing #view{display:flex}
 <script src="gps_station.js?v=8e8ed09bd904"></script>
 <script src="field.js?v=065499537450"></script>
 <script src="diary.js?v=a5030f9f1655"></script>
-<script src="docs.js?v=3121a08f3626"></script>
+<script src="docs.js?v=19c6d190e6a7"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -1092,6 +1096,63 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   if (e.target.closest('[data-rqs1]')) return VF.request(); const b = e.target.closest('[data-rq]'); if (b) VF.request({item: b.dataset.rq, stations: b.dataset.rqs}); });
 $('rqbtn2').addEventListener('click', () => VF.request()); $('fcopen').addEventListener('click', () => VF.history());
 $('vhist').addEventListener('click', () => { const k = $('frame').dataset.key; if (k) VF.history(k); });
+/*EXPORT-BEGIN*/
+// ---- Export PDF (user, 12/28/26: "take out the pdfs because everything will inherently be in the app"; "remove the rule where a pdf is automatically created
+// everytime we make construction item diagrams"; on the drawn screens, "Proceed with this design implementation"). No diagram PDF is built or stored any more:
+// the diagram is its page. When a PDF is needed, for someone without the app, this button makes one from that page. The page is opened once more out of sight
+// and read as it stands: its title and location, then for every stage its views as drawn, its RFI points, its requirement rows each with its source, and its
+// bid items. Nothing is typed or drawn here, so the PDF says what the page says. The pages go to the phone's print sheet, where Save to Files or Share makes
+// the file. tests/export_pdf_check.py runs both functions on a page with the same parts.
+const XCSS = `:host{all:initial;display:block}
+.xd{background:#fff;color:#1d1d1d;font:11.5px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.xd *{box-sizing:border-box}.xp{break-before:page}.xp.x1{break-before:auto}
+.xh{background:#1F3864;color:#fff;border-radius:6px;padding:10px 12px;margin:0 0 10px}.xh h1{font-size:17px;font-weight:600;margin:0 0 2px}.xh p{margin:0;font-size:11.5px;opacity:.9}
+.xs{margin:0 0 10px;padding:0 0 0 22px;columns:2;column-gap:24px;font-size:12px}.xs li{padding:1px 0;break-inside:avoid}
+.xt{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid #1F3864;padding:0 0 4px;margin:0 0 8px}.xt small{font-size:11px;color:#666;white-space:nowrap}.xt b{font-size:15px;font-weight:600}
+.xv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}.xv.one{grid-template-columns:1fr}
+.xd figure{margin:0;border:1px solid #d5d8de;border-radius:6px;padding:6px;break-inside:avoid;min-width:0}.xd figcaption{font-size:9.5px;color:#666;margin:0 0 4px}
+.xd .dw{overflow:hidden}.xd .dw svg,.xd .dw img{display:block;width:100%;height:auto;max-height:3.5in}.x1 .dw svg,.x1 .dw img{max-height:4.6in}
+.xd .vn{font-size:10px;margin:4px 0 0}.xd .leg{margin:0 0 8px}
+.xc button{border:0;background:none;padding:0;margin:0;min-height:0;font:inherit;color:inherit;text-align:left}.xc .rt i,.xc .rr i{display:none}.xc summary{list-style:none;font-weight:600}.xc summary::-webkit-details-marker{display:none}
+.xc .row,.xc details p,.xc .rr{break-inside:avoid}.xc .mh{break-after:avoid}.xc .rr{min-height:0;padding:4px 0 0;font-size:12px}.xc .rr b{min-width:0}.xc .rd{padding:0 0 4px;font-size:11px}
+.xf{margin:10px 0 0;font-size:8.5px;color:#888}`;
+function exportDoc(d, w) {      // d, w: the document and the window of a diagram page; gives {title, css, html}
+  const q = id => d.getElementById(id), strip = q('strip'), N = strip ? strip.children.length : 0; if (!N || !w.CIDV || !q('view') || !q('tabs')) throw new Error('This diagram page cannot be read.');
+  const X = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])), T = id => (q(id) ? q(id).textContent : '').replace(/\s+/g, ' ').trim();
+  let css = ''; for (const sh of d.styleSheets) { let rules = []; try { rules = [...sh.cssRules]; } catch (e) {} for (const r of rules) css += r.cssText.replace(/^:root\b/, ':host').replace(/^body\b/, '.xd') + '\n'; }
+  let n = 0; const own = h => { const k = '-x' + (++n);      // every drawing keeps its own names (patterns, clips, arrow heads): one page holds many drawings
+    return h.replace(/\bid="([^"]+)"/g, (m, i) => `id="${i}${k}"`).replace(/url\(((?:&quot;|["'])?)#([^)"'&]+)((?:&quot;|["'])?)\)/g, (m, a, i, b) => `url(${a}#${i}${k}${b})`).replace(/\bhref="#([^"]+)"/g, (m, i) => `href="#${i}${k}"`); };
+  const shown = el => { if (!el) return ''; const c = el.cloneNode(true), A = [...el.querySelectorAll('*')], B = [...c.querySelectorAll('*')];      // what the page shows of it, without its switches
+    A.forEach((e, i) => { if (e.classList.contains('rd')) B[i].removeAttribute('hidden'); else if (e.id === 'rsw' || w.getComputedStyle(e).display === 'none') B[i].remove(); });      // how a bid item is measured opens on a tap on the page: on paper it is shown
+    for (const x of c.querySelectorAll('details')) x.setAttribute('open', ''); return c.innerHTML; };
+  const tab = v => d.querySelector(`#tabs [data-v="${v}"]`), tabs = [...q('tabs').children].map(t => t.dataset.v).filter(Boolean);
+  const view = v => { const t = tab(v); if (!t) return ''; t.click(); const el = q('view'); if (!el.querySelector('svg, img')) return '';
+    return `<figure><figcaption>${X(T('vt') || t.textContent)}</figcaption><div class="dw">${own(el.innerHTML)}</div>${T('vn') ? `<div class="vn">${q('vn').innerHTML}</div>` : ''}</figure>`; };
+  const was = w.CIDV.state(), refs = w.CIDV.refs ? w.CIDV.refs() : null; if (w.CIDV.refs) w.CIDV.refs(true);      // every requirement row with its source
+  const first = tabs.includes('sec') ? 'sec' : tabs[0], names = [], pages = [];
+  try {
+    for (let i = 0; i < N; i++) { strip.children[i].click(); const name = T('snm'), no = T('sn') || `Stage ${i + 1} of ${N}`; names.push(name);
+      const vs = tabs.filter(v => v !== 'full').map(view).filter(Boolean); if (tab(first)) tab(first).click();      // the rows are read beside the section: their numbers are the numbers drawn on it
+      const card = q('checks') && q('checks').parentElement;
+      pages.push(`<section class="xp"><div class="xt"><small>${X(no)}</small><b>${X(name)}</b></div><div class="xv${vs.length < 2 ? ' one' : ''}">${vs.join('')}</div>${T('leg') ? `<div class="leg">${q('leg').innerHTML}</div>` : ''}<div class="xc">${shown(card)}</div></section>`); }
+    strip.children[N - 1].click(); const done = view(tabs.includes('full') ? 'full' : tabs[tabs.length - 1]);      // the front page: the finished item
+    const title = T('ttl') || d.title;
+    return {title, css, html: `<section class="xp x1"><div class="xh"><h1>${X(title)}</h1><p>${X(T('l1'))}</p><p>${X(T('l2'))}</p></div><ol class="xs">${names.map(x => `<li>${X(x)}</li>`).join('')}</ol><div class="xv one">${done}</div>${T('leg') ? `<div class="leg">${q('leg').innerHTML}</div>` : ''}</section>${pages.join('')}<div class="xf">${X(T('foot'))}</div>`};
+  } finally { try { if (refs !== null) w.CIDV.refs(refs); w.CIDV.go(was.st, was.view); } catch (e) {} }
+}
+function printDoc(o) {      // the paper copy takes the place of the screen for the print only (the styles above), then leaves
+  let h = document.getElementById('printdoc'); if (h) h.remove(); h = document.createElement('div'); h.id = 'printdoc'; document.body.appendChild(h);
+  h.attachShadow({mode: 'open'}).innerHTML = `<style>${o.css}\n${XCSS}</style><div class="xd">${o.html}</div>`;
+  const t = document.title, done = () => { document.title = t; removeEventListener('afterprint', done); h.remove(); }; document.title = o.title;      // the title is the file's name in the print sheet
+  addEventListener('afterprint', done); window.print(); return h; }
+/*EXPORT-END*/
+async function exportPdf() {
+  const b = $('vexp'), it = ITEMS.find(i => i.key === $('frame').dataset.key); if (!it || b.disabled) return; b.disabled = true; b.textContent = 'Preparing…'; let ok = true;
+  const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:760px;height:900px;border:0;visibility:hidden';
+  try { if (typeof window.print !== 'function') throw 0; const u = await itemURL(it); document.body.appendChild(f); await new Promise((res, rej) => { f.onload = res; f.onerror = rej; setTimeout(rej, 25000); f.src = u; });
+    const o = exportDoc(f.contentDocument, f.contentWindow); f.remove(); printDoc(o); } catch (e) { ok = false; } finally { f.remove(); b.disabled = false; }
+  b.textContent = ok ? 'Export PDF' : 'Not ready'; if (!ok) setTimeout(() => { b.textContent = 'Export PDF'; }, 2500); }
+$('vexp').addEventListener('click', exportPdf);
 
 // ---- Diagrams: search covers the title, location, type, stage names, references (sheets, Std Plans, spec sections) and bid items ----
 function hit(i, q) {      // null = no match; '' = matches the card itself; otherwise where it matched

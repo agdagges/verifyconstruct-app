@@ -318,12 +318,12 @@ const VDOC = (() => {
   }
   // ---- Design updates (12/28/26; user: "Anytime i make a design change to construciton item diagrams. I wan't the existing diagrams to automatically change"; on the drawn
   // proposal, "Proceed with this design implementation of your proposal"): the fourth row of Progress. A diagram is its data and what shows it; the design has three layers
-  // (the page code of the app, the PDFs and stage sheets, the recipe of its item type), each with a version worked out from the engine's files (today.json proj.design, made by
+  // (the page code of the app, the stage sheets, the recipe of its item type), each with a version worked out from the engine's files (today.json proj.design, made by
   // tools/design/design.py). Every diagram in the store carries the versions it was made with (its record's `design`, VF.designs()). This screen only compares the two: nothing
   // here is typed or remembered, so it cannot say "up to date" for a diagram that is not. A diagram a check stopped keeps its last good version and shows the check's own words.
   // Read-only: the update itself runs with no one in the app (GitHub asks the builder after an engine change: tools/design/design.py ask, run).
   // No "What changed" list here (user, 12/28/26, of the log on How diagrams are built: "This is not needed"); the stored file keeps it for chats.
-  const DZ = () => { const p = PJ(); return p && p.design && p.design.page && p.design.build ? p.design : null; }, DZL = ['page', 'print', 'build'], DZW = {page: 'Diagram page', print: 'PDFs and stage sheets', build: 'Recipe'}, DZS = {page: 'diagram page', print: 'PDFs and stage sheets', build: 'recipe'};
+  const DZ = () => { const p = PJ(); return p && p.design && p.design.page && p.design.build ? p.design : null; }, DZL = ['page', 'print', 'build'], DZW = {page: 'Diagram page', print: 'Stage sheets', build: 'Recipe'}, DZS = {page: 'diagram page', print: 'stage sheets', build: 'recipe'};
   const dzV = (z, c, l) => l === 'page' ? z.page : l === 'print' ? z.print : z.build[(c.design || {}).recipe] || '';
   const dzOk = (z, c) => { const d = c.design || {}; return {page: !!d.page && d.page === z.page, print: !!d.print && d.print === z.print, build: !!d.recipe && !!z.build[d.recipe] && d.build === z.build[d.recipe]}; };
   const dzHeld = (z, c, l) => { const h = ((c.design || {}).held || {})[l]; return h && h.v === dzV(z, c, l) ? h : null; };
