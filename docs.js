@@ -290,16 +290,17 @@ const VDOC = (() => {
     $('pbody').oninput = null; $('pbody').onclick = e => { const x = e.target.closest('button'); if (x && x.dataset.bmp) bmPiece(x.dataset.bmp, () => setTimeout(() => bmStep(k, back, beside), 0)); };
   }
   function bmPiece(id, back) {      // one piece, read-only: every line is the stored data. Holds is a row to tap: it opens the names behind the count, with a bar when the count has a total
+    // 12/28/26 (user, of this page: "Propose a design that is clearer, simple, and concise for this section We don't need to see the recency date of a particular component of an engine";
+    // on the drawn page, "Proceed with this design implementation"): the kind stands under the name in the bar (as on the piece's row in the list), then one sentence and one card:
+    // Engine (Where for a piece beside the steps), Holds, File. No Added row, no Step row (the page is opened from its step, and the engine is named), no line that explains the kind, no File heading.
     const b = BM(), x = b && b.pieces[id]; if (!x) return; const s = b.steps.find(z => z.w === x.step), c = x.count;
     const row = r => `<div class="act">${r[2] ? `<button type="button" class="acth rdy bmh" ${r[2]}>` : '<div class="acth rdy">'}<span class="m"><span class="dl"><span class="w">${esc(r[0])}</span><span class="r">${esc(r[1])}</span></span>${r[3] || ''}</span>${r[2] ? GO + '</button>' : '</div>'}</div>`;
     const kv = rows => `<div class="acts pgv pgkv">${rows.filter(r => r[1]).map(row).join('')}</div>`;
     const file = f => f.split('/').pop();
     let h = `<p class="rqst">${esc(x.does)}</p>`;
-    h += kv([['Kind', x.kind], ['Added', x.added], [s ? 'Step' : 'Where', bmNum(b, x.step) + (x.group ? ' · ' + x.group : '')], ['Engine', s ? s.engine : ''], ['Holds', bmHolds(c), c && (x.has || []).length ? 'data-bml="1"' : '', bmBar(c)]]);
-    if (b.kinds && b.kinds[x.kind]) h += `<p class="hint bmk">${esc(x.kind + ': ' + b.kinds[x.kind].charAt(0).toLowerCase() + b.kinds[x.kind].slice(1) + '.')}</p>`;
+    h += kv([s ? ['Engine', s.engine] : ['Where', bmNum(b, x.step)], ['Holds', bmHolds(c), c && (x.has || []).length ? 'data-bml="1"' : '', bmBar(c)], [x.files.length === 1 ? 'File' : 'Files', x.files.map(file).join(', ')]]);
     if (x.check) h += lbl('Check') + bmPara(x.check);
-    h += lbl(x.files.length === 1 ? 'File' : 'Files') + bmPara(x.files.map(file).join(', '));
-    VF.page(x.name, h, back); $('pbody').oninput = null;
+    VF.page(x.name, h, back); $('pt').innerHTML = `${esc(x.name)}<small class="ptk">${esc(x.kind)}</small>`; $('pbody').oninput = null;
     $('pbody').onclick = e => { if (e.target.closest('[data-bml]')) bmList(id, () => setTimeout(() => bmPiece(id, back), 0)); };
   }
   function bmList(id, back) {      // the names behind a piece's count: with a total, the ones that have it (checked) and the ones that do not yet; without one, the plain list

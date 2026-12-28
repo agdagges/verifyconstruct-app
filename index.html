@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="fe7b7c3e9380">
+<meta name="vc-build" content="548eaff0a719">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -493,6 +493,7 @@ body.viewing #view{display:flex}
 .top2{background:var(--navy);color:#fff;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
 .top2 button{background:transparent;border:1px solid #6f87a0;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px;min-width:40px;cursor:pointer;flex:none}.top2 button:disabled{opacity:.35}
 .top2 span{flex:1;font-weight:500;font-size:14px;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+.top2 span small.ptk{display:block;font-weight:400;font-size:12px;color:#c9d4e0}      /* a piece of the engine: its kind under its name in the bar (12/28/26) */
 #pbody{flex:1;overflow:auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;width:100%;max-width:720px;margin:0 auto;box-sizing:border-box}
 #pbody>*{flex:none}
 .hs{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.hr{display:flex;flex-direction:column;gap:2px;padding:6px 0;font-size:14.5px}.hr.off{color:var(--muted)}
@@ -616,7 +617,7 @@ body.viewing #view{display:flex}
 <script src="gps_station.js?v=8e8ed09bd904"></script>
 <script src="field.js?v=065499537450"></script>
 <script src="diary.js?v=a5030f9f1655"></script>
-<script src="docs.js?v=84a12049ece6"></script>
+<script src="docs.js?v=3121a08f3626"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
