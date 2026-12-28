@@ -239,12 +239,13 @@ const VDOC = (() => {
   // ---- How diagrams are built (12/27/26; user: "Propose a design to where i can track how construction item diagrams are built whenever a feature, program, or component gets
   // added"; "i want to understand the components, programs, features, etc. of how construction item diagrams are built"; on the drawn screens, "Proceed with this design
   // implementation"): the third row of Progress. Its page lists the seven steps of the progress screens in build order, each with the engine that does it and how many
-  // pieces it has, then "What changed", newest first; a step opens its pieces, a piece opens on its own page (what it does, kind, the day it was added, what it holds, the
-  // check that guards it, its files, its own lines of what changed). Read-only; every word and number is the stored data (today.json proj.built, made by
+  // pieces it has; a step opens its pieces, a piece opens on its own page (what it does, kind, the day it was added, what it holds, the
+  // check that guards it, its files). Read-only; every word and number is the stored data (today.json proj.built, made by
   // tools/batch/build_map.py from tools/batch/pieces.json: a new program of the engine that is on no piece stops the checks, so this screen cannot fall behind).
   // New = added on or after the day the inspector last opened the screen (kept on the phone, vc-bmseen); before the first visit, the last two days.
   // 12/28/26 (user, on the three drawn recommendations: "Proceed with this design implementation"): In and Out on top of every step; a bar on every piece whose count
-  // has a total ("4 of 15 item types"); Holds on a piece opens the list behind the count (bmList).
+  // has a total ("4 of 15 item types"); Holds on a piece opens the list behind the count (bmList). The same day (user: "remove the what changed log in the how diagrams
+  // are built section. This is not needed") the list "What changed" left the page and the piece's own page: the seven steps are all the page shows.
   const BM = () => { const p = PJ(); return p && p.built && p.built.steps && p.built.pieces ? p.built : null; };
   const bmDay = t => { const m = /^(\d\d)\/(\d\d)\/(\d\d)$/.exec(t || ''); return m ? new Date(2000 + +m[3], +m[1] - 1, +m[2]).getTime() : 0; }, bmToday = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
   const bmSeen = () => { let t = 0; try { t = bmDay(localStorage.getItem('vc-bmseen')); } catch (e) {} return t || bmToday() - 864e5; };
@@ -259,9 +260,7 @@ const VDOC = (() => {
     if (typeof q0 !== 'string') { bmSince = bmSeen(); try { const d = new Date(), z = n => String(n).padStart(2, '0'); localStorage.setItem('vc-bmseen', `${z(d.getMonth() + 1)}/${z(d.getDate())}/${z(d.getFullYear() % 100)}`); } catch (e) {} }      // a new visit: New counts from the last one, and this one is kept
     const list = q => {
       if (!q) {
-        const st = b.steps.map((s, k) => { const nw = s.pieces.filter(i => bmNew(b.pieces[i].added)).length; return bmRow(`data-bms="${k}"`, `${k + 1} ${s.w}`, s.engine, esc(plural(s.pieces.length, 'piece')) + (nw ? ` · <b class="bmn">${nw} new</b>` : '')); }).join('');
-        const ch = b.log.slice(0, 12).map(e => bmRow(`data-bmp="${esc(e.p)}"`, e.t, `${e.d} · ${b.steps[e.s].w}`, '')).join('');
-        return `<div class="isg">${st}</div>${ch ? `<p class="isarea">What changed</p><div class="isg">${ch}</div>` : ''}`;
+        return `<div class="isg">${b.steps.map((s, k) => { const nw = s.pieces.filter(i => bmNew(b.pieces[i].added)).length; return bmRow(`data-bms="${k}"`, `${k + 1} ${s.w}`, s.engine, esc(plural(s.pieces.length, 'piece')) + (nw ? ` · <b class="bmn">${nw} new</b>` : '')); }).join('')}</div>`;
       }
       const hit = (x, s) => [x.name, x.kind, x.does, x.check || '', s.w, s.engine, x.files.join(' ')].join(' ').toLowerCase().includes(q);
       return b.steps.map((s, k) => { const l = s.pieces.filter(i => hit(b.pieces[i], s)); return l.length ? `<p class="isarea">${k + 1} ${esc(s.w)}</p><div class="isg">${l.map(i => bmPc(b, i)).join('')}</div>` : ''; }).join('') || '<p class="hint">Nothing matches.</p>';
@@ -281,13 +280,12 @@ const VDOC = (() => {
     const b = BM(), x = b && b.pieces[id]; if (!x) return; const s = b.steps[x.step], c = x.count;
     const row = r => `<div class="act">${r[2] ? `<button type="button" class="acth rdy bmh" ${r[2]}>` : '<div class="acth rdy">'}<span class="m"><span class="dl"><span class="w">${esc(r[0])}</span><span class="r">${esc(r[1])}</span></span>${r[3] || ''}</span>${r[2] ? GO + '</button>' : '</div>'}</div>`;
     const kv = rows => `<div class="acts pgv pgkv">${rows.filter(r => r[1]).map(row).join('')}</div>`;
-    const mine = b.log.filter(e => e.p === id), file = f => f.split('/').pop();
+    const file = f => f.split('/').pop();
     let h = `<p class="rqst">${esc(x.does)}</p>`;
     h += kv([['Kind', x.kind], ['Added', x.added], ['Step', `${x.step + 1} ${s.w}`], ['Engine', s.engine], ['Holds', bmHolds(c), c && (x.has || []).length ? 'data-bml="1"' : '', bmBar(c)]]);
     if (b.kinds && b.kinds[x.kind]) h += `<p class="hint bmk">${esc(x.kind + ': ' + b.kinds[x.kind].charAt(0).toLowerCase() + b.kinds[x.kind].slice(1) + '.')}</p>`;
     if (x.check) h += lbl('Check') + bmPara(x.check);
     h += lbl(x.files.length === 1 ? 'File' : 'Files') + bmPara(x.files.map(file).join(', '));
-    if (mine.length) h += lbl('What changed') + kv(mine.map(e => [e.d, e.t]));
     VF.page(x.name, h, back); $('pbody').oninput = null;
     $('pbody').onclick = e => { if (e.target.closest('[data-bml]')) bmList(id, () => setTimeout(() => bmPiece(id, back), 0)); };
   }
