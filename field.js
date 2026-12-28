@@ -658,7 +658,9 @@ const VF = (() => {
     if (!on()) return show();
     if (!Object.keys(CL).length) { try { CL = await get('kv', 'cloud') || {}; } catch (e) {} } show();
     try {
-      const l = (await call('/docs/app-items/')).objects.filter(o => o.key.endsWith('.json')), next = {};
+      // 12/28/26: the folder is read page by page. One call gives the first page only (746 of its 780 names that day), so the two diagrams whose names sort last
+      // (Slope Paving Arrow Rt UC, Vegetation Control A 202+64) were never read from the store, and every rebuilt diagram's new page file pushed more of them off that page.
+      const l = [], next = {}; let cur = ''; do { const r = await call(`/docs/app-items/${cur ? '?cursor=' + encodeURIComponent(cur) : ''}`); for (const o of r.objects) if (/^app-items\/[^/]+\.json$/.test(o.key)) l.push(o); cur = r.cursor || ''; } while (cur);
       for (const o of l) { const k = o.key.slice(10, -5), c = CL[k]; next[k] = c && c.up === o.uploaded ? c : {...await call('/docs/' + o.key + '?t=' + Date.parse(o.uploaded)), up: o.uploaded}; }
       CL = next; CLOK = true; await put('kv', 'cloud', CL); show(); if (typeof isTick === 'function') isTick();      // CLOK: the finished diagrams were really read, so what is missing may be built
       if (location.hash.startsWith('#item-')) route(); pendRun();      // a photo kept without a diagram is matched when its item has one now
