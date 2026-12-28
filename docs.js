@@ -234,7 +234,7 @@ const VDOC = (() => {
   // Progress, under the groups (12/26/26): Project setup (the readiness rows that are read, of all of them) and Diagrams, each one line with its bar and, in the accent color, what waits
   function progRows() {
     const p = PJ(); if (!p) return ''; const n = open(p.rows), N = p.rows.length, A = affAll();
-    return lbl('Progress') + `<div class="acts">${line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, n ? `${n} left` : '', pgBar(N - n, N))}${prepRow()}${bmLine()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
+    return lbl('Progress') + `<div class="acts">${line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, n ? `${n} left` : '', pgBar(N - n, N))}${prepRow()}${bmLine()}${dzLine()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
   }
   // ---- How diagrams are built (12/27/26; user: "Propose a design to where i can track how construction item diagrams are built whenever a feature, program, or component gets
   // added"; "i want to understand the components, programs, features, etc. of how construction item diagrams are built"; on the drawn screens, "Proceed with this design
@@ -314,6 +314,36 @@ const VDOC = (() => {
     const h = `<div class="pgtop"><p class="hint">${esc(plural(b.types.length, 'item type'))} · by kind of item</p></div>` + (b.item_kinds || []).map(([key, label, what]) => { const l = b.types.filter(t => t.kind === key);
       return l.length ? `${lbl(label)}${what ? `<p class="hint bmkd">${esc(what)}</p>` : ''}<div class="acts pgv pgkv bmls bmty">${l.map(t => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="r">${esc(t.t)}</span><span class="w">${yn(t.reader, 'Reader', 'No reader')} · ${yn(t.recipe, 'Recipe', 'No recipe')}</span></span></span></div></div>`).join('')}</div>` : ''; }).join('');
     VF.page('Item types', h, back); $('pbody').oninput = null; $('pbody').onclick = null;
+  }
+  // ---- Design updates (12/28/26; user: "Anytime i make a design change to construciton item diagrams. I wan't the existing diagrams to automatically change"; on the drawn
+  // proposal, "Proceed with this design implementation of your proposal"): the fourth row of Progress. A diagram is its data and what shows it; the design has three layers
+  // (the page code of the app, the PDFs and stage sheets, the recipe of its item type), each with a version worked out from the engine's files (today.json proj.design, made by
+  // tools/design/design.py). Every diagram in the store carries the versions it was made with (its record's `design`, VF.designs()). This screen only compares the two: nothing
+  // here is typed or remembered, so it cannot say "up to date" for a diagram that is not. A diagram a check stopped keeps its last good version and shows the check's own words.
+  // Read-only: the update itself runs with no one in the app (GitHub asks the builder after an engine change: tools/design/design.py ask, run).
+  // No "What changed" list here (user, 12/28/26, of the log on How diagrams are built: "This is not needed"); the stored file keeps it for chats.
+  const DZ = () => { const p = PJ(); return p && p.design && p.design.page && p.design.build ? p.design : null; }, DZL = ['page', 'print', 'build'], DZW = {page: 'Diagram page', print: 'PDFs and stage sheets', build: 'Recipe'}, DZS = {page: 'diagram page', print: 'PDFs and stage sheets', build: 'recipe'};
+  const dzV = (z, c, l) => l === 'page' ? z.page : l === 'print' ? z.print : z.build[(c.design || {}).recipe] || '';
+  const dzOk = (z, c) => { const d = c.design || {}; return {page: !!d.page && d.page === z.page, print: !!d.print && d.print === z.print, build: !!d.recipe && !!z.build[d.recipe] && d.build === z.build[d.recipe]}; };
+  const dzHeld = (z, c, l) => { const h = ((c.design || {}).held || {})[l]; return h && h.v === dzV(z, c, l) ? h : null; };
+  /*dzSum*/ function dzSum(z, list) {      // the counts and the diagrams behind, from the versions and the diagrams' stamps alone
+    const n = list.length, per = {page: 0, print: 0, build: 0}, behind = []; let cur = 0;
+    for (const c of list) { const ok = dzOk(z, c); DZL.forEach(l => { if (ok[l]) per[l]++; }); if (DZL.every(l => ok[l])) { cur++; continue; }
+      const off = DZL.filter(l => !ok[l]), held = off.map(l => dzHeld(z, c, l)).find(Boolean);
+      behind.push({key: c.key, title: c.title, type: c.type, off, why: held ? held.why : !c.design ? 'Not checked against the design yet' : 'Waiting for the update: ' + off.map(l => DZS[l]).join(', '), held: !!held}); }
+    behind.sort((a, b) => (b.held - a.held) || a.title.localeCompare(b.title, undefined, {numeric: true}));
+    return {n, cur, per, behind};
+  } /*end dzSum*/
+  const dzList = () => typeof VF !== 'undefined' && VF.designs ? VF.designs() : [];
+  const dzRun = z => typeof VF !== 'undefined' && VF.on && VF.on() ? VF.openRqs().find(x => x.item === (z.ask || 'Design update')) : null;
+  function dzLine() { const z = DZ(), l = dzList(); if (!z || !l.length) return ''; const t = dzSum(z, l), run = dzRun(z); return line('data-dz="1"', 'Design updates', `${t.cur} of ${t.n}`, run ? 'updating' : t.behind.length ? `${t.behind.length} behind` : '', pgBar(t.cur, t.n)); }
+  function dzPage() {
+    const z = DZ(), l = dzList(); if (!z) return; const t = dzSum(z, l), run = dzRun(z);
+    const row = (w, r, bar) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r)}</span></span>${bar || ''}</span></div></div>`;
+    let h = `<div class="pgtop"><p class="hint">${esc(t.n ? `${t.cur} of ${t.n} diagrams on the current design` : 'The diagrams are read when the app has a signal.')}${run ? ` · <b class="bmn">${esc(run.msg || 'Updating')}</b>` : ''}</p>${t.n ? pgBar(t.cur, t.n) : ''}</div>`;
+    if (t.n) h += lbl('Current design') + `<div class="acts pgv pgkv">${DZL.map(k => row(DZW[k], `${t.per[k]} of ${t.n}`, pgBar(t.per[k], t.n))).join('')}</div>`;
+    if (t.behind.length) h += lbl(`Behind · ${t.behind.length}`) + `<div class="isg pgshl dzb">${t.behind.map(b => `<div class="isf pgi"><span><span class="pgw"><b>${esc(b.title)}</b></span><small${b.held ? ' class="dzh"' : ''}>${esc(b.why)}</small></span></div>`).join('')}</div>`;
+    VF.page('Design updates', h, () => { if (document.body.dataset.tab === 'docs') draw(); }); $('pbody').oninput = null; $('pbody').onclick = null;
   }
   // ---- Diagrams (prepare at import, Phase 0, 12/25/26): what the batch builder knows about every item the plans list (today.json proj.prepare, tools/batch/prepare.py):
   // how many diagrams are ready, how many it can prepare by itself, how many need someone and why. "Prepare all diagrams" is the one approval for all of them (the rule of
@@ -756,7 +786,7 @@ const VDOC = (() => {
     $('imfile').addEventListener('change', e => { imAdd(e.target.files, false); }); $('imscan').addEventListener('change', e => { imAdd(e.target.files, true); });
     $('imlist').addEventListener('click', e => { const b = e.target.closest('[data-imx]'); if (b) { PICK.splice(+b.dataset.imx, 1); imDraw(); } });
     $('imsec').addEventListener('click', e => { const b = e.target.closest('[data-imsec]'); if (!b || !GK[b.dataset.imsec]) return; SEC = b.dataset.imsec; imDraw(); const n = $('imsec').querySelector('[aria-pressed="true"]'); if (n) n.focus({preventScroll: true}); });
-    $('dglist').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-afp]')) affPage(); });
+    $('dglist').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-dz]')) return dzPage(); if (e.target.closest('[data-afp]')) affPage(); });
     $('shq').addEventListener('input', () => { $('t-docs').classList.toggle('q', !!$('shq').value.trim()); });      // the search itself is field.js's sheet search (VF.wire): typing shows its results in place of the groups
     $('gear').addEventListener('click', () => { $('setsheet').hidden = false; }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
     $('setsheet').addEventListener('click', e => { if (e.target === $('setsheet')) $('setsheet').hidden = true; });
