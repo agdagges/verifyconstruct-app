@@ -236,7 +236,7 @@ const VDOC = (() => {
     const p = PJ(); if (!p) return ''; const n = open(p.rows), N = p.rows.length, A = affAll();
     return lbl('Progress') + `<div class="acts">${line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, n ? `${n} left` : '', pgBar(N - n, N))}${prepRow()}${bmLine()}${dzLine()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
   }
-  // ---- How diagrams are built (12/27/26; user: "Propose a design to where i can track how construction item diagrams are built whenever a feature, program, or component gets
+  // ---- Engine architecture (named "How diagrams are built" until 12/28/26; user of the new name: "proceed with this recommended name for this section"; 12/27/26; user: "Propose a design to where i can track how construction item diagrams are built whenever a feature, program, or component gets
   // added"; "i want to understand the components, programs, features, etc. of how construction item diagrams are built"; on the drawn screens, "Proceed with this design
   // implementation"): the third row of Progress. Its page lists the seven steps of the progress screens in build order, each with the engine that does it and how many
   // pieces it has; a step opens its pieces, a piece opens on its own page (what it does, kind, the day it was added, what it holds, the
@@ -263,7 +263,7 @@ const VDOC = (() => {
   const bmCount = (b, l) => { const nw = l.filter(i => bmNew(b.pieces[i].added)).length; return esc(plural(l.length, 'piece')) + (nw ? ` · <b class="bmn">${nw} new</b>` : ''); };
   const bmKinds = (b, l) => ['Feature', 'Program', 'Component'].map(k => { const n = l.filter(i => b.pieces[i].kind === k).length; return n ? plural(n, k.toLowerCase()) : ''; }).filter(Boolean).join(' · ');      // what a step is made of, by kind: "1 feature · 3 programs · 1 component" (user, 12/28/26: "Preserving showing the feature and program parts of an engine is important")
   const bmGroups = (b, l) => { const g = []; for (const i of l) { const n = b.pieces[i].group || '', z = g[g.length - 1]; if (z && z[0] === n) z[1].push(i); else g.push([n, [i]]); } return g.map(([n, m]) => `${n ? `<p class="isarea">${esc(n)}</p>` : ''}<div class="isg">${m.map(i => bmPc(b, i)).join('')}</div>`).join(''); };
-  function bmLine() { const b = BM(); if (!b) return ''; const l = Object.values(b.pieces), k = l.filter(x => bmNew(x.added, bmSeen())).length; return line('data-bm="1"', 'How diagrams are built', plural(l.length, 'piece'), k ? `${k} new` : ''); }
+  function bmLine() { const b = BM(); if (!b) return ''; const l = Object.values(b.pieces), k = l.filter(x => bmNew(x.added, bmSeen())).length; return line('data-bm="1"', 'Engine architecture', plural(l.length, 'piece'), k ? `${k} new` : ''); }
   function bmPage(q0) {
     const b = BM(); if (!b) return; const q1 = typeof q0 === 'string' ? q0 : '', ar = b.around || [];
     if (typeof q0 !== 'string') { bmSince = bmSeen(); try { const d = new Date(), z = n => String(n).padStart(2, '0'); localStorage.setItem('vc-bmseen', `${z(d.getMonth() + 1)}/${z(d.getDate())}/${z(d.getFullYear() % 100)}`); } catch (e) {} }      // a new visit: New counts from the last one, and this one is kept
@@ -278,7 +278,7 @@ const VDOC = (() => {
       return b.steps.concat(ar).map(s => { const l = s.pieces.filter(i => hit(b.pieces[i], s)); return l.length ? `<p class="isarea">${esc(bmNum(b, s.w))}</p><div class="isg">${l.map(i => bmPc(b, i)).join('')}</div>` : ''; }).join('') || '<p class="hint">Nothing matches.</p>';
     };
     const h = `<label class="sr" for="bmq">Search a piece</label><input class="txt pgq" id="bmq" type="search" placeholder="Search a piece" autocomplete="off" autocapitalize="off" value="${esc(q1)}"><div id="bml" class="pgl bml">${list(q1.trim().toLowerCase())}</div>`;
-    VF.page('How diagrams are built', h, () => { bmSince = 0; if (document.body.dataset.tab === 'docs') draw(); });
+    VF.page('Engine architecture', h, () => { bmSince = 0; if (document.body.dataset.tab === 'docs') draw(); });
     $('pbody').oninput = e => { if (e.target.id === 'bmq') $('bml').innerHTML = list(e.target.value.trim().toLowerCase()); };
     $('pbody').onclick = e => { const x = e.target.closest('button'); if (!x) return; const q = $('bmq') ? $('bmq').value : '', again = () => setTimeout(() => bmPage(q), 0);
       if (x.dataset.bms) return bmStep(+x.dataset.bms, again); if (x.dataset.bma) return bmStep(+x.dataset.bma, again, true); if (x.dataset.bmt) return bmTypes(again); if (x.dataset.bmp) return bmPiece(x.dataset.bmp, again); };
