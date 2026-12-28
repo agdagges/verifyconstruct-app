@@ -243,14 +243,16 @@ const VDOC = (() => {
   // check that guards it, its files, its own lines of what changed). Read-only; every word and number is the stored data (today.json proj.built, made by
   // tools/batch/build_map.py from tools/batch/pieces.json: a new program of the engine that is on no piece stops the checks, so this screen cannot fall behind).
   // New = added on or after the day the inspector last opened the screen (kept on the phone, vc-bmseen); before the first visit, the last two days.
+  // 12/28/26 (user, on the three drawn recommendations: "Proceed with this design implementation"): In and Out on top of every step; a bar on every piece whose count
+  // has a total ("4 of 15 item types"); Holds on a piece opens the list behind the count (bmList).
   const BM = () => { const p = PJ(); return p && p.built && p.built.steps && p.built.pieces ? p.built : null; };
   const bmDay = t => { const m = /^(\d\d)\/(\d\d)\/(\d\d)$/.exec(t || ''); return m ? new Date(2000 + +m[3], +m[1] - 1, +m[2]).getTime() : 0; }, bmToday = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
   const bmSeen = () => { let t = 0; try { t = bmDay(localStorage.getItem('vc-bmseen')); } catch (e) {} return t || bmToday() - 864e5; };
   let bmSince = 0;      // the day "New" counts from during one visit of the screen
   const bmNew = (d, since) => bmDay(d) >= (since || bmSince || bmSeen());
-  const bmHold = c => c ? `${c.n}${c.of != null ? ' of ' + c.of : ''}` : '', bmHolds = c => c ? `${bmHold(c)} ${c.word}${c.note ? ' · ' + c.note : ''}` : '';
-  const bmRow = (attr, name, sub, right) => `<button type="button" class="isf pgi" ${attr}><span><span class="pgw"><b>${esc(name)}</b>${right ? `<span class="pgn">${right}</span>` : ''}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
-  const bmPc = (b, id, sub) => { const x = b.pieces[id]; return bmRow(`data-bmp="${esc(id)}"`, x.name, sub || x.kind, [esc(bmHold(x.count)), bmNew(x.added) ? '<b class="bmn">New</b>' : ''].filter(Boolean).join(' · ')); };
+  const bmHold = c => c ? `${c.n}${c.of != null ? ' of ' + c.of : ''}` : '', bmHolds = c => c ? `${bmHold(c)} ${c.word}` : '', bmBar = c => c && c.of != null ? pgBar(c.n, c.of) : '', bmPara = t => `<p class="pgnt pgpp">${esc(t)}</p>`;
+  const bmRow = (attr, name, sub, right, bar) => `<button type="button" class="isf pgi" ${attr}><span><span class="pgw"><b>${esc(name)}</b>${right ? `<span class="pgn">${right}</span>` : ''}</span>${bar || ''}${sub ? `<small>${esc(sub)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
+  const bmPc = (b, id, sub) => { const x = b.pieces[id]; return bmRow(`data-bmp="${esc(id)}"`, x.name, sub || x.kind, [esc(bmHold(x.count)), bmNew(x.added) ? '<b class="bmn">New</b>' : ''].filter(Boolean).join(' · '), bmBar(x.count)); };
   function bmLine() { const b = BM(); if (!b) return ''; const l = Object.values(b.pieces), k = l.filter(x => bmNew(x.added, bmSeen())).length; return line('data-bm="1"', 'How diagrams are built', plural(l.length, 'piece'), k ? `${k} new` : ''); }
   function bmPage(q0) {
     const b = BM(); if (!b) return; const q1 = typeof q0 === 'string' ? q0 : '';
@@ -270,21 +272,30 @@ const VDOC = (() => {
     $('pbody').onclick = e => { const x = e.target.closest('button'); if (!x) return; const q = $('bmq') ? $('bmq').value : '', again = () => setTimeout(() => bmPage(q), 0);
       if (x.dataset.bms) return bmStep(+x.dataset.bms, again); if (x.dataset.bmp) return bmPiece(x.dataset.bmp, again); };
   }
-  function bmStep(k, back) {      // one step: its engine, then its pieces in the order of the list
+  function bmStep(k, back) {      // one step: its engine, what goes in and what comes out (12/28/26: the Out of a step is the In of the next), then its pieces in the order of the list, each with a bar when its count has a total
     const b = BM(), s = b && b.steps[k]; if (!s) return;
-    VF.page(`${k + 1} ${s.w}`, `<div class="pgtop"><p class="hint">${esc(s.engine)} · ${esc(plural(s.pieces.length, 'piece'))}</p></div><div class="pgl bml"><div class="isg">${s.pieces.map(i => bmPc(b, i)).join('')}</div></div>`, back);
+    VF.page(`${k + 1} ${s.w}`, `<div class="pgtop"><p class="hint">${esc(s.engine)} · ${esc(plural(s.pieces.length, 'piece'))}</p></div>${s.in && s.out ? `<div class="bmio">${lbl('In')}${bmPara(s.in)}${lbl('Out')}${bmPara(s.out)}</div>` : ''}<div class="pgl bml"><div class="isg">${s.pieces.map(i => bmPc(b, i)).join('')}</div></div>`, back);
     $('pbody').oninput = null; $('pbody').onclick = e => { const x = e.target.closest('button'); if (x && x.dataset.bmp) bmPiece(x.dataset.bmp, () => setTimeout(() => bmStep(k, back), 0)); };
   }
-  function bmPiece(id, back) {      // one piece, read-only: every line is the stored data
-    const b = BM(), x = b && b.pieces[id]; if (!x) return; const s = b.steps[x.step], para = t => `<p class="pgnt pgpp">${esc(t)}</p>`;
-    const kv = rows => `<div class="acts pgv pgkv">${rows.filter(r => r[1]).map(r => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(r[0])}</span><span class="r">${esc(r[1])}</span></span></span></div></div>`).join('')}</div>`;
+  function bmPiece(id, back) {      // one piece, read-only: every line is the stored data. Holds is a row to tap (12/28/26): it opens the names behind the count, with a bar when the count has a total
+    const b = BM(), x = b && b.pieces[id]; if (!x) return; const s = b.steps[x.step], c = x.count;
+    const row = r => `<div class="act">${r[2] ? `<button type="button" class="acth rdy bmh" ${r[2]}>` : '<div class="acth rdy">'}<span class="m"><span class="dl"><span class="w">${esc(r[0])}</span><span class="r">${esc(r[1])}</span></span>${r[3] || ''}</span>${r[2] ? GO + '</button>' : '</div>'}</div>`;
+    const kv = rows => `<div class="acts pgv pgkv">${rows.filter(r => r[1]).map(row).join('')}</div>`;
     const mine = b.log.filter(e => e.p === id), file = f => f.split('/').pop();
     let h = `<p class="rqst">${esc(x.does)}</p>`;
-    h += kv([['Kind', x.kind], ['Added', x.added], ['Step', `${x.step + 1} ${s.w}`], ['Engine', s.engine], ['Holds', bmHolds(x.count)]]);
+    h += kv([['Kind', x.kind], ['Added', x.added], ['Step', `${x.step + 1} ${s.w}`], ['Engine', s.engine], ['Holds', bmHolds(c), c && (x.has || []).length ? 'data-bml="1"' : '', bmBar(c)]]);
     if (b.kinds && b.kinds[x.kind]) h += `<p class="hint bmk">${esc(x.kind + ': ' + b.kinds[x.kind].charAt(0).toLowerCase() + b.kinds[x.kind].slice(1) + '.')}</p>`;
-    if (x.check) h += lbl('Check') + para(x.check);
-    h += lbl(x.files.length === 1 ? 'File' : 'Files') + para(x.files.map(file).join(', '));
+    if (x.check) h += lbl('Check') + bmPara(x.check);
+    h += lbl(x.files.length === 1 ? 'File' : 'Files') + bmPara(x.files.map(file).join(', '));
     if (mine.length) h += lbl('What changed') + kv(mine.map(e => [e.d, e.t]));
+    VF.page(x.name, h, back); $('pbody').oninput = null;
+    $('pbody').onclick = e => { if (e.target.closest('[data-bml]')) bmList(id, () => setTimeout(() => bmPiece(id, back), 0)); };
+  }
+  function bmList(id, back) {      // the names behind a piece's count (12/28/26): with a total, the ones that have it (checked) and the ones that do not yet; without one, the plain list
+    const b = BM(), x = b && b.pieces[id], c = x && x.count; if (!c) return; const has = x.has || [], lack = x.lack || [];
+    const rows = (l, ok) => `<div class="acts pgv pgkv bmls">${l.map(n => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="r">${esc(n)}</span>${ok ? '<span class="w bmok" role="img" aria-label="Has it">✓</span>' : ''}</span></span></div></div>`).join('')}</div>`;
+    let h = `<div class="pgtop"><p class="hint">${esc(bmHolds(c))}</p>${bmBar(c)}</div>`;
+    h += c.of != null ? lbl(c.yes || 'Has it') + rows(has, true) + (lack.length ? lbl(c.no || 'Not yet') + rows(lack, false) : '') : rows(has, false);
     VF.page(x.name, h, back); $('pbody').oninput = null; $('pbody').onclick = null;
   }
   // ---- Diagrams (prepare at import, Phase 0, 12/25/26): what the batch builder knows about every item the plans list (today.json proj.prepare, tools/batch/prepare.py):
