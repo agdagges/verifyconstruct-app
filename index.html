@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="4175b0760699">
+<meta name="vc-build" content="526fcbf6cc82">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -620,7 +620,7 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
 </div></div>
 
 <script src="gps_station.js?v=4170859af668"></script>
-<script src="field.js?v=3189cb45070c"></script>
+<script src="field.js?v=0ea082574ec9"></script>
 <script src="diary.js?v=a5030f9f1655"></script>
 <script src="docs.js?v=1bf6e2264b47"></script>
 <script>
@@ -908,9 +908,31 @@ function s3Fill(root) {
 function workHTML(d) {      // Item Work of a day: rows from field.js (cardRow), south to north inside each block
   const l = VF.dayCards(d).map((card, i) => { const k = card.kind === 'pdf' ? card.s.item : card.kind === 'rq' ? card.x.item_key : card.item, it = (k && ITEMS.find(x => x.key === k)) || (card.kind === 'rq' && card.x.item ? {title: card.x.item, loc: [], key: ''} : null); return {card, i, a: it ? itemArea(it) : 'Other', c: it ? itemPos(it) : null}; });      // a photo with no diagram yet is placed by the item it was sent for
   WKEYS = []; return byArea(l).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts scards">${g.l.sort((u, v) => (u.c ?? Infinity) - (v.c ?? Infinity) || u.i - v.i).map(o => (WKEYS.push(VF.cardKey(o.card)), VF.cardRow(o.card))).join('')}</div>`).join(''); }
-// ---- Activities the inspector adds himself (what the contractor told him that is not on the day's list): kept on the phone, per day
+// ---- Activities the inspector adds himself (what the contractor told him that is not on the day's list): kept per day on the device and, since 12/29/26, in the shared record, so every device shows the same list
 let ACTS = {}, AADD = null; try { ACTS = JSON.parse(localStorage.getItem('vc-acts-v1') || '{}') || {}; } catch (e) {}      // AADD: the open Add activity panel {mode: '' | 'same' | 'paste', q}
-const actsKeep = () => { try { localStorage.setItem('vc-acts-v1', JSON.stringify(ACTS)); } catch (e) {} };
+// ---- One list on every device (12/29/26; user: "I don't see this work activity updated on my Phone"; "All changes made on this application should automatically be updated to my phone").
+// actsKeep runs after every change made here: what is new or different since the last time goes to the record (VF.actPut), what is gone is taken off there. actsMerge brings in what the record
+// holds from the other devices; an activity made here before the record took them (or before the app was opened with its code) goes up then. The same activity added on two devices is kept once.
+const actsFlat = () => { const o = new Map(); for (const [d, l] of Object.entries(ACTS)) for (const a of l) o.set(d + '|' + a.id, JSON.stringify(a)); return o; };
+let AWAS = actsFlat();
+const actsStore = () => { try { localStorage.setItem('vc-acts-v1', JSON.stringify(ACTS)); } catch (e) {} };
+function actsKeep() {
+  actsStore(); const now = actsFlat(); let n = 0; if (typeof VF === 'undefined' || !VF.actPut) return;
+  for (const [k, v] of now) if (AWAS.get(k) !== v && VF.actPut(k.slice(0, 8), k.slice(9), JSON.parse(v))) n++;
+  for (const k of AWAS.keys()) if (!now.has(k) && VF.actPut(k.slice(0, 8), k.slice(9), null)) n++;
+  AWAS = now; if (n) VF.syncNow();
+}
+function actsMerge() {
+  const rec = VF.acts(), at = new Map(rec.map(x => [x.day + '|' + x.id, x.at])); let n = 0, up = 0;
+  for (const x of rec) { const l = ACTS[x.day] = ACTS[x.day] || [], i = l.findIndex(a => a.id === x.id); if (!x.a) { if (i >= 0) { l.splice(i, 1); n++; } } else if (i < 0) { l.push({...x.a, id: x.id}); n++; } else if (JSON.stringify(l[i]) !== JSON.stringify(x.a)) { l[i] = {...x.a, id: x.id}; n++; } }
+  for (const [d, l] of Object.entries(ACTS)) {
+    for (const a of l) if (!at.has(d + '|' + a.id) && VF.actPut(d, a.id, a)) up++;
+    const seen = new Set(), t = a => at.get(d + '|' + a.id) ?? Infinity;
+    for (const a of l.slice().sort((u, v) => t(u) - t(v) || (u.id < v.id ? -1 : 1))) { const k = JSON.stringify([a.t, a.sta || [], a.pl || null, a.rs || '']); if (!seen.has(k)) { seen.add(k); continue; } l.splice(l.indexOf(a), 1); VF.actPut(d, a.id, null); n++; up++; }
+    if (!l.length) delete ACTS[d];
+  }
+  AWAS = actsFlat(); if (n) { actsStore(); if (LOPEN && !rowOf(LOPEN)) LOPEN = ''; drawWork(); } if (up) setTimeout(() => VF.syncNow(), 0);
+}
 // ---- Where an activity is, worked out on the phone (user, 12/29/26: "I don't want to have to go to chat everytime to create activities and locations"). An activity that is
 // not on the station list gets its place (pl) from the words typed: stations ("A" by itself, or a ramp line named before them), else cross streets (one = there, two = between),
 // with NB / SB or Lt / Rt and an offset when they are written. With neither, the sheet asks for the "Activity location" (cross streets, stations or Use current location). From the place come the stationing,

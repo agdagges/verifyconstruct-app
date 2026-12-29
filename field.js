@@ -48,8 +48,8 @@ const VF = (() => {
     const d = MEM[TODAY] || (MEM[TODAY] = {t: Date.now(), items: {}}), it = d.items[e.item] || (d.items[e.item] = {}), s = it[e.stage] || (it[e.stage] = {c: {}, m: {}, x: {}, note: ''}); if (!s.x) s.x = {};
     const f = e.f, a = f.slice(f.indexOf(':') + 1); if (f === 'note') s.note = e.v; else if (f.startsWith('c:')) s.c[a] = !!e.v; else if (f.startsWith('m:')) s.m[a] = e.v; else { const x = s.x[a] || (s.x[a] = {}); if (f.startsWith('xc:')) x.c = !!e.v; else x.m = e.v; } return true;
   }
-  async function sync() {
-    if (!ready || !on() || busy) return; busy = true; let sent = false;
+  async function sync(quiet) {      // quiet: the look every half minute while the app is open (12/29/26); the lists are drawn again only when something came in
+    if (!ready || !on() || busy) return; busy = true; let sent = false, came = !quiet || !!R.q.length;
     try {
       for (const id of await keys('blobs')) { const b = await get('blobs', id); if (b) await call(`/photos/${id}.jpg`, {method: 'PUT', body: b, headers: {'Content-Type': 'image/jpeg'}}); await del('blobs', id); }
       while (R.q.length) {
@@ -61,9 +61,10 @@ const VF = (() => {
       for (let x; (x = R.rq.find(q => !q.held));) { await call('/requests', {method: 'POST', json: x}); const y = R.rq.find(q => q.id === x.id); R.rq = R.rq.filter(q => q.id !== x.id); if (!y) (R.drop = R.drop || []).push(x.id); else if (y.held) await call(`/requests/${x.id}/cancel`, {method: 'POST', json: {stop: 1}}).catch(() => {}); sent = true; await keep(); }      // dropped or stopped while it was being sent: taken back
       while ((R.drop || []).length) { try { await call(`/requests/${R.drop[0]}/cancel`, {method: 'POST', json: {}}); } catch (e) { if (![404, 409].includes(e.status)) throw e; } R.drop.shift(); sent = true; await keep(); }
       let more = true, seen = false;
-      while (more) { const r = await call('/checks?since=' + R.since); more = r.more;
+      while (more) { const r = await call('/checks?since=' + R.since); more = r.more; if (r.events.length) came = true;
         for (const e of r.events) { R.since = Math.max(R.since, e.n); const k = K(e), c = R.cur[k]; if (!c || e.at > c.at) { R.cur[k] = {id: e.id, day: e.day, item: e.item, stage: e.stage, f: e.f, v: e.v, at: e.at, dev: e.dev, title: e.title, sname: e.sname, label: e.label, how: e.how}; if (toScreen(e)) seen = true; } } }
-      try { if (!document.body.classList.contains('viewing')) drawWork(); } catch (e) {}
+      try { if (came) actsMerge(); } catch (e) {}
+      try { if (came && !document.body.classList.contains('viewing')) drawWork(); } catch (e) {}
       if (seen) { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} if (!document.body.classList.contains('viewing')) route(); else { const f = $('frame').contentDocument, el = f && f.activeElement; if (!(el && /INPUT|TEXTAREA/.test(el.tagName))) redraw(); } }
       err = ''; synced = true; await keep(); try { stakeMerge(); } catch (e) {}
     } catch (e) { err = navigator.onLine === false || !e.status ? 'offline' : e.message; }
@@ -195,6 +196,14 @@ const VF = (() => {
   function rfis() { const o = {}; for (const e of Object.values(R.cur)) if (e.item === RFI && e.v) { let v = null; try { v = JSON.parse(e.v); } catch (x) {} const k = e.f.slice(4); if (v && (!o[k] || v.t > o[k].t)) o[k] = v; } return o; }
   function stakePut(c) { if (!on() || !ready) return; const e = add(dayOf(c.t), STAKE, 0, 'stake:' + c.id, JSON.stringify(c), c.t); e.title = c.only ? 'Stake check' : 'Stake correction'; e.label = `${c.line} ${Math.floor(c.sta / 100)}+${String(Math.floor(c.sta % 100)).padStart(2, '0')}`; keep(); sync(); }
   function stakeDrop(c) { const k = `${dayOf(c.t)}|${STAKE}|0|stake:${c.id}`; if (!on() || !ready || !R.cur[k] || !R.cur[k].v) return; add(dayOf(c.t), STAKE, 0, 'stake:' + c.id, ''); keep(); sync(); }
+  // ---- activities in the shared record (12/29/26; user: "I don't see this work activity updated on my Phone when opening this application"; "All changes made on this application should
+  // automatically be updated to my phone"): field act:<id> under the day of the activity, value = the activity, an empty value takes it off. They stand under the item "_stake" because every copy
+  // of tools/field_checks/file_checks.py since 12/22/26, the one the Mac's task runs too, leaves that item out of the daily Field Checks PDF. index.html (actsKeep, actsMerge) does the rest. ----
+  function actPut(day, id, a) {      // a = null: taken off. true = it is in the record (it uploads when there is signal)
+    if (!on() || !ready) return false; const f = 'act:' + id, d = iso(day), c = R.cur[`${d}|${STAKE}|0|${f}`]; let v = a ? JSON.stringify(a) : ''; if (v.length > 3900) v = JSON.stringify({...a, t: String(a.t || '').slice(0, 600), work: String(a.work || '').slice(0, 1200)}); if (c ? c.v === v : !v) return true;
+    const e = add(d, STAKE, 0, f, v, Math.max(Date.now(), c ? c.at + 1 : 0)); e.title = 'Activity'; e.label = a ? String(a.t || '').slice(0, 200) : ''; keep(); return true;
+  }
+  const acts = () => Object.values(R.cur).filter(e => e.item === STAKE && e.f.startsWith('act:')).map(e => { let a = null; try { a = e.v ? JSON.parse(e.v) : null; } catch (x) { return null; } return {day: us(e.day), id: e.f.slice(4), at: e.at, a}; }).filter(Boolean);
   const stakes = () => Object.values(R.cur).filter(e => e.item === STAKE && e.f.startsWith('stake:')).map(e => { let c = null; try { c = e.v ? JSON.parse(e.v) : null; } catch (x) {} return {id: e.f.slice(6), gone: !c, c}; });
   const rqPhotos = x => { try { return Array.isArray(x.photos) ? x.photos : JSON.parse(x.photos || '[]'); } catch (e) { return []; } };
   const inRecord = id => Object.values(R.cur).some(e => e.f === 'photo:' + id);      // the photo has (or had) a card, on this device or another
@@ -761,19 +770,20 @@ const VF = (() => {
     addEventListener('resize', () => { if (pg && !$('doc').hidden) { const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, D.t === 'spec' ? 9 : B.clientHeight / v.height); if (z < fit) z = fit; size(); } });
     addEventListener('online', () => { sync(); pullRq(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); goneSave(); goneBar(); record(); } else { if (mdy(new Date()) !== TODAY) { record(); location.reload(); return; } sync(); pullRq(); pullSheets(); } });
-    setInterval(() => { if (document.hidden) return; if (waiting() || (R.drop || []).length || err) sync(); if (RQ.some(x => ['new', 'building', 'waiting for Mac'].includes(x.status))) pullRq(); }, 60000);
+    setInterval(() => { if (document.hidden) return; if (RQ.some(x => ['new', 'building', 'waiting for Mac'].includes(x.status))) pullRq(); }, 60000);
+    setInterval(() => { if (!document.hidden) sync(true); }, 30000);      // what another device entered shows here within half a minute, with no reload
   }
   async function init() {      // after the access code has opened the app
     if (!on()) return; $('fccard').style.display = $('rqcard').style.display = 'flex'; if ($('sync2')) $('sync2').remove(); $('rqbtn2').style.display = 'inline-flex';
     try { const s = await get('kv', 'rec'); if (s) R = {...R, ...s}; } catch (e) { err = 'This phone does not allow storage for the app, so entries upload only while it is open.'; }
     if (!R.dev) { R.dev = (/iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer') + '-' + Math.random().toString(36).slice(2, 6); keep(); }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    ready = true; record(); sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
+    ready = true; record(); try { actsMerge(); } catch (e) {} sync(); pullRq(); pullSheets(); try { pendRun(); } catch (e) {}
   }
   async function forget() { S = null; loading = null; CL = {}; SH = {}; try { await del('kv', 'cloud'); await del('kv', 'sheets'); } catch (e) {} try { if ('caches' in self) await caches.delete(DC); } catch (e) {} }
   const designs = () => Object.values(CL).filter(c => c && c.key && !c.retired).map(c => ({key: c.key, title: c.title || c.key, type: c.type || '', design: c.design || null}));      // 12/28/26, Design updates (app/docs.js): every diagram of the store with the design versions it was made with
   return {dropPhoto: r => { add(r.day, r.item, r.stage, 'photo:' + r.id, ''); del('blobs', r.id).catch(() => {}); settle(r.day, r.item, r.stage); keep(); sync(); },      // a photo just added from the diary, taken back (Undo)
-    designs, buildTimes, refFull, refTap, dayChecks, dayPut, pinch, pdfjs, unremove, saveWait, saveWaits, settle, noteOf: (d, item, s) => (R.cur[`${d}|${item}|${s}|note`] || {}).v || '', waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, cardRow, cardKey, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, allRqs: allRq, est, askBuild, newBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).some(x => x.status !== 'cancelled'), stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, asked, seenIn, lastShot, movePage, cardShots: (day, item, stage) => stagePhotos(day, item, stage).length, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
+    designs, buildTimes, refFull, refTap, dayChecks, dayPut, pinch, pdfjs, unremove, saveWait, saveWaits, settle, noteOf: (d, item, s) => (R.cur[`${d}|${item}|${s}|note`] || {}).v || '', waitPage, waitText, buildsFor, rqName, stakePut, stakeDrop, stakes, actPut, acts, syncNow: () => sync(), syncQuiet: () => sync(true), pendAll, pendAdd, pendDel, ready: () => ready, openDocs, docOf, sheetThumbs, cardRow, cardKey, sheetDays, sheetsOf, mapOf, openSheet, openMap, dropPhoto, dayCards, cardsHTML, photoCard, todo, cardClick, thumbs, movePhoto, autoRequest, dropRequest, rqFor, openRqs, allRqs: allRq, est, askBuild, newBuild, rfiPut, rfis, cloudIn: () => CLOK, fastBuild, fastHas: id => fastOf(id).some(x => x.status !== 'cancelled'), stops, clearAsk, qLine, runHTML, isQ, stopFor, stopAsk, rqReady: () => RQOK, page, wire, on, init, changed, record, clearStage, savePhoto, asked, seenIn, lastShot, movePage, cardShots: (day, item, stage) => stagePhotos(day, item, stage).length, status, history, drawSheets, refButtons, request, closePage, openDoc, forget, find, sheets, state: () => R, sync, merge, cloud, view};
 })();
 
 // ---- VLimit: the same text as engine/limits.js, which is the source (tests/limits_check.js keeps the two equal; change it there, then copy) ----
