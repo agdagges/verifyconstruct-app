@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="281f3313c494">
+<meta name="vc-build" content="9bf56b886206">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -39,7 +39,7 @@ button,input,textarea{font:inherit;color:inherit}
 #lock{display:none;max-width:420px;margin:0 auto;padding:48px 20px;flex-direction:column;gap:14px}
 #lock h1{font:600 30px/1 var(--display);margin:0;color:var(--ink)}
 body.locked #home,body.locked #view,body.locked #tabbar{display:none!important}
-body.locked #lock{display:flex}
+body.locked #lock{display:flex}body.upd:not(.locked) #home,body.upd:not(.locked) #tabbar{visibility:hidden}
 #lockmsg{color:var(--accent);font-weight:500;min-height:1.4em;margin:0}
 .btn{background:var(--btn);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:500;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box;text-decoration:none}
 .btn.alt.camb{box-shadow:none}
@@ -898,12 +898,15 @@ function s3Cut(sv) {      // the drawing as a picture address: no text, no dimen
   let b = null; try { b = sv.getBBox(); } catch (e) {} if (b && b.width > 4 && b.height > 4) { const m = Math.max(b.width, b.height) * 0.04; sv.setAttribute('viewBox', [b.x - m, b.y - m, b.width + 2 * m, b.height + 2 * m].map(v => Math.round(v * 10) / 10).join(' ')); }
   sv.removeAttribute('role'); sv.removeAttribute('aria-label'); sv.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(sv).replace(/\s+/g, ' ')); }
-function s3Item(it) {      // every stage of one diagram, one diagram at a time; a newer build of the diagram (another vsha or file) is drawn again
-  const id = s3Key(it, ''); if (S3BUSY.has(id)) return S3BUSY.get(id);
-  const run = async () => { const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:393px;height:700px;border:0;visibility:hidden';
+// Only the stages a row asked for, one at a time, with a pause between them and none while a finger is on the screen (12/29/26): every stage of a JPCP diagram drawn in one go held the app still
+// for one to three seconds after it was opened.
+const s3Calm = async own => { do await new Promise(r => setTimeout(r, 60)); while (Date.now() - TOUCHED < 500 || own && document.body.classList.contains('viewing')); };      // own: before a diagram is opened off the screen for its pictures, also not while the inspector has one open
+function s3Item(it, st) {      // one diagram at a time; a newer build of the diagram (another vsha or file) is drawn again
+  const id = s3Key(it, st); if (S3BUSY.has(id)) return S3BUSY.get(id);
+  const run = async () => { if (S3[id]) return; await s3Calm(true); const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:393px;height:700px;border:0;visibility:hidden';
     try { const u = await itemURL(it); document.body.appendChild(f); await new Promise((res, rej) => { f.onload = res; f.onerror = rej; setTimeout(rej, 25000); f.src = u; });
       const d = f.contentDocument, strip = d.getElementById('strip'), tab = d.querySelector('#tabs [data-v="blk"]') || d.querySelector('#tabs [data-v="full"]'); if (!strip || !tab) throw 0;
-      for (let i = 0; i < strip.children.length; i++) { strip.children[i].click(); tab.click(); const sv = d.querySelector('#view svg'); if (sv) S3[s3Key(it, i)] = s3Cut(sv); }
+      const C = f.contentWindow.CIDV; for (let i = 0; i < strip.children.length; i++) { const k = s3Key(it, i); if (S3[k] || !S3ASK.has(k)) continue; await s3Calm(); if (C && C.go) C.go(i, tab.dataset.v); else { strip.children[i].click(); tab.click(); } const sv = d.querySelector('#view svg'); if (sv) S3[k] = s3Cut(sv); }
     } finally { f.remove(); } };
   const p = (S3Q = S3Q.then(run, run)).catch(e => { S3BUSY.delete(id); throw e; }); S3BUSY.set(id, p); return p; }
 const SHP = new Map();      // the finished shape of a diagram (user, 12/26/26: "Will i be able to see the shapes stored in the recipe?"): the section and the plan the diagram itself draws at its last stage, with their own dimensions and labels, its legend and its numbered dimension rows. Nothing is drawn or typed here; kept while the app is open
@@ -930,7 +933,7 @@ function s3Fill(root) {
   const put = (el, u) => { if (el.dataset.s3on === u) return; const im = new Image(); im.alt = ''; im.src = u; el.replaceChildren(im); el.dataset.s3on = u; };
   for (const el of root.querySelectorAll('[data-s3]')) { const i = el.dataset.s3.lastIndexOf('|'), it = ITEMS.find(x => x.key === el.dataset.s3.slice(0, i)); if (!it) continue; const k = s3Key(it, +el.dataset.s3.slice(i + 1)); S3ASK.add(k);
     if (S3[k]) { put(el, S3[k]); continue; }
-    s3Item(it).then(() => { if (!S3[k]) return; s3Save(); for (const e of document.querySelectorAll('[data-s3]')) if (e.dataset.s3 === el.dataset.s3) put(e, S3[k]); }, () => {}); } }
+    s3Item(it, +el.dataset.s3.slice(i + 1)).then(() => { if (!S3[k]) return; s3Save(); for (const e of document.querySelectorAll('[data-s3]')) if (e.dataset.s3 === el.dataset.s3) put(e, S3[k]); }, () => {}); } }
 function workHTML(d) {      // Item Work of a day: rows from field.js (cardRow), south to north inside each block
   const l = VF.dayCards(d).map((card, i) => { const k = card.kind === 'pdf' ? card.s.item : card.kind === 'rq' ? card.x.item_key : card.item, it = (k && ITEMS.find(x => x.key === k)) || (card.kind === 'rq' && card.x.item ? {title: card.x.item, loc: [], key: ''} : null); return {card, i, a: it ? itemArea(it) : 'Other', c: it ? itemPos(it) : null}; });      // a photo with no diagram yet is placed by the item it was sent for
   WKEYS = []; return byArea(l).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts scards">${g.l.sort((u, v) => (u.c ?? Infinity) - (v.c ?? Infinity) || u.i - v.i).map(o => (WKEYS.push(VF.cardKey(o.card)), VF.cardRow(o.card))).join('')}</div>`).join(''); }
@@ -3306,10 +3309,11 @@ async function tryCode(code) {      // true when the code opens the file index
 }
 function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); liveBoot(); draw(); drawWork(); }).catch(() => {});
-  getJSON('today.json').then(d => { DAYS = d.days || []; AREAS = d.areas && d.areas.list ? d.areas : null; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; QTY = d.qty || {}; PROJ = d.proj && d.proj.rows ? d.proj : null; VD.data(d.ddr); drawWork(); draw(); rfiNote(); nearCard(); if (document.body.dataset.tab === 'docs') VDOC.draw(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
+  getJSON('today.json').then(d => { DAYS = d.days || []; AREAS = d.areas && d.areas.list ? d.areas : null; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; QTY = d.qty || {}; PROJ = d.proj && d.proj.rows ? d.proj : null; VD.data(d.ddr); if (UPS && UPS.day) { DAY = UPS.day; CV = dOf(DAY); PART = UPS.part || PART; } drawWork(); draw(); upPlace(); rfiNote(); nearCard(); if (document.body.dataset.tab === 'docs') VDOC.draw(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
     BUNDLE = d; ITEMS = VF.merge(d); upAt(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
-    draw(); route(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendHeal().then(pendRun);
+    if (UPS && UPS.day) { DAY = UPS.day; CV = dOf(DAY); PART = UPS.part || PART; }
+    draw(); route(); upPlace(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendHeal().then(pendRun);
   }).catch(() => { $('list').innerHTML = '<p class="hint">The diagrams did not load. Close and reopen the app.</p>'; });
 }
 async function refresh() { if (!ENC) return; try { INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))); BUNDLE = await getJSON('items.json'); } catch (e) {} await VF.cloud(); }
@@ -3330,17 +3334,26 @@ async function upFind() {      // true: the site has a newer page or newer data 
   const b = upBuild(await r.text()), mine = (document.querySelector('meta[name="vc-build"]') || {}).content || ''; return idx !== UPV || (!!b && b !== mine);
 }
 function upBar(text, button) { const b = $('upbar'); b.children[0].textContent = text; b.children[1].hidden = !button; b.hidden = false; }
+// An update never shows as a jump (user, 12/29/26: "Insure that when changes are made to the application the UI doesn't glitch"): the place the inspector is at (tab, day, section, open item type, how
+// far he scrolled) is kept over the load and shown again once the lists are drawn; until then the screen is plain, never half drawn (body.upd, 4 s at most). It loads by itself only when
+// he has not touched the screen since he came back; otherwise "Update ready" waits for him.
+let UPS = null, TOUCHED = 0, BACKAT = 0; try { UPS = JSON.parse(sessionStorage.getItem('vc-up') || 'null'); } catch (e) {} if (UPS && !UPS.at) UPS = null;
+if (UPS) { document.body.classList.add('upd'); setTimeout(upShow, 4000); }
+function upShow() { document.body.classList.remove('upd'); UPS = null; }
+function upPlace() { if (!UPS || (UPS.n = (UPS.n || 0) + 1) < 2) return; const y = UPS.y; scrollTo(0, y); requestAnimationFrame(() => { scrollTo(0, y); upShow(); }); const t = Date.now(); for (const ms of [500, 1500, 3000]) setTimeout(() => { if (TOUCHED < t && scrollY < y - 2 && !document.body.classList.contains('viewing')) { const w = UPTOUCH; scrollTo(0, y); setTimeout(() => { UPTOUCH = w; }, 50); } }, ms); }      // called when the days and when the diagrams are in: with both, the lists stand; a list that was still short then is set once its other rows are in
+for (const n of ['pointerdown', 'touchmove', 'keydown']) addEventListener(n, () => { TOUCHED = Date.now(); }, {capture: true, passive: true});
 let UPTOUCH = Date.now(); for (const n of ['pointerdown', 'keydown', 'scroll', 'wheel']) addEventListener(n, () => { UPTOUCH = Date.now(); }, {passive: true, capture: true});
-function upLoad() { try { sessionStorage.setItem('vc-up', String(Math.round(scrollY))); } catch (e) {} location.reload(); }
 const upIdle = () => { if (UPNEW && !document.hidden && navigator.onLine && Date.now() - UPTOUCH > 60000 && upFree()) upLoad(); };
-function upSaid() { let s = null; try { s = sessionStorage.getItem('vc-up'); sessionStorage.removeItem('vc-up'); } catch (e) {} if (s === null) return; const t = UPTOUCH; if (+s > 0) for (const ms of [500, 1500, 3000]) setTimeout(() => { if (UPTOUCH === t) { const w = UPTOUCH; scrollTo(0, +s); setTimeout(() => { UPTOUCH = w; }, 50); } }, ms); upBar('Updated just now', false); setTimeout(() => { if (!UPNEW) $('upbar').hidden = true; }, 4000); }      // the tab comes back by its #name
+function upLoad() { try { sessionStorage.setItem('vc-up', JSON.stringify({at: Date.now(), day: DAY, part: PART, y: scrollY})); } catch (e) {} location.reload(); }
+function upSaid() { let s = null; try { s = sessionStorage.getItem('vc-up'); sessionStorage.removeItem('vc-up'); } catch (e) {} if (!s) return; upBar('Updated just now', false); setTimeout(() => { if (!UPNEW) $('upbar').hidden = true; }, 4000); }      // the tab comes back by its #name
+const upNow = back => !!back && TOUCHED < BACKAT && upFree(true) && !document.hidden;      // by itself only on coming back, with nothing touched yet and nothing open
 async function upCheck(back) {
   if (!ENC || !KEY || !UPV || !navigator.onLine || document.hidden || Date.now() - UPT < 20000) return; UPT = Date.now();
   try { if (!UPNEW && !(await upFind())) return; } catch (e) { return; }
-  UPNEW = true; if (back && upFree(true) && !document.hidden) return upLoad(); upBar('Update ready', true);
+  UPNEW = true; if (upNow(back)) return upLoad(); upBar('Update ready', true);
 }
 for (const i of ['cam', 'photo']) { $(i).addEventListener('click', () => { UPICK = true; }); for (const n of ['change', 'cancel']) $(i).addEventListener(n, () => { UPICK = false; }); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => upCheck(true), 600); }); addEventListener('online', () => upCheck(false)); setInterval(() => upCheck(false), 120000); setInterval(upIdle, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { BACKAT = Date.now(); setTimeout(() => upCheck(true), 600); } }); addEventListener('online', () => upCheck(false)); setInterval(() => upCheck(false), 120000); setInterval(upIdle, 10000);
 $('upbar').children[1].addEventListener('click', upLoad);
 $('upnow').addEventListener('click', async () => { if (!navigator.onLine) return void ($('upmsg').textContent = 'No signal. Try again with signal.'); $('upnow').disabled = true; $('upmsg').textContent = 'Checking…'; try { if (UPNEW || await upFind()) return upLoad(); $('upmsg').textContent = 'You have the latest version.'; } catch (e) { $('upmsg').textContent = 'No signal. Try again with signal.'; } $('upnow').disabled = false; });
 async function start() {
