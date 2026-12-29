@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="1cde32c34e65">
+<meta name="vc-build" content="7797d0f5da11">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3189,7 +3189,8 @@ function vplDraw(rows, all, cols) {
   if (jump) sv.classList.add('cut');      // a new drawing, or a reading far from the last: it is set in place, not slid there
   w.style.transform = `translate(${tx}px,${ty}px)`; if (r) r.style.transform = `translate(${tx}px,0px)`;
   if (jump) { void sv.getBoundingClientRect(); requestAnimationFrame(() => sv.classList.remove('cut')); }
-  const ra = Math.min(150, Math.max(7, LV.acc * K)).toFixed(1), y = $('vpy'); if (y.dataset.k !== ra + '|' + cy) { y.dataset.k = ra + '|' + cy; y.innerHTML = `<circle class="pya" cx="160" cy="${cy}" r="${ra}"/><circle class="pyd" cx="160" cy="${cy}" r="6.5"/><text class="pyt" x="171" y="${cy + 4}">You</text>`; }
+  const ra = Math.min(150, Math.max(7, LV.acc * K)).toFixed(1), y = $('vpy'); if (y.dataset.k !== String(cy)) { y.dataset.k = cy; y.innerHTML = `<circle class="pya" cx="160" cy="${cy}" r="${ra}"/><circle class="pyd" cx="160" cy="${cy}" r="6.5"/><text class="pyt" x="171" y="${cy + 4}">You</text>`; }
+  else if (y.firstChild.getAttribute('r') !== ra) y.firstChild.setAttribute('r', ra);      // the circle of the phone's ±: only its radius changes with a reading
   const w0 = GPS.where(LV.r), sh = w0 && w0.sheet && VF.on() ? w0.sheet : '', b = $('vpsh'); if (sh !== VPL.sheet) { VPL.sheet = sh; b.hidden = !sh; b.textContent = sh; b.setAttribute('aria-label', sh ? `Open layout sheet ${sh}` : ''); }
   sv.setAttribute('aria-label', `Live plan around ${GPS.label(c[0], c[1])}: ${VPL.objs.length} item${VPL.objs.length === 1 ? '' : 's'} drawn at their plan stations and offsets`);
 }
