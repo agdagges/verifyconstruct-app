@@ -49,17 +49,19 @@ const VF = (() => {
     const f = e.f, a = f.slice(f.indexOf(':') + 1); if (f === 'note') s.note = e.v; else if (f.startsWith('c:')) s.c[a] = !!e.v; else if (f.startsWith('m:')) s.m[a] = e.v; else { const x = s.x[a] || (s.x[a] = {}); if (f.startsWith('xc:')) x.c = !!e.v; else x.m = e.v; } return true;
   }
   async function sync(quiet) {      // quiet: the look every half minute while the app is open (12/29/26); the lists are drawn again only when something came in
-    if (!ready || !on() || busy) return; busy = true; let sent = false, came = !quiet || !!R.q.length;
+    if (!ready || !on() || busy) return; busy = true; let sent = false, came = !quiet || !!R.q.length, held = null;
+    const go = async f => { if (held && !held.status) return; try { await f(); } catch (e) { held = held && held.status && e.status ? held : e; } };      // one part that is refused never stops the others, nor what comes in from the other devices (12/29/26); with no signal the rest is not tried
     try {
-      for (const id of await keys('blobs')) { const b = await get('blobs', id); if (b) await call(`/photos/${id}.jpg`, {method: 'PUT', body: b, headers: {'Content-Type': 'image/jpeg'}}); await del('blobs', id); }
-      while (R.q.length) {
+      for (const id of await keys('blobs')) await go(async () => { const b = await get('blobs', id); if (b) await call(`/photos/${id}.jpg`, {method: 'PUT', body: b, headers: {'Content-Type': 'image/jpeg'}}); await del('blobs', id); });
+      await go(async () => { while (R.q.length) {
         const part = R.q.slice(0, 100); let ids;
         try { ids = new Set((await call('/checks', {method: 'POST', json: {events: part}})).saved); }
         catch (e) { if (e.status !== 400) throw e; ids = new Set(); for (const x of part) { try { await call('/checks', {method: 'POST', json: {events: [x]}}); } catch (y) { if (y.status !== 400) throw y; R.bad++; } ids.add(x.id); } }
         R.q = R.q.filter(e => !ids.has(e.id)); await keep();
-      }
-      for (let x; (x = R.rq.find(q => !q.held));) { await call('/requests', {method: 'POST', json: x}); const y = R.rq.find(q => q.id === x.id); R.rq = R.rq.filter(q => q.id !== x.id); if (!y) (R.drop = R.drop || []).push(x.id); else if (y.held) await call(`/requests/${x.id}/cancel`, {method: 'POST', json: {stop: 1}}).catch(() => {}); sent = true; await keep(); }      // dropped or stopped while it was being sent: taken back
-      while ((R.drop || []).length) { try { await call(`/requests/${R.drop[0]}/cancel`, {method: 'POST', json: {}}); } catch (e) { if (![404, 409].includes(e.status)) throw e; } R.drop.shift(); sent = true; await keep(); }
+      } });
+      const tried = new Set();
+      for (let x; (x = R.rq.find(q => !q.held && !tried.has(q.id)));) { tried.add(x.id); await go(async () => { await call('/requests', {method: 'POST', json: x}); const y = R.rq.find(q => q.id === x.id); R.rq = R.rq.filter(q => q.id !== x.id); if (!y) (R.drop = R.drop || []).push(x.id); else if (y.held) await call(`/requests/${x.id}/cancel`, {method: 'POST', json: {stop: 1}}).catch(() => {}); sent = true; await keep(); }); }      // dropped or stopped while it was being sent: taken back
+      await go(async () => { while ((R.drop || []).length) { try { await call(`/requests/${R.drop[0]}/cancel`, {method: 'POST', json: {}}); } catch (e) { if (![404, 409].includes(e.status)) throw e; } R.drop.shift(); sent = true; await keep(); } });
       let more = true, seen = false;
       while (more) { const r = await call('/checks?since=' + R.since); more = r.more; if (r.events.length) came = true;
         for (const e of r.events) { R.since = Math.max(R.since, e.n); const k = K(e), c = R.cur[k]; if (!c || e.at > c.at) { R.cur[k] = {id: e.id, day: e.day, item: e.item, stage: e.stage, f: e.f, v: e.v, at: e.at, dev: e.dev, title: e.title, sname: e.sname, label: e.label, how: e.how}; if (toScreen(e)) seen = true; } } }
@@ -68,6 +70,7 @@ const VF = (() => {
       try { if (came && !document.body.classList.contains('viewing')) drawWork(); } catch (e) {}
       if (seen) { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} if (!document.body.classList.contains('viewing')) { const y = scrollY; route(); scrollTo(0, y); } else { const f = $('frame').contentDocument, el = f && f.activeElement; if (!(el && /INPUT|TEXTAREA/.test(el.tagName))) redraw(); } }
       err = ''; synced = true; await keep(); try { stakeMerge(); } catch (e) {}
+      if (held) throw held;      // said on the screen, tried again at the next look
     } catch (e) { err = navigator.onLine === false || !e.status ? 'offline' : e.message; }
     busy = false; paint(); if (R.q.length && !err) sync(); else autoStage(); if (sent) pullRq();      // a sheet just asked for shows as queued on its card and in Daily Diary
   }
