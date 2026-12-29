@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="e3268211225e">
+<meta name="vc-build" content="56c4f46a6853">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -162,7 +162,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .swx>.act{position:relative;z-index:1;background:var(--card);transition:transform .18s ease-out}.swx.drag>.act{transition:none}.acts>.swx{border-radius:0}.acts>*+*{border-top:1px solid var(--line)}
 #addsheet{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100vh);z-index:24;background:rgba(10,20,32,.5);display:flex;align-items:flex-end}#addsheet[hidden]{display:none}#addsheet .pn{background:var(--paper);width:100%;max-width:720px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;margin:0 auto;border-radius:16px 16px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;box-sizing:border-box}#addsheet .pn>*{flex:none}
 #addsheet .hd{display:flex;justify-content:space-between;align-items:center;font:600 20px/1.1 var(--display);letter-spacing:.02em}#addsheet .hd button{border:0;background:none;font-size:26px;line-height:1;color:var(--muted);width:44px;height:44px;cursor:pointer}.addgap{height:52px;flex:none}.isnew{position:relative}.isnew::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;background:rgba(245,170,80,.38);pointer-events:none;animation:isnew 2.4s ease-out var(--nd,0ms) both}@keyframes isnew{0%,30%{opacity:1}100%{opacity:0}}
-.aq{flex:1;min-width:0;box-sizing:border-box;width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;font:inherit;font-size:16px;color:var(--ink)}#aares{display:flex;flex-direction:column;gap:6px}.aal{font-size:13.5px;color:var(--muted)}
+.aq{flex:1;min-width:0;box-sizing:border-box;width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;font:inherit;font-size:16px;color:var(--ink)}#aares{display:flex;flex-direction:column;gap:6px}.awst{position:relative;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.awst::-webkit-scrollbar{display:none}.awst button{flex:none;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);min-height:44px;padding:0 14px;font:inherit;font-size:15px;font-weight:500;white-space:nowrap;cursor:pointer}.awst button[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:#fff}.seg.awsd button{font-size:15px}.btn[disabled]{opacity:.45;cursor:default}.aal{font-size:13.5px;color:var(--muted)}
 .aar{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;background:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer;min-height:48px}.aar .m{flex:1;min-width:0;display:flex;flex-direction:column}.aar b{font-weight:600}.aar small{font-size:13.5px;color:var(--muted);line-height:1.35;font-variant-numeric:tabular-nums}
 .lmap{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
 .mapb{position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mapb:active{cursor:grabbing}
@@ -304,7 +304,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
   </div>
   <button type="button" class="vfind" id="vtype" aria-label="Construction item and location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Item and location</button>
   <label class="vbtn vlone" for="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>Upload</label>
-  <input class="sr" type="file" id="cam" accept="image/*" capture="environment" aria-label="Take a field photo with the phone camera"><input class="sr" type="file" id="photo" accept="image/jpeg,image/*" multiple aria-label="Upload field photos">
+  <input class="sr" type="file" id="cam" accept="image/*" capture="environment" aria-label="Take a field photo with the phone camera"><input class="sr" type="file" id="photo" accept="image/jpeg,image/*" multiple aria-label="Upload field photos"><input class="sr" type="file" id="ashot" accept="image/*" aria-label="Import a screenshot of the contractor's message">
 </section>
 <section class="tab" id="t-daily" aria-labelledby="h-daily">
   <h2 id="h-daily" class="sr">Daily Diary</h2>
@@ -974,25 +974,80 @@ function actOfLine(t) {      // one line of his message, or words used as typed:
 function actNum(t) { const m = STN && !/\d\+\d\d/.test(t) && t.match(ANUM), n = m && m[2].toLowerCase(), k = m && m[1].toLowerCase().replace(/s$/, '').replace('drainage system', 'ds'), h = m && actHits(`${k} ${n}`).find(x => (x.r ? recWords(x.r) : x.t.toLowerCase().split(/\s+/)).includes(n)); return h ? (h.r ? actOfRec(h.r, t) : actOfItem(h.it, t)) : null; }      // a line with its own stations keeps them
 const actTyped = t => { const pl = placeOf(t); return pl ? {t, pl} : {t}; };
 const plSay = p => [plSta(p), plWhere(p)].filter(Boolean).join(' · ');
+// ---- Import screenshot (user, 12/29/26: "Will i have the option to just paste a screenshot of a contractor message if I wanted?"; "Proceed with this design implementation"). The picture is
+// read on the phone (Tesseract.js 7.0.0 in app/ocr, Apache 2.0; English, about 7 MB, loaded the first time it is used): it never leaves the phone and no service is asked. shotItems turns the
+// read lines into activities: clock, date and app words are left out; numbered or bulleted lines are one activity each with the lines that carry them on; without numbers a line belongs to
+// the one above when that one ends on a joining word or fills the bubble and this one starts in small letters. Each activity then goes the way of a pasted line (actOfLine). The sheet lists
+// them: the ones with a location are ticked, the others can be ticked; nothing is added before "Add n activities". An image pasted while the Add sheet is open is read the same way.
+const SHOTUI = /^(?:i?message|text message|delivered|read(?: \d.*)?|sent|edited|messages?|sms|mms|rcs(?: message)?|today|yesterday|new messages?|type a message|send|reply|details|back)$/i, SHOTTIME = /^(?:(?:today|yesterday|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*|[a-z]{3,9}\.? \d{1,2})[,]? ?(?:at )?)?\d{1,2}:\d{2} ?(?:[ap]\.?m\.?)?$/i, SHOTMARK = /^(?:\(?\d{1,2}[.):]|[-•*–—·»>]|[a-z][.)])\s+/i;
+function shotItems(lines, W, H) {      // lines: [{t, c: confidence, x0, x1, y0, y1}] top to bottom; W, H: the picture
+  const L = lines.map(l => ({...l, t: String(l.t || '').replace(/\s+/g, ' ').trim()})).filter(l => l.t && (l.c == null || l.c >= 50) && /[a-z]{3}/i.test(l.t) && !SHOTUI.test(l.t) && !SHOTTIME.test(l.t) && !(H && l.y1 < H * (W && H / W > 1.9 ? 0.13 : 0.05)));      // the top of a whole phone screen is the clock and the sender's name
+  const marked = L.filter(l => SHOTMARK.test(l.t)).length >= 2, max = Math.max(0, ...L.map(l => l.x1 - l.x0)), out = []; let cur = null;
+  L.forEach((l, i) => { const p = L[i - 1], near = p && l.y0 - p.y1 < (p.y1 - p.y0) * 0.9, full = p && p.x1 - p.x0 >= 0.88 * max && (!W || p.x1 - p.x0 >= 0.45 * W);
+    const join = cur && near && (marked ? !SHOTMARK.test(l.t) : /(?:,|\b(?:at|to|from|and|of|on|in|the|between|for|with|near|by)|&)$/i.test(p.t) || (full && /^[a-z]/.test(l.t)));
+    if (join) cur.t += ' ' + l.t; else out.push(cur = {t: l.t}); });
+  return out.map(o => o.t.replace(SHOTMARK, '').trim()).filter(t => /[a-z]{3}/i.test(t)); }
+let OCR = null; const ocrURL = f => new URL('ocr/' + f, location.href).href;
+function ocrLib() { return OCR || (OCR = (async () => {
+  if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = ocrURL('tesseract.min.js'); s.onload = ok; s.onerror = () => { s.remove(); no(Error('ocr')); }; document.head.append(s); });
+  const w = await Tesseract.createWorker('eng', 1, {workerPath: ocrURL('worker.min.js'), corePath: ocrURL('tesseract-core-lstm.wasm.js'), langPath: ocrURL('').replace(/\/$/, ''), gzip: true});
+  for (const f of ['worker.min.js', 'tesseract-core-lstm.wasm.js', 'eng.traineddata.gz']) fetch(ocrURL(f)).catch(() => {});      // through the app's own cache (sw.js), so the next read needs no signal
+  return w; })().catch(e => { OCR = null; throw e; })); }
+async function shotRead(file) {      // the lines of a picture, read on the phone
+  const u = URL.createObjectURL(file), im = new Image(); try { await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(Error('image')); im.src = u; });
+    const k = Math.min(1, 2600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    const r = await (await ocrLib()).recognize(c, {}, {blocks: true, text: false}), lines = [];
+    for (const b of r.data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) lines.push({t: l.text, c: l.confidence, x0: l.bbox.x0, x1: l.bbox.x1, y0: l.bbox.y0, y1: l.bbox.y1});
+    return {lines: lines.sort((a, b) => a.y0 - b.y0), W: c.width, H: c.height}; } finally { URL.revokeObjectURL(u); } }
+async function shotGo(file) {
+  if (!file || !AADD) return; const A = AADD; Object.assign(A, {mode: 'shot', busy: 1, err: '', items: []}); addDraw();
+  try { const r = await shotRead(file); if (AADD !== A) return; const seen = new Set();
+    A.items = shotItems(r.lines, r.W, r.H).map(actOfLine).filter(a => { const k = actId(a.t, a.pl ? [plSta(a.pl)] : a.sta); if (seen.has(k) || actHas(DAY, a)) return false; seen.add(k); return true; })
+      .map(a => { const got = !!(a.pl || a.rt || a.key); return {a, on: got, sub: a.pl ? plSay(a.pl) : (a.sta || [])[0] || (got ? '' : 'No location found')}; });
+    if (!A.items.length) A.err = r.lines.length ? 'No new activities found in this image' : 'No text could be read from this image'; }
+  catch (e) { if (AADD !== A) return; A.err = e && e.message === 'image' ? 'This file is not an image' : navigator.onLine === false ? 'The screenshot reader is not on this phone yet. Open it once with signal.' : 'The image could not be read'; }
+  A.busy = 0; addDraw(); const f = $('addsheet').querySelector('[data-aasgo]:not([disabled]),[data-aaclose]'); if (f) f.focus({preventScroll: true}); }
 const prevActDay = d => [...new Set([...DAYS.map(x => x.date), ...Object.keys(ACTS)])].filter(x => ymd(x) < ymd(d) && dayRows(x).length).sort((a, b) => ymd(b).localeCompare(ymd(a)))[0] || '';
-const ADDIC = {here: '<path d="M12 21c-1.5-4.5-6-7-6-12a6 6 0 1 1 12 0c0 5-4.5 7.5-6 12z"/><circle cx="12" cy="9" r="2"/>', none: '<path d="M12 5v14M5 12h14"/>', cam: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/>', up: '<path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/>', same: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>', paste: '<path d="M9 5H7.5A1.5 1.5 0 0 0 6 6.5v12A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 16.5 5H15"/><rect x="9" y="3.5" width="6" height="3" rx="1"/><path d="M9 11h6M9 15h4"/>'};
+const ADDIC = {shot: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l4.5-4.5 3.5 3.5 2.5-2.5 5.5 5.5"/>', here: '<path d="M12 21c-1.5-4.5-6-7-6-12a6 6 0 1 1 12 0c0 5-4.5 7.5-6 12z"/><circle cx="12" cy="9" r="2"/>', none: '<path d="M12 5v14M5 12h14"/>', cam: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/>', up: '<path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/>', same: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>', paste: '<path d="M9 5H7.5A1.5 1.5 0 0 0 6 6.5v12A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 16.5 5H15"/><rect x="9" y="3.5" width="6" height="3" rx="1"/><path d="M9 11h6M9 15h4"/>'};
 const pk = (attr, ic, t) => `<button type="button" class="dvpk" ${attr}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ADDIC[ic]}</svg>${t}</button>`;
 function aaHTML() {
   const A = AADD, q = (A.q || '').trim(), prev = prevActDay(DAY), row = (attr, t, sub, on) => `<button type="button" class="aar" ${attr}${on === undefined ? '' : ` aria-pressed="${!!on}"`}><span class="m"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${on ? '<span class="ack" aria-hidden="true">✓</span>' : ''}</button>`;
   if (A.mode === 'same') { const have = new Set(regRows(DAY).map(r => r.feature)), l = dayRows(prev).filter(x => !have.has(x.r.feature));
     return `<div class="aal">${wkday(prev)} ${prev}</div>` + (l.length ? l.map(x => row(`data-aatog="${esc(x.id)}"`, x.r.feature || x.r.work, ((x.r.sta || [])[0]) || '', (ACTS[DAY] || []).some(a => a.from === x.id))).join('') : '<div class="aal">All activities from that day are already listed.</div>') + `<button type="button" class="btn" data-aaclose="1" style="justify-content:center">Done</button>`; }
   if (A.mode === 'paste') return `<textarea id="apaste" class="aq" rows="5" aria-label="The contractor's message" placeholder="Paste the contractor's message, one activity per line">${esc(A.p || '')}</textarea><button type="button" class="btn" data-aapgo="1" style="justify-content:center">Add</button>`;
-  if (A.mode === 'where') return `<div class="aal">${esc(A.w.t)}</div><input id="awh" class="aq" value="${esc(A.wq || '')}" placeholder="Cross streets or stations" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Cross streets or stations"><div id="awres" aria-live="polite">${whHTML()}</div>` + (liveOK() ? pk('data-aahere="1"', 'here', 'Use current location') : '') + (A.w.id ? '' : pk('data-aanone="1"', 'none', 'Add without location'));
-  if (!q) return (prev ? pk('data-aasame="1"', 'same', 'Copy from previous day') : '') + pk('data-aapaste="1"', 'paste', "Paste contractor's message");
-  A.hits = actHits(q); return A.hits.map((h, i) => row(`data-aapick="${i}"`, h.t, h.s)).join('') + row('data-aatyped="1"', 'Add as entered', (p => p ? plSay(p) : q)(placeOf(q)));
+  if (A.mode === 'where') return `<div class="aal">${esc(A.w.t)}</div><input id="awh" class="aq" value="${esc(A.wq || '')}" placeholder="Cross streets or stations" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Cross streets or stations">${whStreets()}<div id="awres" aria-live="polite">${whHTML()}</div>` + (liveOK() ? pk('data-aahere="1"', 'here', 'Use current location') : '') + (A.w.id ? '' : pk('data-aanone="1"', 'none', 'Add without location'));
+  if (A.mode === 'shot') { if (A.busy) return '<div class="aal" role="status">Reading the screenshot…</div>'; if (A.err) return `<div class="aal" role="status">${esc(A.err)}</div>` + pk('data-aashot="1"', 'shot', 'Import screenshot');
+    const n = A.items.filter(o => o.on).length; return A.items.map((o, i) => row(`data-aastog="${i}"`, o.a.t, o.sub, o.on)).join('') + `<button type="button" class="btn" data-aasgo="1" style="justify-content:center"${n ? '' : ' disabled'}>Add ${n} ${n === 1 ? 'activity' : 'activities'}</button>`; }
+  if (!q) return (prev ? pk('data-aasame="1"', 'same', 'Copy from previous day') : '') + pk('data-aapaste="1"', 'paste', "Paste contractor's message") + pk('data-aashot="1"', 'shot', 'Import screenshot');
+  // The last row says what a tap does (user, 12/29/26, "Proceed with this design implementation"): words that name a place or a plan item are added as entered; words that name none are added
+  // where he stands when the live station reads ("Add at current location", one tap), or go to the Activity location step ("Specify location").
+  A.hits = actHits(q); const a = actNum(q) || actTyped(q), got = a.pl || a.rt || a.key, here = !got && lvFresh() ? plHere(LV.r) : null; A.un = !got; A.here = !!here;
+  return A.hits.map((h, i) => row(`data-aapick="${i}"`, h.t, h.s)).join('') + (got ? row('data-aatyped="1"', 'Add as entered', a.pl ? plSay(a.pl) : [a.t, (a.sta || [])[0]].filter(Boolean).join(' · ')) :
+    (here ? `<button type="button" class="aar" data-aahr="1"><span class="m"><b>Add at current location</b><small id="aahs">${esc(plSay(here))}</small></span></button>` : '') + row('data-aatyped="1"', 'Specify location', ''));
 }
+function aaLive() {      // the live station moved (lvPaint): the reading on "Add at current location" follows it; the row comes and goes with the reading
+  const A = AADD; if (!A || A.mode || !A.un || !(A.q || '').trim()) return; const h = lvFresh() ? plHere(LV.r) : null, e = $('aahs'); if (h && A.here && e) e.textContent = plSay(h); else if (!!h !== !!A.here) aaDraw(); }
 // "Activity location" (named "Where is it?" for its first hour, 12/29/26): asked only when the words name no place, and from Set location / Change location on an activity of his own. AADD = {mode: 'where', w: {t, id: an activity already on the list}, wq, wp: the place from My position, wait}
-function whHTML() { const A = AADD, q = (A.wq || '').trim(), p = q ? placeOf(q) : A.wp; A.pl = p || null;
+// Cross streets to tap (user, 12/29/26, "Proceed with this design implementation"): the project's cross streets south to north in one strip, brought to where he is; one street = there,
+// two = between them. The two direction buttons give the side to a place on the main line that names none. Typing in the box, or Use current location, clears the picked streets.
+const whDir = o => { const w = GPS.where({A: [GPS.lines[0], STN.streets[0][1], o]}); return w ? w.dir : o > 0 ? 'Rt' : 'Lt'; };
+function whStreets() { const A = AADD; if (!GPS || !STN) return '';
+  return `<div class="awst" role="group" aria-label="Cross streets">${STN.streets.map(([n]) => `<button type="button" data-aast="${esc(n)}" aria-pressed="${(A.ws || []).includes(n)}">${esc(n)}</button>`).join('')}</div>` +
+    `<div class="seg awsd" role="group" aria-label="Direction" style="grid-template-columns:1fr 1fr">${[['Rt', 1], ['Lt', -1]].map(([k, o]) => `<button type="button" data-aasd="${k}" aria-pressed="${A.wd === k}">${esc(whDir(o))}</button>`).join('')}</div>`; }
+function whMarks() { const A = AADD, e = $('addsheet'); for (const b of e.querySelectorAll('[data-aast]')) b.setAttribute('aria-pressed', (A.ws || []).includes(b.dataset.aast)); for (const b of e.querySelectorAll('[data-aasd]')) b.setAttribute('aria-pressed', A.wd === b.dataset.aasd); }
+function whNear() {      // the strip opens on the street nearest the live reading, else nearest the activity's own place
+  const e = $('addsheet').querySelector('.awst'), A = AADD; if (!e || !A || !A.w) return; const w = A.w.id && (ACTS[DAY] || []).find(o => o.id === A.w.id), ref = lvFresh() && LV.r.A ? LV.r.A[1] : w && w.pl ? plMain(w.pl, w.pl.a) : null; if (ref == null) return;
+  let k = 0; STN.streets.forEach((s, i) => { if (Math.abs(s[1] - ref) < Math.abs(STN.streets[k][1] - ref)) k = i; }); const b = e.children[k]; e.scrollLeft = Math.max(0, b.offsetLeft - (e.clientWidth - b.offsetWidth) / 2); }
+function whPlace() { const A = AADD, q = (A.wq || '').trim(), main = GPS && GPS.lines[0]; let p = q ? placeOf(q) : null;
+  if (!q && (A.ws || []).length && STN) { const s = A.ws.map(n => (STN.streets.find(x => x[0] === n) || [])[1]).filter(v => v != null), a = Math.min(...s), b = Math.max(...s); if (s.length) p = {l: main, a, b: b > a ? b : null, o: null, sd: '', ap: 1}; }
+  if (p && A.wd && p.l === main && p.o == null && !p.sd) p = {...p, sd: A.wd};
+  return p || (q || (A.ws || []).length ? null : A.wp); }
+function whHTML() { const A = AADD, q = (A.wq || '').trim(), p = whPlace(); A.pl = p || null;
   if (p) { const r = {map: plMap(p)}; return `<button type="button" class="aar" data-aawok="1">${actThumb(r)}<span class="m"><b>${esc(plSta(p))}</b><small>${esc(plWhere(p))}</small></span><span class="ago" aria-hidden="true">›</span></button>`; }
   return q ? '<div class="aal">No matching cross street or station</div>' : A.wait ? `<div class="aal">${esc(A.wait)}</div>` : ''; }
 const whDraw = () => { const e = $('awres'); if (e && AADD && AADD.mode === 'where') e.innerHTML = whHTML(); };
 function whHere() {      // Use current location: the live station once it reads; switched off again when it was off before
-  const A = AADD, off = LV.id === null, end = Date.now() + 25000; if (A.wait && A.busy) return; A.wq = ''; const i = $('awh'); if (i) i.value = ''; A.wp = null; A.wait = 'Getting your position…'; A.busy = 1; whDraw(); if (off) lvOn();
+  const A = AADD, off = LV.id === null, end = Date.now() + 25000; if (A.wait && A.busy) return; A.wq = ''; A.ws = []; whMarks(); const i = $('awh'); if (i) i.value = ''; A.wp = null; A.wait = 'Getting your position…'; A.busy = 1; whDraw(); if (off) lvOn();
   const t = setInterval(() => { const gone = AADD !== A, got = lvFresh() && plHere(LV.r); if (!gone && !got && Date.now() < end && LV.id !== null) return; clearInterval(t); A.busy = 0; if (got) A.wp = got; A.wait = got ? '' : LV.id === null ? 'Location is turned off for this app' : LV.r ? 'Outside the stationed lines' : 'Position unavailable'; if (off && LV.id !== null) lvOff(); if (!gone) whDraw(); }, 300); }
 const aaDraw = () => { const e = $('aares'); if (e && AADD) e.innerHTML = aaHTML(); };
 const actsHTML = () => { const l = dayRows(DAY);
@@ -1037,7 +1092,8 @@ let WADD = false, ABEF = null, LIT = null, AUNDO = null, WKEYS = [];      // WAD
 function addDraw() {
   const e = $('addsheet'), hd = t => `<div class="hd"><span id="addsht">${t}</span><button type="button" data-aaclose="1" aria-label="Close">×</button></div>`; e.hidden = !AADD && !WADD; if (e.hidden) { e.innerHTML = ''; return; }
   e.innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-labelledby="addsht">` + (WADD ? hd('Add a field photo') + pk('data-wcam="1"', 'cam', 'Take a photo') + pk('data-wup="1"', 'up', 'Upload') :
-    hd(AADD.mode === 'where' ? 'Activity location' : 'Add an activity') + `<input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><div id="aares">${aaHTML()}</div>`) + '</div>';
+    hd(AADD.mode === 'where' ? 'Activity location' : AADD.mode === 'shot' ? (AADD.busy || AADD.err ? 'Import screenshot' : 'Activities found') : 'Add an activity') + `<input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><div id="aares">${aaHTML()}</div>`) + '</div>';
+  if (AADD && AADD.mode === 'where') whNear();
 }
 function addOpen(act) { if (act) { AADD = {mode: '', q: ''}; WADD = false; ABEF = {day: DAY, ids: new Set((ACTS[DAY] || []).map(a => a.id))}; } else { WADD = true; AADD = null; } addDraw();
   const f = $('addsheet').querySelector(act && !matchMedia('(pointer:coarse)').matches ? '#aq' : '[data-aaclose]'); if (f) f.focus({preventScroll: true}); }      // on a phone the keyboard waits for a tap on the box, so all three ways in stay in view
@@ -1116,7 +1172,9 @@ function showDay(d) { DAY = d; CV = dOf(d); CFOLD = true; LOPEN = ''; PART = 'sh
 function openItem(key, stage, card) { FOC = !!card; if (!card) CARD = null; document.body.classList.toggle('vsheet', FOC); location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
 for (const id of ['work', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
 wireBig(); wireIn();
-$('addsheet').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'awh') { AADD.wq = e.target.value; whDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
+$('addsheet').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'awh') { AADD.wq = e.target.value; if ((AADD.ws || []).length) { AADD.ws = []; whMarks(); } whDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
+$('ashot').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; shotGo(f); });
+$('addsheet').addEventListener('paste', e => { if (!AADD) return; const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(f => /^image\//.test(f.type)); if (f) { e.preventDefault(); shotGo(f); } });
 $('addsheet').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); addClose(); } else if (e.key === 'Enter' && ['aq', 'awh'].includes(e.target.id)) { e.preventDefault(); e.target.blur(); } });
 $('addsheet').addEventListener('click', e => { if (e.target === $('addsheet')) return addClose(); const c = e.target.closest('button'), x = c ? c.dataset : {}, to = sel => { addDraw(); const o = $('addsheet').querySelector(sel); if (o) o.focus({preventScroll: true}); };
   if (x.aaclose) return addClose();
@@ -1125,7 +1183,14 @@ $('addsheet').addEventListener('click', e => { if (e.target === $('addsheet')) r
   if (!AADD) return;
   if (x.aasame) { AADD.mode = 'same'; return to('[data-aatog],[data-aaclose]'); } if (x.aapaste) { AADD.mode = 'paste'; return to('#apaste'); }
   if (x.aapick) { const h = AADD.hits[+x.aapick]; if (h) actAdd(DAY, h.r ? actOfRec(h.r) : actOfItem(h.it)); return addClose(); }
-  if (x.aatyped) { const t = (AADD.q || '').trim(), a = t && (actNum(t) || actTyped(t)); if (a && !a.pl && !a.rt && !a.key) { Object.assign(AADD, {mode: 'where', w: {t}, wq: '', wp: null, wait: ''}); return to(matchMedia('(pointer:coarse)').matches ? '[data-aaclose]' : '#awh'); } if (a) actAdd(DAY, a); return addClose(); }
+  const toWhere = t => { Object.assign(AADD, {mode: 'where', w: {t}, wq: '', wp: null, wait: '', ws: [], wd: ''}); return to(matchMedia('(pointer:coarse)').matches ? '[data-aaclose]' : '#awh'); };
+  if (x.aatyped) { const t = (AADD.q || '').trim(), a = t && (actNum(t) || actTyped(t)); if (a && !a.pl && !a.rt && !a.key) return toWhere(t); if (a) actAdd(DAY, a); return addClose(); }
+  if (x.aahr) { const t = (AADD.q || '').trim(), p = lvFresh() ? plHere(LV.r) : null; if (!t) return; if (!p) return toWhere(t); actAdd(DAY, {t, pl: p}); return addClose(); }      // the reading as it is at the tap
+  if (x.aast) { const A = AADD, n = x.aast, k = (A.ws = A.ws || []).indexOf(n); if (k >= 0) A.ws.splice(k, 1); else { if (A.ws.length > 1) A.ws.shift(); A.ws.push(n); } A.wq = ''; A.wp = null; A.wait = ''; const i = $('awh'); if (i) i.value = ''; whMarks(); return whDraw(); }
+  if (x.aasd) { AADD.wd = AADD.wd === x.aasd ? '' : x.aasd; whMarks(); return whDraw(); }
+  if (x.aashot) return void $('ashot').click();
+  if (x.aastog) { const o = AADD.items[+x.aastog]; if (o) o.on = !o.on; const y = $('addsheet').firstElementChild.scrollTop; addDraw(); $('addsheet').firstElementChild.scrollTop = y; const b = $('addsheet').querySelector(`[data-aastog="${+x.aastog}"]`); if (b) b.focus({preventScroll: true}); return; }
+  if (x.aasgo) { for (const o of AADD.items) if (o.on) actAdd(DAY, o.a); return addClose(); }
   if (x.aahere) return whHere(); if (x.aanone) { actAdd(DAY, {t: AADD.w.t}); return addClose(); }
   if (x.aawok) { const {w, pl} = AADD, a = w.id && (ACTS[DAY] || []).find(o => o.id === w.id); if (!pl) return; if (a) { a.pl = pl; actsKeep(); } else if (!w.id) actAdd(DAY, {t: w.t, pl}); return addClose(); }
   if (x.aatog) { const l = ACTS[DAY] || [], k = l.findIndex(a => a.from === x.aatog), r = rowOf(x.aatog); if (k >= 0) { l.splice(k, 1); actsKeep(); } else if (r) actAdd(DAY, {t: r.feature || r.work, sta: r.sta || [], short: r.short || '', work: r.work || '', key: r.key || '', from: x.aatog}); const y = $('addsheet').firstElementChild.scrollTop; addDraw(); $('addsheet').firstElementChild.scrollTop = y; const o = $('addsheet').querySelector(`[data-aatog="${CSS.escape(x.aatog)}"]`); if (o) o.focus({preventScroll: true}); return; }
@@ -1139,7 +1204,7 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   const again = sel => { drawWork(); const o = $('work').querySelector(sel); if (o) o.focus({preventScroll: true}); return o; };
   if (c && c.id === 'secf') return secSheet();
   if (x.actadd) return addOpen(true); if (x.wadd) return addOpen(false);
-  if (x.actwh) { const a = (ACTS[DAY] || []).find(o => o.id === x.actwh); if (!a) return; ABEF = null; WADD = false; AADD = {mode: 'where', w: {t: a.t, id: a.id}, wq: '', wp: null, wait: ''}; addDraw(); const f = $('addsheet').querySelector(matchMedia('(pointer:coarse)').matches ? '[data-aaclose]' : '#awh'); if (f) f.focus({preventScroll: true}); return; }
+  if (x.actwh) { const a = (ACTS[DAY] || []).find(o => o.id === x.actwh); if (!a) return; ABEF = null; WADD = false; AADD = {mode: 'where', w: {t: a.t, id: a.id}, wq: '', wp: null, wait: '', ws: [], wd: ''}; addDraw(); const f = $('addsheet').querySelector(matchMedia('(pointer:coarse)').matches ? '[data-aaclose]' : '#awh'); if (f) f.focus({preventScroll: true}); return; }
   if (x.actrm) { ACTS[DAY] = (ACTS[DAY] || []).filter(a => a.id !== x.actrm); actsKeep(); if (LOPEN.endsWith('|a' + x.actrm)) LOPEN = ''; return void drawWork(); }
   if (x.day) { DAY = x.day; CV = dOf(DAY); CFOLD = true; LOPEN = ''; AADD = null; return void again('#calfold'); }      // picking a day closes the month: the date line is all that stays
   if (x.step) { const t = dOf(DAY), d = mdy(new Date(t.getFullYear(), t.getMonth(), t.getDate() + +x.step)); DAY = d; CV = dOf(d); LOPEN = ''; AADD = null; return void again(`[data-step="${x.step}"]`); }
@@ -2006,7 +2071,7 @@ function lvPaint() {      // the one reading, shown on the Verify bar, the large
   const hd = headNow(); $('cvsta').textContent = one; $('cvsub').innerHTML = (two || esc(acc)) + (hd ? ' · facing ' + hd.pt : '');
   const k = got && LV.how === 'stake' && LV.stk && LV.stk.by ? LV.stk : null, kage = k ? (Date.now() - k.by.t) / 60000 : 0, kt = k ? `Corrected ${Math.round(k.ft)} ft at ${staText(k.by.sta)} · ` + (kage < 10 ? `${Math.max(1, Math.ceil(10 - kage))} min left` : `fading, ${Math.max(1, Math.ceil(15 - kage))} min left`) : '';      // which stake check moves the reading, and for how long: in full for 10 minutes, then fading out by 15
   for (const id of ['lvcorr', 'kcorr']) { $(id).hidden = !k; $(id).firstElementChild.textContent = kt; }
-  camNear(); typeLive();
+  camNear(); typeLive(); aaLive();
   lvItems(got && r.primary ? r : null); if (got && !stale) lvSec(r);
 }
 // Section at your station (user, 12/26/26, "Proceed with this recommended design proposal"): the open diagram of a long stretch shows the section of the run the phone stands in (CIDV.secAt); a run
