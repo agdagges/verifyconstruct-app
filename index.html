@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="7797d0f5da11">
+<meta name="vc-build" content="da67cad43b26">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3192,6 +3192,8 @@ function vplDraw(rows, all, cols) {
   const ra = Math.min(150, Math.max(7, LV.acc * K)).toFixed(1), y = $('vpy'); if (y.dataset.k !== String(cy)) { y.dataset.k = cy; y.innerHTML = `<circle class="pya" cx="160" cy="${cy}" r="${ra}"/><circle class="pyd" cx="160" cy="${cy}" r="6.5"/><text class="pyt" x="171" y="${cy + 4}">You</text>`; }
   else if (y.firstChild.getAttribute('r') !== ra) y.firstChild.setAttribute('r', ra);      // the circle of the phone's ±: only its radius changes with a reading
   const w0 = GPS.where(LV.r), sh = w0 && w0.sheet && VF.on() ? w0.sheet : '', b = $('vpsh'); if (sh !== VPL.sheet) { VPL.sheet = sh; b.hidden = !sh; b.textContent = sh; b.setAttribute('aria-label', sh ? `Open layout sheet ${sh}` : ''); }
+  const side = x => { const sp = x.g.sp, io = sp.band ? (sp.band[0] + sp.band[1]) / 2 : sp.oa ?? sp.oz; return io == null ? 0 : io < c[2] ? -1 : 1; }, up = rows.filter(x => side(x) < 0).length, low = up > 0 && up >= rows.filter(x => side(x) > 0).length, at = low + '|' + H;      // the sheet button stands in the corner away from the rows' items: under them when they are on his left (drawn above him)
+  if (b.dataset.at !== at) { b.dataset.at = at; b.style.top = low ? 'auto' : '7px'; b.style.bottom = low ? `calc(${(22 / H * 100).toFixed(1)}% + 7px)` : 'auto'; }
   sv.setAttribute('aria-label', `Live plan around ${GPS.label(c[0], c[1])}: ${VPL.objs.length} item${VPL.objs.length === 1 ? '' : 's'} drawn at their plan stations and offsets`);
 }
 function vlocDraw() {
