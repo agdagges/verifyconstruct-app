@@ -66,7 +66,7 @@ const VF = (() => {
       try { if (came) actsMerge(); } catch (e) {}
       try { if (came && typeof VDOC !== 'undefined' && VDOC.fromRecord) VDOC.fromRecord().catch(() => {}); } catch (e) {}      // documents imported or removed on another device (12/29/26)
       try { if (came && !document.body.classList.contains('viewing')) drawWork(); } catch (e) {}
-      if (seen) { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} if (!document.body.classList.contains('viewing')) route(); else { const f = $('frame').contentDocument, el = f && f.activeElement; if (!(el && /INPUT|TEXTAREA/.test(el.tagName))) redraw(); } }
+      if (seen) { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} if (!document.body.classList.contains('viewing')) { const y = scrollY; route(); scrollTo(0, y); } else { const f = $('frame').contentDocument, el = f && f.activeElement; if (!(el && /INPUT|TEXTAREA/.test(el.tagName))) redraw(); } }
       err = ''; synced = true; await keep(); try { stakeMerge(); } catch (e) {}
     } catch (e) { err = navigator.onLine === false || !e.status ? 'offline' : e.message; }
     busy = false; paint(); if (R.q.length && !err) sync(); else autoStage(); if (sent) pullRq();      // a sheet just asked for shows as queued on its card and in Daily Diary
@@ -441,15 +441,15 @@ const VF = (() => {
     return {n: n >= 1 && n <= it.stages.length ? n : 0, confidence: a === m ? m.confidence || 'low' : 'low', evidence: m.evidence || ''};
   }
   async function autoStage() {
-    if (staging || !synced || err || !ITEMS.length) return; staging = true;      // synced: a stage already chosen on another device is known
+    if (staging || !synced || err || !ITEMS.length) return; staging = true; let moved = false;      // synced: a stage already chosen on another device is known
     try { for (const q of photoRqs()) {
-      const it = q.status === 'ready' && q.item_key && ITEMS.find(i => i.key === q.item_key); if (!it) continue; const pl = placed(q); if (pl) { attach(q, pl.item, pl.stage); continue; } if (STG[q.id]) continue;      // its first photo already has a stage: the ones added later go with it
+      const it = q.status === 'ready' && q.item_key && ITEMS.find(i => i.key === q.item_key); if (!it) continue; const pl = placed(q); if (pl) { moved = true; attach(q, pl.item, pl.stage); continue; } if (STG[q.id]) continue;      // its first photo already has a stage: the ones added later go with it
       let n = saidStage(q.msg), how = {by: 'matched', confidence: 'high', evidence: 'Named by the diagram builder.'};
-      if (!(n >= 1 && n <= it.stages.length)) { STG[q.id] = 1; drawWork();
+      if (!(n >= 1 && n <= it.stages.length)) { STG[q.id] = 1; moved = true; drawWork();
         try { const p = unplaced(q)[0], r = await stageOf(it, p.id, p.where || q.stations || ''); n = r.n; how = {by: 'matched', confidence: r.confidence, evidence: r.evidence}; STG[q.id] = 2; }
         catch (e) { if (e.status) STG[q.id] = 2; else delete STG[q.id]; break; } }      // no signal: tried again later
-      if (n >= 1 && n <= it.stages.length) attach(q, it.key, n - 1, how);
-    } } finally { staging = false; drawWork(); }
+      if (n >= 1 && n <= it.stages.length) { moved = true; attach(q, it.key, n - 1, how); }
+    } } finally { staging = false; if (moved) drawWork(); }
   }
 
   let PICK = null;      // what the open "pick the stage" page is for
@@ -475,7 +475,8 @@ const VF = (() => {
     else attach(p.attach, key, stage);
     closePage(); drawWork(); if (p.move && (p.move.item !== key || p.move.stage !== stage)) openCard(p.move.day, key, stage);      // the card follows its photo
   }
-  async function thumbs(root) { for (const im of (root || $('pbody')).querySelectorAll('img[data-ph]:not([src])')) { const id = im.dataset.ph; try { im.src = PU[id] || (PU[id] = URL.createObjectURL(await get('blobs', id) || await (await docFetch(`field-photos/${id}.jpg`, '1')).blob())); } catch (e) { if (root) { im.removeAttribute('data-ph'); im.alt = 'Photo needs signal'; } else im.replaceWith(Object.assign(document.createElement('span'), {className: 'hint', textContent: 'photo needs signal'})); } } }
+  async function picBlob(id) { const b = await get('blobs', id) || await (await docFetch(`field-photos/${id}.jpg`, '1')).blob(); if (/json|html|text/.test(b.type)) throw new Error('not a picture'); return b; }      // an answer that is no picture never shows as a broken one (12/29/26)
+  async function thumbs(root) { for (const im of (root || $('pbody')).querySelectorAll('img[data-ph]:not([src])')) { const id = im.dataset.ph; try { im.src = PU[id] || (PU[id] = URL.createObjectURL(await picBlob(id))); } catch (e) { if (root) { im.removeAttribute('data-ph'); im.alt = 'Photo needs signal'; } else im.replaceWith(Object.assign(document.createElement('span'), {className: 'hint', textContent: 'photo needs signal'})); } } }
 
   // ---- full-screen page over the tabs ----
   let onClose = null;
