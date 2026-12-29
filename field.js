@@ -692,17 +692,21 @@ const VF = (() => {
     return out.filter(i => !gone(i.key)).concat(Object.values(CL).filter(c => !have.has(c.key) && !c.retired));
   }
   const show = () => { if (!BUNDLE) return; ITEMS = merge(BUNDLE); $('built').textContent = `${ITEMS.length} diagrams · built ${BUNDLE.built} from engine ${BUNDLE.commit}`; draw(); drawWork(); autoStage(); if (WANT && ITEMS.some(i => i.key === WANT[1])) { const w = WANT; WANT = null; openCard(...w); } };
-  async function cloud() {
-    if (!on()) return show();
-    if (!Object.keys(CL).length) { try { CL = await get('kv', 'cloud') || {}; } catch (e) {} } show();
-    try {
+  // quiet (12/29/26; user: "I want the mobile application to automatically update when documents or changes are made from the desktop"): the look on coming back to the app and every 2 minutes, so a diagram
+  // built or rebuilt since the app was opened comes in without a restart. The lists are drawn again only when a diagram changed, at the same place, and never under an open diagram or typed words.
+  let clBusy = false; const clFree = () => !document.hidden && !document.body.classList.contains('viewing') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  async function cloud(quiet) {
+    if (quiet) { if (!on() || !CLD || clBusy || !clFree()) return; } else { if (!on()) return show();
+    if (!Object.keys(CL).length) { try { CL = await get('kv', 'cloud') || {}; } catch (e) {} } show(); }
+    clBusy = true; try {
       // 12/28/26: the folder is read page by page. One call gives the first page only (746 of its 780 names that day), so the two diagrams whose names sort last
       // (Slope Paving Arrow Rt UC, Vegetation Control A 202+64) were never read from the store, and every rebuilt diagram's new page file pushed more of them off that page.
       const l = [], next = {}; let cur = ''; do { const r = await call(`/docs/app-items/${cur ? '?cursor=' + encodeURIComponent(cur) : ''}`); for (const o of r.objects) if (/^app-items\/[^/]+\.json$/.test(o.key)) l.push(o); cur = r.cursor || ''; } while (cur);
       for (const o of l) { const k = o.key.slice(10, -5), c = CL[k]; next[k] = c && c.up === o.uploaded ? c : {...await call('/docs/' + o.key + '?t=' + Date.parse(o.uploaded)), up: o.uploaded}; }
-      CL = next; CLOK = true; await put('kv', 'cloud', CL); show(); if (typeof isTick === 'function') isTick();      // CLOK: the finished diagrams were really read, so what is missing may be built
+      if (quiet) { const ks = Object.keys(next); if (CLOK && ks.length === Object.keys(CL).length && ks.every(k => CL[k] && CL[k].up === next[k].up) || !clFree()) { clBusy = false; return; } }
+      const y = scrollY; CL = next; CLOK = true; await put('kv', 'cloud', CL); show(); if (quiet) scrollTo(0, y); if (typeof isTick === 'function') isTick();      // CLOK: the finished diagrams were really read, so what is missing may be built
       if (location.hash.startsWith('#item-')) route(); pendRun();      // a photo kept without a diagram is matched when its item has one now
-    } catch (e) {} CLD = true; WANT = null; drawWork();
+    } catch (e) {} clBusy = false; if (quiet) return; CLD = true; WANT = null; drawWork();
   }
   // A diagram as data (prepare at import, Phase 0, 12/25/26): a record with `data` names the item's data file (vc-item-data/1: title, item file, where each picture is, which page
   // code). The page is made here from the one page code, the item's data and its pictures; it is the same page the builder writes today (tools/batch/item_data.py prove, tests/data_page_check.js).
@@ -798,9 +802,10 @@ const VF = (() => {
     B.addEventListener('gesturestart', e => e.preventDefault()); B.addEventListener('scroll', () => { clearTimeout(sharp); sharp = setTimeout(detail, 260); }, {passive: true}); B.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); zoom(z * Math.exp(-e.deltaY / 200), e.clientX, e.clientY); } }, {passive: false});
     addEventListener('resize', () => { if (pg && !$('doc').hidden) { const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, D.t === 'spec' ? 9 : B.clientHeight / v.height); if (z < fit) z = fit; size(); } });
     addEventListener('online', () => { sync(); pullRq(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); goneSave(); goneBar(); record(); } else { if (mdy(new Date()) !== TODAY) { record(); location.reload(); return; } sync(); pullRq(); pullSheets(); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); goneSave(); goneBar(); record(); } else { if (mdy(new Date()) !== TODAY) { record(); location.reload(); return; } sync(); pullRq(); pullSheets(); setTimeout(() => cloud(true), 1500); } });
     setInterval(() => { if (document.hidden) return; if (RQ.some(x => ['new', 'building', 'waiting for Mac'].includes(x.status))) pullRq(); }, 60000);
     setInterval(() => { if (!document.hidden) sync(true); }, 30000);      // what another device entered shows here within half a minute, with no reload
+    setInterval(() => cloud(true), 120000);      // and a diagram built or rebuilt meanwhile
   }
   async function init() {      // after the access code has opened the app
     if (!on()) return; $('fccard').style.display = $('rqcard').style.display = 'flex'; if ($('sync2')) $('sync2').remove(); $('rqbtn2').style.display = 'inline-flex';

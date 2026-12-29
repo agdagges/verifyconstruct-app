@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="c8551b2250c7">
+<meta name="vc-build" content="281f3313c494">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -642,7 +642,7 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
 </div></div>
 
 <script src="gps_station.js?v=6b5cf1e3570e"></script>
-<script src="field.js?v=1cfd17217e89"></script>
+<script src="field.js?v=623857a7af91"></script>
 <script src="diary.js?v=3b0d60559144"></script>
 <script src="docs.js?v=09f942678a88"></script>
 <script>
@@ -1029,6 +1029,7 @@ const plSay = p => [plSta(p), plWhere(p)].filter(Boolean).join(' · ');
 // the one above when that one ends on a joining word or fills the bubble and this one starts in small letters. Each activity then goes the way of a pasted line (actOfLine). The sheet lists
 // them: the ones with a location are ticked, the others can be ticked; nothing is added before "Add n activities". An image pasted while the Add sheet is open is read the same way.
 const SHOTUI = /^(?:i?message|text message|delivered|read(?: \d.*)?|sent|edited|messages?|sms|mms|rcs(?: message)?|today|yesterday|new messages?|type a message|send|reply|details|back)$/i, SHOTTIME = /^(?:(?:today|yesterday|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*|[a-z]{3,9}\.? \d{1,2})[,]? ?(?:at )?)?\d{1,2}:\d{2} ?(?:[ap]\.?m\.?)?$/i, SHOTMARK = /^(?:\(?\d{1,2}[.):]|[-•*–—·»>]|[a-z][.)])\s+/i;
+const lineOf = t => t.trim().replace(/^(?:[-•*–—·»>]+|\(?\d{1,2}[.):](?!\d)|[a-z][.)](?=\s))\s*/i, '').trim();      // one pasted line without its bullet or list number ("2. ", "- "); a number that belongs to the words stays ("4th to Arrow SB" was kept as "th to Arrow SB" until 12/29/26)
 function shotItems(lines, W, H) {      // lines: [{t, c: confidence, x0, x1, y0, y1}] top to bottom; W, H: the picture
   const L = lines.map(l => ({...l, t: String(l.t || '').replace(/\s+/g, ' ').trim()})).filter(l => l.t && (l.c == null || l.c >= 50) && /[a-z]{3}/i.test(l.t) && !SHOTUI.test(l.t) && !SHOTTIME.test(l.t) && !(H && l.y1 < H * (W && H / W > 1.9 ? 0.13 : 0.05)));      // the top of a whole phone screen is the clock and the sender's name
   const marked = L.filter(l => SHOTMARK.test(l.t)).length >= 2, max = Math.max(0, ...L.map(l => l.x1 - l.x0)), out = []; let cur = null;
@@ -1274,7 +1275,7 @@ $('addsheet').addEventListener('click', e => { if (e.target === $('addsheet')) r
   if (x.aahere) return whHere(); if (x.aanone) { actAdd(DAY, {t: AADD.w.t}); return addClose(); }
   if (x.aawok) { const {w, pl} = AADD, a = w.id && (ACTS[DAY] || []).find(o => o.id === w.id); if (!pl) return; if (a) { a.pl = pl; actsKeep(); } else if (!w.id) actAdd(DAY, {t: w.t, pl}); return addClose(); }
   if (x.aatog) { const l = ACTS[DAY] || [], k = l.findIndex(a => a.from === x.aatog), r = rowOf(x.aatog); if (k >= 0) { l.splice(k, 1); actsKeep(); } else if (r) actAdd(DAY, {t: r.feature || r.work, sta: r.sta || [], short: r.short || '', work: r.work || '', key: r.key || '', from: x.aatog}); const y = $('addsheet').firstElementChild.scrollTop; addDraw(); $('addsheet').firstElementChild.scrollTop = y; const o = $('addsheet').querySelector(`[data-aatog="${CSS.escape(x.aatog)}"]`); if (o) o.focus({preventScroll: true}); return; }
-  if (x.aapgo) { for (const line of ($('apaste').value || '').split(/\n+/).map(t => t.replace(/^[\s\-•*\d.)]+/, '').trim()).filter(Boolean)) actAdd(DAY, actOfLine(line)); return addClose(); }
+  if (x.aapgo) { for (const line of ($('apaste').value || '').split(/\n+/).map(lineOf).filter(Boolean)) actAdd(DAY, actOfLine(line)); return addClose(); }
 });
 $('addbar').lastElementChild.addEventListener('click', () => { const u = AUNDO; AUNDO = null; $('addbar').hidden = true; clearTimeout(addUndo.t); if (!u) return; ACTS[u.day] = (ACTS[u.day] || []).filter(a => !u.ids.includes(a.id)); actsKeep(); LIT = null; drawWork(); });
 let ASCR = 0; function actBack() { const id = LOPEN; LOPEN = ''; IV = null; drawWork(); const o = $('work').querySelector(`[data-lo="${CSS.escape(id)}"]`); if (o) o.focus({preventScroll: true}); window.scrollTo(0, ASCR); }
@@ -3312,13 +3313,15 @@ function loadAll() {
   }).catch(() => { $('list').innerHTML = '<p class="hint">The diagrams did not load. Close and reopen the app.</p>'; });
 }
 async function refresh() { if (!ENC) return; try { INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))); BUNDLE = await getJSON('items.json'); } catch (e) {} await VF.cloud(); }
-// ---- a newer app on the site (user 12/23/26: changes reach the phone by themselves): looked for when the inspector comes back to the app and every 5 minutes; loaded at once when he
-// comes back and nothing is open or half done, otherwise offered with a button, so a photo, a running station or typed text is never lost ----
+// ---- a newer app on the site (user 12/23/26: changes reach the phone by themselves; 12/29/26: "I want the mobile application to automatically update when documents or changes are made from the
+// desktop"): looked for when the inspector comes back to the app and every 2 minutes; loaded at once when he comes back, and in an open app after a minute with no touch, at the same place of the list;
+// never while something is open or half done, so a photo or typed text is not lost. A button offers it meanwhile. Live stationing left on holds it back only in the app in front (he may be walking
+// with it): the switch stays on between visits, so on coming back the station starts again by itself after the load (until 12/29/26 such a phone never loaded a new version without a tap) ----
 let UPV = '', UPT = 0, UPICK = false, UPNEW = false;
 const upBuild = h => ((h.match(/<meta name="vc-build" content="([^"]*)">/) || [])[1] || '');
 function upAt(d) { const a = d.stamp && d.stamp.at; $('upat').textContent = 'Last update: ' + (a ? new Date(a).toLocaleString([], {month: '2-digit', day: '2-digit', year: '2-digit', hour: 'numeric', minute: '2-digit'}) : d.built); }
-function upFree() {      // nothing on the screen would be lost by loading the app again
-  if (UPICK || SHOT || MB || (TRAY || []).some(p => p.busy || p.mt) || LV.id !== null || document.body.classList.contains('viewing') || document.querySelector('.spin')) return false;
+function upFree(back) {      // nothing on the screen would be lost by loading the app again
+  if (UPICK || SHOT || MB || (TRAY || []).some(p => p.busy || p.mt) || (LV.id !== null && !back) || document.body.classList.contains('viewing') || document.querySelector('.spin')) return false;
   if (['undobar', 'addbar', 'addsheet', 'page', 'mapv', 'doc', 'live', 'vsheet', 'tsheet', 'camv', 'ksheet', 'lsheet', 'qsheet', 'dv', 'setsheet', 'imsheet'].some(i => !$(i).hidden) || $('saveall').disabled) return false;
   return ![...document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]), textarea')].some(e => e.id !== 'code' && e.value.trim() && e.offsetParent);
 }
@@ -3327,15 +3330,17 @@ async function upFind() {      // true: the site has a newer page or newer data 
   const b = upBuild(await r.text()), mine = (document.querySelector('meta[name="vc-build"]') || {}).content || ''; return idx !== UPV || (!!b && b !== mine);
 }
 function upBar(text, button) { const b = $('upbar'); b.children[0].textContent = text; b.children[1].hidden = !button; b.hidden = false; }
-function upLoad() { try { sessionStorage.setItem('vc-up', '1'); } catch (e) {} location.reload(); }
-function upSaid() { let s = null; try { s = sessionStorage.getItem('vc-up'); sessionStorage.removeItem('vc-up'); } catch (e) {} if (!s) return; upBar('Updated just now', false); setTimeout(() => { if (!UPNEW) $('upbar').hidden = true; }, 4000); }      // the tab comes back by its #name
+let UPTOUCH = Date.now(); for (const n of ['pointerdown', 'keydown', 'scroll', 'wheel']) addEventListener(n, () => { UPTOUCH = Date.now(); }, {passive: true, capture: true});
+function upLoad() { try { sessionStorage.setItem('vc-up', String(Math.round(scrollY))); } catch (e) {} location.reload(); }
+const upIdle = () => { if (UPNEW && !document.hidden && navigator.onLine && Date.now() - UPTOUCH > 60000 && upFree()) upLoad(); };
+function upSaid() { let s = null; try { s = sessionStorage.getItem('vc-up'); sessionStorage.removeItem('vc-up'); } catch (e) {} if (s === null) return; const t = UPTOUCH; if (+s > 0) for (const ms of [500, 1500, 3000]) setTimeout(() => { if (UPTOUCH === t) { const w = UPTOUCH; scrollTo(0, +s); setTimeout(() => { UPTOUCH = w; }, 50); } }, ms); upBar('Updated just now', false); setTimeout(() => { if (!UPNEW) $('upbar').hidden = true; }, 4000); }      // the tab comes back by its #name
 async function upCheck(back) {
   if (!ENC || !KEY || !UPV || !navigator.onLine || document.hidden || Date.now() - UPT < 20000) return; UPT = Date.now();
   try { if (!UPNEW && !(await upFind())) return; } catch (e) { return; }
-  UPNEW = true; if (back && upFree() && !document.hidden) return upLoad(); upBar('Update ready', true);
+  UPNEW = true; if (back && upFree(true) && !document.hidden) return upLoad(); upBar('Update ready', true);
 }
 for (const i of ['cam', 'photo']) { $(i).addEventListener('click', () => { UPICK = true; }); for (const n of ['change', 'cancel']) $(i).addEventListener(n, () => { UPICK = false; }); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => upCheck(true), 600); }); addEventListener('online', () => upCheck(false)); setInterval(() => upCheck(false), 300000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => upCheck(true), 600); }); addEventListener('online', () => upCheck(false)); setInterval(() => upCheck(false), 120000); setInterval(upIdle, 10000);
 $('upbar').children[1].addEventListener('click', upLoad);
 $('upnow').addEventListener('click', async () => { if (!navigator.onLine) return void ($('upmsg').textContent = 'No signal. Try again with signal.'); $('upnow').disabled = true; $('upmsg').textContent = 'Checking…'; try { if (UPNEW || await upFind()) return upLoad(); $('upmsg').textContent = 'You have the latest version.'; } catch (e) { $('upmsg').textContent = 'No signal. Try again with signal.'; } $('upnow').disabled = false; });
 async function start() {
