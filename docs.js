@@ -49,7 +49,12 @@ const VDOC = (() => {
   const api = async path => { const r = await fetch(base() + path, {headers: {'X-VC-Code': APPCODE}}); if (!r.ok) { const e = new Error(`The service answered ${r.status}.`); e.status = r.status; throw e; } return r; };
   async function remote() {      // imports stored by another phone or a chat
     if (!VF.on() || Date.now() - REMAT < 60000 || !(await svc())) return; REMAT = Date.now();
-    try { const j = await (await api('/docs/imports/')).json(); RIX = null; REM = j.objects.map(o => { const p = o.key.split('/'); return p.length === 4 && GK[p[1]] ? {id: p[2], g: p[1], name: p[3], size: o.size, at: Date.parse(o.uploaded) || 0, st: 'stored', key: o.key} : null; }).filter(Boolean); again(); await rdSync().catch(() => {}); scanAll(); } catch (e) {}
+    await load(); const had = L.filter(m => m.st === 'stored' && m.key && !m.gone && !m.rd);
+    try { const j = await (await api('/docs/imports/')).json(); RIX = null;
+      if (!j.cursor) for (const m of had.filter(x => !j.objects.some(o => o.key === x.key))) {      // taken off on another device (12/29/26): it leaves this one too, once the service itself says that the file is not there; an RFI follows its record (rdShared)
+        const r = await fetch(base() + '/docs/' + enc(m.key), {method: 'HEAD', headers: {'X-VC-Code': APPCODE}}); if (r.status !== 404) continue;
+        L = L.filter(x => x !== m); await tx('f', 'readwrite', s => s.delete(m.id)).catch(() => {}); if (MAPS[m.id]) { delete MAPS[m.id]; await keepMaps(); } await keep(); }
+      REM = j.objects.map(o => { const p = o.key.split('/'); return p.length === 4 && GK[p[1]] ? {id: p[2], g: p[1], name: p[3], size: o.size, at: Date.parse(o.uploaded) || 0, st: 'stored', key: o.key} : null; }).filter(Boolean); again(); await rdSync().catch(() => {}); scanAll(); } catch (e) {}
   }
   const send = (m, blob) => new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open('PUT', `${base()}/imports/${enc(`${m.g}/${m.id}/${m.name}`)}`); x.setRequestHeader('X-VC-Code', APPCODE); x.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
     x.upload.onprogress = e => { if (e.lengthComputable) { const n = Math.min(99, Math.round(e.loaded / e.total * 100)); if (n !== UP[m.id]) { UP[m.id] = n; again(); } } };
@@ -1104,6 +1109,7 @@ const VDOC = (() => {
     $('setsheet').addEventListener('click', e => { if (e.target === $('setsheet')) $('setsheet').hidden = true; });
     addEventListener('online', () => { pump(); scanAll(); });
     setInterval(() => { if (!document.hidden && L.some(m => (m.st === 'phone' && !m.big) || m.gone)) pump(); if (!document.hidden && rdSettle()) again(); if (!document.hidden) { remote(); rdBreak(); } }, 60000);
+    setTimeout(() => { pump(); remote(); }, 5000);      // soon after opening, on any tab
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { pump(); remote(); }, 1500); });      // back in front: what other devices imported
     if (document.body.dataset.tab === 'docs') draw();
     setTimeout(() => load().then(scanAll), 4000);
