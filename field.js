@@ -64,6 +64,7 @@ const VF = (() => {
       while (more) { const r = await call('/checks?since=' + R.since); more = r.more; if (r.events.length) came = true;
         for (const e of r.events) { R.since = Math.max(R.since, e.n); const k = K(e), c = R.cur[k]; if (!c || e.at > c.at) { R.cur[k] = {id: e.id, day: e.day, item: e.item, stage: e.stage, f: e.f, v: e.v, at: e.at, dev: e.dev, title: e.title, sname: e.sname, label: e.label, how: e.how}; if (toScreen(e)) seen = true; } } }
       try { if (came) actsMerge(); } catch (e) {}
+      try { if (came && typeof VDOC !== 'undefined' && VDOC.fromRecord) VDOC.fromRecord().catch(() => {}); } catch (e) {}      // documents imported or removed on another device (12/29/26)
       try { if (came && !document.body.classList.contains('viewing')) drawWork(); } catch (e) {}
       if (seen) { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} if (!document.body.classList.contains('viewing')) route(); else { const f = $('frame').contentDocument, el = f && f.activeElement; if (!(el && /INPUT|TEXTAREA/.test(el.tagName))) redraw(); } }
       err = ''; synced = true; await keep(); try { stakeMerge(); } catch (e) {}

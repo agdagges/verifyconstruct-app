@@ -49,7 +49,7 @@ const VDOC = (() => {
   const api = async path => { const r = await fetch(base() + path, {headers: {'X-VC-Code': APPCODE}}); if (!r.ok) { const e = new Error(`The service answered ${r.status}.`); e.status = r.status; throw e; } return r; };
   async function remote() {      // imports stored by another phone or a chat
     if (!VF.on() || Date.now() - REMAT < 60000 || !(await svc())) return; REMAT = Date.now();
-    try { const j = await (await api('/docs/imports/')).json(); RIX = null; REM = j.objects.map(o => { const p = o.key.split('/'); return p.length === 4 && GK[p[1]] ? {id: p[2], g: p[1], name: p[3], size: o.size, at: Date.parse(o.uploaded) || 0, st: 'stored', key: o.key} : null; }).filter(Boolean); again(); scanAll(); } catch (e) {}
+    try { const j = await (await api('/docs/imports/')).json(); RIX = null; REM = j.objects.map(o => { const p = o.key.split('/'); return p.length === 4 && GK[p[1]] ? {id: p[2], g: p[1], name: p[3], size: o.size, at: Date.parse(o.uploaded) || 0, st: 'stored', key: o.key} : null; }).filter(Boolean); again(); await rdSync().catch(() => {}); scanAll(); } catch (e) {}
   }
   const send = (m, blob) => new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open('PUT', `${base()}/imports/${enc(`${m.g}/${m.id}/${m.name}`)}`); x.setRequestHeader('X-VC-Code', APPCODE); x.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
     x.upload.onprogress = e => { if (e.lengthComputable) { const n = Math.min(99, Math.round(e.loaded / e.total * 100)); if (n !== UP[m.id]) { UP[m.id] = n; again(); } } };
@@ -229,7 +229,7 @@ const VDOC = (() => {
     if (scanning || !VF.on()) return; scanning = true;
     try { await load(); for (const m of L.filter(x => isPlanPdf(x) && !MAPS[x.id])) { const b = await blobOf(m.id); if (b) await scan(m, b); }
       for (const m of L.filter(x => x.g === 'rfi' && !x.gone && !x.rd && (x.pic || (isPlanPdf(x) && MAPS[x.id])))) { const b = await blobOf(m.id); if (b) { SC[m.id] = 'Applying'; again(); await rdApply(m, b, (MAPS[m.id] || {}).f || '').catch(() => {}); delete SC[m.id]; again(); } }
-      await rdFolder().catch(() => {}); rdSettle();      // read before, not applied yet (the app was closed meanwhile)
+      await rdFolder().catch(() => {}); await rdSync().catch(() => {}); rdSettle();      // read before, not applied yet (the app was closed meanwhile)
       for (const m of REM.filter(x => isPlanPdf(x) && !MAPS[x.id] && !L.some(y => y.id === x.id) && x.size <= 40 * 1048576)) { try { await scan(m, await (await api('/docs/' + enc(m.key))).blob()); } catch (e) { break; } }
     } finally { scanning = false; }
   }
@@ -318,7 +318,7 @@ const VDOC = (() => {
     if (m.pic) { const b = await rdPicture(blob).catch(() => null), id = b ? (await VF.keepShots([b]))[0] : ''; if (id) pg.push([1, id]); }
     else await rdShots(blob, pages, async (p, b) => { SC[m.id] = `Sending page ${pg.length + 1} of ${pages.length}`; again(); const id = (await VF.keepShots([b]))[0]; if (id) pg.push([p, id]); }).catch(() => {});
     if (rd.scan && !pg.length) return '';      // a scan no picture could be made of: nothing for the builder to read
-    if (pg.length && VF.rfiPut) VF.rfiPut('docp' + m.id, {s: 'pages', title: rd.lab, pg});
+    if (pg.length) rdPages(m, rd.lab, pg);
     const what = p => { const s = rd.sh.find(x => x[2] === p); return s ? s[0] + (s[3] ? ` (${plural(s[3], 'place')} marked ${rd.lab})` : '') : rd.scan ? 'a scanned page' : 'the form'; }, n = m.pic ? 1 : mp.n, left = n - pg.length;
     const head = `${RDRQ} [rfi:${m.id}] "${rd.lab}" was imported (file "${m.name.slice(0, 80)}"). It supersedes the plans and specifications where they differ. ` + (rd.scan ? 'NOT READ on the phone (a scan or a picture, no text): read the pictures, find the sheets it holds and the diagrams it changes yourself, and report the sheets with close --sheets. ' : '') +
       `Diagrams <${rd.dg.slice(0, 40).map(d => d[0]).join(' ')}>${rd.dg.length > 40 || rd.more ? ' and every other diagram that cites ' + [...cited].slice(0, 8).join(', ') : ''}. Photos, in order: ${pg.slice(0, 8).map((x, i) => `${i + 1} = p. ${x[0]}, ${what(x[0])}`).join('; ') || 'none could be made'}.` +
@@ -327,7 +327,7 @@ const VDOC = (() => {
   }
   function rdPut(m, gone) {      // the short copy in the shared record: other devices, chats and the builder see what the document superseded (tools/rfi/doc.py)
     const rd = m.rd; if (!rd || !VF.rfiPut) return;
-    VF.rfiPut('doc' + m.id, gone ? {s: 'gone', title: rd.lab} : {s: 'doc', title: rd.lab, name: m.name.slice(0, 120), d: mdy(new Date(m.at)), q: (rd.q || '').slice(0, 300), a: (rd.a || '').slice(0, 1200), sh: rd.sh.slice(0, 40).map(s => [s[0], s[3]]), dg: rd.dg.slice(0, 40).map(d => d[0]), ans: rd.ans.map(x => x[0]), rq: rd.rq || '', miss: rd.miss || ''});
+    VF.rfiPut('doc' + m.id, gone ? {s: 'gone', title: rd.lab} : {s: 'doc', title: rd.lab, name: m.name.slice(0, 120), d: mdy(new Date(m.at)), q: (rd.q || '').slice(0, 300), a: (rd.a || '').slice(0, 1200), sh: rd.sh.slice(0, 40).map(s => [s[0], s[3]]), dg: rd.dg.slice(0, 40).map(d => d[0]), ans: rd.ans.map(x => x[0]), rq: rd.rq || '', miss: rd.miss || '', ...(rd.scan ? {scan: 1, set: rd.set || 0} : {}), more: rd.more || 0, at: m.at, w: rd.dg.slice(0, 40).map(d => String(d[2]).slice(0, 40)), aw: rd.ans.map(x => String(x[1]).slice(0, 60)), pic: m.pic || 0});
   }
   async function rdApply(m, blob, form) {      // steps 3 and 4, once, on the phone that imported the document
     const mp = MAPS[m.id] || {s: [], n: m.pic ? 1 : 0}, S = await VF.sheets(), lab = mp.rfi || rdLabel(m.name, form, []), r = {...rdRead(form), lab};
@@ -341,8 +341,55 @@ const VDOC = (() => {
     if (!sh.length && !r.a) rd.scan = 1;      // nothing to read on the phone (a scan): the builder reads the pictures and reports the sheets and the diagrams (rdSettle)
     if (todo.length || rd.scan) rd.rq = await rdAsk(m, rd, blob, mp).catch(() => '') || '';
     if (rd.scan && !rd.rq) { delete rd.scan; rd.miss = 'text'; }
-    m.rd = rd; m.asked = Date.now(); await keep(); rdPut(m);
+    m.rd = rd; m.asked = Date.now(); await keep(); rdPut(m); await rdShare().catch(() => {});
   }
+  // ---- One set of documents on every device (user, 12/29/26: "I imported an RFI document and it shows on the app here but not in my mobile app. Please makesure that every ... change in the
+  // application always updates to the movile application automatically"). An imported RFI document was kept only on the device that imported it. The shared record already had its short copy
+  // (rfi:doc<id>) and the pictures of its pages (rfi:docp<id>, field-photos/); docp now also says which page is which sheet and where the changes stand (sh, k). The device that holds the document
+  // sees to it that both are there (rdShare); every other device makes the document from them (rdShared): a PDF of the page pictures, in the list like an import of its own, so its sheets,
+  // rings, page and results are the same everywhere. Removed on one device, it leaves the others. When the service takes imports (/imports) the file itself takes the place of the pictures. ----
+  function rdPages(m, lab, pg) {
+    const mp = MAPS[m.id] || {}, v = {s: 'pages', title: lab, pg, n: mp.n || pg.length, sh: (mp.s || []).slice(0, 60), k: mp.k || {}}; if (JSON.stringify(v).length > 3700) v.k = {}; if (VF.rfiPut) VF.rfiPut('docp' + m.id, v); }
+  let sharing = false;
+  async function rdShare() {      // this device imported it: its record, the pictures of its pages and what each page is
+    if (sharing || !VF.on() || !VF.ready() || !VF.rfis) return; sharing = true;
+    try { const R = VF.rfis(); for (const m of L.filter(x => x.g === 'rfi' && x.rd && !x.gone && !x.src)) { const d = R['doc' + m.id], p = R['docp' + m.id]; if (d && d.s === 'gone') continue;
+      if (!d || d.at === undefined) rdPut(m); if (p && p.sh && (p.sh.length || !(MAPS[m.id] || {s: []}).s.length)) continue; if (p && (p.pg || []).length) { rdPages(m, m.rd.lab, p.pg); continue; } if (m.rd.miss === 'pic') continue;
+      const b = await blobOf(m.id), pg = []; if (!b) continue; const one = async (q, x) => { const id = (await VF.keepShots([x]))[0]; if (id) pg.push([q, id]); };
+      if (m.pic) { const x = await rdPicture(b).catch(() => null); if (x) await one(1, x); } else { const mp = MAPS[m.id]; if (!mp) continue; await rdShots(b, Array.from({length: Math.min(mp.n, RDMAX)}, (_, i) => i + 1), one).catch(() => {}); }
+      if (pg.length) rdPages(m, m.rd.lab, pg); } } finally { sharing = false; }
+  }
+  async function rdPdf(pics) {      // a PDF with one page per JPEG, 11 x 17 in. wide at most, so the app's own viewer opens it like the document
+    const E = new TextEncoder(), P = [], off = []; let n = 0; const put = x => { const b = typeof x === 'string' ? E.encode(x) : x; P.push(b); n += b.length; }, obj = (i, x) => { off[i] = n; put(`${i} 0 obj\n`); put(x); put('\nendobj\n'); };
+    put('%PDF-1.4\n'); obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, `<</Type/Pages/Count ${pics.length}/Kids[${pics.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]>>`);
+    for (let i = 0; i < pics.length; i++) { const im = await createImageBitmap(pics[i]), w = im.width, h = im.height, f = 1224 / Math.max(w, h), W = (w * f).toFixed(2), H = (h * f).toFixed(2), a = 3 + i * 3, c = `q ${W} 0 0 ${H} 0 0 cm /I Do Q`, d = new Uint8Array(await pics[i].arrayBuffer()); if (im.close) im.close();
+      obj(a, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${a + 1} 0 R>>>>/Contents ${a + 2} 0 R>>`);
+      off[a + 1] = n; put(`${a + 1} 0 obj\n<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>stream\n`); put(d); put('\nendstream\nendobj\n'); obj(a + 2, `<</Length ${c.length}>>stream\n${c}\nendstream`); }
+    const x = n, k = off.length; put(`xref\n0 ${k}\n0000000000 65535 f \n`); for (let i = 1; i < k; i++) put(String(off[i]).padStart(10, '0') + ' 00000 n \n'); put(`trailer<</Size ${k}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); return new Blob(P, {type: 'application/pdf'}); }
+  let taking = false;
+  async function rdShared() {      // the documents other devices imported, and the ones another device removed
+    if (taking || !VF.on() || !VF.ready() || !VF.rfis) return; taking = true; let any = false;
+    try { await load(); const R = VF.rfis();
+      for (const [key, d] of Object.entries(R)) { const id = (/^doc([a-z0-9]{8,32})$/.exec(key) || [])[1], m0 = id && L.find(x => x.id === id); if (!id) continue;
+        if (d.s === 'gone') { if (m0 && m0.src !== 'folder' && !m0.gone) { L = L.filter(x => x !== m0); REM = REM.filter(x => x.id !== id); await tx('f', 'readwrite', s => s.delete(id)).catch(() => {}); if (MAPS[id]) { delete MAPS[id]; await keepMaps(); } await keep(); any = true; } continue; }
+        if (d.s !== 'doc' || (m0 && m0.src !== 'shared')) continue;
+        const p = R['docp' + id] || {}, r = REM.find(x => x.id === id), rv = [d.t, p.t || 0, r ? r.key : ''].join('|'); if (m0 && m0.rv === rv) continue;
+        const T = k => ((typeof ITEMS !== 'undefined' ? ITEMS : []).find(i => i.key === k) || {}).title || k, sh = p.sh || [], S = await VF.sheets(), at = d.at || d.t, noOf = c => String(((S.by['plan' + String(c).toUpperCase()] || [])[0] || {}).no || '');
+        const m = m0 || {id, g: 'rfi', src: 'shared', st: 'stored', size: 0}; Object.assign(m, {name: d.name || d.title, at, type: d.pic ? 'image/jpeg' : 'application/pdf', ...(d.pic ? {pic: 1} : {}), ...(r ? {key: r.key, size: r.size} : {})});
+        m.rd = {lab: d.title, q: d.q || '', a: d.a || '', dg: (d.dg || []).map((k, i) => [k, T(k), (d.w || [])[i] || '']), more: d.more || 0, ans: (d.ans || []).map((k, i) => [k, (d.aw || [])[i] || 'RFI question', 0]), rq: d.rq || '', miss: d.miss || '', at, ...(d.scan ? {scan: 1, set: d.set || 0} : {}), ...(m0 && m0.rd && m0.rd.seen ? {seen: 1} : {}),
+          sh: (d.sh || []).map(([c, k]) => { const no = noOf(c), q = sh.find(z => String(z[0]) === no); return [c, no, q ? q[1] : 0, k || 0]; })};
+        if (!m0) L.push(m); any = true;
+        try { let b = null, order = null;
+          if (r) b = await (await api('/docs/' + enc(r.key))).blob();
+          else if ((p.pg || []).length) { const pg = p.pg.slice().sort((u, v) => u[0] - v[0]), pics = []; for (const [, x] of pg) pics.push(await (await api(`/docs/field-photos/${x}.jpg`)).blob()); b = d.pic ? pics[0] : await rdPdf(pics); order = new Map(pg.map((x, i) => [x[0], i + 1])); }
+          if (b) { await tx('f', 'readwrite', s => s.put(b, id)); m.size = b.size; const to = q => order ? order.get(q) : q, k = {}; for (const [q, l] of Object.entries(p.k || {})) if (to(+q)) k[to(+q)] = l;
+            if (!d.pic) { MAPS[id] = {s: sh.filter(z => to(z[1])).map(z => [String(z[0]), to(z[1])]), n: order ? order.size : p.n || 0, rfi: d.title, k, f: ''}; await keepMaps(); } }
+          m.rv = rv; } catch (e) {}      // no signal, or a picture still on its way: tried again
+        await keep(); }
+    } catch (e) {} finally { taking = false; }
+    if (any) { RIX = null; again(); if (document.body.dataset.tab === 'docs' && $('page').hidden) draw(); }
+  }
+  async function rdSync() { await rdShared(); await rdShare(); }
   const rdHash = t => { let h1 = 5381, h2 = 52711; for (const c of t) { const n = c.codePointAt(0); h1 = ((h1 * 33) ^ n) >>> 0; h2 = ((h2 * 31) + n) >>> 0; } return ('f' + h1.toString(36) + h2.toString(36)).slice(0, 12).padEnd(12, '0'); };
   let RDFAT = 0;
   async function rdFolder() {      // user, 12/29/26, on the proposal ("RFIs filed in your OneDrive RFI folder count as imports"): "Proceed with this design implementation". A PDF the Mac's sync stored under rfi/ on or after RDCUT is read and applied once, like an import: the first device that sees it applies it, the others take what it wrote in the shared record. Earlier files (already in the plans) are left alone.
@@ -350,7 +397,7 @@ const VDOC = (() => {
     for (const o of l) { const name = o.key.split('/').pop(), at = Date.parse(o.uploaded) || 0; if (ext(name) !== 'pdf' || at < RDCUT || o.size > 40 * 1048576 || L.some(m => m.key === o.key)) continue;
       const id = rdHash(o.key), v = VF.rfis ? VF.rfis()['doc' + id] : null, m = {id, name, size: o.size, type: 'application/pdf', g: 'rfi', at, st: 'stored', key: o.key, src: 'folder'};
       if (v && v.s === 'doc') m.rd = {lab: v.title || rdLabel(name, '', []), q: v.q || '', a: v.a || '', sh: (v.sh || []).map(x => [x[0], '', 0, x[1] || 0]), dg: (v.dg || []).map(k => [k, ((typeof ITEMS !== 'undefined' ? ITEMS : []).find(i => i.key === k) || {}).title || k, '']), more: 0, ans: (v.ans || []).map(k => [k, 'RFI question', 0]), rq: v.rq || '', at, seen: 1};      // applied by another device
-      try { const b = await (await api('/docs/' + enc(o.key))).blob(); await tx('f', 'readwrite', st => st.put(b, id)); L.unshift(m); await keep(); if (!MAPS[id]) await scan(m, b); } catch (e) { RDFAT = 0; break; } }
+      try { const b = await (await api('/docs/' + enc(o.key))).blob(); await tx('f', 'readwrite', st => st.put(b, id)); L = L.filter(x => x.id !== id); L.unshift(m); await keep(); if (!MAPS[id]) await scan(m, b); } catch (e) { RDFAT = 0; break; } }
   }
   const rdRq = rd => rd && rd.rq && VF.on() && VF.allRqs ? VF.allRqs().find(x => x.id === rd.rq) : null;
   function rdClose(msg) {      // the builder's last words, as tools/rfi/doc.py close writes them: "Changed [k k]: … No change [k]. Not applied [k]: why." gives {key: ['in' | 'none' | 'part', words]}
@@ -364,8 +411,8 @@ const VDOC = (() => {
     for (const m of L) { const rd = m.rd; if (!rd || !rd.scan || rd.set || m.gone) continue; const rq = rdRq(rd); if (!rq || rq.status !== 'ready') continue; rd.set = 1; any = true;
       const C = rdClose(rq.msg), items = typeof ITEMS !== 'undefined' ? ITEMS : []; rd.dg = Object.keys(C).map(k => [k, (items.find(i => i.key === k) || {}).title || k, 'read by the builder']);
       const sh = rdSheets(rq.msg); if (sh.length && !m.pic) VF.sheets().then(S => { const out = []; for (const [p, code] of sh) { const d = (S.by['plan' + code.toUpperCase()] || [])[0]; if (d) out.push([String(d.no), p, d.code]); }
-        if (out.length) { MAPS[m.id] = {s: out.map(x => [x[0], x[1]]), n: (MAPS[m.id] || {}).n || out.length, rfi: rd.lab, k: {}}; rd.sh = out.map(x => [x[2], x[0], x[1], 0]); keepMaps(); keep(); rdPut(m); again(); } }).catch(() => {});
-      rdPut(m); }
+        if (out.length) { MAPS[m.id] = {s: out.map(x => [x[0], x[1]]), n: (MAPS[m.id] || {}).n || out.length, rfi: rd.lab, k: {}}; rd.sh = out.map(x => [x[2], x[0], x[1], 0]); keepMaps(); keep(); if (m.src !== 'shared') { rdPut(m); rdShare().catch(() => {}); } again(); } }).catch(() => {});
+      if (m.src !== 'shared') rdPut(m); }
     if (any) keep(); return any;
   }
   function rdOf(m) {      // where the document stands: {st, dg: {key: [upd | in | none | part, words]}, ans: {question key: upd | in | part}}
@@ -379,7 +426,7 @@ const VDOC = (() => {
     return {st: rd.miss ? 'part' : has('upd') ? 'upd' : has('part') ? 'part' : has('in') ? 'in' : rd.sh.length ? 'sup' : 'none', dg, ans};
   }
   const rdSay = m => { const o = rdOf(m), n = ((m.rd || {}).sh || []).length; return [n ? `Supersedes ${plural(n, 'sheet')}` : '', o.st === 'sup' ? '' : RDW[o.st]].filter(Boolean).join(' · '); };
-  const rdWhy = (m, o) => o.scan && o.st === 'upd' ? 'This is a scan, so the builder is reading it. Nothing to do.' : o.st === 'upd' ? 'The diagrams are being made again. Nothing to do.' : o.st === 'in' ? 'Read, applied and rebuilt. Nothing to do.' : o.st === 'sup' ? 'These sheets now open as this document\'s pages. No built diagram cites them.' : o.st === 'none' ? 'Nothing in the app changes.'
+  const rdWhy = (m, o) => o.scan && o.st === 'upd' ? 'This is a scan, so the builder is reading it. Nothing to do.' : o.st === 'upd' ? 'The diagrams are being made again. Nothing to do.' : o.st === 'in' ? 'Read, applied and rebuilt. Nothing to do.' : o.st === 'sup' ? 'These sheets now open as this document\'s pages. ' + (m.rd.dg.length ? 'The diagrams that cite them needed no change.' : 'No built diagram cites them.') : o.st === 'none' ? 'Nothing in the app changes.'
     : RDMISS[m.rd.miss] || 'Part of this document is not in the diagrams yet. Those diagrams stay on the plan values. Nothing was guessed.';
   const rdBusy = () => (typeof VF !== 'undefined' && VF.on && VF.on() ? VF.openRqs() : []).filter(x => String(x.item || '').startsWith(RDRQ)).flatMap(x => ((/Diagrams <([^>]*)>/.exec(x.note || '') || [])[1] || '').split(' ').filter(Boolean));      // the diagrams an open RFI document update is making again (index.html rfiUpd: their rows say Updating)
   function rdChanged(key) {      // {lab, d, rows: [{re, was, lab}]} when an imported RFI document changed this diagram, else null. The line comes from this phone's own documents (the builder's "Changed") or the project's list; the rows' earlier values from the project's list (projects/<id>/facts/rfi_docs.json changes, today.json proj.rfd)
@@ -960,7 +1007,7 @@ const VDOC = (() => {
   }
   async function openIm(id) {
     const m = L.find(x => x.id === id) || REM.find(x => x.id === id); if (!m) return; const b = await blobOf(id); if (b && isPlanPdf(m) && !MAPS[m.id]) scan(m, b);
-    if (!b) return m.key ? openStored(m) : alertLine('This document is no longer on this phone.');
+    if (!b) return m.key ? openStored(m) : alertLine(m.src === 'shared' ? 'This document has not arrived on this phone yet. It opens when there is signal.' : 'This document is no longer on this phone.');
     if (ext(m.name) === 'pdf') return VF.openDoc({t: 'doc', code: m.name, no: sz(m.size), key: 'phone/' + m.id, v: '1', blob: async () => b});
     show(m.name, b, back());
   }
@@ -969,7 +1016,7 @@ const VDOC = (() => {
   // ---- remove (swipe, then Remove): off this phone at once; a stored copy is taken off the list by the service, which keeps it under versions/ ----
   function drop(id) {
     const m = L.find(x => x.id === id), r = REM.find(x => x.id === id); if (!m && !r) return; if (m && m.rd) rdUndo(m);
-    if (m && m.st !== 'stored') L = L.filter(x => x !== m); else if (m) m.gone = 1; else L.push({...r, gone: 1});
+    if (m && (m.st !== 'stored' || (m.src === 'shared' && !m.key))) L = L.filter(x => x !== m); else if (m) m.gone = 1; else L.push({...r, gone: 1});
     REM = REM.filter(x => x.id !== id); tx('f', 'readwrite', s => s.delete(id)).catch(() => {}); if (MAPS[id]) { delete MAPS[id]; keepMaps(); } keep(); again(); pump();
   }
 
@@ -1012,10 +1059,11 @@ const VDOC = (() => {
     $('gear').addEventListener('click', () => { $('setsheet').hidden = false; }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
     $('setsheet').addEventListener('click', e => { if (e.target === $('setsheet')) $('setsheet').hidden = true; });
     addEventListener('online', () => { pump(); scanAll(); });
-    setInterval(() => { if (!document.hidden && L.some(m => (m.st === 'phone' && !m.big) || m.gone)) pump(); if (!document.hidden && rdSettle()) again(); }, 60000);
+    setInterval(() => { if (!document.hidden && L.some(m => (m.st === 'phone' && !m.big) || m.gone)) pump(); if (!document.hidden && rdSettle()) again(); if (!document.hidden) remote(); }, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { pump(); remote(); }, 1500); });      // back in front: what other devices imported
     if (document.body.dataset.tab === 'docs') draw();
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdShots, rdSheets, rdChanged, rdHash, state: () => ({L, REM, SVC, MAPS})};
+  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdShots, rdSheets, rdChanged, rdHash, fromRecord: () => rdSync(), rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
 })();
