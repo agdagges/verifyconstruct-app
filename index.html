@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="f9ff01cbb575">
+<meta name="vc-build" content="da5a4aa653f5">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3461,7 +3461,7 @@ function upFree(back) {      // nothing on the screen would be lost by loading t
   if (['undobar', 'addbar', 'addsheet', 'page', 'mapv', 'doc', 'live', 'vsheet', 'tsheet', 'camv', 'ksheet', 'lsheet', 'qsheet', 'dv', 'setsheet', 'imsheet'].some(i => !$(i).hidden) || $('saveall').disabled) return false;
   return ![...document.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]), textarea')].some(e => e.id !== 'code' && e.value.trim() && e.offsetParent);
 }
-let UPSEEN = '';      // the line of v.txt (page and data index) this app was last found equal to
+let UPSEEN = '';      // the line of v.txt (page and data index; app/page_html.py) this app was last found equal to
 async function upFind() {      // true: the site has a newer page or newer data than the ones running here
   let v = ''; try { const q = await fetch('v.txt', {cache: 'no-store'}); if (q.ok) v = (await q.text()).trim(); } catch (e) {} if (v && v === UPSEEN) return false;      // one short line, asked every 30 seconds (12/29/26)
   const idx = JSON.stringify(JSON.parse(new TextDecoder().decode(await dec('enc/index.bin')))), r = await fetch('./', {cache: 'no-cache'}); if (!r.ok) throw new Error('net');      /* always asked for again (12/26/26): the browser kept the page for up to 10 minutes, so the app did not see its own new version and showed the recipe screen without Parts right after a publish */
