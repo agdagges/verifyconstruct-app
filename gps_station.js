@@ -54,6 +54,8 @@
   const tt = p => Math.tan(Math.PI / 4 - p / 2) / ((1 - ec * Math.sin(p)) / (1 + ec * Math.sin(p))) ** (ec / 2);
   const nn = (Math.log(mm(p1)) - Math.log(mm(p2))) / (Math.log(tt(p1)) - Math.log(tt(p2))), F = mm(p1) / (nn * tt(p1) ** nn), r0 = a * F * tt(p0) ** nn;
   const ll2ne = (lat, lon) => { const r = a * F * tt(rad(lat)) ** nn, th = nn * (rad(lon) - l0); return [(N0 + r0 - r * Math.cos(th)) / FT, (E0 + r * Math.sin(th)) / FT]; };
+  const ne2ll = (N, E) => { const x = E * FT - E0, y = r0 - (N * FT - N0), r = Math.sign(nn) * Math.hypot(x, y), t = (r / (a * F)) ** (1 / nn); let p = Math.PI / 2 - 2 * Math.atan(t);
+    for (let i = 0; i < 10; i++) p = Math.PI / 2 - 2 * Math.atan(t * ((1 - ec * Math.sin(p)) / (1 + ec * Math.sin(p))) ** (ec / 2)); return [deg(p), deg(Math.atan2(x, y) / nn + l0)]; };
   const FIT = AL.fit;
   const A = new Align(aLine(), FIT.dN, FIT.dE, FIT.rot);
   const build = (start, elems) => {
@@ -111,6 +113,14 @@
     const s = line === MAIN ? sOf(sta) : sta; if (!(s >= L.segs[0][1] && s <= L.segs[L.segs.length - 1][2])) return null;
     return L.point(s, off);
   }
+  const onMain = (N, E) => A.project(N, E)[0];      // the main-line reading beside a point, however far from the line
+  // latitude and longitude along a line from one station to another (b null: that one spot) at an offset (Rt +): the map shape of an activity placed on the phone
+  // (12/29/26). Stations as a reading gives them (the main line runs through its equation: order()); null outside the line.
+  function path(line, a, b, off = 0, step = 300) {
+    const L = line === MAIN ? A : LINES[line]; if (!L) return null; const lo = L.segs[0][1], hi = L.segs[L.segs.length - 1][2], ok = s => s >= lo && s <= hi;
+    if (!ok(a) || (b != null && !ok(b))) return null; if (b == null) return [ne2ll(...L.point(a, off))];
+    const n = Math.max(1, Math.floor(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => ne2ll(...L.point(a + (b - a) * i / n, off)));
+  }
   // ---- stake checks into one correction for the whole project (user, 12/26/26: "At what point would you make this correction constant across the project
   // aligment for stationing after how many checks", then "Proceed with this design implementation"). A check is what the app keeps when the inspector stands at
   // a stake and types its station: {N, E: the phone's steadied position before any correction (grid ft), dN, dE: the stake minus that position, line, sta, off,
@@ -155,7 +165,7 @@
     return { rule: R, rows, n: rows.length, good: G.length, days, thirds, shift, move, same: G.filter(r => r.same).length, avg: { ds: mean(G.map(r => r.ds)), dx: mean(typed.map(r => r.dx)), nx: typed.length },
       missing, ok: !missing.length, span: by.length ? [by[0], by[by.length - 1]] : null, since };
   }
-  return { station, stationNE, point, label, fmtOne, offOne, where, written, order, sheetAt, areaOf, ll2ne, stakeFit, lines: [MAIN, ...Object.keys(LINES)] };
+  return { station, stationNE, point, label, fmtOne, offOne, where, written, order, sheetAt, areaOf, ll2ne, ne2ll, onMain, path, stakeFit, lines: [MAIN, ...Object.keys(LINES)] };
  }
  // Steadies a stream of position fixes (12/22/26). Each fix: grid N, E (ft), the phone's accuracy (ft), the time (ms), and the phone's speed (ft/s)
  // and course (degrees from north) when it gives them. The position is carried forward with the speed and course, then pulled toward the new fix by

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="a27b2c9f1420">
+<meta name="vc-build" content="2e74ff579d8f">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -618,7 +618,7 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
   <button type="button" class="kall" id="kall" hidden><span><b id="kalln"></b><small id="kalls"></small></span><i aria-hidden="true">›</i></button>
 </div></div>
 
-<script src="gps_station.js?v=8e8ed09bd904"></script>
+<script src="gps_station.js?v=4170859af668"></script>
 <script src="field.js?v=065499537450"></script>
 <script src="diary.js?v=a5030f9f1655"></script>
 <script src="docs.js?v=19c6d190e6a7"></script>
@@ -827,7 +827,7 @@ function actThumb(r) { const g = r.map; if (!g || !ROADS.length) return `<span c
 function locTile(r, id, date) {
   const it = itemFor(r), seen = !!(it && VF.on() && VF.dayCards(date).some(c => c.item === it.key));
   // a row: the name and its stationing with Lt / Rt, a check when the day has a photo of it. A tap opens the activity alone on the screen (actView; user 12/24/26)
-  const sta = (r.sta || []).length ? r.sta : [r.loc || r.cross].filter(Boolean), head = `<button type="button" class="acth" data-lo="${esc(id)}">${actThumb(r)}<span class="m"><span class="w">${esc(r.feature || r.work)}</span>${sta.map(s => `<span class="s">${staHTML(s)}</span>`).join('')}</span>${seen ? '<span class="ack" role="img" aria-label="Photo taken">✓</span>' : '<span class="ago" aria-hidden="true">›</span>'}</button>`;
+  const sta = (r.sta || []).length ? r.sta : [r.loc || r.cross].filter(Boolean), head = `<button type="button" class="acth" data-lo="${esc(id)}">${actThumb(r)}<span class="m"><span class="w">${esc(r.feature || r.work)}</span>${sta.length || !r.own ? sta.map(s => `<span class="s">${staHTML(s)}</span>`).join('') : '<span class="s">Set location</span>'}</span>${seen ? '<span class="ack" role="img" aria-label="Photo taken">✓</span>' : '<span class="ago" aria-hidden="true">›</span>'}</button>`;
   const wrap = h => r.added ? `<div class="swx" data-sw="act:${esc(r.added)}">${h}<button type="button" class="swr" data-actrm="${esc(r.added)}">Remove</button></div>` : h;      // one he added himself is removed by a swipe
   return wrap(`<div class="act">${head}</div>`);
 }
@@ -839,7 +839,7 @@ function actView(id) {
   const r = rowOf(id); if (!r) return '';
   const sta = (r.sta || []).length ? r.sta : [r.loc || r.cross].filter(Boolean), to = destOf(r);
   return `<div class="av" role="dialog" aria-modal="true" aria-labelledby="avt"><div class="avtop"><button type="button" data-loback="1">◀ Back</button><span>Activities</span><small>${esc(wkday(DAY) + ' ' + DAY)}</small></div><div class="avb"><h3 class="avt" id="avt">${esc(r.feature || r.work)}</h3>${sta.map(s => `<p class="avs">${staHTML(s)}</p>`).join('')}${r.short ? `<p class="avd">${esc(r.short)}</p>` : ''}${thumbMap(r, id)}` +
-    (to ? `<a class="btn avgo" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to)}&travelmode=driving" target="_blank" rel="noopener noreferrer">${NAVICON}Directions</a>` : '') + `</div></div>`;
+    (to ? `<a class="btn avgo" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to)}&travelmode=driving" target="_blank" rel="noopener noreferrer">${NAVICON}Directions</a>` : '') + (r.added && r.own ? `<button type="button" class="btn${to ? ' alt' : ''} avgo" data-actwh="${esc(r.added)}">${to ? 'Change location' : 'Set location'}</button>` : '') + `</div></div>`;
 }
 // ---- One block per location (user 12/24/26: "separating the activities by locations so the list isn't unorganized"; "organizing the Item work section"): Activities and
 // Item Work are drawn under the register's areas (today.json areas: [name, first station, last station] south to north, and the area of each feature's diagram), the
@@ -910,15 +910,56 @@ function workHTML(d) {      // Item Work of a day: rows from field.js (cardRow),
 // ---- Activities the inspector adds himself (what the contractor told him that is not on the day's list): kept on the phone, per day
 let ACTS = {}, AADD = null; try { ACTS = JSON.parse(localStorage.getItem('vc-acts-v1') || '{}') || {}; } catch (e) {}      // AADD: the open Add activity panel {mode: '' | 'same' | 'paste', q}
 const actsKeep = () => { try { localStorage.setItem('vc-acts-v1', JSON.stringify(ACTS)); } catch (e) {} };
+// ---- Where an activity is, worked out on the phone (user, 12/29/26: "I don't want to have to go to chat everytime to create activities and locations"). An activity that is
+// not on the station list gets its place (pl) from the words typed: stations ("A" by itself, or a ramp line named before them), else cross streets (one = there, two = between),
+// with NB / SB or Lt / Rt and an offset when they are written. With neither, the sheet asks "Where is it?" (cross streets, stations or My position). From the place come the stationing,
+// the map, the block it stands in and Directions, with no signal and no chat. pl = {l: line, a, b: stations as a reading gives them (b null: one spot), o: offset, sd: Rt | Lt | M, ap: 1 = approximate}.
+const PLC = new Map(), GMAP = new Map(), BARE = new Set(['Arrow Rt']);      // BARE: a street whose short name is also a word of the work (a pavement arrow)
+function streetsOf(q) {      // the project's cross streets named in the text. A full name ("6th St") always counts; a short one ("6th") only where the words around it make it a place, so "4th lift" is no street
+  const c = []; for (const [n, s] of STN.streets) { const x = SFX[n.split(' ').pop()]; for (const m of q.matchAll(new RegExp(streetRe(n).source, 'g'))) c.push({n, s, i: m.index, z: m.index + m[0].length, ok: !!STREETS[n] || !x || new RegExp(` (?:${x})$`).test(m[0])}); }
+  c.sort((u, v) => u.i - v.i);
+  for (const e of c) if (!e.ok) e.ok = /(?:\b(?:at|from|between|btwn|near|(?:north|south) of)|@) *$/.test(q.slice(0, e.i)) || /^ *(?:nb|sb|northbound|southbound|uc|oc|bridge|undercrossing|overcrossing|interchange|(?:on|off)[- ]?ramps?|ramps?)\b/.test(q.slice(e.z)) || (!BARE.has(e.n) && !q.slice(e.z).trim());
+  for (let i = 1; i < c.length; i++) if (/^\.? *(?:to|and|&|-|–|\/) *$/.test(q.slice(c[i - 1].z, c[i].i))) c[i - 1].ok = c[i].ok = true;      // "6th to Foothill"
+  for (let i = c.length - 2; i >= 0; i--) if (c[i + 1].ok && /^\.? *(?:to|and|&|-|–|\/) *$/.test(q.slice(c[i].z, c[i + 1].i))) c[i].ok = true;
+  return c.filter(e => e.ok); }
+function placeOf(text) {
+  if (!GPS || !STN) return null; const k = String(text || ''); if (PLC.has(k)) return PLC.get(k); const r = placeRead(k); if (PLC.size > 400) PLC.clear(); PLC.set(k, r); return r; }
+function placeRead(text) {
+  const main = GPS.lines[0], q = ' ' + text.replace(/[“”″]/g, '"').replace(/[‘’′]/g, "'").replace(/\s+/g, ' ').toLowerCase() + ' ', st = streetsOf(q); let w = q; for (const e of st.slice().reverse()) w = w.slice(0, e.i) + ' '.repeat(e.z - e.i) + w.slice(e.z);      // "Arrow Rt" is a street, not a side
+  const has = x => new RegExp(`(?:^|[^a-z])(?:${x})\\b`).test(w), om = w.match(/(\d+(?:\.\d+)?) ?(?:'|ft\b|feet\b)\.? ?(lt|rt|left|right)\b/), lr = om ? (om[2][0] === 'r' ? 'Rt' : 'Lt') : has('rt|right(?! of way)') ? 'Rt' : has('lt|left') ? 'Lt' : '', dir = has('nb|n\\/b|northbound') ? 'Rt' : has('sb|s\\/b|southbound') ? 'Lt' : '';
+  const o = om ? (lr === 'Lt' ? -1 : 1) * +om[1] : null, side = l => lr || (l === main ? dir || (has('median') ? 'M' : '') : ''); let l = '', v = [];
+  for (const m of w.matchAll(/(?:("?)\b([a-z]{1,3}\d{0,2})\b"? +)?\b(\d{1,4})\+(\d\d(?:\.\d+)?)/g)) {
+    const t = (m[2] || '').toUpperCase(), n = GPS.lines.includes(t) ? t : ''; if (!n && t && (m[1] || /\d/.test(t))) return null;      // a line the project does not hold: never read as the main line
+    const at = n || l || main, f = +m[3] * 100 + +m[4]; if (l && at !== l) continue; if (!GPS.point(at, f)) return null; l = at; v.push(at === main ? GPS.order(f) : f); }
+  if (v.length) { const a = Math.min(...v), b = Math.max(...v); return {l, a, b: b > a ? b : null, o, sd: side(l)}; }
+  if (!st.length) return null; const s = st.map(e => e.s), a = Math.min(...s), b = Math.max(...s); return {l: main, a, b: b > a ? b : null, o, sd: side(main), ap: 1}; }
+const plOfItem = it => { const p = it && parseItem(it); return p && GPS && GPS.point(p.line, p.a) && GPS.point(p.line, p.b) ? {l: p.line, a: Math.min(p.ca, p.cb), b: Math.max(p.ca, p.cb), o: null, sd: p.side || ''} : null; };
+const plHere = r => r && r.primary ? {l: r.primary[0], a: r.primary[1], b: null, o: Math.round(r.primary[2]), sd: r.primary[2] < 0 ? 'Lt' : 'Rt', ap: 1} : null;      // the live reading
+function plSta(p) { const e = p.b == null ? '' : ' to ' + GPS.label(p.l, p.b).replace(/^"[^"]*" /, ''), sd = p.o ? `, ${Math.abs(p.o)}' ${p.o < 0 ? 'Lt' : 'Rt'}` : p.sd === 'Lt' || p.sd === 'Rt' ? ', ' + p.sd : ''; return (p.ap ? '≈ ' : '') + GPS.label(p.l, p.a) + e + sd; }
+function plMain(p, s) { if (p.l === GPS.lines[0]) return s; const q = GPS.point(p.l, s); return q ? GPS.onMain(q[0], q[1]) : null; }      // a ramp station carried over to the main line, however far beside it
+function plWhere(p) {      // I-15 NB, between 6th St and Arrow Rt
+  const a = plMain(p, p.a), b = p.b == null ? a : plMain(p, p.b); if (a == null || b == null) return ''; const lo = Math.min(a, b), hi = Math.max(a, b), S = STN.streets, near = s => S.filter(x => Math.abs(x[1] - s) <= 150).sort((u, v) => Math.abs(u[1] - s) - Math.abs(v[1] - s))[0], w = GPS.where({A: [GPS.lines[0], lo, p.sd === 'Lt' ? -1 : 1]});
+  const head = w ? w.route + (p.l === GPS.lines[0] && (p.sd === 'Rt' || p.sd === 'Lt') ? ' ' + w.dir : '') : '', n1 = near(lo) || S.filter(x => x[1] <= lo).pop(), n2 = near(hi) || S.find(x => x[1] >= hi);
+  return [head, n1 && n2 ? (n1 === n2 ? 'at ' + n1[0] : `between ${n1[0]} and ${n2[0]}`) : n1 ? 'north of ' + n1[0] : n2 ? 'south of ' + n2[0] : ''].filter(Boolean).join(', '); }
+function plMap(p) {      // the shape for workMap, the same units as the register's; one object per place, so its thumbnail is drawn once
+  const k = [p.l, p.a, p.b, p.o, p.sd].join('|'); if (GMAP.has(k)) return GMAP.get(k); const M = p.l === GPS.lines[0], at = (o, b = p.b) => (GPS.path(p.l, p.a, b, o) || []).map(q => [Math.round((q[0] - 33.9) / 5e-6) / 10, Math.round((q[1] + 117.7) / 5e-6) / 10]);
+  const band = p.o != null ? [p.o - 12, p.o + 12] : p.sd === 'Rt' ? [8, 90] : p.sd === 'Lt' ? [-90, -8] : p.sd === 'M' ? [-25, 25] : [-90, 90]; let m = null;
+  if (p.b == null) { const d = at(p.o != null ? p.o : !M ? 0 : p.sd === 'Rt' ? 50 : p.sd === 'Lt' ? -50 : 0); m = d.length ? {d} : null; } else if (M) { const u = at(band[0]), v = at(band[1]); m = u.length ? {z: [[...u, ...v.reverse()]]} : null; } else { const u = at(p.o || 0); m = u.length ? {l: [u]} : null; }
+  GMAP.set(k, m); return m; }
 const regRows = d => (DAYS.find(x => x.date === d) || {rows: []}).rows;
 function actRow(a, d) {      // an added activity as a row: its map and plan sheets come from the station list entry or the activity it was copied from
   const base = a.from ? rowOf(a.from) : null, rec = !base && STN && a.rt ? STN.items.find(x => x.t === a.rt && recSta(x) === a.rs) : null;
+  const pl = a.pl || (base || rec ? null : plOfItem(a.key && ITEMS.find(i => i.key === a.key)) || placeOf(a.t)); if (pl && GPS && STN) { const x = plMain(pl, pl.a), y = pl.b == null ? x : plMain(pl, pl.b);
+    return {feature: a.t, sta: [plSta(pl)], short: plWhere(pl), work: a.work || '', key: a.key || '', added: a.id, area: '', c: x != null && y != null ? (x + y) / 2 : null, map: plMap(pl), docs: null, fwy: '', ll: '', own: 1}; }      // placed on the phone (12/29/26): his words, the place he typed or stood at
   const c = rec && rec.a ? (rec.a[0] + rec.a[1]) / 2 : null;
-  return {feature: a.t, sta: a.sta || [], short: a.short || '', work: a.work || '', key: a.key || (base && base.key) || '', added: a.id, area: base ? base.area : '', c, map: base ? base.map : rec ? rec.m : null, docs: base ? base.docs : rec ? rec.d : null, fwy: base ? base.fwy : rec ? rec.w : '', ll: base ? base.ll : ''};
+  return {own: base || rec ? 0 : 1, feature: a.t, sta: a.sta || [], short: a.short || '', work: a.work || '', key: a.key || (base && base.key) || '', added: a.id, area: base ? base.area : '', c, map: base ? base.map : rec ? rec.m : null, docs: base ? base.docs : rec ? rec.d : null, fwy: base ? base.fwy : rec ? rec.w : '', ll: base ? base.ll : ''};
 }
 const northKey = r => { const m = r.map; if (m) for (const g of Object.values(m)) if (Array.isArray(g) && g[0]) { const p = Array.isArray(g[0][0]) ? g[0][0] : g[0]; if (isFinite(+p[0])) return +p[0]; } return Infinity; };      // the map's x runs south to north along I-15
 const dayRows = d => [...regRows(d).map((r, i) => ({r, id: d + '|' + i})), ...(ACTS[d] || []).map(a => ({r: actRow(a, d), id: d + '|a' + a.id}))].map((x, n) => ({...x, n, k: northKey(x.r)})).sort((a, b) => a.k - b.k || a.n - b.n);      // south to north, the order they are driven (user 12/24/26)
-const actAdd = (d, a) => { (ACTS[d] = ACTS[d] || []).push({id: Math.random().toString(36).slice(2, 8), ...a}); actsKeep(); };
+// one entry per day (user, 12/23/26: "Never list repeated activities"): a numbered item (MVP, RW, SW, DS) by its number, anything else by its name and stationing
+const actId = (t, sta) => { const n = String(t).toLowerCase().replace(/retaining wall/g, 'rw').replace(/sound ?wall/g, 'sw').replace(/drainage system/g, 'ds').replace(/\bno\.? *|[“”"#]/g, '').replace(/\s+/g, ' ').trim(); return /^(?:mvp|rw|sw|ds) \d+[a-z]?$/.test(n) ? n : n + '|' + ((sta || [])[0] || ''); };
+const actHas = (d, a) => { const r = actRow({id: '', ...a}, d), k = actId(r.feature, r.sta); return dayRows(d).some(x => actId(x.r.feature, x.r.sta) === k); };
+const actAdd = (d, a) => { if (actHas(d, a)) return; (ACTS[d] = ACTS[d] || []).push({id: Math.random().toString(36).slice(2, 8), ...a}); actsKeep(); };
 const recOff = r => { const o = v => Math.round(Math.abs(v)); return r.bo != null ? `, ${o(r.bo)}'${r.eo != null && o(r.eo) !== o(r.bo) ? ` to ${o(r.eo)}'` : ''}${r.sd ? ' ' + r.sd : ''}` : r.sd ? ', ' + r.sd : ''; };      // the list keeps a left offset as a negative number
 const actOfRec = (r, said) => ({t: r.t, sta: r.st ? r.st : [recSta(r) + recOff(r)], short: [r.w, r.c].filter(Boolean).join(', '), work: said || '', rt: r.t, rs: recSta(r), key: (recDia(r) || {}).key || ''});
 const actOfItem = (it, said) => ({t: it.title, sta: [], short: '', work: said || '', key: it.key});
@@ -927,17 +968,32 @@ function actHits(q) {      // up to three: the station list first, then diagrams
   const dia = w.length ? ITEMS.filter(i => !linked.has(i) && w.every(x => i.title.toLowerCase().includes(x))).slice(0, 3 - recs.length) : [];
   return [...recs.map(r => ({r, t: r.t, s: r.st ? r.st.join('; ') : recSta(r) + recOff(r)})), ...dia.map(it => ({it, t: it.title, s: ''}))];
 }
+const ANUM = /\b(retaining walls?|rw|sound ?walls?|sw|mvp|ds|drainage systems?) *(?:no\.? *|# *)?(\d{1,3}[a-z]?)\b(?!\+)/i;
+function actOfLine(t) {      // one line of his message, or words used as typed: the plan item it names, also inside a sentence ("Grade MVP 41"), else his words with the place read from them
+  const h = STN ? actHits(t)[0] : null; if (h) return h.r ? actOfRec(h.r, t) : actOfItem(h.it, t); return actNum(t) || actTyped(t); }
+function actNum(t) { const m = STN && !/\d\+\d\d/.test(t) && t.match(ANUM), n = m && m[2].toLowerCase(), k = m && m[1].toLowerCase().replace(/s$/, '').replace('drainage system', 'ds'), h = m && actHits(`${k} ${n}`).find(x => (x.r ? recWords(x.r) : x.t.toLowerCase().split(/\s+/)).includes(n)); return h ? (h.r ? actOfRec(h.r, t) : actOfItem(h.it, t)) : null; }      // a line with its own stations keeps them
+const actTyped = t => { const pl = placeOf(t); return pl ? {t, pl} : {t}; };
+const plSay = p => [plSta(p), plWhere(p)].filter(Boolean).join(' · ');
 const prevActDay = d => [...new Set([...DAYS.map(x => x.date), ...Object.keys(ACTS)])].filter(x => ymd(x) < ymd(d) && dayRows(x).length).sort((a, b) => ymd(b).localeCompare(ymd(a)))[0] || '';
-const ADDIC = {cam: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/>', up: '<path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/>', same: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>', paste: '<path d="M9 5H7.5A1.5 1.5 0 0 0 6 6.5v12A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 16.5 5H15"/><rect x="9" y="3.5" width="6" height="3" rx="1"/><path d="M9 11h6M9 15h4"/>'};
+const ADDIC = {here: '<path d="M12 21c-1.5-4.5-6-7-6-12a6 6 0 1 1 12 0c0 5-4.5 7.5-6 12z"/><circle cx="12" cy="9" r="2"/>', none: '<path d="M12 5v14M5 12h14"/>', cam: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/>', up: '<path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/>', same: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>', paste: '<path d="M9 5H7.5A1.5 1.5 0 0 0 6 6.5v12A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 16.5 5H15"/><rect x="9" y="3.5" width="6" height="3" rx="1"/><path d="M9 11h6M9 15h4"/>'};
 const pk = (attr, ic, t) => `<button type="button" class="dvpk" ${attr}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ADDIC[ic]}</svg>${t}</button>`;
 function aaHTML() {
   const A = AADD, q = (A.q || '').trim(), prev = prevActDay(DAY), row = (attr, t, sub, on) => `<button type="button" class="aar" ${attr}${on === undefined ? '' : ` aria-pressed="${!!on}"`}><span class="m"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${on ? '<span class="ack" aria-hidden="true">✓</span>' : ''}</button>`;
   if (A.mode === 'same') { const have = new Set(regRows(DAY).map(r => r.feature)), l = dayRows(prev).filter(x => !have.has(x.r.feature));
     return `<div class="aal">${wkday(prev)} ${prev}</div>` + (l.length ? l.map(x => row(`data-aatog="${esc(x.id)}"`, x.r.feature || x.r.work, ((x.r.sta || [])[0]) || '', (ACTS[DAY] || []).some(a => a.from === x.id))).join('') : '<div class="aal">Everything from that day is already on today\'s list.</div>') + `<button type="button" class="btn" data-aaclose="1" style="justify-content:center">Done</button>`; }
   if (A.mode === 'paste') return `<textarea id="apaste" class="aq" rows="5" aria-label="The contractor's message" placeholder="Paste the contractor's message, one activity per line">${esc(A.p || '')}</textarea><button type="button" class="btn" data-aapgo="1" style="justify-content:center">Add</button>`;
+  if (A.mode === 'where') return `<div class="aal">${esc(A.w.t)}</div><input id="awh" class="aq" value="${esc(A.wq || '')}" placeholder="Cross streets or stations" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Cross streets or stations"><div id="awres" aria-live="polite">${whHTML()}</div>` + (liveOK() ? pk('data-aahere="1"', 'here', 'My position') : '') + (A.w.id ? '' : pk('data-aanone="1"', 'none', 'Add without a location'));
   if (!q) return (prev ? pk('data-aasame="1"', 'same', 'Same as yesterday') : '') + pk('data-aapaste="1"', 'paste', 'Paste his message');
-  A.hits = actHits(q); return A.hits.map((h, i) => row(`data-aapick="${i}"`, h.t, h.s)).join('') + row('data-aatyped="1"', 'Use as typed', q);
+  A.hits = actHits(q); return A.hits.map((h, i) => row(`data-aapick="${i}"`, h.t, h.s)).join('') + row('data-aatyped="1"', 'Use as typed', (p => p ? plSay(p) : q)(placeOf(q)));
 }
+// "Where is it?": asked only when the words name no place, and from Set location / Change location on an activity of his own. AADD = {mode: 'where', w: {t, id: an activity already on the list}, wq, wp: the place from My position, wait}
+function whHTML() { const A = AADD, q = (A.wq || '').trim(), p = q ? placeOf(q) : A.wp; A.pl = p || null;
+  if (p) { const r = {map: plMap(p)}; return `<button type="button" class="aar" data-aawok="1">${actThumb(r)}<span class="m"><b>${esc(plSta(p))}</b><small>${esc(plWhere(p))}</small></span><span class="ago" aria-hidden="true">›</span></button>`; }
+  return q ? '<div class="aal">No cross street or station found</div>' : A.wait ? `<div class="aal">${esc(A.wait)}</div>` : ''; }
+const whDraw = () => { const e = $('awres'); if (e && AADD && AADD.mode === 'where') e.innerHTML = whHTML(); };
+function whHere() {      // My position: the live station once it reads; switched off again when it was off before
+  const A = AADD, off = LV.id === null, end = Date.now() + 25000; if (A.wait && A.busy) return; A.wq = ''; const i = $('awh'); if (i) i.value = ''; A.wp = null; A.wait = 'Getting your position…'; A.busy = 1; whDraw(); if (off) lvOn();
+  const t = setInterval(() => { const gone = AADD !== A, got = lvFresh() && plHere(LV.r); if (!gone && !got && Date.now() < end && LV.id !== null) return; clearInterval(t); A.busy = 0; if (got) A.wp = got; A.wait = got ? '' : LV.id === null ? 'Location is turned off for this app' : LV.r ? 'Outside the stationed lines' : 'No position yet'; if (off && LV.id !== null) lvOff(); if (!gone) whDraw(); }, 300); }
 const aaDraw = () => { const e = $('aares'); if (e && AADD) e.innerHTML = aaHTML(); };
 const actsHTML = () => { const l = dayRows(DAY);
   return byArea(l.map(x => ({x, a: rowArea(x.r), c: x.r.c}))).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts">${g.l.map(o => locTile(o.x.r, o.x.id, DAY)).join('')}</div>`).join(''); };
@@ -981,7 +1037,7 @@ let WADD = false, ABEF = null, LIT = null, AUNDO = null, WKEYS = [];      // WAD
 function addDraw() {
   const e = $('addsheet'), hd = t => `<div class="hd"><span id="addsht">${t}</span><button type="button" data-aaclose="1" aria-label="Close">×</button></div>`; e.hidden = !AADD && !WADD; if (e.hidden) { e.innerHTML = ''; return; }
   e.innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-labelledby="addsht">` + (WADD ? hd('Add a field photo') + pk('data-wcam="1"', 'cam', 'Take a photo') + pk('data-wup="1"', 'up', 'Upload') :
-    hd('Add an activity') + `<input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><div id="aares">${aaHTML()}</div>`) + '</div>';
+    hd(AADD.mode === 'where' ? 'Where is it?' : 'Add an activity') + `<input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><div id="aares">${aaHTML()}</div>`) + '</div>';
 }
 function addOpen(act) { if (act) { AADD = {mode: '', q: ''}; WADD = false; ABEF = {day: DAY, ids: new Set((ACTS[DAY] || []).map(a => a.id))}; } else { WADD = true; AADD = null; } addDraw();
   const f = $('addsheet').querySelector(act && !matchMedia('(pointer:coarse)').matches ? '#aq' : '[data-aaclose]'); if (f) f.focus({preventScroll: true}); }      // on a phone the keyboard waits for a tap on the box, so all three ways in stay in view
@@ -1060,8 +1116,8 @@ function showDay(d) { DAY = d; CV = dOf(d); CFOLD = true; LOPEN = ''; PART = 'sh
 function openItem(key, stage, card) { FOC = !!card; if (!card) CARD = null; document.body.classList.toggle('vsheet', FOC); location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
 for (const id of ['work', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
 wireBig(); wireIn();
-$('addsheet').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
-$('addsheet').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); addClose(); } else if (e.key === 'Enter' && e.target.id === 'aq') { e.preventDefault(); e.target.blur(); } });
+$('addsheet').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'awh') { AADD.wq = e.target.value; whDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
+$('addsheet').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); addClose(); } else if (e.key === 'Enter' && ['aq', 'awh'].includes(e.target.id)) { e.preventDefault(); e.target.blur(); } });
 $('addsheet').addEventListener('click', e => { if (e.target === $('addsheet')) return addClose(); const c = e.target.closest('button'), x = c ? c.dataset : {}, to = sel => { addDraw(); const o = $('addsheet').querySelector(sel); if (o) o.focus({preventScroll: true}); };
   if (x.aaclose) return addClose();
   if (x.wcam) { addClose(); if (camCan()) camOpen(); else $('cam').click(); return; }      // the Verify tab's camera with the live station; where it cannot open, the phone's own camera
@@ -1069,9 +1125,11 @@ $('addsheet').addEventListener('click', e => { if (e.target === $('addsheet')) r
   if (!AADD) return;
   if (x.aasame) { AADD.mode = 'same'; return to('[data-aatog],[data-aaclose]'); } if (x.aapaste) { AADD.mode = 'paste'; return to('#apaste'); }
   if (x.aapick) { const h = AADD.hits[+x.aapick]; if (h) actAdd(DAY, h.r ? actOfRec(h.r) : actOfItem(h.it)); return addClose(); }
-  if (x.aatyped) { const t = (AADD.q || '').trim(); if (t) actAdd(DAY, {t}); return addClose(); }
+  if (x.aatyped) { const t = (AADD.q || '').trim(), a = t && (actNum(t) || actTyped(t)); if (a && !a.pl && !a.rt && !a.key) { Object.assign(AADD, {mode: 'where', w: {t}, wq: '', wp: null, wait: ''}); return to(matchMedia('(pointer:coarse)').matches ? '[data-aaclose]' : '#awh'); } if (a) actAdd(DAY, a); return addClose(); }
+  if (x.aahere) return whHere(); if (x.aanone) { actAdd(DAY, {t: AADD.w.t}); return addClose(); }
+  if (x.aawok) { const {w, pl} = AADD, a = w.id && (ACTS[DAY] || []).find(o => o.id === w.id); if (!pl) return; if (a) { a.pl = pl; actsKeep(); } else if (!w.id) actAdd(DAY, {t: w.t, pl}); return addClose(); }
   if (x.aatog) { const l = ACTS[DAY] || [], k = l.findIndex(a => a.from === x.aatog), r = rowOf(x.aatog); if (k >= 0) { l.splice(k, 1); actsKeep(); } else if (r) actAdd(DAY, {t: r.feature || r.work, sta: r.sta || [], short: r.short || '', work: r.work || '', key: r.key || '', from: x.aatog}); const y = $('addsheet').firstElementChild.scrollTop; addDraw(); $('addsheet').firstElementChild.scrollTop = y; const o = $('addsheet').querySelector(`[data-aatog="${CSS.escape(x.aatog)}"]`); if (o) o.focus({preventScroll: true}); return; }
-  if (x.aapgo) { for (const line of ($('apaste').value || '').split(/\n+/).map(t => t.replace(/^[\s\-•*\d.)]+/, '').trim()).filter(Boolean)) { const h = STN ? actHits(line)[0] : null; actAdd(DAY, h ? (h.r ? actOfRec(h.r, line) : actOfItem(h.it, line)) : {t: line}); } return addClose(); }
+  if (x.aapgo) { for (const line of ($('apaste').value || '').split(/\n+/).map(t => t.replace(/^[\s\-•*\d.)]+/, '').trim()).filter(Boolean)) actAdd(DAY, actOfLine(line)); return addClose(); }
 });
 $('addbar').lastElementChild.addEventListener('click', () => { const u = AUNDO; AUNDO = null; $('addbar').hidden = true; clearTimeout(addUndo.t); if (!u) return; ACTS[u.day] = (ACTS[u.day] || []).filter(a => !u.ids.includes(a.id)); actsKeep(); LIT = null; drawWork(); });
 let ASCR = 0; function actBack() { const id = LOPEN; LOPEN = ''; IV = null; drawWork(); const o = $('work').querySelector(`[data-lo="${CSS.escape(id)}"]`); if (o) o.focus({preventScroll: true}); window.scrollTo(0, ASCR); }
@@ -1081,6 +1139,7 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   const again = sel => { drawWork(); const o = $('work').querySelector(sel); if (o) o.focus({preventScroll: true}); return o; };
   if (c && c.id === 'secf') return secSheet();
   if (x.actadd) return addOpen(true); if (x.wadd) return addOpen(false);
+  if (x.actwh) { const a = (ACTS[DAY] || []).find(o => o.id === x.actwh); if (!a) return; ABEF = null; WADD = false; AADD = {mode: 'where', w: {t: a.t, id: a.id}, wq: '', wp: null, wait: ''}; addDraw(); const f = $('addsheet').querySelector(matchMedia('(pointer:coarse)').matches ? '[data-aaclose]' : '#awh'); if (f) f.focus({preventScroll: true}); return; }
   if (x.actrm) { ACTS[DAY] = (ACTS[DAY] || []).filter(a => a.id !== x.actrm); actsKeep(); if (LOPEN.endsWith('|a' + x.actrm)) LOPEN = ''; return void drawWork(); }
   if (x.day) { DAY = x.day; CV = dOf(DAY); CFOLD = true; LOPEN = ''; AADD = null; return void again('#calfold'); }      // picking a day closes the month: the date line is all that stays
   if (x.step) { const t = dOf(DAY), d = mdy(new Date(t.getFullYear(), t.getMonth(), t.getDate() + +x.step)); DAY = d; CV = dOf(d); LOPEN = ''; AADD = null; return void again(`[data-step="${x.step}"]`); }
@@ -2955,7 +3014,7 @@ async function tryCode(code) {      // true when the code opens the file index
   catch (e) { if (e && e.message === 'net') throw e; return false; }
 }
 function loadAll() {
-  getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); liveBoot(); draw(); }).catch(() => {});
+  getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); liveBoot(); draw(); drawWork(); }).catch(() => {});
   getJSON('today.json').then(d => { DAYS = d.days || []; AREAS = d.areas && d.areas.list ? d.areas : null; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; QTY = d.qty || {}; PROJ = d.proj && d.proj.rows ? d.proj : null; VD.data(d.ddr); drawWork(); draw(); rfiNote(); nearCard(); if (document.body.dataset.tab === 'docs') VDOC.draw(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
     BUNDLE = d; ITEMS = VF.merge(d); upAt(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
