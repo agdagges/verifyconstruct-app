@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="785a9770eed9">
+<meta name="vc-build" content="606aac574b16">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -175,6 +175,8 @@ body:not(.locked)::before{content:"";position:fixed;top:0;left:0;right:0;height:
 .mapc{position:absolute;right:12px;bottom:calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:3}.mapc button{width:48px;height:48px;border:0;border-radius:12px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}.mapc svg{width:24px;height:24px;fill:none;stroke:#202124;stroke-width:2.2;stroke-linecap:round}
 #mapnote{position:absolute;top:10px;left:12px;right:44px;width:fit-content;background:#fff;color:#3c4043;border-radius:8px;padding:7px 10px;font-size:13.5px;box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:3}#mapnote[hidden]{display:none}
 .smk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.rfm{position:absolute;width:38px;height:38px;margin:-25px 0 0 -8px;border:3px solid var(--accent);border-radius:50%;pointer-events:none;box-sizing:border-box}
+.rdbar{display:grid;gap:3px 2px;margin:2px 0 4px}.rdsg{background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:6px 3px;font-size:12.5px;font-weight:600;line-height:1.2;text-align:center;display:flex;align-items:center;justify-content:center;min-height:44px;overflow-wrap:anywhere;min-width:0}.rdsg.c{background:#fdf0e4;border-color:var(--accent);color:#8a3d0a}.rdsg.o{background:none;border-style:dashed;color:var(--muted);font-weight:500}.rdsn{display:flex;justify-content:space-between;gap:4px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0}.rdsn i{font-style:normal}.rdbl{font-size:13px;font-weight:600;color:var(--muted);margin:0}.rdbl+.rdbar+.rdbl{margin-top:8px}.rdcd{margin-top:10px}.rdat{margin:0 2px 2px}.rdrs{margin-top:12px}.acth.rdrw{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 12px;cursor:default}.rdrw .w{font-size:15px;font-weight:500}.rdrw .r{font-size:15px;text-align:right;font-variant-numeric:tabular-nums}.rdrw .r s{color:var(--muted);margin-right:4px}.rdrw .r b{font-weight:600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rdsg.c{background:#3a2a14;color:#f3c58a}}:root[data-theme="dark"] .rdsg.c{background:#3a2a14;color:#f3c58a}
 .rdnw{margin:0 0 4px}.rdst{font-size:19px;font-weight:700;line-height:1.25;margin:0 2px 2px}.rdst.hot{color:var(--accent)}.rdst+.hint{margin:0 2px 4px}.wpin{position:absolute;width:24px;height:33px;margin:-33px 0 0 -12px;pointer-events:none}.far .wpin{display:none}
 .rqm summary{cursor:pointer;list-style:none}.rqm summary::-webkit-details-marker{display:none}.rqm[open] summary{display:none}
 .swx{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}.swx>.scard,.swx>.isr,.swx>.cardx{position:relative;z-index:1;transition:transform .18s ease-out;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.swx.drag>:first-child{transition:none}.swx.open>:first-child{transform:translateX(-104px)}
@@ -639,9 +641,9 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
 </div></div>
 
 <script src="gps_station.js?v=6b5cf1e3570e"></script>
-<script src="field.js?v=c498749a7010"></script>
+<script src="field.js?v=8db223259f81"></script>
 <script src="diary.js?v=0e0b399b2557"></script>
-<script src="docs.js?v=0a953b68ea88"></script>
+<script src="docs.js?v=51f10a60f798"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));

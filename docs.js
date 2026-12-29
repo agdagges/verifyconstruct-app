@@ -109,7 +109,7 @@ const VDOC = (() => {
   async function draw() {
     await load(); const t = $('t-docs'); if (!t) return; t.classList.toggle('q', !!$('shq').value.trim()); const p = PJ();
     if ($('tabbar') && $('tabbar').offsetHeight) document.documentElement.style.setProperty('--dvtab', $('tabbar').offsetHeight + 'px');      // where the Import bar stops: the top of the tab bar
-    rdSettle(); $('dglist').innerHTML = rdNews() + lbl('Project') + grp(TOP) + lbl(p && p.standards_name ? p.standards_name + ' standards' : 'Standards') + grp(STD) + progRows();
+    rdSettle(); rdBreak(); $('dglist').innerHTML = rdNews() + lbl('Project') + grp(TOP) + lbl(p && p.standards_name ? p.standards_name + ' standards' : 'Standards') + grp(STD) + progRows();
     pump(); remote();
   }
   function again() { if (document.body.dataset.tab === 'docs' && $('page').hidden) draw0(); if (CUR && !$('page').hidden && $('dgrows')) rows(); }
@@ -436,18 +436,60 @@ const VDOC = (() => {
     if (!mine && !C.length) return null; const rows = []; for (const c of C) { try { rows.push({re: new RegExp(c.row, 'i'), was: c.was, lab: c.lab}); } catch (e) {} }
     return {lab: mine ? mine.rd.lab : C[C.length - 1].lab, d: mine ? mdy(new Date(mine.at)) : C[C.length - 1].d || '', rows};
   }
+  // What an RFI document changes, as a breakdown (user, 12/29/26: "seeing a breakdown on what change from the existing design to new RFI design ... This would help the user understand
+  // the RFI design change fully"; "clear, simple, organized, and concise, straight to the point"; on the drawn screens, "Proceed with this design implementation"). The builder writes it when
+  // it reads the document's pages (tools/rfi/doc.py close --breakdown, or changes) and stores it as one file; the request's last words name the file ("Breakdown [fingerprint]"). The app
+  // fetches it once per fingerprint, keeps it with the document, lists it on the document's page as "What changed", and draws one change on its own screen: limits as a Before and After
+  // strip along the line, values as was and now, a detail as its sentence, each with the button to the sheet's Before | After. Nothing is typed, and nothing here is worked out by the app.
+  const RDK = {limits: 'Limits', quantity: 'Quantity', detail: 'Detail', see: 'See sheet'}, rdBdOf = msg => (/Breakdown\s*\[([a-f0-9]{16})\]/i.exec(String(msg || '')) || [])[1] || '';
+  const rdStn = v => { const n = Math.round(v * 100), h = Math.floor(n / 10000), r = (n - h * 10000) / 100; return h + '+' + (r < 10 ? '0' : '') + r.toFixed(2); };
+  function rdBdRead(f, id) {      // the stored file as the app keeps it: only what it draws, cut to length; null when it is not this document's breakdown
+    if (!f || f.format !== 'vc-rfi-doc/1' || f.doc !== id || !Array.isArray(f.changes)) return null; const t = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n), out = [];
+    const strip = l => Array.isArray(l) ? l.slice(0, 5).filter(g => Array.isArray(g) && t(g[0], 24) && [g[1], g[2]].every(v => v == null || typeof v === 'number') && (g[1] != null || g[2] != null)).map(g => [t(g[0], 24), g[1] == null ? null : g[1], g[2] == null ? null : g[2], g[3] ? 1 : 0]) : [];
+    for (const c of f.changes.slice(0, 12)) { if (!c || !RDK[c.k] || !t(c.t, 70)) continue; const e = {t: t(c.t, 70), k: c.k, sh: (Array.isArray(c.sh) ? c.sh : []).slice(0, 6).map(x => t(x, 12)).filter(Boolean)};
+      if (t(c.at, 90)) e.at = t(c.at, 90); if (c.k === 'limits') { e.was = strip(c.was); e.now = strip(c.now); if (!e.was.length || !e.now.length) continue; }
+      const rows = (Array.isArray(c.rows) ? c.rows : []).slice(0, 6).filter(r => Array.isArray(r) && t(r[0], 44) && t(r[2], 28)).map(r => [t(r[0], 44), t(r[1], 28), t(r[2], 28)]); if (rows.length) e.rows = rows;
+      if (c.k !== 'see' && t(c.say, 300)) e.say = t(c.say, 300); out.push(e); }
+    return out.length ? out : null;
+  }
+  function rdStrip(segs) {      // the pieces along the line as one bar with the stations under their begins: widths by length, a piece that runs on past the drawing is open and takes a fixed share
+    const len = segs.reduce((n, g) => n + (g[1] != null && g[2] != null ? g[2] - g[1] : 0), 0) || 1, w = g => g[1] != null && g[2] != null ? Math.max(g[2] - g[1], 0.01) : len * 0.4; let hund = null;
+    const st = v => { const h = Math.floor(Math.round(v * 100) / 10000), full = rdStn(v), out = h === hund ? full.slice(String(h).length) : full; hund = h; return out; };
+    const names = segs.map(g => `<span class="rdsg${g[3] ? ' c' : ''}${g[1] == null || g[2] == null ? ' o' : ''}" title="${esc(g[0])}">${esc(g[0])}</span>`).join('');
+    const stns = segs.map((g, i) => { const a = g[1] != null ? st(g[1]) : '', b = i === segs.length - 1 && g[2] != null ? st(g[2]) : ''; return `<span class="rdsn">${a ? `<i>${a}</i>` : '<i></i>'}${b ? `<i>${b}</i>` : ''}</span>`; }).join('');
+    return `<div class="rdbar" style="grid-template-columns:${segs.map(g => `minmax(60px,${w(g).toFixed(2)}fr)`).join(' ')}">${names}${stns}</div>`;
+  }
+  const RDGET = {};
+  function rdBreak() {      // a breakdown the builder has stored and this phone does not hold yet: fetched once per fingerprint, kept with the document
+    if (typeof VF === 'undefined' || !VF.docJson || !VF.on || !VF.on()) return;
+    for (const m of L) { const rd = m.rd; if (!rd || m.gone) continue; const rq = rdRq(rd), h = rq && rq.status === 'ready' ? rdBdOf(rq.msg) : ''; if (!h || rd.bh === h || RDGET[m.id + h]) continue; RDGET[m.id + h] = 1;
+      VF.docJson(`item-data/data/rfi-${m.id}.${h}.json`, h).then(f => { const bd = rdBdRead(f, m.id); if (!bd) return; rd.bd = bd; rd.bh = h; keep(); again();
+        if (!$('page').hidden && $('pt').textContent === rd.lab && $('pbody').querySelector('[data-rdopen]')) rdPage(m.id); }).catch(() => { delete RDGET[m.id + h]; }); }
+  }
+  function rdChg(id, i) {      // one change on its own screen
+    const m = L.find(x => x.id === id), c = m && m.rd && (m.rd.bd || [])[i]; if (!c) return; const rd = m.rd; let h = c.at ? `<p class="hint rdat">${esc(c.at)}</p>` : '';
+    if (c.k === 'limits') h += `<div class="cardx rdcd"><p class="rdbl">Before</p>${rdStrip(c.was)}<p class="rdbl">After · ${esc(rd.lab)}</p>${rdStrip(c.now)}</div>`;
+    if (c.say) h += `<div class="cardx rdcd"><span style="font-size:15px;line-height:1.45">${esc(c.say)}</span></div>`;
+    if (c.k === 'see') h += `<div class="cardx rdcd"><span style="font-size:15px;line-height:1.45">This change could not be read with certainty. Compare the sheet before and after.</span></div>`;
+    if (c.rows) h += `<div class="acts rdrs">${c.rows.map(r => `<div class="act"><div class="acth rdrw"><span class="w">${esc(r[0])}</span><span class="r">${r[1] ? `<s>${esc(r[1])}</s> ` : ''}<b>${esc(r[2])}</b></span></div></div>`).join('')}</div>`;
+    if (c.sh.length) h += lbl(c.sh.length > 1 ? 'Sheets' : 'Sheet') + `<div class="acts">${c.sh.map(x => line(`data-rdsh="${esc(x)}"`, x, 'Before | After')).join('')}</div>`;
+    VF.page(c.t, h, () => setTimeout(() => rdPage(id), 0)); $('pbody').oninput = null;
+    $('pbody').onclick = async e => { const b = e.target.closest('button'), d = b && b.dataset; if (!d || !d.rdsh) return;
+      try { const S = await VF.sheets(), sh = (S.by['plan' + d.rdsh.toUpperCase()] || [])[0]; if (sh) VF.openDoc({...sh, rfz: 1}); } catch (x) {} };
+  }
   function rdPage(id) {      // one page per RFI document: where it stands, what it said, what it superseded, which diagrams
     const m = L.find(x => x.id === id); if (!m || !m.rd) return openIm(id); const rd = m.rd, o = rdOf(m), c = CUR, W = {upd: 'Updating', in: 'In the diagram', part: 'Not applied yet', none: 'No change'}, hot = s => s === 'upd' || s === 'part';
     const st = (s, w) => hot(s) ? ['', w] : [w, '']; if (o.st !== 'upd' && !rd.seen) { rd.seen = 1; keep(); }
     let h = `<p class="rdst${hot(o.st) ? ' hot' : ''}" role="status">${esc(RDW[o.st])}</p><p class="hint">${esc(rdWhy(m, o))}</p>`;
+    if ((rd.bd || []).length) h += lbl(`What changed · ${rd.bd.length}`) + `<div class="acts">${rd.bd.map((x, i) => line(`data-rdc="${i}"`, x.t, [RDK[x.k], x.sh.join(', ')].filter(Boolean).join(' · '))).join('')}</div>`;
     if (rd.a) h += lbl('Answer') + `<div class="cardx"><span style="font-size:15px;line-height:1.45">${esc(rd.a)}</span></div>`;
     if (rd.ans.length) h += lbl('Questions answered') + `<div class="acts">${rd.ans.map(x => line(`data-rdq="${esc(x[0])}"`, x[1], ...st(o.ans[x[0]], W[o.ans[x[0]]] || ''))).join('')}</div>`;
     if (rd.dg.length) h += lbl(`Diagrams · ${rd.dg.length + (rd.more || 0)}`) + `<div class="acts">${rd.dg.map(d => { const s = o.dg[d[0]] || ['upd', '']; return line(`data-rddg="${esc(d[0])}"`, d[1], ...st(s[0], W[s[0]]), `<span class="f">${esc(s[1] || 'Cites ' + d[2])}</span>`); }).join('')}</div>` + (rd.more ? `<p class="hint">${rd.more} more cite the same sheets.</p>` : '');
     if (rd.sh.length) h += lbl(`Supersedes · ${plural(rd.sh.length, 'sheet')}`) + `<div class="acts">${rd.sh.map(s => line(`data-rdsh="${esc(s[0])}"`, s[0], s[3] ? `${plural(s[3], 'change')} marked` : 'Whole sheet')).join('')}</div>`;
     h += `<div class="acts" style="margin-top:16px">${line('data-rdopen="1"', 'Open the document', sz(m.size))}</div>`;
-    VF.page(rd.lab, h, c ? () => setTimeout(() => group(c.k, c.sub), 0) : () => { if (document.body.dataset.tab === 'docs') draw(); }); $('pbody').oninput = null;
+    VF.page(rd.lab, h, c ? () => setTimeout(() => group(c.k, c.sub), 0) : () => { if (document.body.dataset.tab === 'docs') draw(); }); $('pbody').oninput = null; rdBreak();
     $('pbody').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.rdopen) return openIm(id);
+      if (d.rdopen) return openIm(id); if (d.rdc) return rdChg(id, +d.rdc);
       if (d.rddg) { if (!(typeof ITEMS !== 'undefined' ? ITEMS : []).some(i => i.key === d.rddg)) return; VF.closePage && VF.closePage(); return openItem(d.rddg); }
       if (d.rdq && typeof rfiAnswer === 'function') return rfiAnswer(d.rdq, () => setTimeout(() => rdPage(id), 0));
       if (d.rdsh) { try { const S = await VF.sheets(), s = (S.by['plan' + d.rdsh.toUpperCase()] || [])[0] || S.plans.find(x => 'Sheet ' + x.no === d.rdsh); if (s) VF.openDoc({...s, rfz: 1}); } catch (x) {} } };      // opens on the first marked change (field.js)
@@ -1061,11 +1103,11 @@ const VDOC = (() => {
     $('gear').addEventListener('click', () => { $('setsheet').hidden = false; }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
     $('setsheet').addEventListener('click', e => { if (e.target === $('setsheet')) $('setsheet').hidden = true; });
     addEventListener('online', () => { pump(); scanAll(); });
-    setInterval(() => { if (!document.hidden && L.some(m => (m.st === 'phone' && !m.big) || m.gone)) pump(); if (!document.hidden && rdSettle()) again(); if (!document.hidden) remote(); }, 60000);
+    setInterval(() => { if (!document.hidden && L.some(m => (m.st === 'phone' && !m.big) || m.gone)) pump(); if (!document.hidden && rdSettle()) again(); if (!document.hidden) { remote(); rdBreak(); } }, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { pump(); remote(); }, 1500); });      // back in front: what other devices imported
     if (document.body.dataset.tab === 'docs') draw();
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdShots, rdSheets, rdChanged, rdHash, fromRecord: () => rdSync(), rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
+  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, rdHash, fromRecord: () => rdSync(), rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
 })();
