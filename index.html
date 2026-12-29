@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="9bf56b886206">
+<meta name="vc-build" content="b2be33e8e191">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -3000,8 +3000,9 @@ const nearGrp = (g, acc) => { const t = nearSay(g, acc); return / ahead$/.test(t
 function nearTop(l, acc, n = 3) {      // the rows shown: the items the reading is in or at an end of, then the nearest ahead, then the nearest behind; l is in the ranking's order
   // Among the items the reading is in, the shorter one says more about where he stands: a pavement segment or a median barrier run is "Here" for half a mile. Each 100 ft
   // of an item's length counts like 1 ft of the ranking (to 30), so an MVP or a wall under his feet comes before the mile of pavement beside it (a starting value).
-  const grp = x => nearGrp(x.g, acc), key = x => x.score + Math.min(3000, x.g.hi - x.g.lo) / 100, here = l.filter(x => grp(x) === 0).sort((x, y) => key(x) - key(y) || x.r.t.localeCompare(y.r.t)), pick = here.slice(0, n);
-  for (const k of [1, 2]) { const x = l.find(x => grp(x) === k); if (x && pick.length < n) pick.push(x); }
+  const grp = x => nearGrp(x.g, acc), key = x => x.score + Math.min(3000, x.g.hi - x.g.lo) / 100, here = l.filter(x => grp(x) === 0).sort((x, y) => key(x) - key(y) || x.r.t.localeCompare(y.r.t));
+  // One row is kept for the nearest item ahead (user, 12/29/26, with a screenshot at "A" 272+75 where three items read Here and the barrier 157 ft ahead had no row: "the construction item is not popping up").
+  const ahead = l.find(x => grp(x) === 1), pick = here.slice(0, n - (ahead ? 1 : 0)), back = l.find(x => grp(x) === 2); if (ahead) pick.push(ahead); if (back && pick.length < n) pick.push(back);
   for (const x of l) if (pick.length < n && !pick.includes(x)) pick.push(x);
   return pick.sort((x, y) => grp(x) - grp(y) || (grp(x) ? x.score - y.score : key(x) - key(y)) || x.r.t.localeCompare(y.r.t));
 }
@@ -3044,12 +3045,12 @@ function sgRuns(q, line, sg, side, main) {      // {runs, names (more than one i
   return {runs, names, sides, side: side || sides[0] || null, b: pts.length && !endOnly ? pts[0][1] : null, e: endOnly ? pts[0][1] : pts.length > 1 ? pts[pts.length - 1][1] : null, part: runs.some(r => r.one || !r.e)};
 }
 let NLIST = null, NKEY = '';
-const recDia = r => r.it || recItem(r) || (r.b && r.e && r.b[0] === r.e[0] && ITEMS.find(i => { const p = parseItem(i); return p && p.line === r.b[0] && p.a === Math.floor(r.b[1] + 1e-6) && p.b === Math.floor(r.e[1] + 1e-6); })) || null;
+const recDia = r => r.it || recItem(r) || (r.b && r.e && r.b[0] === r.e[0] && ITEMS.find(i => { const p = parseItem(i); const at = (t, f) => t === Math.floor(f + 1e-6) || t === Math.round(f); return p && p.line === r.b[0] && at(p.a, r.b[1]) && at(p.b, r.e[1]); })) || null;      // a title writes a station cut or rounded to the foot (12/29/26: "JPCP Median A 269+40 to 284+92" is 284+91.66 in the list, so the diagram stood beside its own entry as a second row with no side)
 const recTitle = r => r.it ? r.it.title : r.b ? `${r.t} ${r.b[0]} ${staText(r.b[1])}${r.e && r.e[0] === r.b[0] ? ' to ' + staText(r.e[1]) : ''}` : r.t;      // construction item + general stationing
 function nearList() {
   if (!STN) return []; const key = stnAll().length + '|' + ITEMS.map(i => i.key).join('|') + '|' + DAYS.length; if (NLIST && NKEY === key) return NLIST;
   const linked = new Set(stnAll().map(recDia).filter(Boolean)), day = DAYS.find(d => d.date === TODAY), tdi = new Set((day ? day.rows : []).map(itemFor).filter(Boolean)), tdw = (day ? day.rows : []).map(r => String(r.feature || '').replace(/\//g, ' ').split(/\s+/).filter(Boolean));
-  const dg = ITEMS.filter(i => !linked.has(i)).map(i => { const p = parseItem(i); return p && {t: i.title, k: 'dg', it: i, b: [p.line, p.a], e: [p.line, p.b], sd: p.side || undefined, w: '', d: []}; }).filter(Boolean);
+  const dg = ITEMS.filter(i => !linked.has(i)).map(i => { const p = parseItem(i); return p && {t: i.title, k: 'dg', it: i, b: [p.line, p.a], e: [p.line, p.b], sd: p.side || undefined, w: /\bmedian\b/i.test(i.title) ? 'median' : '', d: []}; }).filter(Boolean);      // a diagram named for the median is offered in the median only
   for (const r of [...stnAll(), ...dg]) { const it = recDia(r); r.td = !!(it && tdi.has(it)) || !!(r.id && tdw.some(w => r.id.replace(/\//g, ' ').split(/\s+/).every(x => w.includes(x)))); r.ok = !!it; }
   NKEY = key; for (const k in NEARS) NEARS[k].at = null; const wl = new Set(STN.items.filter(r => r.k === 'wl' && (r.td || r.ok)).map(r => r.id)); return NLIST = recGroups([...stnAll().filter(r => r.k === 'wl' ? r.td || r.ok : !(r.k === 'ds' && wl.has(r.id))), ...dg]);
 }
