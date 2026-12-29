@@ -562,17 +562,20 @@ const VF = (() => {
   const repData = async rp => (await VDOC.repBlob(rp.id)) || (rp.key ? docFetch(rp.key, 'i' + rp.at) : null);
   const pageOf = async d => { const rp = repOf(d); let r = null; if (rp) try { r = await repData(rp); } catch (e) {} const used = r ? rp : null; if (!r) r = await (d.blob ? d.blob() : docFetch(d.key, d.v));      // d.blob: a document kept on this phone (app/docs.js)
      const P = await pdfjs(), data = await r.arrayBuffer(), doc = (await P.getDocument({data, standardFontDataUrl: new URL('pdfjs/standard_fonts/', location.href).href, wasmUrl: new URL('pdfjs/wasm/', location.href).href, isEvalSupported: false}).promise); doc.vcPage = used ? used.p : 0; doc.vcMiss = !!rp && !used; return doc; };
-  const mark = d => { for (const x of $('dwrap').querySelectorAll('.smk, .wpin')) x.remove(); if (!MAPG || !pg || !d || d.t !== 'plan') return; const v = pg.getViewport({scale: 1}); $('dwrap').insertAdjacentHTML('beforeend', sheetMark(d.code, d.v, MAPG, v.width, v.height)); };
+  const mark = (d, miss) => { for (const x of $('dwrap').querySelectorAll('.smk, .wpin, .rfm')) x.remove(); const rp = miss ? null : repOf(d);      // 12/29/26: the places an RFI document marks with its number on the sheet it supersedes, each ringed
+    if (rp && rp.marks && rp.marks.length && pg) $('dwrap').insertAdjacentHTML('beforeend', rp.marks.map(([x, y]) => `<i class="rfm" aria-hidden="true" style="left:${x * 100}%;top:${y * 100}%"></i>`).join(''));
+    if (!MAPG || !pg || !d || d.t !== 'plan') return; const v = pg.getViewport({scale: 1}); $('dwrap').insertAdjacentHTML('beforeend', sheetMark(d.code, d.v, MAPG, v.width, v.height)); };
   async function openDoc(d, l, g) {
-    LIST = l || null; MAPG = g || null; for (const x of $('dwrap').querySelectorAll('.smk, .wpin')) x.remove(); D = d; const my = ++turn, B = $('dbox'); $('doc').hidden = false; $('dt').textContent = `${d.code || 'Sheet ' + d.no} · ${d.t === 'plan' ? 'sheet ' + d.no : d.no}` + (d.what ? ` · ${d.what}` : ''); const rp = repOf(d), was = d.old && typeof VDOC !== 'undefined' && VDOC.rep ? VDOC.rep({...d, old: 0}) : null, when = t => { const x = new Date(t); return `${x.getMonth() + 1}/${x.getDate()}/${String(x.getFullYear()).slice(2)}`; };
-    $('dwarn').hidden = !(d.warn || d.rev || rp || was); $('dwarn').innerHTML = rp ? `Replaced by ${esc(rp.name)}, imported ${when(rp.at)}. <button type="button" class="lnk" id="dold">Open the earlier sheet</button>` : was ? `Earlier sheet. Replaced by ${esc(was.name)}, imported ${when(was.at)}. <button type="button" class="lnk" id="dnew">Open the current sheet</button>` : esc(d.warn || 'Revised: ' + d.rev) + (d.by ? ` <button type="button" class="lnk" id="dgov">Open it</button>` : '');
+    LIST = l || null; MAPG = g || null; for (const x of $('dwrap').querySelectorAll('.smk, .wpin, .rfm')) x.remove(); D = d; const my = ++turn, B = $('dbox'); $('doc').hidden = false; $('dt').textContent = `${d.code || 'Sheet ' + d.no} · ${d.t === 'plan' ? 'sheet ' + d.no : d.no}` + (d.what ? ` · ${d.what}` : ''); const rp = repOf(d), was = d.old && typeof VDOC !== 'undefined' && VDOC.rep ? VDOC.rep({...d, old: 0}) : null, when = t => { const x = new Date(t); return `${x.getMonth() + 1}/${x.getDate()}/${String(x.getFullYear()).slice(2)}`; };
+    $('dwarn').hidden = !(d.warn || d.rev || rp || was); const by = x => x.rfi ? `Superseded by ${esc(x.rfi)}` : `Replaced by ${esc(x.name)}`;
+    $('dwarn').innerHTML = rp ? `${by(rp)}, imported ${when(rp.at)}${rp.marks && rp.marks.length ? ` · ${rp.marks.length} change${rp.marks.length === 1 ? '' : 's'} marked` : ''}. <button type="button" class="lnk" id="dold">Open the earlier sheet</button>` : was ? `Earlier sheet. ${by(was)}, imported ${when(was.at)}. <button type="button" class="lnk" id="dnew">Open the current sheet</button>` : esc(d.warn || 'Revised: ' + d.rev) + (d.by ? ` <button type="button" class="lnk" id="dgov">Open it</button>` : '');
     if (rp) $('dold').onclick = () => openDoc({...d, old: 1}, l, g); if (was) $('dnew').onclick = () => openDoc({...d, old: 0}, l, g);
     if (d.by && !rp && !was) $('dgov').onclick = () => openDoc(S.plans.find(x => x.no === d.by));
     $('dmsg').hidden = false; $('dmsg').textContent = 'Opening…'; $('dcan').width = $('dhi').width = 0; pg = null; $('dprev').disabled = !near(-1); $('dnext').disabled = !near(1);
     try {
       const doc = await pageOf(d); if (my !== turn) return; pg = await doc.getPage(doc.vcPage || d.pn || 1); if (my !== turn) return; if (doc.vcMiss) $('dwarn').textContent = 'The imported sheet that replaces this one could not be opened here (no signal). This is the earlier sheet.';
       if (d.t === 'doc') { d.np = doc.numPages; $('dprev').disabled = !near(-1); $('dnext').disabled = !near(1); if (d.np > 1) $('dt').textContent = `${d.code} · ${d.no} · page ${d.pn || 1} of ${d.np}`; }
-      const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, d.t === 'spec' ? 9 : B.clientHeight / v.height); z = !LIST && B.clientWidth > B.clientHeight ? B.clientWidth / v.width : fit; B.scrollLeft = B.scrollTop = 0; size(); mark(d);
+      const v = pg.getViewport({scale: 1}); fit = Math.min(B.clientWidth / v.width, d.t === 'spec' ? 9 : B.clientHeight / v.height); z = !LIST && B.clientWidth > B.clientHeight ? B.clientWidth / v.width : fit; B.scrollLeft = B.scrollTop = 0; size(); mark(d, doc.vcMiss);
       const k = Math.min(Math.max(B.clientWidth * 2.2, 2200) / v.width, Math.sqrt(12e6 / (v.width * v.height))), c = $('dcan'), vp = pg.getViewport({scale: k}); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
       await pg.render({canvasContext: c.getContext('2d'), canvas: c, viewport: vp}).promise; if (my === turn) $('dmsg').hidden = true;
     } catch (e) { if (my === turn) $('dmsg').textContent = !navigator.onLine || /fetch|load failed|network/i.test(e.message) ? 'No signal, and this sheet is not saved on this phone.' : 'This sheet did not open. ' + e.message; }
@@ -700,9 +703,10 @@ const VF = (() => {
   }
   // New item on Verify (user, 12/24/26: "I want to generate any kind of construction item with inputed stationing on the verifrication screen when inputing an item";
   // "Implement this design poposal"): the item as typed and the inspector's own stationing, sent at once on his tap, no form. The same item at the same stations is not asked for twice.
-  async function newBuild(item, stations, note) {
+  async function newBuild(item, stations, note, shots) {      // shots (12/29/26): JPEG pictures that go with the request, at most 8: the pages of an imported RFI document (app/docs.js rdAsk). They are sent like field photos and belong to no stage
     const same = openRqs().find(x => x.item === item && (x.stations || '') === stations); if (same) return same.id;
-    const rq = {id: uid('rq'), at: Date.now(), item: item.slice(0, 120), stations: stations.slice(0, 300), gps: '', photos: [], note: note + TAPPED};
+    const ph = []; for (const b of (shots || []).slice(0, 8)) { const id = uid('ph'); try { await put('blobs', id, b); ph.push(id); } catch (e) {} }
+    const rq = {id: uid('rq'), at: Date.now(), item: item.slice(0, 120), stations: stations.slice(0, 300), gps: '', photos: ph, note: note + TAPPED};
     R.rq.push(rq); await keep(); sync().then(pullRq); return rq.id;
   }
   async function askBuild(item, stations) {      // Build on an item without stored facts: its request goes at once, no form

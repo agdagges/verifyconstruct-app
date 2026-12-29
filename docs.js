@@ -13,7 +13,10 @@
 // specification books by section, the Standard Plans by letter series with "Revised on this contract" first); an imported document is one more row of the list,
 // under no heading. An imported plan PDF is read page by page (`scan`): every page that is a sheet of the plan set takes that sheet's place wherever the app opens
 // it (`rep`, used by field.js's viewer); the earlier sheet stays in storage and can be opened from the viewer.
-// Shares index.html's globals: $, esc, mdy, TODAY, APPCODE, MATCH_URL, rfiLog, and VF (field.js).
+// 12/29/26 (user: "When I import an RFI document it will supersede any governing project requirement or plan"; "i don't want to manually fill out any information when I
+// import this RFI document"): a PDF imported into RFIs and CCOs is read the same way, and more: its sheets take the plan sheets' place, ringed where its number is printed,
+// the open RFI question it settles is answered, and one request has the affected diagrams made again. Nothing is typed (the block "An RFI document supersedes ..." below).
+// Shares index.html's globals: $, esc, mdy, TODAY, APPCODE, MATCH_URL, ITEMS, openItem, rfiLog, rfiQs, rfiRead, rfiSave, rfiWhere, rfiAnswer, and VF (field.js).
 const VDOC = (() => {
   // The groups, in the order shown. The same keys are in services/stage_match/stage_match.js (IMPORT_GROUPS) and tools/docs/file_imports.py (FOLDERS).
   const G = [{k: 'plans', n: 'Project plans', s: 'Layouts, drainage, details'}, {k: 'sp', n: 'Special provisions', s: 'Changes to the specifications'}, {k: 'stdplans', n: 'Standard plans', s: 'Standard Plans'},
@@ -90,7 +93,7 @@ const VDOC = (() => {
   const line = (attr, w, r, wait, more) => `<div class="act"><button type="button" class="acth" ${attr}><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r || '')}${r && wait ? ' · ' : ''}${wait ? `<b>${esc(wait)}</b>` : ''}</span></span>${more || ''}</span>${GO}</button></div>`;
   const say = m => UP[m.id] != null ? `Uploading ${UP[m.id]}%` : m.st === 'stored' ? '' : m.big ? 'On this phone only: over 95 MB' : 'On this phone';
   const repSay = m => SC[m.id] || (MAPS[m.id] ? (MAPS[m.id].s.length ? `Replaces ${plural(MAPS[m.id].s.length, 'sheet')}` + (MAPS[m.id].n > MAPS[m.id].s.length ? ` · ${plural(MAPS[m.id].n - MAPS[m.id].s.length, 'page')} not a sheet of the plan set` : '') : 'No sheet of the plan set found in it') : '');
-  const note = m => [repSay(m), say(m)].filter(Boolean).join(' · ');
+  const note = m => m.g === 'rfi' && (m.rd || SC[m.id]) ? [SC[m.id] || rdSay(m), say(m)].filter(Boolean).join(' · ') : [repSay(m), say(m)].filter(Boolean).join(' · ');
   const docRow = m => `<div class="swx" data-sw="doc:${m.id}">${line(`data-im="${m.id}"`, m.name, mdy(new Date(m.at)), '', (note(m) ? `<span class="f">${esc(note(m))}</span>` : '') + (UP[m.id] != null ? `<span class="dgp"><i style="width:${UP[m.id]}%"></i></span>` : ''))}<button type="button" class="swr" data-imrm="${m.id}">Remove</button></div>`;
 
   // ---- the tab ----
@@ -116,7 +119,7 @@ const VDOC = (() => {
   const mine = () => CUR ? shown(CUR.k).filter(m => !(m.st === 'stored' && FILED.has(m.name))) : [];
   const SECN = () => { const p = PJ(); return (p && p.spec_sections) || {}; }, secName = n => SECN()[n] ? `${n} ${SECN()[n]}` : `Section ${n}`,      // "Section 19" on a phone whose data is older than the titles
     serOf = c => (/^[A-Z]+/.exec(c) || ['Other'])[0];
-  const sheetRow = d => { const rp = rep(d); return {w: d.code || 'Sheet ' + d.no, r: 'Sheet ' + d.no, f: [rp ? `Replaced by ${rp.name}, ${mdy(new Date(rp.at))}` : '', d.rev, d.warn].filter(Boolean).join(' · '), q: d.name, open: () => VF.openDoc(d)}; };
+  const sheetRow = d => { const rp = rep(d); return {w: d.code || 'Sheet ' + d.no, r: 'Sheet ' + d.no, f: [rp ? `${rp.rfi ? 'Superseded by ' + rp.rfi : 'Replaced by ' + rp.name}, ${mdy(new Date(rp.at))}` : '', d.rev, d.warn].filter(Boolean).join(' · '), q: d.name, open: () => VF.openDoc(d)}; };
   const stdRow = d => ({w: d.code, r: d.no, f: [d.name, d.warn].filter(Boolean).join(' · '), open: () => VF.openDoc(d)});
   const specRow = d => ({w: `${d.code} ${d.name}`.trim(), r: d.no.replace(/^.* p\. /, 'p. '), open: () => VF.openDoc(d)});
   const HOLD = {plans: 'Sheet number or title', sp: 'Section number or title', stdspecs: 'Section number or title', stdplans: 'Plan number or title', bid: 'Name', rfi: 'Name'};
@@ -181,7 +184,7 @@ const VDOC = (() => {
   }
   function click(e) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.imrm) return drop(d.imrm); if (d.im) return openIm(d.im); if (d.row && VIS[+d.row] && VIS[+d.row].open) return VIS[+d.row].open();
+    if (d.imrm) return drop(d.imrm); if (d.im) { const m = L.find(x => x.id === d.im); return m && m.rd ? rdPage(d.im) : openIm(d.im); } if (d.row && VIS[+d.row] && VIS[+d.row].open) return VIS[+d.row].open();
   }
 
   // ---- an imported plan PDF replaces the sheets it holds (12/26/26). Every page is read on the phone: the page is the sheet whose code is printed large on it (the
@@ -189,7 +192,8 @@ const VDOC = (() => {
   // [sheet number, page] for the pages that are sheets of the plan set. The newest import that holds a sheet takes its place in the viewer, the section lists and the
   // search; removing the import brings the earlier sheet back. Nothing in storage is replaced: the earlier sheet stays there, and the viewer can open it.
   // A document stored by another phone is read here once (up to 40 MB) so both devices show the same sheets. ----
-  const isPlanPdf = m => m.g === 'plans' && !m.gone && ext(m.name) === 'pdf';
+  const pdfEnd = doc => { try { if (doc.destroy) doc.destroy(); else if (doc.loadingTask) doc.loadingTask.destroy(); } catch (e) {} };      // 12/29/26: this pdf.js has no destroy() on a document; the call threw, so what followed it in scan (the sheets the import names, for Diagrams affected) never ran
+  const isPlanPdf = m => (m.g === 'plans' || m.g === 'rfi') && !m.gone && ext(m.name) === 'pdf';      // 12/29/26: an RFI or CCO document supersedes the sheets it holds, like an imported plan PDF
   function sheetOfPage(items, S, long) {
     const it = items.filter(i => i.str && i.str.trim()).map(i => ({s: i.str.trim().toUpperCase(), h: Math.hypot(i.transform[0], i.transform[1]) || i.height || 0, x: i.transform[4], y: i.transform[5]}));
     const by = new Map(); for (const i of it) if (S.by['plan' + i.s] && i.h > (by.get(i.s) || 0)) by.set(i.s, i.h);
@@ -202,24 +206,169 @@ const VDOC = (() => {
   async function scan(m, blob) {
     if (SC[m.id] || MAPS[m.id] || !VF.on()) return; SC[m.id] = 'Reading sheets'; again();
     try { const S = await VF.sheets(), P = await VF.pdfjs(), doc = await P.getDocument({data: await blob.arrayBuffer(), isEvalSupported: false}).promise, out = [], seen = new Set();
-      for (let p = 1; p <= doc.numPages; p++) { const pg = await doc.getPage(p), v = pg.getViewport({scale: 1}), no = sheetOfPage((await pg.getTextContent()).items, S, Math.max(v.width, v.height)); pg.cleanup();
-        if (no && !seen.has(no)) { seen.add(no); out.push([no, p]); } if (p % 5 === 0 || p === doc.numPages) { SC[m.id] = `Reading sheets ${p} of ${doc.numPages}`; again(); } }
-      MAPS[m.id] = {s: out, n: doc.numPages}; await keepMaps(); doc.destroy();
+      const rfi = m.g === 'rfi', cand = {}, form = [];
+      for (let p = 1; p <= doc.numPages; p++) { const pg = await doc.getPage(p), v = pg.getViewport({scale: 1}), tc = (await pg.getTextContent()).items, no = sheetOfPage(tc, S, Math.max(v.width, v.height)); pg.cleanup();
+        if (no && !seen.has(no)) { seen.add(no); out.push([no, p]); }
+        if (rfi && no) cand[p] = tc.map(i => { const k = rdMarkOf(i.str); if (!k) return null; const q = v.convertToViewportPoint(i.transform[4], i.transform[5]); return [k, Math.round(q[0] / v.width * 1000) / 1000, Math.round(q[1] / v.height * 1000) / 1000]; }).filter(Boolean);
+        else if (rfi && form.length < 6) form.push(rdLines(tc));
+        if (p % 5 === 0 || p === doc.numPages) { SC[m.id] = `Reading ${rfi ? 'page' : 'sheets'} ${p} of ${doc.numPages}`; again(); } }
+      MAPS[m.id] = {s: out, n: doc.numPages}; if (rfi) { const lab = rdLabel(m.name, form.join('\n'), Object.values(cand).flat().map(c => c[0])); MAPS[m.id].rfi = lab; MAPS[m.id].k = rdMarks(cand, lab); MAPS[m.id].f = form.join('\n').slice(0, 8000); }
+      await keepMaps(); pdfEnd(doc);
       const codes = out.map(([no]) => (S.plans.find(d => String(d.no) === no) || {}).code).filter(Boolean), own = L.find(x => x.id === m.id);      // the diagrams that cite a replaced sheet show under Diagrams affected
       if (own && codes.length) { own.cites = own.cites || {sheets: [], std: [], sections: []}; own.cites.sheets = [...new Set([...(own.cites.sheets || []), ...codes])]; await keep(); }
+      if (own && rfi && !own.rd) { SC[m.id] = 'Applying'; again(); await rdApply(own, blob, form.join('\n')).catch(() => {}); }      // the import is the only thing the inspector does (user, 12/29/26)
     } catch (e) {} delete SC[m.id]; again(); if (document.body.dataset.tab === 'docs' && $('page').hidden) draw();
   }
   let scanning = false;
   async function scanAll() {      // what this phone holds, then what another phone stored; one document at a time
     if (scanning || !VF.on()) return; scanning = true;
     try { await load(); for (const m of L.filter(x => isPlanPdf(x) && !MAPS[x.id])) { const b = await blobOf(m.id); if (b) await scan(m, b); }
+      for (const m of L.filter(x => x.g === 'rfi' && isPlanPdf(x) && MAPS[x.id] && !x.rd)) { const b = await blobOf(m.id); if (b) { SC[m.id] = 'Applying'; again(); await rdApply(m, b, MAPS[m.id].f || '').catch(() => {}); delete SC[m.id]; again(); } }      // read before, not applied yet (the app was closed meanwhile)
       for (const m of REM.filter(x => isPlanPdf(x) && !MAPS[x.id] && !L.some(y => y.id === x.id) && x.size <= 40 * 1048576)) { try { await scan(m, await (await api('/docs/' + enc(m.key))).blob()); } catch (e) { break; } }
     } finally { scanning = false; }
   }
   function rep(d) {      // the import that takes this sheet's place: {id, name, at, p (its page), key}
     if (!d || d.t !== 'plan') return null;
-    if (!RIX) { RIX = new Map(); for (const m of [...L, ...REM]) { if (!isPlanPdf(m) || !MAPS[m.id]) continue; for (const [no, p] of MAPS[m.id].s) { const c = RIX.get(no); if (!c || m.at > c.at) RIX.set(no, {id: m.id, name: m.name, at: m.at, p, key: m.key || ''}); } } }
+    if (!RIX) { RIX = new Map(); for (const m of [...L, ...REM]) { if (!isPlanPdf(m) || !MAPS[m.id]) continue; for (const [no, p] of MAPS[m.id].s) { const c = RIX.get(no); if (!c || m.at > c.at) RIX.set(no, {id: m.id, name: m.name, at: m.at, p, key: m.key || '', ...(m.g === 'rfi' ? {rfi: MAPS[m.id].rfi || m.name, marks: (MAPS[m.id].k || {})[p] || []} : {})}); } } }
     return RIX.get(String(d.no)) || null;
+  }
+
+  // ---- An RFI document supersedes the plans and requirements it covers (user, 12/29/26: "When I import an RFI document it will supersede any governing project
+  // requirement or plan"; "i don't want to manually fill out any information when I import this RFI document"; "Proceed with this design implementation").
+  // The import into RFIs and CCOs is the only thing the inspector does. The phone then, by itself:
+  //   1 reads the document (scan): every page that is a sheet of the plan set, the places on it marked with the document's own number ("RFI 405"), and the
+  //     words of the pages that are no sheet (a form with the question and the answer);
+  //   2 supersedes: each such sheet opens as the document's page everywhere in the app, ringed at the marked places (rep, field.js's viewer); the earlier
+  //     sheet stays and can be opened;
+  //   3 answers the open RFI questions the document settles (rdPlan: a question that carries its number, or the one question of the item the answer names
+  //     whose value the answer gives), through the same save as a typed answer (rfiSave), so their diagrams are made again;
+  //   4 asks the builder, in ONE request, to make again every built diagram that cites a superseded sheet or is named in the answer. The request carries
+  //     pictures of the document's pages, because the document itself may be on this phone only (CLOUD_BUILDER.md, An RFI document was imported).
+  // Nothing is typed and nothing is asked. What cannot be read is never guessed: it stays on the plan value and the row says "Not applied yet" with the reason.
+  // m.rd = {lab, q, a, sh: [[code, sheet no, page, marks]], dg: [[key, title, why]], more, ans: [[question key, title, items]], rq, miss, at}; a short copy goes
+  // to the shared record (item _rfi, field rfi:doc<id>, s = 'doc'), which tools/rfi/doc.py lists for chats and the builder. Remove puts everything back (rdUndo). ----
+  const RDRQ = 'RFI document', RDW = {read: 'Reading', upd: 'Updating', in: 'In the diagrams', part: 'Not applied yet', none: 'No change', sup: 'In the plan sheets'};
+  const RDMISS = {pic: 'This file is not a PDF, so the app cannot read it. A PDF with text is read by itself.', text: 'No sheet of the plan set and no answer could be read in this PDF. A scanned page has no text.'};
+  const rdNum = s => String(s || '').replace(/^0+(?=\d)/, ''), rdKey = l => { const m = /^(RFI|CCO) (\w+)$/.exec(l || ''); return m ? m[1] + ' ' + rdNum(m[2]) : ''; };
+  function rdMarkOf(str) {      // "RFI 405" or "CCO 18" printed alone: the label a revision is marked with on a sheet
+    const m = /^\s*(RFI|CCO)\s*(?:No\.?|#)?\s*(\d{1,5}[A-Z]?)\s*$/i.exec(String(str || '')); return m ? `${m[1].toUpperCase()} ${m[2].toUpperCase()}` : '';
+  }
+  function rdLabel(name, text, marks) {      // the document's own name: "RFI 405" from its file name, else from its form, else the label most of its sheets are marked with, else the file name
+    const R = /(?:^|[^A-Za-z])(RFI|CCO|Change\s+Order)\s*(?:No\.?|Number|#)?\s*[:.]?\s*(\d{1,5}[A-Z]?)(?![A-Za-z0-9])/i, f = t => { const m = R.exec(String(t || '').replace(/[_]+/g, ' ')); return m ? `${/^r/i.test(m[1]) ? 'RFI' : 'CCO'} ${m[2].toUpperCase()}` : ''; };
+    const by = {}; for (const k of marks || []) by[k] = (by[k] || 0) + 1; const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+    return f(name) || f(String(text || '').slice(0, 3000)) || (top ? top[0] : '') || String(name || 'RFI document').replace(/\.[a-z0-9]{1,5}$/i, '').slice(0, 60);
+  }
+  function rdMarks(cand, lab) {      // {page: [[x, y], ...]}: where the document's own label stands on each sheet, as parts of the page's width and height; the same place twice counts once
+    const k = rdKey(lab), out = {}; if (!k) return out;
+    for (const [p, l] of Object.entries(cand || {})) { const pts = []; for (const [t, x, y] of l) if (rdKey(t) === k && !pts.some(q => Math.hypot(q[0] - x, q[1] - y) < 0.012)) pts.push([x, y]); if (pts.length) out[p] = pts; }
+    return out;
+  }
+  function rdLines(items) {      // the words of a page in reading order: lines from the top down, each from the left
+    const it = items.filter(i => i.str && i.str.trim()).map(i => ({s: i.str.trim(), x: i.transform[4], y: i.transform[5], h: Math.hypot(i.transform[0], i.transform[1]) || i.height || 10})).sort((a, b) => b.y - a.y || a.x - b.x), Lq = [];
+    for (const i of it) { const l = Lq[Lq.length - 1]; if (l && Math.abs(l.y - i.y) < Math.max(3, i.h * 0.5)) l.t.push(i); else Lq.push({y: i.y, t: [i]}); }
+    return Lq.map(l => l.t.sort((a, b) => a.x - b.x).map(i => i.s).join(' ')).join('\n').slice(0, 6000);
+  }
+  // A form's words: what follows a line that begins Question or Description, and what follows a line that begins Response or Answer, each up to the next heading.
+  // A heading is the word at the start of a line with a colon after it (a few words between are fine: "Response to RFI 0370:"), a dash, or nothing more on the line.
+  // A page with no such line gives '' for both: nothing is guessed from loose text.
+  const RDA = /^(?:(?:engineer|designer|owner|agency|caltrans|sbcta)(?:'?s)?\s+)?(?:response|answer|reply|resolution|disposition)\b(?!\s+(?:required|needed|due|date|requested|by|time)\b)(?:[^:]{0,30}:|\s*[-–.]|\s*$)\s*/i,
+    RDQ = /^(?:rfi\s+)?(?:question|description|request(?!\s+for\s+information)|query|information\s+requested|clarification\s+requested|issue)\b(?!\s+(?:date|by|no\.?|number)\b)(?:[^:]{0,30}:|\s*[-–.]|\s*$)\s*/i,
+    RDE = /^(?:attachments?|enclosures?|signature|signed|(?:response|answered|prepared|submitted|reviewed|requested)\s+by|response\s+(?:required|needed|due|date)|distribution|cc\b|date\b|cost\s+impact|schedule\s+impact|page\s+\d+)/i;
+  function rdRead(text) {
+    const Ls = String(text || '').split(/\n+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean); let q = '', a = '', on = '';
+    for (const l of Ls) { if (RDE.test(l)) on = ''; else if (RDA.test(l)) { on = 'a'; a += ' ' + l.replace(RDA, ''); } else if (RDQ.test(l) && !a) { on = 'q'; q += ' ' + l.replace(RDQ, ''); } else if (on === 'a') a += ' ' + l; else if (on === 'q') q += ' ' + l; }
+    return {q: q.replace(/\s+/g, ' ').trim().slice(0, 500), a: a.replace(/\s+/g, ' ').trim().slice(0, 1400)};
+  }
+  const RDNAME = {MVP: 'MVP|Maintenance Vehicle Pullouts?', DS: 'DS|Drainage Systems?', RW: 'RW|Retaining Walls?', SW: 'SW|Sound ?walls?', 'RETAINING WALL': 'RW|Retaining Walls?', 'SOUND WALL': 'SW|Sound ?walls?', 'DRAINAGE SYSTEM': 'DS|Drainage Systems?'};
+  function rdNamed(text, title) {      // does the text name this item by its own number ("MVP No. 44", "Drainage System 147")? A stretch or a run has no number of its own: it is found by its sheets
+    const m = /^(MVP|DS|RW|SW|Retaining Wall|Sound Wall|Drainage System)\s*(?:No\.?\s*)?(\d+[A-Z]?)(?![0-9A-Za-z+])/i.exec(String(title || '')); if (!m) return false;
+    return new RegExp('(?:^|[^A-Za-z0-9])(?:' + RDNAME[m[1].toUpperCase()] + ')\\s*(?:No\\.?|#)?\\s*0*' + m[2] + '(?![0-9A-Za-z+])', 'i').test(String(text || ''));
+  }
+  function rdPlan(r, c) {      // what the document changes, with nothing asked: {dg: [{key, title, why, named}], ans: [{k, keys, set}], cites}. r = {lab, q, a, sheets: codes it holds}; c = {items, qs, read}
+    const text = [r.q, r.a].filter(Boolean).join(' '), nm = cites('', text, 'rfi'), ct = {sheets: [...new Set([...(r.sheets || []), ...nm.sheets])], std: nm.std, sections: nm.sections};
+    const dg = affected(ct, c.items); for (const it of c.items || []) if (rdNamed(text, it.title)) { const x = dg.find(d => d.key === it.key); if (x) x.named = 1; else dg.push({key: it.key, title: it.title, why: ['named in the answer'], named: 1}); }
+    const ans = [];
+    if (r.a) { const open = (c.qs || []).filter(Q => Q.s !== 'answered' && !Q.part && !Q.gone && Q.pi === undefined),      // one of several short questions of a point (pi) is left to the builder: the document's answer is one text
+      no = rdNum((/(\w+)$/.exec(r.lab || '') || [])[1]), mine = /^RFI /.test(r.lab || '') ? open.filter(Q => Q.no && rdNum(String(Q.no).replace(/^RFI\s*/i, '')) === no) : [];
+      const named = new Set(dg.filter(d => d.named).map(d => d.key)), one = mine.length ? [] : open.filter(Q => Q.keys.length && Q.keys.every(k => named.has(k)) && c.read(Q, r.a));
+      for (const Q of mine.length ? mine : one.length === 1 ? one : []) ans.push({k: Q.k, keys: Q.keys.slice(), set: !!c.read(Q, r.a)}); }      // two questions the answer could settle: neither is answered; the builder reads the document
+    return {dg, ans, cites: ct};
+  }
+  async function rdShots(blob, pages) {      // JPEG pictures of pages, the long side about 3000 px so a plan sheet stays readable, each under the service's 4 MB
+    const P = await VF.pdfjs(), doc = await P.getDocument({data: await blob.arrayBuffer(), standardFontDataUrl: new URL('pdfjs/standard_fonts/', location.href).href, wasmUrl: new URL('pdfjs/wasm/', location.href).href, isEvalSupported: false}).promise, out = [];
+    for (const p of pages) { try { const pg = await doc.getPage(p), v0 = pg.getViewport({scale: 1}); let b = null;
+      for (const [side, ql] of [[3000, 0.8], [2400, 0.72], [1800, 0.65]]) { const v = pg.getViewport({scale: side / Math.max(v0.width, v0.height)}), cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+        await pg.render({canvasContext: g, canvas: cv, viewport: v}).promise; b = await new Promise(res => cv.toBlob(res, 'image/jpeg', ql)); cv.width = cv.height = 0; if (b && b.size < 3.8 * 1048576) break; b = null; }
+      pg.cleanup(); if (b) out.push({p, b}); } catch (e) {} }
+    pdfEnd(doc); return out;
+  }
+  async function rdAsk(m, rd, blob, mp) {      // ONE request for all the diagrams. Up to 8 pictures go with it: the form first, then the marked sheets the diagrams cite, the other marked sheets, the cited sheets with no mark
+    const cited = new Set(rd.dg.flatMap(d => d[2].split(', '))), ord = [...rd.sh.filter(s => s[3] && cited.has(s[0])), ...rd.sh.filter(s => s[3] && !cited.has(s[0])), ...rd.sh.filter(s => !s[3] && cited.has(s[0]))].map(s => s[2]), form = [];
+    for (let p = 1; p <= mp.n && form.length < 2; p++) if (!mp.s.some(x => x[1] === p)) form.push(p);
+    const shots = await rdShots(blob, [...new Set([...form, ...ord])].slice(0, 8)).catch(() => []), left = mp.n - shots.length;
+    const what = p => { const s = rd.sh.find(x => x[2] === p); return s ? s[0] + (s[3] ? ` (${plural(s[3], 'place')} marked ${rd.lab})` : '') : 'the form'; };
+    const head = `${RDRQ} [rfi:${m.id}] "${rd.lab}" was imported (file "${m.name.slice(0, 80)}"). It supersedes the plans and specifications where they differ. Diagrams <${rd.dg.slice(0, 40).map(d => d[0]).join(' ')}>${rd.dg.length > 40 || rd.more ? ' and every other diagram that cites ' + [...cited].slice(0, 8).join(', ') : ''}. Photos, in order: ${shots.map((x, i) => `${i + 1} = p. ${x.p}, ${what(x.p)}`).join('; ') || 'none could be made'}.${left > 0 ? ` ${plural(left, 'more page')} on the inspector's phone only.` : ''} Never ask: end with tools/rfi/doc.py close (CLOUD_BUILDER.md, An RFI document was imported).`;
+    return VF.newBuild(`${RDRQ}: ${rd.lab}`.slice(0, 120), '', (head + (rd.a ? ` Answer: ${rd.a}` : '')).slice(0, 1960), shots.map(x => x.b));
+  }
+  function rdPut(m, gone) {      // the short copy in the shared record: other devices, chats and the builder see what the document superseded (tools/rfi/doc.py)
+    const rd = m.rd; if (!rd || !VF.rfiPut) return;
+    VF.rfiPut('doc' + m.id, gone ? {s: 'gone', title: rd.lab} : {s: 'doc', title: rd.lab, name: m.name.slice(0, 120), d: mdy(new Date(m.at)), q: (rd.q || '').slice(0, 300), a: (rd.a || '').slice(0, 1200), sh: rd.sh.slice(0, 40).map(s => [s[0], s[3]]), dg: rd.dg.slice(0, 40).map(d => d[0]), ans: rd.ans.map(x => x[0]), rq: rd.rq || '', miss: rd.miss || ''});
+  }
+  async function rdApply(m, blob, form) {      // steps 3 and 4, once, on the phone that imported the document
+    const mp = MAPS[m.id] || {s: [], n: 0}, S = await VF.sheets(), lab = mp.rfi || rdLabel(m.name, form, []), r = {...rdRead(form), lab};
+    const sh = mp.s.map(([no, p]) => { const d = S.plans.find(x => String(x.no) === no) || {}; return [d.code || 'Sheet ' + no, no, p, ((mp.k || {})[p] || []).length]; });
+    const items = typeof ITEMS !== 'undefined' ? ITEMS : [], qs = typeof rfiQs === 'function' ? rfiQs() : [], plainNo = t => t.replace(/\bNos?\.\s*(?=\d)/g, '');      // "MVP No. 2" is a name: its "No" is not the word that makes an answer unclear (rfiRead)
+    const P = rdPlan({...r, sheets: sh.map(x => x[0])}, {items, qs, read: (Q, t) => typeof rfiRead === 'function' ? rfiRead(Q, plainNo(t)) : null});
+    const rd = {lab, q: r.q, a: r.a, sh, dg: [], more: 0, ans: [], at: Date.now()};
+    for (const x of P.ans) { const Q = qs.find(q => q.k === x.k); if (!Q) continue; try { rfiSave(Q, `${plainNo(r.a).slice(0, 1300)} (${lab})`); rd.ans.push([x.k, Q.t, x.keys.length]); } catch (e) {} }
+    const done = new Set(rd.ans.length ? P.ans.flatMap(x => x.keys) : []), todo = P.dg.filter(d => !done.has(d.key));      // a diagram whose question was just answered is made again by that answer's own request
+    rd.dg = todo.slice(0, 60).map(d => [d.key, d.title, d.why.join(', ')]); rd.more = Math.max(0, todo.length - 60);
+    if (!sh.length && !r.a) rd.miss = 'text';
+    if (todo.length) rd.rq = await rdAsk(m, rd, blob, mp).catch(() => '') || '';
+    m.rd = rd; m.asked = Date.now(); await keep(); rdPut(m);
+  }
+  const rdRq = rd => rd && rd.rq && VF.on() && VF.allRqs ? VF.allRqs().find(x => x.id === rd.rq) : null;
+  function rdClose(msg) {      // the builder's last words, as tools/rfi/doc.py close writes them: "Changed [k k]: … No change [k]. Not applied [k]: why." gives {key: ['in' | 'none' | 'part', words]}
+    const out = {}, re = /(Changed|No change|Not applied)\s*\[([a-z0-9_ -]*)\]\s*:?\s*([^]*?)(?=(?:Changed|No change|Not applied)\s*\[|$)/gi; let x;
+    while ((x = re.exec(String(msg || '')))) { const st = /^c/i.test(x[1]) ? 'in' : /^no c/i.test(x[1]) ? 'none' : 'part', w = x[3].replace(/^[\s.:]+/, '').trim().replace(/\s+/g, ' '); for (const k of x[2].split(/\s+/).filter(Boolean)) out[k] = [st, w ? w[0].toUpperCase() + w.slice(1) : '']; }
+    return out;
+  }
+  function rdOf(m) {      // where the document stands: {st, dg: {key: [upd | in | none | part, words]}, ans: {question key: upd | in | part}}
+    const rd = m.rd; if (!rd) return {st: 'read', dg: {}, ans: {}};
+    const rq = rdRq(rd), C = rq && rq.status === 'ready' ? rdClose(rq.msg) : {}, any = Object.keys(C).length > 0, dg = {}, ans = {};
+    for (const [k] of rd.dg) dg[k] = !rd.rq ? ['part', 'The request has not left this phone yet.'] : !rq ? (Date.now() - rd.at < 6 * 3600000 ? ['upd', ''] : ['part', 'The update is no longer listed.']) : rq.status === 'cancelled' ? ['part', 'The update was stopped.'] : rq.status === 'needs info' ? ['part', rq.msg || '']
+      : rq.status !== 'ready' ? ['upd', rq.msg || ''] : C[k] || ['part', any ? 'The builder did not report on this diagram.' : rq.msg || 'The builder ended without a result.'];
+    const Q = typeof rfiQs === 'function' ? rfiQs() : []; for (const [k] of rd.ans) { const q = Q.find(x => x.k === k), w = q && typeof rfiWhere === 'function' ? rfiWhere(q).st : 'none'; ans[k] = w === 'upd' ? 'upd' : w === 'stop' || w === 'wait' ? 'part' : 'in'; }
+    const all = [...Object.values(dg).map(x => x[0]), ...Object.values(ans)], has = s => all.includes(s);
+    return {st: rd.miss ? 'part' : has('upd') ? 'upd' : has('part') ? 'part' : has('in') ? 'in' : rd.sh.length ? 'sup' : 'none', dg, ans};
+  }
+  const rdSay = m => { const o = rdOf(m), n = ((m.rd || {}).sh || []).length; return [n ? `Supersedes ${plural(n, 'sheet')}` : '', o.st === 'sup' ? '' : RDW[o.st]].filter(Boolean).join(' · '); };
+  const rdWhy = (m, o) => o.st === 'upd' ? 'The diagrams are being made again. Nothing to do.' : o.st === 'in' ? 'Read, applied and rebuilt. Nothing to do.' : o.st === 'sup' ? 'These sheets now open as this document\'s pages. No built diagram cites them.' : o.st === 'none' ? 'Nothing in the app changes.'
+    : RDMISS[m.rd.miss] || 'Part of this document is not in the diagrams yet. Those diagrams stay on the plan values. Nothing was guessed.';
+  const rdBusy = () => (typeof VF !== 'undefined' && VF.on && VF.on() ? VF.openRqs() : []).filter(x => String(x.item || '').startsWith(RDRQ)).flatMap(x => ((/Diagrams <([^>]*)>/.exec(x.note || '') || [])[1] || '').split(' ').filter(Boolean));      // the diagrams an open RFI document update is making again (index.html rfiUpd: their rows say Updating)
+  function rdPage(id) {      // one page per RFI document: where it stands, what it said, what it superseded, which diagrams
+    const m = L.find(x => x.id === id); if (!m || !m.rd) return openIm(id); const rd = m.rd, o = rdOf(m), c = CUR, W = {upd: 'Updating', in: 'In the diagram', part: 'Not applied yet', none: 'No change'}, hot = s => s === 'upd' || s === 'part';
+    const st = (s, w) => hot(s) ? ['', w] : [w, ''];
+    let h = `<p class="rdst${hot(o.st) ? ' hot' : ''}" role="status">${esc(RDW[o.st])}</p><p class="hint">${esc(rdWhy(m, o))}</p>`;
+    if (rd.a) h += lbl('Answer') + `<div class="cardx"><span style="font-size:15px;line-height:1.45">${esc(rd.a)}</span></div>`;
+    if (rd.ans.length) h += lbl('Questions answered') + `<div class="acts">${rd.ans.map(x => line(`data-rdq="${esc(x[0])}"`, x[1], ...st(o.ans[x[0]], W[o.ans[x[0]]] || ''))).join('')}</div>`;
+    if (rd.dg.length) h += lbl(`Diagrams · ${rd.dg.length + (rd.more || 0)}`) + `<div class="acts">${rd.dg.map(d => { const s = o.dg[d[0]] || ['upd', '']; return line(`data-rddg="${esc(d[0])}"`, d[1], ...st(s[0], W[s[0]]), `<span class="f">${esc(s[1] || 'Cites ' + d[2])}</span>`); }).join('')}</div>` + (rd.more ? `<p class="hint">${rd.more} more cite the same sheets.</p>` : '');
+    if (rd.sh.length) h += lbl(`Supersedes · ${plural(rd.sh.length, 'sheet')}`) + `<div class="acts">${rd.sh.map(s => line(`data-rdsh="${esc(s[1])}"`, s[0], s[3] ? `${plural(s[3], 'change')} marked` : 'Whole sheet')).join('')}</div>`;
+    h += `<div class="acts" style="margin-top:16px">${line('data-rdopen="1"', 'Open the document', sz(m.size))}</div>`;
+    VF.page(rd.lab, h, c ? () => setTimeout(() => group(c.k, c.sub), 0) : null); $('pbody').oninput = null;
+    $('pbody').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (d.rdopen) return openIm(id);
+      if (d.rddg) { if (!(typeof ITEMS !== 'undefined' ? ITEMS : []).some(i => i.key === d.rddg)) return; VF.closePage && VF.closePage(); return openItem(d.rddg); }
+      if (d.rdq && typeof rfiAnswer === 'function') return rfiAnswer(d.rdq, () => setTimeout(() => rdPage(id), 0));
+      if (d.rdsh) { try { const S = await VF.sheets(), s = S.plans.find(x => String(x.no) === d.rdsh); if (s) VF.openDoc(s); } catch (x) {} } };
+  }
+  function rdUndo(m) {      // Remove: the plan values are back. The answers it gave are taken back (their diagrams follow, as for any answer taken back), an update still open is withdrawn, and the diagrams it changed are asked for again
+    const rd = m.rd, o = rdOf(m), Q = typeof rfiQs === 'function' ? rfiQs() : [];
+    for (const [k] of rd.ans) { const q = Q.find(x => x.k === k); if (q && q.s === 'answered' && String(q.a || '').endsWith(`(${rd.lab})`)) try { rfiSave(q, ''); } catch (e) {} }
+    const rq = rdRq(rd), back = rd.dg.filter(d => (o.dg[d[0]] || [])[0] === 'in').map(d => d[0]);
+    if (rq && ['phone', 'new', 'building'].includes(rq.status) && VF.dropRequest) VF.dropRequest(rq.id);
+    if (back.length && VF.on()) VF.newBuild(`${RDRQ}: ${rd.lab} removed`.slice(0, 120), '', `${RDRQ} [rfi:${m.id}] "${rd.lab}" was removed from the app by the inspector. Make these diagrams again as the plans and specifications state, without what this document changed. Diagrams <${back.slice(0, 40).join(' ')}>. Never ask: end with tools/rfi/doc.py close (CLOUD_BUILDER.md, An RFI document was imported).`).catch(() => {});
+    rdPut(m, true);
   }
 
   // ---- the project (12/25/26; user: "i want this design proposal to be scalable to other project documents"): one line above the groups with the project's name;
@@ -738,7 +887,7 @@ const VDOC = (() => {
   }
   function affAll() {      // every source with diagrams waiting: imported documents not yet asked for, and the chat's re-check
     const items = typeof ITEMS !== 'undefined' ? ITEMS : [], by = [], p = PJ();
-    for (const m of L) { if (m.gone || m.asked || !m.cites) continue; const a = affected(m.cites, items); if (a.length) by.push({id: m.id, name: m.name, list: a}); }
+    for (const m of L) { if (m.gone || m.asked || !m.cites || m.g === 'rfi') continue; const a = affected(m.cites, items); if (a.length) by.push({id: m.id, name: m.name, list: a}); }
     if (p && p.recheck && (p.recheck.affected || []).length && !localStorage.getItem('vc-rck-' + p.recheck.at)) by.push({id: '', name: p.recheck.doc || 'Document set re-checked ' + p.recheck.at, list: p.recheck.affected.map(x => ({key: x.key, title: x.title, why: x.why})).filter(x => items.some(i => i.key === x.key))});
     const keys = new Set(by.flatMap(b => b.list.map(x => x.key))); return {n: keys.size, by: by.filter(b => b.list.length)};
   }
@@ -778,7 +927,7 @@ const VDOC = (() => {
 
   // ---- remove (swipe, then Remove): off this phone at once; a stored copy is taken off the list by the service, which keeps it under versions/ ----
   function drop(id) {
-    const m = L.find(x => x.id === id), r = REM.find(x => x.id === id); if (!m && !r) return;
+    const m = L.find(x => x.id === id), r = REM.find(x => x.id === id); if (!m && !r) return; if (m && m.rd) rdUndo(m);
     if (m && m.st !== 'stored') L = L.filter(x => x !== m); else if (m) m.gone = 1; else L.push({...r, gone: 1});
     REM = REM.filter(x => x.id !== id); tx('f', 'readwrite', s => s.delete(id)).catch(() => {}); if (MAPS[id]) { delete MAPS[id]; keepMaps(); } keep(); again(); pump();
   }
@@ -803,7 +952,7 @@ const VDOC = (() => {
   async function imGo() {
     if (!PICK.length) return; await load(); const done = [], g = SEC; $('imgo').disabled = true;
     try { for (const p of PICK) { const id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-      await tx('f', 'readwrite', s => s.put(p.f, id)); const m = {id, name: p.name, size: p.f.size, type: p.f.type || '', g, at: Date.now(), st: 'phone'}; const c = cites(p.name, await words(p.f), g); if (c.sheets.length || c.std.length || c.sections.length) m.cites = c; L.unshift(m); done.push(m); } }
+      await tx('f', 'readwrite', s => s.put(p.f, id)); const m = {id, name: p.name, size: p.f.size, type: p.f.type || '', g, at: Date.now(), st: 'phone'}; const c = cites(p.name, await words(p.f), g); if (c.sheets.length || c.std.length || c.sections.length) m.cites = c; if (g === 'rfi' && ext(p.name) !== 'pdf') m.rd = {lab: rdLabel(p.name, '', []), sh: [], dg: [], ans: [], miss: 'pic', at: Date.now()}; L.unshift(m); done.push(m); } }
     catch (e) { $('imerr').textContent = done.length ? `${done.length} of ${PICK.length} imported. This phone has no room for the rest.` : 'This phone has no room for this document.'; }
     $('imgo').disabled = false; await keep(); if (!done.length) return; if (done.length < PICK.length) { PICK = PICK.slice(done.length); imDraw(); } else imClose();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -827,5 +976,5 @@ const VDOC = (() => {
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, state: () => ({L, REM, SVC, MAPS})};
+  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdShots, state: () => ({L, REM, SVC, MAPS})};
 })();

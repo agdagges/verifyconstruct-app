@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="8b240426cf49">
+<meta name="vc-build" content="f36edf1784ec">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -173,7 +173,8 @@ body.viewing #home,body.viewing #tabbar{display:none}
 #maplive .maplibregl-ctrl-bottom-left{bottom:env(safe-area-inset-bottom)}#maplive .maplibregl-ctrl-attrib{max-width:calc(100vw - 100px);box-sizing:border-box;font-size:12px}#maplive .maplibregl-ctrl-scale{font-size:12px}
 .mapc{position:absolute;right:12px;bottom:calc(44px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:3}.mapc button{width:48px;height:48px;border:0;border-radius:12px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}.mapc svg{width:24px;height:24px;fill:none;stroke:#202124;stroke-width:2.2;stroke-linecap:round}
 #mapnote{position:absolute;top:10px;left:12px;right:44px;width:fit-content;background:#fff;color:#3c4043;border-radius:8px;padding:7px 10px;font-size:13.5px;box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:3}#mapnote[hidden]{display:none}
-.smk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.wpin{position:absolute;width:24px;height:33px;margin:-33px 0 0 -12px;pointer-events:none}.far .wpin{display:none}
+.smk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.rfm{position:absolute;width:38px;height:38px;margin:-25px 0 0 -8px;border:3px solid var(--accent);border-radius:50%;pointer-events:none;box-sizing:border-box}
+.rdst{font-size:19px;font-weight:700;line-height:1.25;margin:0 2px 2px}.rdst.hot{color:var(--accent)}.rdst+.hint{margin:0 2px 4px}.wpin{position:absolute;width:24px;height:33px;margin:-33px 0 0 -12px;pointer-events:none}.far .wpin{display:none}
 .rqm summary{cursor:pointer;list-style:none}.rqm summary::-webkit-details-marker{display:none}.rqm[open] summary{display:none}
 .swx{position:relative;overflow:hidden;border-radius:12px;touch-action:pan-y}.swx>.scard,.swx>.isr,.swx>.cardx{position:relative;z-index:1;transition:transform .18s ease-out;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.swx.drag>:first-child{transition:none}.swx.open>:first-child{transform:translateX(-104px)}
 .isg .swx{border-radius:0;border-top:1px solid var(--line)}.isg .swx:first-child,.swx>.isr{border-top:0}.swx>.isr{background:var(--card)}
@@ -619,9 +620,9 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
 </div></div>
 
 <script src="gps_station.js?v=4170859af668"></script>
-<script src="field.js?v=28b667853ec8"></script>
+<script src="field.js?v=3189cb45070c"></script>
 <script src="diary.js?v=a5030f9f1655"></script>
-<script src="docs.js?v=2930bbf55e76"></script>
+<script src="docs.js?v=62e49462d439"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -1331,7 +1332,7 @@ function isRows() {      // every item: the diagrams the app holds, the stored i
   const P = PROJ && PROJ.prepare, seen = new Set(rows.map(r => r.key));
   for (const [id, title, type, sta, why] of P ? P.needs : []) if (!seen.has(id)) { const m = sta.match(/^"([^"]+)" (\d+)\+(\d\d)/), rq = VF.on() && VF.openRqs().find(x => x.item === title && (x.stations || '') === sta); if (rq) used.add(rq.id);
     rows.push({key: id, type, title, sub: sta, why, state: rq ? 'building' : 'not', rq, line: m ? m[1] : '', sta: m && m[1] === 'A' ? +m[2] * 100 + +m[3] : null, rf: [], ask: [title, sta]}); }
-  for (const q of VF.on() ? VF.openRqs() : []) if (!used.has(q.id) && q.item !== PREPALL && !q.item.startsWith(RFIRQ)) { const t = (RQT.find(([re]) => re.test(q.item.toLowerCase())) || [])[1] || (/^Field photo /.test(q.item) ? '' : 'Other'); if (t) rows.push({key: q.id, type: t, title: q.item, sub: q.stations || '', state: 'building', rq: q, line: '', sta: null, rf: []}); }
+  for (const q of VF.on() ? VF.openRqs() : []) if (!used.has(q.id) && q.item !== PREPALL && !q.item.startsWith(RFIRQ) && !q.item.startsWith('RFI document')) { const t = (RQT.find(([re]) => re.test(q.item.toLowerCase())) || [])[1] || (/^Field photo /.test(q.item) ? '' : 'Other'); if (t) rows.push({key: q.id, type: t, title: q.item, sub: q.stations || '', state: 'building', rq: q, line: '', sta: null, rf: []}); }
   for (const q of VF.on() ? VF.stops() : []) { const t = (RQT.find(([re]) => re.test(q.item.toLowerCase())) || [])[1], w = q.item.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); if (t && !rows.some(r => w.every(k => r.title.toLowerCase().split(/[^a-z0-9]+/).includes(k)))) rows.push({key: q.id, type: t, title: q.item, sub: q.stations || '', state: 'not', stopped: true, line: '', sta: null, rf: [], ask: [q.item, q.stations || '']}); }
   return rows;
 }
@@ -1503,7 +1504,7 @@ const RFIRQ = 'RFI answer', rfiAns = o => { const t = [...o.types]; return t.len
 const staNum = t => { const m = String(t).trim().match(/^(\d+)\+(\d\d(?:\.\d+)?)$/); return m ? +m[1] * 100 + +m[2] : null; }, staTxt = v => `${Math.floor(v / 100)}+${(v % 100).toFixed(2).padStart(5, '0')}`;
 const rfiSets = o => { if (o.s !== 'answered') return ''; if (o.part) return o.by === 'rec' ? 'The part stays drawn simplified.' : 'A chat adds the part to the library from this answer and rebuilds its diagrams.'; if (o.ch === 'other') return 'The builder works this answer into the diagram.'; if (!o.g) return ''; const a = rfiAns(o).find(x => x.value === o.g.value) || (PROJ && PROJ.answers && Object.values(PROJ.answers).flat().find(x => x.value === o.g.value)) || {name: o.g.value}; return `Sets ${a.name}: ${rfiVal(a, o.g.v)}`; };
 let UPDC = new Set(), UPDT = 0;      // the diagrams an RFI answer request is making again (looked up at most once a second)
-function rfiUpd() { if (!VF.on()) return UPDC; if (Date.now() - UPDT < 1000) return UPDC; UPDT = Date.now(); const l = VF.openRqs().filter(q => q.item.startsWith(RFIRQ)); UPDC = new Set(); if (!l.length) return UPDC; const all = rfiAll(); for (const q of l) for (const k of (((q.note || '').match(/\[([a-z0-9 ]+)\]/) || [])[1] || '').split(' ')) { const o = k && all.find(x => x.k === k); if (o) o.keys.forEach(x => UPDC.add(x)); } return UPDC; }
+function rfiUpd() { if (!VF.on()) return UPDC; if (Date.now() - UPDT < 1000) return UPDC; UPDT = Date.now(); const l = VF.openRqs().filter(q => q.item.startsWith(RFIRQ)); UPDC = new Set(typeof VDOC !== 'undefined' && VDOC.rdBusy ? VDOC.rdBusy() : []); if (!l.length) return UPDC; const all = rfiAll(); for (const q of l) for (const k of (((q.note || '').match(/\[([a-z0-9 ]+)\]/) || [])[1] || '').split(' ')) { const o = k && all.find(x => x.k === k); if (o) o.keys.forEach(x => UPDC.add(x)); } return UPDC; }
 const rfiDone = o => o.s === 'answered', rfiSay = o => rfiDone(o) ? `${o.by === 'rec' ? 'Recommendation used' : 'Answered'}${o.no ? ` · RFI ${o.no}` : ''}${o.d ? ` · ${o.d}` : ''}` : o.s === 'parked' ? 'No answer yet' : `Needs an answer${o.no ? ` · RFI ${o.no}` : ''}`;
 function rfiItem(key) {
   const r = isRows().find(x => x.key === key); if (!r) return; const st = VF.rfis();
