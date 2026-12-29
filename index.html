@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="040a07203b54">
+<meta name="vc-build" content="154504b98db7">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -234,9 +234,9 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #vloc{display:flex;flex-direction:column;gap:8px;flex:none}#vloc[hidden]{display:none}
 #vstrip{display:block;width:100%;height:auto;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);box-sizing:border-box}
 #vstrip text{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}#vstrip .sb{fill:var(--muted);opacity:.5}#vstrip .sh{fill:var(--btn)}#vstrip .sy{stroke:var(--ink);stroke-width:1.6}#vstrip .sa{fill:var(--btn);opacity:.2}#vstrip .sx{stroke:var(--muted);stroke-width:1}
-.tsug .vlr{display:flex;align-items:center;gap:10px}.vlr .vln{flex:1;min-width:0}.vlr .vln span{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tsug .vlr{display:flex;align-items:center;gap:10px}.vlr .vln{flex:1;min-width:0}.vlr .vln>span{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .vlr em{flex:none;max-width:44%;font-style:normal;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.vlr em.on{background:var(--btn);color:#fff;border-radius:6px;padding:2px 8px}
-.vlnone{margin:0;padding:12px;font-size:14.5px;color:var(--muted)}
+.vlnone{margin:0;padding:12px;font-size:14.5px;color:var(--muted)}.tsug .sr{white-space:nowrap}
 .vfoot{display:contents}
 #t-verify.loc .vshut{width:min(104px,14vh);height:min(104px,14vh)}#t-verify.loc .vlab{display:none}#t-verify.loc .vmid{gap:10px}
 #t-verify.loc .vfoot{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;flex:none}#t-verify.loc .vfoot .vfind{min-height:56px;font-size:15.5px;padding:0 10px}#t-verify.loc .vfoot .vbtn{min-height:56px}
@@ -3002,7 +3002,8 @@ function nearTop(l, acc, n = 3) {      // the rows shown: the items the reading 
 // beggining and ending station for the particular construction item"). A diagram the station list has no entry for has only its title's stations (decimals dropped).
 const noDec = t => t.replace(/(\+\d\d)\.00\b/g, '$1');
 const pinSta = r => r.k === 'dg' ? noDec(recSta(r)) : recSta(r);
-const nearOff = r => { if (r.st || !(r.bo && (r.eo || !r.e))) return r.sd === 'Lt/Rt' && !r.st ? 'Median' : recSide(r).replace(/(\d+)\.\d+'/g, "$1'"); const a = Math.round(Math.abs(r.bo)), b = r.eo ? Math.round(Math.abs(r.eo)) : a, sd = o => o < 0 ? 'Lt' : 'Rt'; return !r.eo || (a === b && sd(r.bo) === sd(r.eo)) ? `${a}' ${sd(r.bo)}` : sd(r.bo) === sd(r.eo) ? `${a}' to ${b}' ${sd(r.bo)}` : `${a}' ${sd(r.bo)} to ${b}' ${sd(r.eo)}`; };      // the offset to the foot: a row is read at a glance
+// An entry with no side (a diagram the list does not hold, a ramp's pavement) has none to show: recSide gives nothing for it.
+const nearOff = r => { if (r.st || !(r.bo && (r.eo || !r.e))) return r.sd === 'Lt/Rt' && !r.st ? 'Median' : (recSide(r) || '').replace(/(\d+)\.\d+'/g, "$1'"); const a = Math.round(Math.abs(r.bo)), b = r.eo ? Math.round(Math.abs(r.eo)) : a, sd = o => o < 0 ? 'Lt' : 'Rt'; return !r.eo || (a === b && sd(r.bo) === sd(r.eo)) ? `${a}' ${sd(r.bo)}` : sd(r.bo) === sd(r.eo) ? `${a}' to ${b}' ${sd(r.bo)}` : `${a}' ${sd(r.bo)} to ${b}' ${sd(r.eo)}`; };      // the offset to the foot: a row is read at a glance
 const nearSub = r => [pinSta(r), nearOff(r), recQ(r)].filter(Boolean).join(' · ');      // under a row's name: the plan begin and end, the side or offset, and "scaled" where the limit is not printed
 function planLim(r, k) {      // that end's plan station, as the camera's Begin or End starts out; null for an end the plans do not give (the inspector types it or takes it from where he stands)
   if (r && r.st) { const m = r.st.length === 1 && r.st[0].match(/^(?:Beg )?(≈ )?"(\w+)" (≈ )?(\d+\+\d\d(?:\.\d+)?)(?:, (?:≈ )?[\d.]+' (?:Lt|Rt))? to (≈ )?(\d+\+\d\d(?:\.\d+)?)/), ap = m && (m[1] || (k === 'b' ? m[3] : m[5])); return m ? {t: `"${m[2]}" ${k === 'b' ? m[4] : m[6]}`, ...(ap ? {ap: 1} : {plan: 1}), auto: 1} : null; }      // a work location: its two stations as the register writes them
