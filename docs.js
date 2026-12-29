@@ -100,15 +100,20 @@ const VDOC = (() => {
   // the right side of a group's line: the count the readiness list states for it (2,353 sheets, 589 plans, 352 items) or the name of the Special Provisions; nothing where the data states neither
   const tag = g => { const p = PJ(), r = p && p.rows.find(x => x.k === g.k), m = r && /^([\d,]+) (sheets|plans|items)\b/.exec(r.l || ''); if (m) return `${m[1]} ${m[2]}`; const t = sub(g); return g.k === 'sp' && t !== g.s ? t : ''; };
   const right = g => { const mine = shown(g.k), up = mine.find(m => UP[m.id] != null); return up ? `Uploading ${UP[up.id]}%` : tag(g); };
-  const TOP = ['plans', 'sp', 'bid', 'rfi'], STD = ['stdplans', 'stdspecs'], grp = ks => `<div class="acts">${ks.map(k => line(`data-dg="${k}"`, GK[k].n, right(GK[k]))).join('')}</div>`;
+  // RFI documents at a glance (12/29/26): on the RFIs and CCOs line, what still waits ("1 not applied", "Updating"); above the groups, one line per document whose update has ended and was not looked at yet
+  const rdDocs = () => L.filter(m => m.g === 'rfi' && m.rd && !m.gone), rdWait = () => { const o = rdDocs().map(rdOf), p = o.filter(x => x.st === 'part').length; return p ? `${p} not applied` : o.some(x => x.st === 'upd') ? 'Updating' : ''; };
+  const rdEnd = m => { const o = rdOf(m), v = [...Object.values(o.dg).map(x => x[0]), ...Object.values(o.ans)], n = s => v.filter(x => x === s).length; return [n('in') ? `${plural(n('in'), 'diagram')} updated` : '', n('part') || m.rd.miss ? `${n('part') || 1} not applied` : '', !n('in') && !n('part') && !m.rd.miss ? 'No change' : ''].filter(Boolean).join(' · '); };
+  const rdNews = () => { const l = rdDocs().filter(m => !m.rd.seen && (m.rd.rq || m.rd.ans.length) && !['upd', 'read', 'sup'].includes(rdOf(m).st)); return l.length ? `<div class="acts rdnw">${l.map(m => line(`data-rdn="${m.id}"`, m.rd.lab, '', rdEnd(m))).join('')}</div>` : ''; };
+  const rdW = g => g.k === 'rfi' ? rdWait() : '';
+  const TOP = ['plans', 'sp', 'bid', 'rfi'], STD = ['stdplans', 'stdspecs'], grp = ks => `<div class="acts">${ks.map(k => line(`data-dg="${k}"`, GK[k].n, right(GK[k]), rdW(GK[k]))).join('')}</div>`;
   async function draw() {
     await load(); const t = $('t-docs'); if (!t) return; t.classList.toggle('q', !!$('shq').value.trim()); const p = PJ();
     if ($('tabbar') && $('tabbar').offsetHeight) document.documentElement.style.setProperty('--dvtab', $('tabbar').offsetHeight + 'px');      // where the Import bar stops: the top of the tab bar
-    $('dglist').innerHTML = lbl('Project') + grp(TOP) + lbl(p && p.standards_name ? p.standards_name + ' standards' : 'Standards') + grp(STD) + progRows();
+    rdSettle(); $('dglist').innerHTML = rdNews() + lbl('Project') + grp(TOP) + lbl(p && p.standards_name ? p.standards_name + ' standards' : 'Standards') + grp(STD) + progRows();
     pump(); remote();
   }
   function again() { if (document.body.dataset.tab === 'docs' && $('page').hidden) draw0(); if (CUR && !$('page').hidden && $('dgrows')) rows(); }
-  let dq = 0; const draw0 = () => { cancelAnimationFrame(dq); dq = requestAnimationFrame(() => { const t = $('dglist'); if (!t) return; for (const g of G) { const b = t.querySelector(`[data-dg="${g.k}"] .r`); if (b) b.textContent = right(g); } }); };
+  let dq = 0; const draw0 = () => { cancelAnimationFrame(dq); dq = requestAnimationFrame(() => { const t = $('dglist'); if (!t) return; for (const g of G) { const b = t.querySelector(`[data-dg="${g.k}"] .r`), r = right(g), w = rdW(g); if (b) b.innerHTML = esc(r) + (r && w ? ' · ' : '') + (w ? `<b>${esc(w)}</b>` : ''); } }); };
 
   // ---- a section, alone on the screen (12/26/26): a search box, then its own documents. SEGS: the rows shown with nothing typed, in one or more cards (a card may have a
   // heading); ALL: every document of the section, which a typed search looks through (so "L-21" typed on Project plans finds the sheet, not only its plan section);
@@ -131,7 +136,7 @@ const VDOC = (() => {
     const cur = CUR; let msg = '';
     if (VF.on()) try {
       if (k === 'rfi' || k === 'bid') {
-        const files = k === 'rfi' ? (await list('rfi/')).map(stored) : (await list('specs/')).filter(o => /quantity|bid/i.test(o.key)).map(stored); FILED = new Set(files.map(r => r.w));
+        const files = k === 'rfi' ? (await list('rfi/')).map(o => { const r = stored(o), m = L.find(x => x.key === o.key && x.rd && !x.gone); return m ? {...r, f: rdSay(m), open: () => rdPage(m.id)} : r; }) : (await list('specs/')).filter(o => /quantity|bid/i.test(o.key)).map(stored); FILED = new Set(files.map(r => r.w)); if (k === 'rfi') { RDFAT = 0; rdFolder().then(() => rdSettle()).catch(() => {}); }
         SEGS = [{pin: k === 'rfi' ? [{w: 'RFI log', r: 'Answers to fill out', open: () => rfiLog()}] : bidPin(), rows: files, dated: 1}];
       } else { const S = await VF.sheets();
         if (k === 'plans') { const by = new Map(); for (const d of S.plans) { const n = d.grp || 'Other sheets'; by.has(n) || by.set(n, []); by.get(n).push(d); }
@@ -223,7 +228,8 @@ const VDOC = (() => {
   async function scanAll() {      // what this phone holds, then what another phone stored; one document at a time
     if (scanning || !VF.on()) return; scanning = true;
     try { await load(); for (const m of L.filter(x => isPlanPdf(x) && !MAPS[x.id])) { const b = await blobOf(m.id); if (b) await scan(m, b); }
-      for (const m of L.filter(x => x.g === 'rfi' && isPlanPdf(x) && MAPS[x.id] && !x.rd)) { const b = await blobOf(m.id); if (b) { SC[m.id] = 'Applying'; again(); await rdApply(m, b, MAPS[m.id].f || '').catch(() => {}); delete SC[m.id]; again(); } }      // read before, not applied yet (the app was closed meanwhile)
+      for (const m of L.filter(x => x.g === 'rfi' && !x.gone && !x.rd && (x.pic || (isPlanPdf(x) && MAPS[x.id])))) { const b = await blobOf(m.id); if (b) { SC[m.id] = 'Applying'; again(); await rdApply(m, b, (MAPS[m.id] || {}).f || '').catch(() => {}); delete SC[m.id]; again(); } }
+      await rdFolder().catch(() => {}); rdSettle();      // read before, not applied yet (the app was closed meanwhile)
       for (const m of REM.filter(x => isPlanPdf(x) && !MAPS[x.id] && !L.some(y => y.id === x.id) && x.size <= 40 * 1048576)) { try { await scan(m, await (await api('/docs/' + enc(m.key))).blob()); } catch (e) { break; } }
     } finally { scanning = false; }
   }
@@ -248,7 +254,8 @@ const VDOC = (() => {
   // m.rd = {lab, q, a, sh: [[code, sheet no, page, marks]], dg: [[key, title, why]], more, ans: [[question key, title, items]], rq, miss, at}; a short copy goes
   // to the shared record (item _rfi, field rfi:doc<id>, s = 'doc'), which tools/rfi/doc.py lists for chats and the builder. Remove puts everything back (rdUndo). ----
   const RDRQ = 'RFI document', RDW = {read: 'Reading', upd: 'Updating', in: 'In the diagrams', part: 'Not applied yet', none: 'No change', sup: 'In the plan sheets'};
-  const RDMISS = {pic: 'This file is not a PDF, so the app cannot read it. A PDF with text is read by itself.', text: 'No sheet of the plan set and no answer could be read in this PDF. A scanned page has no text.'};
+  const RDMISS = {pic: 'This file is not a PDF or a picture, so it cannot be read. Import the PDF or a photo of it.', text: 'No sheet of the plan set and no answer could be read in this document.'};
+  const RDMAX = 40, RDCUT = Date.UTC(2026, 11, 29, 8);      // pages sent to the builder at most; a file in the RFI folder counts as an import from 12/29/26 on (the day the user asked for it)
   const rdNum = s => String(s || '').replace(/^0+(?=\d)/, ''), rdKey = l => { const m = /^(RFI|CCO) (\w+)$/.exec(l || ''); return m ? m[1] + ' ' + rdNum(m[2]) : ''; };
   function rdMarkOf(str) {      // "RFI 405" or "CCO 18" printed alone: the label a revision is marked with on a sheet
     const m = /^\s*(RFI|CCO)\s*(?:No\.?|#)?\s*(\d{1,5}[A-Z]?)\s*$/i.exec(String(str || '')); return m ? `${m[1].toUpperCase()} ${m[2].toUpperCase()}` : '';
@@ -294,28 +301,36 @@ const VDOC = (() => {
       for (const Q of mine.length ? mine : one.length === 1 ? one : []) ans.push({k: Q.k, keys: Q.keys.slice(), set: !!c.read(Q, r.a)}); }      // two questions the answer could settle: neither is answered; the builder reads the document
     return {dg, ans, cites: ct};
   }
-  async function rdShots(blob, pages) {      // JPEG pictures of pages, the long side about 3000 px so a plan sheet stays readable, each under the service's 4 MB
+  const rdJpeg = async (draw, w0, h0, up) => { for (const [side, ql] of [[3000, 0.8], [2400, 0.72], [1800, 0.65]]) { const k = up ? side / Math.max(w0, h0) : Math.min(1, side / Math.max(w0, h0)), cv = document.createElement('canvas'); cv.width = Math.round(w0 * k); cv.height = Math.round(h0 * k); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); await draw(g, cv); const b = await new Promise(res => cv.toBlob(res, 'image/jpeg', ql)); cv.width = cv.height = 0; if (b && b.size < 3.8 * 1048576) return b; } return null; };      // a JPEG the service takes (under 4 MB): the long side about 3000 px, smaller only if it must
+  async function rdPicture(blob) {      // an imported photo or scan as one such JPEG
+    const im = await createImageBitmap(blob); try { return await rdJpeg(async (g, cv) => g.drawImage(im, 0, 0, cv.width, cv.height), im.width, im.height); } finally { if (im.close) im.close(); }
+  }
+  async function rdShots(blob, pages, each) {      // pictures of a PDF's pages, a plan sheet stays readable; each(page, picture) is called as every page is ready, so none is held longer than needed. Without each: [{p, b}]
     const P = await VF.pdfjs(), doc = await P.getDocument({data: await blob.arrayBuffer(), standardFontDataUrl: new URL('pdfjs/standard_fonts/', location.href).href, wasmUrl: new URL('pdfjs/wasm/', location.href).href, isEvalSupported: false}).promise, out = [];
-    for (const p of pages) { try { const pg = await doc.getPage(p), v0 = pg.getViewport({scale: 1}); let b = null;
-      for (const [side, ql] of [[3000, 0.8], [2400, 0.72], [1800, 0.65]]) { const v = pg.getViewport({scale: side / Math.max(v0.width, v0.height)}), cv = document.createElement('canvas'); cv.width = Math.round(v.width); cv.height = Math.round(v.height); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
-        await pg.render({canvasContext: g, canvas: cv, viewport: v}).promise; b = await new Promise(res => cv.toBlob(res, 'image/jpeg', ql)); cv.width = cv.height = 0; if (b && b.size < 3.8 * 1048576) break; b = null; }
-      pg.cleanup(); if (b) out.push({p, b}); } catch (e) {} }
+    for (const p of pages) { try { const pg = await doc.getPage(p), v0 = pg.getViewport({scale: 1}), b = await rdJpeg(async (g, cv) => { await pg.render({canvasContext: g, canvas: cv, viewport: pg.getViewport({scale: cv.width / v0.width})}).promise; }, v0.width, v0.height, true); pg.cleanup(); if (b) { if (each) await each(p, b); else out.push({p, b}); } } catch (e) {} }
     pdfEnd(doc); return out;
   }
-  async function rdAsk(m, rd, blob, mp) {      // ONE request for all the diagrams. Up to 8 pictures go with it: the form first, then the marked sheets the diagrams cite, the other marked sheets, the cited sheets with no mark
-    const cited = new Set(rd.dg.flatMap(d => d[2].split(', '))), ord = [...rd.sh.filter(s => s[3] && cited.has(s[0])), ...rd.sh.filter(s => s[3] && !cited.has(s[0])), ...rd.sh.filter(s => !s[3] && cited.has(s[0]))].map(s => s[2]), form = [];
-    for (let p = 1; p <= mp.n && form.length < 2; p++) if (!mp.s.some(x => x[1] === p)) form.push(p);
-    const shots = await rdShots(blob, [...new Set([...form, ...ord])].slice(0, 8)).catch(() => []), left = mp.n - shots.length;
-    const what = p => { const s = rd.sh.find(x => x[2] === p); return s ? s[0] + (s[3] ? ` (${plural(s[3], 'place')} marked ${rd.lab})` : '') : 'the form'; };
-    const head = `${RDRQ} [rfi:${m.id}] "${rd.lab}" was imported (file "${m.name.slice(0, 80)}"). It supersedes the plans and specifications where they differ. Diagrams <${rd.dg.slice(0, 40).map(d => d[0]).join(' ')}>${rd.dg.length > 40 || rd.more ? ' and every other diagram that cites ' + [...cited].slice(0, 8).join(', ') : ''}. Photos, in order: ${shots.map((x, i) => `${i + 1} = p. ${x.p}, ${what(x.p)}`).join('; ') || 'none could be made'}.${left > 0 ? ` ${plural(left, 'more page')} on the inspector's phone only.` : ''} Never ask: end with tools/rfi/doc.py close (CLOUD_BUILDER.md, An RFI document was imported).`;
-    return VF.newBuild(`${RDRQ}: ${rd.lab}`.slice(0, 120), '', (head + (rd.a ? ` Answer: ${rd.a}` : '')).slice(0, 1960), shots.map(x => x.b));
+  async function rdAsk(m, rd, blob, mp) {      // ONE request for all the diagrams, and EVERY page of the document for the builder (up to RDMAX): the form first, then the marked sheets the diagrams cite, the other marked sheets, the cited sheets with no mark, the rest in order.
+    // The request itself can name 8 pictures (the service keeps 8); all of them are named in the shared record (rfi:docp<id>, pg = [[page, picture id]]), where tools/rfi/doc.py pages finds them. So the page limit is gone without a change to the service (12/29/26).
+    const cited = new Set(rd.dg.flatMap(d => d[2].split(', '))), ord = [...rd.sh.filter(s => s[3] && cited.has(s[0])), ...rd.sh.filter(s => s[3] && !cited.has(s[0])), ...rd.sh.filter(s => !s[3] && cited.has(s[0]))].map(s => s[2]), form = [], all = [];
+    for (let p = 1; p <= mp.n; p++) { all.push(p); if (form.length < 2 && !mp.s.some(x => x[1] === p)) form.push(p); }
+    const pages = [...new Set([...form, ...ord, ...all])].slice(0, RDMAX), pg = [];
+    if (m.pic) { const b = await rdPicture(blob).catch(() => null), id = b ? (await VF.keepShots([b]))[0] : ''; if (id) pg.push([1, id]); }
+    else await rdShots(blob, pages, async (p, b) => { SC[m.id] = `Sending page ${pg.length + 1} of ${pages.length}`; again(); const id = (await VF.keepShots([b]))[0]; if (id) pg.push([p, id]); }).catch(() => {});
+    if (rd.scan && !pg.length) return '';      // a scan no picture could be made of: nothing for the builder to read
+    if (pg.length && VF.rfiPut) VF.rfiPut('docp' + m.id, {s: 'pages', title: rd.lab, pg});
+    const what = p => { const s = rd.sh.find(x => x[2] === p); return s ? s[0] + (s[3] ? ` (${plural(s[3], 'place')} marked ${rd.lab})` : '') : rd.scan ? 'a scanned page' : 'the form'; }, n = m.pic ? 1 : mp.n, left = n - pg.length;
+    const head = `${RDRQ} [rfi:${m.id}] "${rd.lab}" was imported (file "${m.name.slice(0, 80)}"). It supersedes the plans and specifications where they differ. ` + (rd.scan ? 'NOT READ on the phone (a scan or a picture, no text): read the pictures, find the sheets it holds and the diagrams it changes yourself, and report the sheets with close --sheets. ' : '') +
+      `Diagrams <${rd.dg.slice(0, 40).map(d => d[0]).join(' ')}>${rd.dg.length > 40 || rd.more ? ' and every other diagram that cites ' + [...cited].slice(0, 8).join(', ') : ''}. Photos, in order: ${pg.slice(0, 8).map((x, i) => `${i + 1} = p. ${x[0]}, ${what(x[0])}`).join('; ') || 'none could be made'}.` +
+      `${pg.length > 8 ? ` All ${pg.length} pages: tools/rfi/doc.py pages.` : ''}${left > 0 ? ` ${plural(left, 'more page')} on the inspector's phone only.` : ''} Never ask: end with tools/rfi/doc.py close (CLOUD_BUILDER.md, An RFI document was imported).`;
+    return VF.newBuild(`${RDRQ}: ${rd.lab}`.slice(0, 120), '', (head + (rd.a ? ` Answer: ${rd.a}` : '')).slice(0, 1960), pg.map(x => x[1]));
   }
   function rdPut(m, gone) {      // the short copy in the shared record: other devices, chats and the builder see what the document superseded (tools/rfi/doc.py)
     const rd = m.rd; if (!rd || !VF.rfiPut) return;
     VF.rfiPut('doc' + m.id, gone ? {s: 'gone', title: rd.lab} : {s: 'doc', title: rd.lab, name: m.name.slice(0, 120), d: mdy(new Date(m.at)), q: (rd.q || '').slice(0, 300), a: (rd.a || '').slice(0, 1200), sh: rd.sh.slice(0, 40).map(s => [s[0], s[3]]), dg: rd.dg.slice(0, 40).map(d => d[0]), ans: rd.ans.map(x => x[0]), rq: rd.rq || '', miss: rd.miss || ''});
   }
   async function rdApply(m, blob, form) {      // steps 3 and 4, once, on the phone that imported the document
-    const mp = MAPS[m.id] || {s: [], n: 0}, S = await VF.sheets(), lab = mp.rfi || rdLabel(m.name, form, []), r = {...rdRead(form), lab};
+    const mp = MAPS[m.id] || {s: [], n: m.pic ? 1 : 0}, S = await VF.sheets(), lab = mp.rfi || rdLabel(m.name, form, []), r = {...rdRead(form), lab};
     const sh = mp.s.map(([no, p]) => { const d = S.plans.find(x => String(x.no) === no) || {}; return [d.code || 'Sheet ' + no, no, p, ((mp.k || {})[p] || []).length]; });
     const items = typeof ITEMS !== 'undefined' ? ITEMS : [], qs = typeof rfiQs === 'function' ? rfiQs() : [], plainNo = t => t.replace(/\bNos?\.\s*(?=\d)/g, '');      // "MVP No. 2" is a name: its "No" is not the word that makes an answer unclear (rfiRead)
     const P = rdPlan({...r, sheets: sh.map(x => x[0])}, {items, qs, read: (Q, t) => typeof rfiRead === 'function' ? rfiRead(Q, plainNo(t)) : null});
@@ -323,9 +338,19 @@ const VDOC = (() => {
     for (const x of P.ans) { const Q = qs.find(q => q.k === x.k); if (!Q) continue; try { rfiSave(Q, `${plainNo(r.a).slice(0, 1300)} (${lab})`); rd.ans.push([x.k, Q.t, x.keys.length]); } catch (e) {} }
     const done = new Set(rd.ans.length ? P.ans.flatMap(x => x.keys) : []), todo = P.dg.filter(d => !done.has(d.key));      // a diagram whose question was just answered is made again by that answer's own request
     rd.dg = todo.slice(0, 60).map(d => [d.key, d.title, d.why.join(', ')]); rd.more = Math.max(0, todo.length - 60);
-    if (!sh.length && !r.a) rd.miss = 'text';
-    if (todo.length) rd.rq = await rdAsk(m, rd, blob, mp).catch(() => '') || '';
+    if (!sh.length && !r.a) rd.scan = 1;      // nothing to read on the phone (a scan): the builder reads the pictures and reports the sheets and the diagrams (rdSettle)
+    if (todo.length || rd.scan) rd.rq = await rdAsk(m, rd, blob, mp).catch(() => '') || '';
+    if (rd.scan && !rd.rq) { delete rd.scan; rd.miss = 'text'; }
     m.rd = rd; m.asked = Date.now(); await keep(); rdPut(m);
+  }
+  const rdHash = t => { let h1 = 5381, h2 = 52711; for (const c of t) { const n = c.codePointAt(0); h1 = ((h1 * 33) ^ n) >>> 0; h2 = ((h2 * 31) + n) >>> 0; } return ('f' + h1.toString(36) + h2.toString(36)).slice(0, 12).padEnd(12, '0'); };
+  let RDFAT = 0;
+  async function rdFolder() {      // user, 12/29/26, on the proposal ("RFIs filed in your OneDrive RFI folder count as imports"): "Proceed with this design implementation". A PDF the Mac's sync stored under rfi/ on or after RDCUT is read and applied once, like an import: the first device that sees it applies it, the others take what it wrote in the shared record. Earlier files (already in the plans) are left alone.
+    if (!VF.on() || navigator.onLine === false || Date.now() - RDFAT < 600000) return; RDFAT = Date.now(); let l; try { l = await list('rfi/'); } catch (e) { RDFAT = 0; return; }
+    for (const o of l) { const name = o.key.split('/').pop(), at = Date.parse(o.uploaded) || 0; if (ext(name) !== 'pdf' || at < RDCUT || o.size > 40 * 1048576 || L.some(m => m.key === o.key)) continue;
+      const id = rdHash(o.key), v = VF.rfis ? VF.rfis()['doc' + id] : null, m = {id, name, size: o.size, type: 'application/pdf', g: 'rfi', at, st: 'stored', key: o.key, src: 'folder'};
+      if (v && v.s === 'doc') m.rd = {lab: v.title || rdLabel(name, '', []), q: v.q || '', a: v.a || '', sh: (v.sh || []).map(x => [x[0], '', 0, x[1] || 0]), dg: (v.dg || []).map(k => [k, ((typeof ITEMS !== 'undefined' ? ITEMS : []).find(i => i.key === k) || {}).title || k, '']), more: 0, ans: (v.ans || []).map(k => [k, 'RFI question', 0]), rq: v.rq || '', at, seen: 1};      // applied by another device
+      try { const b = await (await api('/docs/' + enc(o.key))).blob(); await tx('f', 'readwrite', st => st.put(b, id)); L.unshift(m); await keep(); if (!MAPS[id]) await scan(m, b); } catch (e) { RDFAT = 0; break; } }
   }
   const rdRq = rd => rd && rd.rq && VF.on() && VF.allRqs ? VF.allRqs().find(x => x.id === rd.rq) : null;
   function rdClose(msg) {      // the builder's last words, as tools/rfi/doc.py close writes them: "Changed [k k]: … No change [k]. Not applied [k]: why." gives {key: ['in' | 'none' | 'part', words]}
@@ -333,9 +358,20 @@ const VDOC = (() => {
     while ((x = re.exec(String(msg || '')))) { const st = /^c/i.test(x[1]) ? 'in' : /^no c/i.test(x[1]) ? 'none' : 'part', w = x[3].replace(/^[\s.:]+/, '').trim().replace(/\s+/g, ' '); for (const k of x[2].split(/\s+/).filter(Boolean)) out[k] = [st, w ? w[0].toUpperCase() + w.slice(1) : '']; }
     return out;
   }
+  const rdSheets = msg => { const x = /Sheets\s*\[([^\]]*)\]/i.exec(String(msg || '')); return x ? x[1].split(/\s+/).map(t => /^(\d+)=(.+)$/.exec(t)).filter(Boolean).map(t => [+t[1], t[2]]) : []; };      // "Sheets [1=D-9 2=DD-16]": page = sheet code, from tools/rfi/doc.py close --sheets
+  function rdSettle() {      // when the builder has ended a scan's request: the sheets it found take the plan sheets' place, and the diagrams it names are listed. Once per document.
+    let any = false;
+    for (const m of L) { const rd = m.rd; if (!rd || !rd.scan || rd.set || m.gone) continue; const rq = rdRq(rd); if (!rq || rq.status !== 'ready') continue; rd.set = 1; any = true;
+      const C = rdClose(rq.msg), items = typeof ITEMS !== 'undefined' ? ITEMS : []; rd.dg = Object.keys(C).map(k => [k, (items.find(i => i.key === k) || {}).title || k, 'read by the builder']);
+      const sh = rdSheets(rq.msg); if (sh.length && !m.pic) VF.sheets().then(S => { const out = []; for (const [p, code] of sh) { const d = (S.by['plan' + code.toUpperCase()] || [])[0]; if (d) out.push([String(d.no), p, d.code]); }
+        if (out.length) { MAPS[m.id] = {s: out.map(x => [x[0], x[1]]), n: (MAPS[m.id] || {}).n || out.length, rfi: rd.lab, k: {}}; rd.sh = out.map(x => [x[2], x[0], x[1], 0]); keepMaps(); keep(); rdPut(m); again(); } }).catch(() => {});
+      rdPut(m); }
+    if (any) keep(); return any;
+  }
   function rdOf(m) {      // where the document stands: {st, dg: {key: [upd | in | none | part, words]}, ans: {question key: upd | in | part}}
     const rd = m.rd; if (!rd) return {st: 'read', dg: {}, ans: {}};
     const rq = rdRq(rd), C = rq && rq.status === 'ready' ? rdClose(rq.msg) : {}, any = Object.keys(C).length > 0, dg = {}, ans = {};
+    if (rd.scan && !rd.set) return {st: !rq && Date.now() - rd.at > 6 * 3600000 ? 'part' : rq && (rq.status === 'cancelled' || rq.status === 'needs info') ? 'part' : 'upd', dg, ans, scan: 1};      // a scan: the builder is reading it
     for (const [k] of rd.dg) dg[k] = !rd.rq ? ['part', 'The request has not left this phone yet.'] : !rq ? (Date.now() - rd.at < 6 * 3600000 ? ['upd', ''] : ['part', 'The update is no longer listed.']) : rq.status === 'cancelled' ? ['part', 'The update was stopped.'] : rq.status === 'needs info' ? ['part', rq.msg || '']
       : rq.status !== 'ready' ? ['upd', rq.msg || ''] : C[k] || ['part', any ? 'The builder did not report on this diagram.' : rq.msg || 'The builder ended without a result.'];
     const Q = typeof rfiQs === 'function' ? rfiQs() : []; for (const [k] of rd.ans) { const q = Q.find(x => x.k === k), w = q && typeof rfiWhere === 'function' ? rfiWhere(q).st : 'none'; ans[k] = w === 'upd' ? 'upd' : w === 'stop' || w === 'wait' ? 'part' : 'in'; }
@@ -343,24 +379,29 @@ const VDOC = (() => {
     return {st: rd.miss ? 'part' : has('upd') ? 'upd' : has('part') ? 'part' : has('in') ? 'in' : rd.sh.length ? 'sup' : 'none', dg, ans};
   }
   const rdSay = m => { const o = rdOf(m), n = ((m.rd || {}).sh || []).length; return [n ? `Supersedes ${plural(n, 'sheet')}` : '', o.st === 'sup' ? '' : RDW[o.st]].filter(Boolean).join(' · '); };
-  const rdWhy = (m, o) => o.st === 'upd' ? 'The diagrams are being made again. Nothing to do.' : o.st === 'in' ? 'Read, applied and rebuilt. Nothing to do.' : o.st === 'sup' ? 'These sheets now open as this document\'s pages. No built diagram cites them.' : o.st === 'none' ? 'Nothing in the app changes.'
+  const rdWhy = (m, o) => o.scan && o.st === 'upd' ? 'This is a scan, so the builder is reading it. Nothing to do.' : o.st === 'upd' ? 'The diagrams are being made again. Nothing to do.' : o.st === 'in' ? 'Read, applied and rebuilt. Nothing to do.' : o.st === 'sup' ? 'These sheets now open as this document\'s pages. No built diagram cites them.' : o.st === 'none' ? 'Nothing in the app changes.'
     : RDMISS[m.rd.miss] || 'Part of this document is not in the diagrams yet. Those diagrams stay on the plan values. Nothing was guessed.';
   const rdBusy = () => (typeof VF !== 'undefined' && VF.on && VF.on() ? VF.openRqs() : []).filter(x => String(x.item || '').startsWith(RDRQ)).flatMap(x => ((/Diagrams <([^>]*)>/.exec(x.note || '') || [])[1] || '').split(' ').filter(Boolean));      // the diagrams an open RFI document update is making again (index.html rfiUpd: their rows say Updating)
+  function rdChanged(key) {      // {lab, d, rows: [{re, was, lab}]} when an imported RFI document changed this diagram, else null. The line comes from this phone's own documents (the builder's "Changed") or the project's list; the rows' earlier values from the project's list (projects/<id>/facts/rfi_docs.json changes, today.json proj.rfd)
+    const p = PJ(), C = ((p && p.rfd && p.rfd.changes) || {})[key] || [], mine = rdDocs().filter(m => (rdOf(m).dg[key] || [])[0] === 'in').sort((a, b) => b.at - a.at)[0];
+    if (!mine && !C.length) return null; const rows = []; for (const c of C) { try { rows.push({re: new RegExp(c.row, 'i'), was: c.was, lab: c.lab}); } catch (e) {} }
+    return {lab: mine ? mine.rd.lab : C[C.length - 1].lab, d: mine ? mdy(new Date(mine.at)) : C[C.length - 1].d || '', rows};
+  }
   function rdPage(id) {      // one page per RFI document: where it stands, what it said, what it superseded, which diagrams
     const m = L.find(x => x.id === id); if (!m || !m.rd) return openIm(id); const rd = m.rd, o = rdOf(m), c = CUR, W = {upd: 'Updating', in: 'In the diagram', part: 'Not applied yet', none: 'No change'}, hot = s => s === 'upd' || s === 'part';
-    const st = (s, w) => hot(s) ? ['', w] : [w, ''];
+    const st = (s, w) => hot(s) ? ['', w] : [w, '']; if (o.st !== 'upd' && !rd.seen) { rd.seen = 1; keep(); }
     let h = `<p class="rdst${hot(o.st) ? ' hot' : ''}" role="status">${esc(RDW[o.st])}</p><p class="hint">${esc(rdWhy(m, o))}</p>`;
     if (rd.a) h += lbl('Answer') + `<div class="cardx"><span style="font-size:15px;line-height:1.45">${esc(rd.a)}</span></div>`;
     if (rd.ans.length) h += lbl('Questions answered') + `<div class="acts">${rd.ans.map(x => line(`data-rdq="${esc(x[0])}"`, x[1], ...st(o.ans[x[0]], W[o.ans[x[0]]] || ''))).join('')}</div>`;
     if (rd.dg.length) h += lbl(`Diagrams · ${rd.dg.length + (rd.more || 0)}`) + `<div class="acts">${rd.dg.map(d => { const s = o.dg[d[0]] || ['upd', '']; return line(`data-rddg="${esc(d[0])}"`, d[1], ...st(s[0], W[s[0]]), `<span class="f">${esc(s[1] || 'Cites ' + d[2])}</span>`); }).join('')}</div>` + (rd.more ? `<p class="hint">${rd.more} more cite the same sheets.</p>` : '');
-    if (rd.sh.length) h += lbl(`Supersedes · ${plural(rd.sh.length, 'sheet')}`) + `<div class="acts">${rd.sh.map(s => line(`data-rdsh="${esc(s[1])}"`, s[0], s[3] ? `${plural(s[3], 'change')} marked` : 'Whole sheet')).join('')}</div>`;
+    if (rd.sh.length) h += lbl(`Supersedes · ${plural(rd.sh.length, 'sheet')}`) + `<div class="acts">${rd.sh.map(s => line(`data-rdsh="${esc(s[0])}"`, s[0], s[3] ? `${plural(s[3], 'change')} marked` : 'Whole sheet')).join('')}</div>`;
     h += `<div class="acts" style="margin-top:16px">${line('data-rdopen="1"', 'Open the document', sz(m.size))}</div>`;
-    VF.page(rd.lab, h, c ? () => setTimeout(() => group(c.k, c.sub), 0) : null); $('pbody').oninput = null;
+    VF.page(rd.lab, h, c ? () => setTimeout(() => group(c.k, c.sub), 0) : () => { if (document.body.dataset.tab === 'docs') draw(); }); $('pbody').oninput = null;
     $('pbody').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.rdopen) return openIm(id);
       if (d.rddg) { if (!(typeof ITEMS !== 'undefined' ? ITEMS : []).some(i => i.key === d.rddg)) return; VF.closePage && VF.closePage(); return openItem(d.rddg); }
       if (d.rdq && typeof rfiAnswer === 'function') return rfiAnswer(d.rdq, () => setTimeout(() => rdPage(id), 0));
-      if (d.rdsh) { try { const S = await VF.sheets(), s = S.plans.find(x => String(x.no) === d.rdsh); if (s) VF.openDoc(s); } catch (x) {} } };
+      if (d.rdsh) { try { const S = await VF.sheets(), s = (S.by['plan' + d.rdsh.toUpperCase()] || [])[0] || S.plans.find(x => 'Sheet ' + x.no === d.rdsh); if (s) VF.openDoc({...s, rfz: 1}); } catch (x) {} } };      // opens on the first marked change (field.js)
   }
   function rdUndo(m) {      // Remove: the plan values are back. The answers it gave are taken back (their diagrams follow, as for any answer taken back), an update still open is withdrawn, and the diagrams it changed are asked for again
     const rd = m.rd, o = rdOf(m), Q = typeof rfiQs === 'function' ? rfiQs() : [];
@@ -952,7 +993,7 @@ const VDOC = (() => {
   async function imGo() {
     if (!PICK.length) return; await load(); const done = [], g = SEC; $('imgo').disabled = true;
     try { for (const p of PICK) { const id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
-      await tx('f', 'readwrite', s => s.put(p.f, id)); const m = {id, name: p.name, size: p.f.size, type: p.f.type || '', g, at: Date.now(), st: 'phone'}; const c = cites(p.name, await words(p.f), g); if (c.sheets.length || c.std.length || c.sections.length) m.cites = c; if (g === 'rfi' && ext(p.name) !== 'pdf') m.rd = {lab: rdLabel(p.name, '', []), sh: [], dg: [], ans: [], miss: 'pic', at: Date.now()}; L.unshift(m); done.push(m); } }
+      await tx('f', 'readwrite', s => s.put(p.f, id)); const m = {id, name: p.name, size: p.f.size, type: p.f.type || '', g, at: Date.now(), st: 'phone'}; const c = cites(p.name, await words(p.f), g); if (c.sheets.length || c.std.length || c.sections.length) m.cites = c; if (g === 'rfi' && ext(p.name) !== 'pdf') { if (/^(jpe?g|png|webp|heic|heif)$/.test(ext(p.name)) || /^image\//.test(p.f.type || '')) m.pic = 1; else m.rd = {lab: rdLabel(p.name, '', []), sh: [], dg: [], ans: [], miss: 'pic', at: Date.now()}; } L.unshift(m); done.push(m); } }
     catch (e) { $('imerr').textContent = done.length ? `${done.length} of ${PICK.length} imported. This phone has no room for the rest.` : 'This phone has no room for this document.'; }
     $('imgo').disabled = false; await keep(); if (!done.length) return; if (done.length < PICK.length) { PICK = PICK.slice(done.length); imDraw(); } else imClose();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -966,15 +1007,15 @@ const VDOC = (() => {
     $('imfile').addEventListener('change', e => { imAdd(e.target.files, false); }); $('imscan').addEventListener('change', e => { imAdd(e.target.files, true); });
     $('imlist').addEventListener('click', e => { const b = e.target.closest('[data-imx]'); if (b) { PICK.splice(+b.dataset.imx, 1); imDraw(); } });
     $('imsec').addEventListener('click', e => { const b = e.target.closest('[data-imsec]'); if (!b || !GK[b.dataset.imsec]) return; SEC = b.dataset.imsec; imDraw(); const n = $('imsec').querySelector('[aria-pressed="true"]'); if (n) n.focus({preventScroll: true}); });
-    $('dglist').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-dz]')) return dzPage(); if (e.target.closest('[data-afp]')) affPage(); });
+    $('dglist').addEventListener('click', e => { const n = e.target.closest('[data-rdn]'); if (n) { CUR = null; return rdPage(n.dataset.rdn); } const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-dz]')) return dzPage(); if (e.target.closest('[data-afp]')) affPage(); });
     $('shq').addEventListener('input', () => { $('t-docs').classList.toggle('q', !!$('shq').value.trim()); });      // the search itself is field.js's sheet search (VF.wire): typing shows its results in place of the groups
     $('gear').addEventListener('click', () => { $('setsheet').hidden = false; }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
     $('setsheet').addEventListener('click', e => { if (e.target === $('setsheet')) $('setsheet').hidden = true; });
     addEventListener('online', () => { pump(); scanAll(); });
-    setInterval(() => { if (!document.hidden && L.some(m => (m.st === 'phone' && !m.big) || m.gone)) pump(); }, 60000);
+    setInterval(() => { if (!document.hidden && L.some(m => (m.st === 'phone' && !m.big) || m.gone)) pump(); if (!document.hidden && rdSettle()) again(); }, 60000);
     if (document.body.dataset.tab === 'docs') draw();
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdShots, state: () => ({L, REM, SVC, MAPS})};
+  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdShots, rdSheets, rdChanged, rdHash, state: () => ({L, REM, SVC, MAPS})};
 })();
