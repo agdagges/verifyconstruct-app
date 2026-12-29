@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="17317b9cc394">
+<meta name="vc-build" content="85fe3419a75f">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -162,7 +162,7 @@ body.viewing #home,body.viewing #tabbar{display:none}
 .swx>.act{position:relative;z-index:1;background:var(--card);transition:transform .18s ease-out}.swx.drag>.act{transition:none}.acts>.swx{border-radius:0}.acts>*+*{border-top:1px solid var(--line)}
 #addsheet{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100vh);z-index:24;background:rgba(10,20,32,.5);display:flex;align-items:flex-end}#addsheet[hidden]{display:none}#addsheet .pn{background:var(--paper);width:100%;max-width:720px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;margin:0 auto;border-radius:16px 16px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;box-sizing:border-box}#addsheet .pn>*{flex:none}
 #addsheet .hd{display:flex;justify-content:space-between;align-items:center;font:600 20px/1.1 var(--display);letter-spacing:.02em}#addsheet .hd button{border:0;background:none;font-size:26px;line-height:1;color:var(--muted);width:44px;height:44px;cursor:pointer}.addgap{height:52px;flex:none}.isnew{position:relative}.isnew::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;background:rgba(245,170,80,.38);pointer-events:none;animation:isnew 2.4s ease-out var(--nd,0ms) both}@keyframes isnew{0%,30%{opacity:1}100%{opacity:0}}
-.aq{flex:1;min-width:0;box-sizing:border-box;width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;font:inherit;font-size:16px;color:var(--ink)}#aares{display:flex;flex-direction:column;gap:6px}.awst{position:relative;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.awst::-webkit-scrollbar{display:none}.awst button{flex:none;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);min-height:44px;padding:0 14px;font:inherit;font-size:15px;font-weight:500;white-space:nowrap;cursor:pointer}.awst button[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:#fff}.seg.awsd button{font-size:15px}.btn[disabled]{opacity:.45;cursor:default}.aal{font-size:13.5px;color:var(--muted)}
+.aq{flex:1;min-width:0;box-sizing:border-box;width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px;font:inherit;font-size:16px;color:var(--ink)}#aares{display:flex;flex-direction:column;gap:6px}.seg.actv{grid-template-columns:1fr 1fr;margin-top:10px}.act0{display:flex;flex-direction:column;gap:10px;margin-top:14px}.dmap{margin-top:12px}.dmap .mapx.bk{top:6px}.dlist{margin-top:10px}.dlist .acth{padding:10px 12px}.dpn{flex:none;width:24px;height:24px;border-radius:50%;background:#d93025;color:#fff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}.dpn.no{background:none;color:var(--muted);border:1px solid var(--line)}.ayh{display:flex;align-items:center;gap:8px;padding:5px 12px;font-size:12.5px;font-weight:600;color:var(--ok);white-space:nowrap}.ayh::before,.ayh::after{content:"";flex:1;height:2px;border-radius:1px;background:currentColor;opacity:.35}.ayh.out{margin:12px 2px -4px;padding:0}.awst{position:relative;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.awst::-webkit-scrollbar{display:none}.awst button{flex:none;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);min-height:44px;padding:0 14px;font:inherit;font-size:15px;font-weight:500;white-space:nowrap;cursor:pointer}.awst button[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:#fff}.seg.awsd button{font-size:15px}.btn[disabled]{opacity:.45;cursor:default}.aal{font-size:13.5px;color:var(--muted)}
 .aar{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;background:none;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;color:inherit;cursor:pointer;min-height:48px}.aar .m{flex:1;min-width:0;display:flex;flex-direction:column}.aar b{font-weight:600}.aar small{font-size:13.5px;color:var(--muted);line-height:1.35;font-variant-numeric:tabular-nums}
 .lmap{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
 .mapb{position:relative;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.mapb:active{cursor:grabbing}
@@ -676,7 +676,7 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
   const xing = o => { const F = fsegs(); for (let i = 1; i < o.p.length; i++) { const a = scr(o.p[i - 1]), b = scr(o.p[i]); if (near2(a, b) && F.some(f => cuts(a, b, f[0], f[1]))) return true; } return false; };
   if (v && v.k) { k = v.k; vis = ROADS.filter(o => o.k === 'a' && walk(o, 12).some(q => inside(q[0], q[1], 14))); }
   else { let done = false, first = 0; const seenA = () => ROADS.filter(o => (o.k === 'a' || (v && v.thumb && o.k === 'c' && o.n)) && walk(o, 12).some(q => inside(q[0], q[1], 14)));      // a thumbnail also looks at the smaller named streets: many crossings (Airport Dr) are of that class
-    for (const span of [5200, 7000, 9500, 12500, 16500, 22000]) { k = W / (span / FT); vis = seenA(); const fits = w < span * 0.7 && h < span * H / W * 0.72; if (fits && !first) first = span;
+    for (const span of (v && v.spans) || [5200, 7000, 9500, 12500, 16500, 22000]) { k = W / (span / FT); vis = seenA(); const fits = w < span * 0.7 && h < span * H / W * 0.72; if (fits && !first) first = span;
       if (fits && (v && v.thumb ? vis.some(o => o.n && xing(o)) : new Set(vis.map(o => o.n)).size >= 2)) { done = true; break; } }      // a thumbnail widens until a street that crosses I-15 is in it
     if (!done && v && v.thumb && first) { k = W / (first / FT); vis = seenA(); } }
   if (v) Object.assign(v, {cx, cy, k});
@@ -688,7 +688,8 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
   for (const d of g.d || []) o += `<circle cx="${X(d).toFixed(1)}" cy="${Y(d).toFixed(1)}" r="4" fill="#d93025" stroke="#fff" stroke-width="1.5"/>`;
   // the pin points at the middle of the work, on its own side of the freeway
   const mid = midOf(g), px = X(mid), py = Y(mid);
-  const box = [[px - 15, py - 38, px + 15, py + 6]], free = b => b[0] > 3 && b[1] > 3 && b[2] < W - 3 && b[3] < H - 3 && !box.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]); let top = '';
+  const PN = r.pins ? r.pins.reduce((P, p) => { let x = X(p.p), y = Y(p.p); while (P.some(q => Math.hypot(q.x - x, q.y - y) < 20)) x += 21; P.push({id: p.id, n: p.n, x, y}); return P; }, []) : null;      // the day's pins; one that would cover another stands beside it
+  const box = PN ? PN.map(p => [p.x - 13, p.y - 13, p.x + 13, p.y + 13]) : [[px - 15, py - 38, px + 15, py + 6]], free = b => b[0] > 3 && b[1] > 3 && b[2] < W - 3 && b[3] < H - 3 && !box.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]); let top = '';
   const th = !!(v && v.thumb);      // a row's thumbnail (actThumb): streets, the work, the pin and the names of the nearest cross streets; no scale bar, north mark or freeway shields
   if (!th) box.push([W - 74, H - 26, W, H], [W - 26, 0, W, 28]);      // scale bar and north mark
   if (!v || v.icon) box.push([0, 0, 46, 46]);      // the full-screen icon
@@ -714,7 +715,10 @@ function workMap(r, v) {      // v = {W, H, cx, cy, k}: the full-screen map with
   if (k > 0.66) { let m = 0; for (const n of new Set(seen.filter(q => q.k === 'c' && q.n).map(q => q.n))) if (m < 5 && name(n, 'c', 10.5)) m++; }
   const bar = [26400, 10560, 5280, 2640, 1320, 500, 200, 100, 50, 20].find(f => f / FT * k < 66) || 20, bw = bar / FT * k;
   top += `<path d="M${W - 8 - bw} ${H - 11}v4h${bw}v-4" fill="none" stroke="#3c4043" stroke-width="1.5"/><text x="${W - 8 - bw / 2}" y="${H - 12}" font-size="10" text-anchor="middle" fill="#3c4043" stroke="#fff" stroke-width="3" paint-order="stroke">${{26400: '5 mi', 10560: '2 mi', 500: '500 ft', 200: '200 ft', 100: '100 ft', 50: '50 ft', 20: '20 ft', 5280: '1 mi', 2640: '½ mi', 1320: '¼ mi'}[bar]}</text><path d="M${W - 14} 6l5 12-5-3-5 3z" fill="#3c4043"/><text x="${W - 14}" y="27" font-size="9" font-weight="600" text-anchor="middle" fill="#3c4043">N</text>`;
-  top += `<path d="M${px} ${py}c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cx="${px}" cy="${py - 24}" r="4.5" fill="#fff"/>`;
+  if (r.pins) {      // the map of the day (dayMapHTML): one numbered pin per activity, and a blue dot where the live station reads; v.hit = where the pins stand, for a tap
+    if (r.me) top += `<circle cx="${X(r.me).toFixed(1)}" cy="${Y(r.me).toFixed(1)}" r="13" fill="#1a73e8" fill-opacity=".2"/><circle cx="${X(r.me).toFixed(1)}" cy="${Y(r.me).toFixed(1)}" r="6.5" fill="#1a73e8" stroke="#fff" stroke-width="2"/>`;
+    v.hit = PN; for (const p of PN) top += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11" fill="#d93025" stroke="#fff" stroke-width="1.8"/><text x="${p.x.toFixed(1)}" y="${(p.y + 4.3).toFixed(1)}" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">${p.n}</text>`; }
+  else top += `<path d="M${px} ${py}c-3-9-12-14-12-24a12 12 0 1 1 24 0c0 10-9 15-12 24z" fill="#ea4335" stroke="#fff" stroke-width="1.8"/><circle cx="${px}" cy="${py - 24}" r="4.5" fill="#fff"/>`;
   return `<svg class="lmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map: ${esc([r.fwy, r.cross].filter(Boolean).join(', ') || r.feature)}">${o}${top}</svg>`;
 }
 // ---- the plan sheets of an activity (user 12/22/26: "just put the full layout sheet and any sheet that pertains to the work activity instead" of the plans laid over the map, where the sheets were cut off; then
@@ -1074,8 +1078,33 @@ function whHere() {      // Use current location: the live station once it reads
   const A = AADD, off = LV.id === null, end = Date.now() + 25000; if (A.wait && A.busy) return; A.wq = ''; A.ws = []; whMarks(); const i = $('awh'); if (i) i.value = ''; A.wp = null; A.wait = 'Getting your position…'; A.busy = 1; whDraw(); if (off) lvOn();
   const t = setInterval(() => { const gone = AADD !== A, got = lvFresh() && plHere(LV.r); if (!gone && !got && Date.now() < end && LV.id !== null) return; clearInterval(t); A.busy = 0; if (got) A.wp = got; A.wait = got ? '' : LV.id === null ? 'Location is turned off for this app' : LV.r ? 'Outside the stationed lines' : 'Position unavailable'; if (off && LV.id !== null) lvOff(); if (!gone) whDraw(); }, 300); }
 const aaDraw = () => { const e = $('aares'); if (e && AADD) e.innerHTML = aaHTML(); };
-const actsHTML = () => { const l = dayRows(DAY);
-  return byArea(l.map(x => ({x, a: rowArea(x.r), c: x.r.c}))).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts">${g.l.map(o => locTile(o.x.r, o.x.id, DAY)).join('')}</div>`).join(''); };
+// Three additions to the Activities section (user, 12/29/26, on the drawn recommendations: "Proceed with this design implementation"):
+//   1 a day with no activity shows the three ways to bring them in right on the screen (act0HTML): Copy from previous day, Paste contractor's message, Import screenshot;
+//   2 a List | Map switch, kept as left (PREF 'actview'): the map of the day has every activity that has a place as a numbered pin, south to north, on one map he can drag and
+//     pinch (the map of an open activity, IV); a tap on a pin or on its row under the map opens the activity; a blue dot stands where the live station reads;
+//   3 with the live station reading, a "You are here" line stands in the list between the activities south and north of him (ayhAt, by latitude, the order of the list).
+// 2 and 3 follow the live station once a second (ayhLive, from lvPaint): the line's station is written in place, and the list is drawn again only when he passes an activity.
+const AYH = {pos: null}, here5 = () => { if (!GPS || !lvFresh()) return null; const p = LV.r.primary, q = GPS.path(p[0], p[1], null, p[2]); return q ? [(q[0][0] - 33.9) / 5e-5, (q[0][1] + 117.7) / 5e-5] : null; };      // where the live station reads (the steadied, corrected reading the label shows, not the raw fix), in the units of the maps
+const act0HTML = () => `<div class="act0">${prevActDay(DAY) ? pk('data-act0="same"', 'same', 'Copy from previous day') : ''}${pk('data-act0="paste"', 'paste', "Paste contractor's message")}${pk('data-act0="shot"', 'shot', 'Import screenshot')}</div>`;
+function ayhAt(l) { const me = GPS && here5(), F = l.filter(x => isFinite(x.k)); if (!me || !F.length) return null; const nx = F.find(x => x.k > me[0]), p = LV.r.primary;
+  return {pos: nx ? 'b' + nx.id : 'a' + F[F.length - 1].id, text: 'You are here · ' + GPS.label(p[0], p[1])}; }
+function dayMapHTML(l) {
+  const M = l.filter(x => x.r.map), g = {z: [], l: [], d: []}, pins = M.map((x, i) => { const m = x.r.map; for (const k of ['z', 'l', 'd']) g[k].push(...(m[k] || [])); return {p: midOf(m), n: i + 1, id: x.id}; }), num = new Map(pins.map(p => [p.id, p.n]));
+  const id = 'day|' + DAY, sig = M.map(x => x.id + ':' + x.k).join(','); if (!IV || IV.id !== id || IV.sig !== sig) IV = {id, sig, v: {W: 340, H: 360, spans: [5200, 7000, 9500, 12500, 16500, 22000, 30000, 42000, 60000, 80000]}, pts: new Map()};
+  IV.r = {map: Object.fromEntries(Object.entries(g).filter(e => e[1].length)), pins, me: here5(), feature: 'the activities of the day'}; const m = workMap(IV.r, IV.v); if (!IV.home) IV.home = {...IV.v};
+  return `<div class="mapb dmap"><div class="mapi">${m}</div><button type="button" class="mapx bk" data-inhome="1" aria-label="Back to all activities"${moved() ? '' : ' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-1.500-4.500-6-7-6-12a6 6 0 1 1 12 0c0 5-4.500 7.500-6 12z"/><circle cx="12" cy="9" r="2"/></svg></button></div>` +
+    `<div class="acts dlist">${l.map(x => `<div class="act"><button type="button" class="acth" data-lo="${esc(x.id)}"><span class="dpn${num.has(x.id) ? '' : ' no'}" aria-hidden="true">${num.get(x.id) || '–'}</span><span class="m"><span class="w">${esc(x.r.feature || x.r.work)}</span></span><span class="ago" aria-hidden="true">›</span></button></div>`).join('')}</div>`; }
+const actsHTML = () => { const l = dayRows(DAY); AYH.pos = null; if (!l.length) return act0HTML();
+  const can = l.some(x => x.r.map) && ROADS.length, view = can && PREF.get('actview', 'list') === 'map' ? 'map' : 'list';
+  const sw = can ? `<div class="seg actv" role="group" aria-label="View">${[['list', 'List'], ['map', 'Map']].map(([k, t]) => `<button type="button" data-actv="${k}" aria-pressed="${view === k}">${t}</button>`).join('')}</div>` : '';
+  if (view === 'map') return sw + dayMapHTML(l);
+  const h = ayhAt(l), bar = out => `<div class="ayh${out ? ' out' : ''}" id="ayh">${esc(h.text)}</div>`; AYH.pos = h ? h.pos : null;
+  return sw + byArea(l.map(x => ({x, a: rowArea(x.r), c: x.r.c}))).map(g => { const ids = g.l.map(o => o.x.id), first = h && h.pos === 'b' + ids[0], last = h && h.pos === 'a' + ids[ids.length - 1];
+    return (first ? bar(1) : '') + `<p class="isarea">${esc(g.a)}</p><div class="acts">${g.l.map(o => (h && !first && h.pos === 'b' + o.x.id ? bar() : '') + locTile(o.x.r, o.x.id, DAY)).join('')}</div>` + (last ? bar(1) : ''); }).join(''); };
+function ayhLive() {
+  if (document.body.dataset.tab !== 'daily') return; const W = $('work'); if (!W.querySelector('[data-actadd]') || W.querySelector('.av')) return;
+  if (W.querySelector('.dmap')) { if (IV && IV.r && IV.r.pins && !IV.pts.size && !IV.raf) { const me = here5(), o = IV.r.me; if (!me !== !o || (me && Math.hypot(me[0] - o[0], me[1] - o[1]) > 0.5)) { IV.r.me = me; drawIn(); } } return; }
+  const h = ayhAt(dayRows(DAY)); if ((h ? h.pos : null) !== AYH.pos) { if (!SW.el && !SW.open && !AADD && !WADD) drawWork(); return; } const e = $('ayh'); if (e && h && e.textContent !== h.text) e.textContent = h.text; }
 const SHEETICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5v4h4"/></svg>';
 function calendar(all, locs, shs) {
   const y = CV.getFullYear(), m = CV.getMonth(), first = CFOLD ? new Date(y, m, CV.getDate() - CV.getDay()) : new Date(y, m, 1), n = CFOLD ? 7 : new Date(y, m + 1, 0).getDate(), last = new Date(first.getFullYear(), first.getMonth(), first.getDate() + n - 1);
@@ -1196,6 +1225,11 @@ function showDay(d) { DAY = d; CV = dOf(d); CFOLD = true; LOPEN = ''; PART = 'sh
 function openItem(key, stage, card) { FOC = !!card; if (!card) CARD = null; document.body.classList.toggle('vsheet', FOC); location.hash = 'item-' + key + (stage >= 0 ? '/s' + (+stage + 1) : ''); }
 for (const id of ['work', 'herelist']) $(id).addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) openItem(o.dataset.open, o.dataset.stage === undefined ? -1 : +o.dataset.stage); });
 wireBig(); wireIn();
+{ const W = $('work'); let t0 = null;      // a tap on a pin of the map of the day opens its activity (a drag or a pinch moves the map: wireIn)
+  W.addEventListener('pointerdown', e => { t0 = e.isPrimary && e.target.closest && e.target.closest('.dmap .mapi') ? {x: e.clientX, y: e.clientY, t: e.timeStamp} : null; });
+  W.addEventListener('pointerup', e => { const s = t0, b = W.querySelector('.dmap .mapi'); t0 = null; if (!s || !b || !IV || !IV.v.hit || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 8 || e.timeStamp - s.t > 600) return;
+    const q = b.getBoundingClientRect(), x = (e.clientX - q.left) * IV.v.W / q.width, y = (e.clientY - q.top) * IV.v.H / q.height, h = IV.v.hit.map(p => [Math.hypot(p.x - x, p.y - y), p.id]).sort((u, v) => u[0] - v[0])[0];
+    if (h && h[0] < 20) { IV = null; LOPEN = h[1]; ASCR = window.scrollY; drawWork(); const k = W.querySelector('[data-loback]'); if (k) k.focus({preventScroll: true}); } }); }
 $('addsheet').addEventListener('input', e => { if (!AADD) return; if (e.target.id === 'aq') { AADD.q = e.target.value; aaDraw(); } else if (e.target.id === 'awh') { AADD.wq = e.target.value; if ((AADD.ws || []).length) { AADD.ws = []; whMarks(); } whDraw(); } else if (e.target.id === 'apaste') AADD.p = e.target.value; });
 $('ashot').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; shotGo(f); });
 $('addsheet').addEventListener('paste', e => { if (!AADD) return; const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(f => /^image\//.test(f.type)); if (f) { e.preventDefault(); shotGo(f); } });
@@ -1228,6 +1262,8 @@ $('work').addEventListener('click', e => { const c = e.target.closest('button'),
   const again = sel => { drawWork(); const o = $('work').querySelector(sel); if (o) o.focus({preventScroll: true}); return o; };
   if (c && c.id === 'secf') return secSheet();
   if (x.actadd) return addOpen(true); if (x.wadd) return addOpen(false);
+  if (x.act0) { addOpen(true); if (x.act0 === 'shot') return void $('ashot').click(); AADD.mode = x.act0; addDraw(); const f = $('addsheet').querySelector(x.act0 === 'paste' ? '#apaste' : '[data-aatog],[data-aaclose]'); if (f) f.focus({preventScroll: true}); return; }      // an empty day: the three ways in, one tap each
+  if (x.actv) { PREF.set('actview', x.actv); IV = null; return void again(`[data-actv="${x.actv}"]`); }
   if (x.actwh) { const a = (ACTS[DAY] || []).find(o => o.id === x.actwh); if (!a) return; ABEF = null; WADD = false; AADD = {mode: 'where', w: {t: a.t, id: a.id}, wq: '', wp: null, wait: '', ws: [], wd: ''}; addDraw(); const f = $('addsheet').querySelector(matchMedia('(pointer:coarse)').matches ? '[data-aaclose]' : '#awh'); if (f) f.focus({preventScroll: true}); return; }
   if (x.actrm) { ACTS[DAY] = (ACTS[DAY] || []).filter(a => a.id !== x.actrm); actsKeep(); if (LOPEN.endsWith('|a' + x.actrm)) LOPEN = ''; return void drawWork(); }
   if (x.day) { DAY = x.day; CV = dOf(DAY); CFOLD = true; LOPEN = ''; AADD = null; return void again('#calfold'); }      // picking a day closes the month: the date line is all that stays
@@ -2143,7 +2179,7 @@ function lvPaint() {      // the one reading, shown on the Verify bar, the large
   const hd = headNow(); $('cvsta').textContent = one; $('cvsub').innerHTML = (two || esc(acc)) + (hd ? ' · facing ' + hd.pt : '');
   const k = got && LV.how === 'stake' && LV.stk && LV.stk.by ? LV.stk : null, kage = k ? (Date.now() - k.by.t) / 60000 : 0, kt = k ? `Corrected ${Math.round(k.ft)} ft at ${staText(k.by.sta)} · ` + (kage < 10 ? `${Math.max(1, Math.ceil(10 - kage))} min left` : `fading, ${Math.max(1, Math.ceil(15 - kage))} min left`) : '';      // which stake check moves the reading, and for how long: in full for 10 minutes, then fading out by 15
   for (const id of ['lvcorr', 'kcorr']) { $(id).hidden = !k; $(id).firstElementChild.textContent = kt; }
-  camNear(); typeLive(); aaLive();
+  camNear(); typeLive(); aaLive(); ayhLive();
   lvItems(got && r.primary ? r : null); if (got && !stale) lvSec(r);
 }
 // Section at your station (user, 12/26/26, "Proceed with this recommended design proposal"): the open diagram of a long stretch shows the section of the run the phone stands in (CIDV.secAt); a run
