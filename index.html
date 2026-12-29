@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="037a98896369">
+<meta name="vc-build" content="040a07203b54">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2876,10 +2876,13 @@ document.addEventListener('visibilitychange', () => { if ($('camv').hidden || !$
 // no signal needed); diagrams with no entry in the list show as before. A tap fills Begin and End with the plan stations and opens the card: station, offset, map, plan sheets, Copy, Directions.
 // A result with a diagram opens at the stage last worked on (the stage can be changed); one without goes to a request. Nearest first when the live station is on. ----
 let TSEL = null, TREC = null, TLIM = {b: null, e: null}, TALL = false, STN = null, TLN = null, TLNO = false, TSG = null, TSGO = false, TSGR = null;
-const TWORDS = {rw: 'retaining wall rw', sw: 'sound wall soundwall sw', mgs: 'mgs guardrail guard rail railing midwest mbgr gr', cb: 'cb concrete barrier median wall', dk: 'hma dike ac asphalt', rg: 'gutter concrete', mvp: 'mvp maintenance vehicle pullout pull-out', wl: ''};
+const TWORDS = {rw: 'retaining wall rw', sw: 'sound wall soundwall sw', mgs: 'mgs guardrail guard rail railing midwest mbgr gr', cb: 'cb concrete barrier median wall', dk: 'hma dike ac asphalt', rg: 'gutter concrete', mvp: 'mvp maintenance vehicle pullout pull-out', wl: '', ds: 'ds drainage system inlet pipe culvert', jp: 'jpcp jointed plain concrete pavement paving slab', fn: 'fence chain link', cu: 'curb', rs: 'rumble strip', gt: 'gate chain link fence'};
+// The station list has two parts (12/29/26): items (the item list of the batch) and more (item types the app only finds and locates: drainage systems, JPCP segments, fence,
+// curb, rumble strip, chain link gates; tools/stations/build_stations.py). The search and the items near the live station read both.
+const stnAll = () => !STN ? [] : STN.more ? STN.all || (STN.all = [...STN.items, ...STN.more]) : STN.items;
 const f2 = f => `${Math.floor((f + 1e-6) / 100)}+${((f + 1e-6) % 100).toFixed(2).padStart(5, '0')}`, ofs = o => o ? `${Math.abs(o) % 1 ? Math.abs(o).toFixed(2) : Math.abs(o)}\' ${o < 0 ? 'Lt' : 'Rt'}` : '';
 const recSta = r => r.st ? r.st.join('; ') : (r.one === 'END' ? 'END ' : r.one ? 'Beg ' : '') + `"${r.b[0]}" ${f2(r.b[1])}` + (r.e ? ` to ${r.e[0] === r.b[0] ? '' : `"${r.e[0]}" `}${f2(r.e[1])}` : '');
-const recSide = r => r.st ? '' : r.bo && r.eo && r.bo !== r.eo ? `${ofs(r.bo)} to ${ofs(r.eo)}` : r.bo && (r.eo || !r.e) ? ofs(r.bo) : r.sd;
+const recSide = r => r.st ? '' : r.bo && r.eo && r.bo !== r.eo ? `${ofs(r.bo)} to ${ofs(r.eo)}` : r.bo && (r.eo || !r.e) ? ofs(r.bo) : r.ao || r.az ? '≈ ' + ofs(Math.round(r.ao ?? r.bo ?? r.az)) : r.sd;      // ao, az: no callout at that end, the offset is the item's nearest callout along the run or the middle of a pavement strip
 const recAt = r => [r.w, r.c].filter(Boolean).join(', ');
 const recItem = r => r.id ? ITEMS.find(i => { const t = i.title.split(/\s+/); return r.id.replace(/\//g, ' ').split(/\s+/).every(w => t.includes(w)); }) || null : null;
 const STREETS = {'I-10': /\b(?:15\/10|i-? ?10|10 (?:fwy|freeway|interchange))\b/, 'SR-60': /\b(?:15\/60|(?:sr|i|route|rte)-? ?60|60 (?:fwy|freeway|interchange))\b/, 'Cantu-Galleano Ranch Rd': /\bcantu(?:[- ]?gall?eano)?(?: ranch)?(?: r(?:oa)?d)?\b/};
@@ -2895,10 +2898,10 @@ function recHits(text) {
   q = q.replace(/\b(nb|northbound|n)\b/g, () => { dir.nb = 1; return ' '; }).replace(/\b(sb|southbound|s)\b/g, () => { dir.sb = 1; return ' '; }).replace(/\b(lt|left)\b/g, () => { dir.Lt = 1; return ' '; }).replace(/\b(rt|right)\b/g, () => { dir.Rt = 1; return ' '; });
   const W = q.split(/[^a-z0-9.+\-]+/).map(w => w.replace(/^[.\-]+|[.\-]+$/g, '')).filter(w => w && !/^(at|on|of|the|and|to|from|near|by|in|between|btwn|along|i-15|15|line|sta|station|north|south|location)$/.test(w)).map(w => w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
   if (!W.length && !at.length && !sh.length) return [];
-  const num = W.findLast(w => /^\d+$/.test(w)), numHit = num && STN.items.some(r => recWords(r).includes(num) && W.every(w => /^\d+$/.test(w) ? recWords(r).includes(w) : recWords(r).some(x => x.startsWith(w))));      // a number still being typed: "rw 22" shows 220 and 226
+  const num = W.findLast(w => /^\d+$/.test(w)), numHit = num && stnAll().some(r => recWords(r).includes(num) && W.every(w => /^\d+$/.test(w) ? recWords(r).includes(w) : recWords(r).some(x => x.startsWith(w))));      // a number still being typed: "rw 22" shows 220 and 226
   const live = !at.length && lvFresh() ? (LV.r.all.find(c => c[0] === 'A') || [])[1] : null; if (live != null) at.push(chained(live));
   const gap = (r, s) => s < r.a[0] ? r.a[0] - s : s > r.a[1] ? s - r.a[1] : 0, lo = Math.min(...at), hi = Math.max(...at), two = at.length > 1, out = [];
-  for (const r of STN.items) {
+  for (const r of stnAll()) {
     const h = recWords(r); if (!W.every(w => w === num && !numHit ? h.some(x => /^\d+$/.test(x) && x.startsWith(w)) : /^\d+$/.test(w) || w.length < 2 ? h.includes(w) : h.some(x => x.startsWith(w)))) continue;
     if (sh.length && !sh.some(x => r.d.includes(x))) continue;
     const both = r.sd === 'Lt/Rt' || /median/.test(r.w), nb = /NB/.test(r.w), sb = /SB/.test(r.w), plain = !nb && !sb && !both; let pen = 0;
@@ -2906,6 +2909,7 @@ function recHits(text) {
     if (r.sd && (dir.Lt || dir.Rt) && !both && !(dir.Lt && r.sd === 'Lt') && !(dir.Rt && r.sd === 'Rt')) continue; if ((dir.Lt || dir.Rt) && both) pen = 1;
     out.push([at.length ? (two ? (r.a[1] < lo ? lo - r.a[1] : r.a[0] > hi ? r.a[0] - hi : 0) : gap(r, lo)) : 0, pen, r]);
   }
+  { const w = new Set(out.filter(x => x[2].k === 'wl').map(x => x[2].id)); for (let i = out.length - 1; i >= 0; i--) if (out[i][2].k === 'ds' && w.has(out[i][2].id)) out.splice(i, 1); }      // a drainage system the work locations register also holds is listed once, with the register's written range
   out.sort((x, y) => x[1] - y[1] || (two ? (x[0] > 0) - (y[0] > 0) : x[0] - y[0]) || x[2].a[0] - y[2].a[0] || (x[2].b && y[2].b ? x[2].b[1] - y[2].b[1] : 0));
   if (!at.length || live != null) return out.map(x => x[2]); const near = out.filter(x => x[0] <= (two ? 200 : 2000)); return (near.length ? near : out.filter(x => x[0] <= 8000).sort((x, y) => x[0] - y[0]).slice(0, 3)).map(x => x[2]);      // nothing there: the three nearest within a mile and a half, each with its own place
 }
@@ -2929,8 +2933,8 @@ function recSpans(r) {      // where the item is: [{l: line, a: begin, z: end, o
   if (r.sp) return r.sp; const sp = [], num = (h, q) => +h * 100 + +q;
   if (r.b) {
     const q = limQ(r);
-    if (r.e && r.e[0] === r.b[0]) sp.push({l: r.b[0], a: ch1(r.b[0], r.b[1]), z: ch1(r.e[0], r.e[1]), oa: r.bo, oz: r.eo, qa: q[0], qz: q[1]});
-    else { sp.push({l: r.b[0], a: ch1(r.b[0], r.b[1]), oa: r.bo, end: r.one === 'END' ? 'End' : 'Begin', qa: r.one === 'END' ? q[1] : q[0]}); if (r.e) sp.push({l: r.e[0], a: ch1(r.e[0], r.e[1]), oa: r.eo, end: 'End', qa: q[1]}); }      // ends on two lines: each end by itself
+    if (r.e && r.e[0] === r.b[0]) sp.push({l: r.b[0], a: ch1(r.b[0], r.b[1]), z: ch1(r.e[0], r.e[1]), oa: r.bo ?? r.ao, oz: r.eo ?? r.az, qa: q[0], qz: q[1]});
+    else { sp.push({l: r.b[0], a: ch1(r.b[0], r.b[1]), oa: r.bo ?? r.ao, end: r.pt ? '' : r.one === 'END' ? 'End' : 'Begin', qa: r.one === 'END' ? q[1] : q[0]}); if (r.e) sp.push({l: r.e[0], a: ch1(r.e[0], r.e[1]), oa: r.eo ?? r.az, end: 'End', qa: q[1]}); }      // ends on two lines: each end by itself
   } else for (const t of r.st || []) {      // a work location's written stations: "A" 134+50.60 to ≈ 135+51, ≈ 93' Rt
     const o = t.match(/(\d+(?:\.\d+)?)['′](?:[–-](\d+(?:\.\d+)?)['′])? (Lt|Rt)/), sg = o && o[3] === 'Lt' ? -1 : 1, band = o ? [sg * +o[1], sg * +(o[2] || o[1])].sort((x, y) => x - y) : null;
     for (const m of t.matchAll(/(≈ )?"([A-Z][A-Z0-9]*)" (≈ )?(\d+)\+(\d\d(?:\.\d+)?)(?:(?:, [^"]*?)? to (≈ )?(\d+)\+(\d\d(?:\.\d+)?))?/g))      // a station written with ≈ was scaled, not printed: it carries its own ± (LIMQ)
@@ -2987,16 +2991,18 @@ function nearSay(g, acc) {
 }
 const nearGrp = (g, acc) => { const t = nearSay(g, acc); return / ahead$/.test(t) ? 1 : / back$/.test(t) ? 2 : 0; };      // 0 = here or at an end, 1 = ahead, 2 = behind
 function nearTop(l, acc, n = 3) {      // the rows shown: the items the reading is in or at an end of, then the nearest ahead, then the nearest behind; l is in the ranking's order
-  const grp = x => nearGrp(x.g, acc), pick = l.filter(x => grp(x) === 0).slice(0, n);
+  // Among the items the reading is in, the shorter one says more about where he stands: a pavement segment or a median barrier run is "Here" for half a mile. Each 100 ft
+  // of an item's length counts like 1 ft of the ranking (to 30), so an MVP or a wall under his feet comes before the mile of pavement beside it (a starting value).
+  const grp = x => nearGrp(x.g, acc), key = x => x.score + Math.min(3000, x.g.hi - x.g.lo) / 100, here = l.filter(x => grp(x) === 0).sort((x, y) => key(x) - key(y) || x.r.t.localeCompare(y.r.t)), pick = here.slice(0, n);
   for (const k of [1, 2]) { const x = l.find(x => grp(x) === k); if (x && pick.length < n) pick.push(x); }
   for (const x of l) if (pick.length < n && !pick.includes(x)) pick.push(x);
-  return pick.sort((x, y) => grp(x) - grp(y) || x.score - y.score || x.r.t.localeCompare(y.r.t));
+  return pick.sort((x, y) => grp(x) - grp(y) || (grp(x) ? x.score - y.score : key(x) - key(y)) || x.r.t.localeCompare(y.r.t));
 }
 // The picked item in the camera shows its plan begin and end and nothing worked out from the phone (user, 12/23/26: "There should just be the per plan
 // beggining and ending station for the particular construction item"). A diagram the station list has no entry for has only its title's stations (decimals dropped).
 const noDec = t => t.replace(/(\+\d\d)\.00\b/g, '$1');
 const pinSta = r => r.k === 'dg' ? noDec(recSta(r)) : recSta(r);
-const nearOff = r => { if (r.st || !(r.bo && (r.eo || !r.e))) return recSide(r); const a = Math.round(Math.abs(r.bo)), b = r.eo ? Math.round(Math.abs(r.eo)) : a, sd = o => o < 0 ? 'Lt' : 'Rt'; return !r.eo || (a === b && sd(r.bo) === sd(r.eo)) ? `${a}' ${sd(r.bo)}` : sd(r.bo) === sd(r.eo) ? `${a}' to ${b}' ${sd(r.bo)}` : `${a}' ${sd(r.bo)} to ${b}' ${sd(r.eo)}`; };      // the offset to the foot: a row is read at a glance
+const nearOff = r => { if (r.st || !(r.bo && (r.eo || !r.e))) return r.sd === 'Lt/Rt' && !r.st ? 'Median' : recSide(r).replace(/(\d+)\.\d+'/g, "$1'"); const a = Math.round(Math.abs(r.bo)), b = r.eo ? Math.round(Math.abs(r.eo)) : a, sd = o => o < 0 ? 'Lt' : 'Rt'; return !r.eo || (a === b && sd(r.bo) === sd(r.eo)) ? `${a}' ${sd(r.bo)}` : sd(r.bo) === sd(r.eo) ? `${a}' to ${b}' ${sd(r.bo)}` : `${a}' ${sd(r.bo)} to ${b}' ${sd(r.eo)}`; };      // the offset to the foot: a row is read at a glance
 const nearSub = r => [pinSta(r), nearOff(r), recQ(r)].filter(Boolean).join(' · ');      // under a row's name: the plan begin and end, the side or offset, and "scaled" where the limit is not printed
 function planLim(r, k) {      // that end's plan station, as the camera's Begin or End starts out; null for an end the plans do not give (the inspector types it or takes it from where he stands)
   if (r && r.st) { const m = r.st.length === 1 && r.st[0].match(/^(?:Beg )?(≈ )?"(\w+)" (≈ )?(\d+\+\d\d(?:\.\d+)?)(?:, (?:≈ )?[\d.]+' (?:Lt|Rt))? to (≈ )?(\d+\+\d\d(?:\.\d+)?)/), ap = m && (m[1] || (k === 'b' ? m[3] : m[5])); return m ? {t: `"${m[2]}" ${k === 'b' ? m[4] : m[6]}`, ...(ap ? {ap: 1} : {plan: 1}), auto: 1} : null; }      // a work location: its two stations as the register writes them
@@ -3033,11 +3039,11 @@ let NLIST = null, NKEY = '';
 const recDia = r => r.it || recItem(r) || (r.b && r.e && r.b[0] === r.e[0] && ITEMS.find(i => { const p = parseItem(i); return p && p.line === r.b[0] && p.a === Math.floor(r.b[1] + 1e-6) && p.b === Math.floor(r.e[1] + 1e-6); })) || null;
 const recTitle = r => r.it ? r.it.title : r.b ? `${r.t} ${r.b[0]} ${staText(r.b[1])}${r.e && r.e[0] === r.b[0] ? ' to ' + staText(r.e[1]) : ''}` : r.t;      // construction item + general stationing
 function nearList() {
-  if (!STN) return []; const key = STN.items.length + '|' + ITEMS.map(i => i.key).join('|') + '|' + DAYS.length; if (NLIST && NKEY === key) return NLIST;
-  const linked = new Set(STN.items.map(recDia).filter(Boolean)), day = DAYS.find(d => d.date === TODAY), tdi = new Set((day ? day.rows : []).map(itemFor).filter(Boolean)), tdw = (day ? day.rows : []).map(r => String(r.feature || '').replace(/\//g, ' ').split(/\s+/).filter(Boolean));
+  if (!STN) return []; const key = stnAll().length + '|' + ITEMS.map(i => i.key).join('|') + '|' + DAYS.length; if (NLIST && NKEY === key) return NLIST;
+  const linked = new Set(stnAll().map(recDia).filter(Boolean)), day = DAYS.find(d => d.date === TODAY), tdi = new Set((day ? day.rows : []).map(itemFor).filter(Boolean)), tdw = (day ? day.rows : []).map(r => String(r.feature || '').replace(/\//g, ' ').split(/\s+/).filter(Boolean));
   const dg = ITEMS.filter(i => !linked.has(i)).map(i => { const p = parseItem(i); return p && {t: i.title, k: 'dg', it: i, b: [p.line, p.a], e: [p.line, p.b], sd: p.side || undefined, w: '', d: []}; }).filter(Boolean);
-  for (const r of [...STN.items, ...dg]) { const it = recDia(r); r.td = !!(it && tdi.has(it)) || !!(r.id && tdw.some(w => r.id.replace(/\//g, ' ').split(/\s+/).every(x => w.includes(x)))); r.ok = !!it; }
-  NKEY = key; for (const k in NEARS) NEARS[k].at = null; return NLIST = recGroups([...STN.items.filter(r => r.k !== 'wl' || r.td || r.ok), ...dg]);
+  for (const r of [...stnAll(), ...dg]) { const it = recDia(r); r.td = !!(it && tdi.has(it)) || !!(r.id && tdw.some(w => r.id.replace(/\//g, ' ').split(/\s+/).every(x => w.includes(x)))); r.ok = !!it; }
+  NKEY = key; for (const k in NEARS) NEARS[k].at = null; const wl = new Set(STN.items.filter(r => r.k === 'wl' && (r.td || r.ok)).map(r => r.id)); return NLIST = recGroups([...stnAll().filter(r => r.k === 'wl' ? r.td || r.ok : !(r.k === 'ds' && wl.has(r.id))), ...dg]);
 }
 // The order is made again only after 25 ft (or when the side, the reach or the data change), so a row does not move under the thumb; the distances follow every reading.
 // cam = the camera's rows, item = the Item screen's, ver = the rows on Verify, strip = every item the station strip on Verify draws (12/29/26).
@@ -3052,9 +3058,9 @@ const nearName = x => `${x.td ? '<i class="tdot" aria-hidden="true"></i><span cl
 // Which suggestion was taken (kept on this phone; More, "Items near you"): 1, 2, 3 = that row of the camera's list, o = "Other item", z = a photo taken with the list showing
 // and no row tapped. The 25 ft step, the three rows and the ranking are starting values, to be set from these.
 function pickLog(n, x) { let l = []; try { l = JSON.parse(localStorage.getItem('vc-picks') || '[]'); } catch (e) {} l.push({t: Date.now(), n, k: x && x.r ? x.r.k : '', acc: LV.acc || null, d: x && x.g ? Math.round(x.g.along) : null, o: x && x.g && x.g.off != null ? Math.round(x.g.off) : null}); try { localStorage.setItem('vc-picks', JSON.stringify(l.slice(-400))); } catch (e) {} nearCard(); }
-const NKIND = {rw: 'retaining walls', sw: 'sound walls', mgs: 'guardrail', cb: 'concrete barrier', dk: 'HMA dike', rg: 'ribbon gutter', mvp: 'MVPs'};
+const NKIND = {rw: 'retaining walls', sw: 'sound walls', mgs: 'guardrail', cb: 'concrete barrier', dk: 'HMA dike', rg: 'ribbon gutter', mvp: 'MVPs', ds: 'drainage systems', jp: 'JPCP', fn: 'fence', cu: 'curb', rs: 'rumble strip', gt: 'chain link gates'};
 function nearCard() {
-  if (!STN) return; const have = new Set(STN.items.map(r => r.k)), kinds = Object.keys(NKIND).filter(k => have.has(k)).map(k => NKIND[k]); let l = []; try { l = JSON.parse(localStorage.getItem('vc-picks') || '[]'); } catch (e) {}
+  if (!STN) return; const have = new Set(stnAll().map(r => r.k)), kinds = Object.keys(NKIND).filter(k => have.has(k)).map(k => NKIND[k]); let l = []; try { l = JSON.parse(localStorage.getItem('vc-picks') || '[]'); } catch (e) {}
   $('nrcard').style.display = 'flex'; $('nrnote').textContent = `With live stationing on, the camera and Item suggest: ${kinds.join(', ')}, the day's activities and every diagram. Other items: type them under Item.`;
   const n = k => l.filter(x => String(x.n) === k).length; $('nrpick').textContent = l.length ? `Picked first ${n('1')} · second ${n('2')} · third ${n('3')} · other item ${n('o')} · none ${n('z')}` : ''; $('nrrow').style.display = l.length ? 'flex' : 'none';
 }
