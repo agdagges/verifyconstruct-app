@@ -464,6 +464,9 @@ const VDOC = (() => {
     const stns = segs.map((g, i) => { const a = g[1] != null ? st(g[1]) : '', b = i === segs.length - 1 && g[2] != null ? st(g[2]) : ''; return `<span class="rdsn">${a ? `<i>${a}</i>` : '<i></i>'}${b ? `<i>${b}</i>` : ''}</span>`; }).join('');
     return `<div class="rdbar" style="grid-template-columns:${segs.map(g => `minmax(60px,${w(g).toFixed(2)}fr)`).join(' ')}">${names}${stns}</div>`;
   }
+  // For the items near the live station (index.html, revApply; user 12/29/26: "When you align live stationing to project plans it should always include the latest and most
+  // updated revised plans including CCO and RFI updates"): every imported RFI or CCO document that stands, oldest first, with its sheets and its breakdown (null while it is being read).
+  const revs = () => rdDocs().map(m => ({id: m.id, lab: m.rd.lab, at: m.rd.at || 0, sh: (m.rd.sh || []).map(x => x[0]), bd: m.rd.bd || null, bh: m.rd.bh || ''})).sort((a, b) => a.at - b.at);
   const RDGET = {};
   function rdBreak() {      // a breakdown the builder has stored and this phone does not hold yet: fetched once per fingerprint, kept with the document
     if (typeof VF === 'undefined' || !VF.docJson || !VF.on || !VF.on()) return;
@@ -1115,5 +1118,5 @@ const VDOC = (() => {
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, rdHash, fromRecord: () => rdSync(), rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
+  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, rdHash, revs, rdChg, fromRecord: () => rdSync(), rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
 })();
