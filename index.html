@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="4b7409f873e0">
+<meta name="vc-build" content="214b91a8e8b5">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -912,7 +912,7 @@ let ACTS = {}, AADD = null; try { ACTS = JSON.parse(localStorage.getItem('vc-act
 const actsKeep = () => { try { localStorage.setItem('vc-acts-v1', JSON.stringify(ACTS)); } catch (e) {} };
 // ---- Where an activity is, worked out on the phone (user, 12/29/26: "I don't want to have to go to chat everytime to create activities and locations"). An activity that is
 // not on the station list gets its place (pl) from the words typed: stations ("A" by itself, or a ramp line named before them), else cross streets (one = there, two = between),
-// with NB / SB or Lt / Rt and an offset when they are written. With neither, the sheet asks "Where is it?" (cross streets, stations or My position). From the place come the stationing,
+// with NB / SB or Lt / Rt and an offset when they are written. With neither, the sheet asks for the "Activity location" (cross streets, stations or Use current location). From the place come the stationing,
 // the map, the block it stands in and Directions, with no signal and no chat. pl = {l: line, a, b: stations as a reading gives them (b null: one spot), o: offset, sd: Rt | Lt | M, ap: 1 = approximate}.
 const PLC = new Map(), GMAP = new Map(), BARE = new Set(['Arrow Rt']);      // BARE: a street whose short name is also a word of the work (a pavement arrow)
 function streetsOf(q) {      // the project's cross streets named in the text. A full name ("6th St") always counts; a short one ("6th") only where the words around it make it a place, so "4th lift" is no street
@@ -980,20 +980,20 @@ const pk = (attr, ic, t) => `<button type="button" class="dvpk" ${attr}><svg vie
 function aaHTML() {
   const A = AADD, q = (A.q || '').trim(), prev = prevActDay(DAY), row = (attr, t, sub, on) => `<button type="button" class="aar" ${attr}${on === undefined ? '' : ` aria-pressed="${!!on}"`}><span class="m"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${on ? '<span class="ack" aria-hidden="true">✓</span>' : ''}</button>`;
   if (A.mode === 'same') { const have = new Set(regRows(DAY).map(r => r.feature)), l = dayRows(prev).filter(x => !have.has(x.r.feature));
-    return `<div class="aal">${wkday(prev)} ${prev}</div>` + (l.length ? l.map(x => row(`data-aatog="${esc(x.id)}"`, x.r.feature || x.r.work, ((x.r.sta || [])[0]) || '', (ACTS[DAY] || []).some(a => a.from === x.id))).join('') : '<div class="aal">Everything from that day is already on today\'s list.</div>') + `<button type="button" class="btn" data-aaclose="1" style="justify-content:center">Done</button>`; }
+    return `<div class="aal">${wkday(prev)} ${prev}</div>` + (l.length ? l.map(x => row(`data-aatog="${esc(x.id)}"`, x.r.feature || x.r.work, ((x.r.sta || [])[0]) || '', (ACTS[DAY] || []).some(a => a.from === x.id))).join('') : '<div class="aal">All activities from that day are already listed.</div>') + `<button type="button" class="btn" data-aaclose="1" style="justify-content:center">Done</button>`; }
   if (A.mode === 'paste') return `<textarea id="apaste" class="aq" rows="5" aria-label="The contractor's message" placeholder="Paste the contractor's message, one activity per line">${esc(A.p || '')}</textarea><button type="button" class="btn" data-aapgo="1" style="justify-content:center">Add</button>`;
-  if (A.mode === 'where') return `<div class="aal">${esc(A.w.t)}</div><input id="awh" class="aq" value="${esc(A.wq || '')}" placeholder="Cross streets or stations" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Cross streets or stations"><div id="awres" aria-live="polite">${whHTML()}</div>` + (liveOK() ? pk('data-aahere="1"', 'here', 'My position') : '') + (A.w.id ? '' : pk('data-aanone="1"', 'none', 'Add without a location'));
-  if (!q) return (prev ? pk('data-aasame="1"', 'same', 'Same as yesterday') : '') + pk('data-aapaste="1"', 'paste', 'Paste his message');
-  A.hits = actHits(q); return A.hits.map((h, i) => row(`data-aapick="${i}"`, h.t, h.s)).join('') + row('data-aatyped="1"', 'Use as typed', (p => p ? plSay(p) : q)(placeOf(q)));
+  if (A.mode === 'where') return `<div class="aal">${esc(A.w.t)}</div><input id="awh" class="aq" value="${esc(A.wq || '')}" placeholder="Cross streets or stations" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Cross streets or stations"><div id="awres" aria-live="polite">${whHTML()}</div>` + (liveOK() ? pk('data-aahere="1"', 'here', 'Use current location') : '') + (A.w.id ? '' : pk('data-aanone="1"', 'none', 'Add without location'));
+  if (!q) return (prev ? pk('data-aasame="1"', 'same', 'Copy from previous day') : '') + pk('data-aapaste="1"', 'paste', "Paste contractor's message");
+  A.hits = actHits(q); return A.hits.map((h, i) => row(`data-aapick="${i}"`, h.t, h.s)).join('') + row('data-aatyped="1"', 'Add as entered', (p => p ? plSay(p) : q)(placeOf(q)));
 }
-// "Where is it?": asked only when the words name no place, and from Set location / Change location on an activity of his own. AADD = {mode: 'where', w: {t, id: an activity already on the list}, wq, wp: the place from My position, wait}
+// "Activity location" (named "Where is it?" for its first hour, 12/29/26): asked only when the words name no place, and from Set location / Change location on an activity of his own. AADD = {mode: 'where', w: {t, id: an activity already on the list}, wq, wp: the place from My position, wait}
 function whHTML() { const A = AADD, q = (A.wq || '').trim(), p = q ? placeOf(q) : A.wp; A.pl = p || null;
   if (p) { const r = {map: plMap(p)}; return `<button type="button" class="aar" data-aawok="1">${actThumb(r)}<span class="m"><b>${esc(plSta(p))}</b><small>${esc(plWhere(p))}</small></span><span class="ago" aria-hidden="true">›</span></button>`; }
-  return q ? '<div class="aal">No cross street or station found</div>' : A.wait ? `<div class="aal">${esc(A.wait)}</div>` : ''; }
+  return q ? '<div class="aal">No matching cross street or station</div>' : A.wait ? `<div class="aal">${esc(A.wait)}</div>` : ''; }
 const whDraw = () => { const e = $('awres'); if (e && AADD && AADD.mode === 'where') e.innerHTML = whHTML(); };
-function whHere() {      // My position: the live station once it reads; switched off again when it was off before
+function whHere() {      // Use current location: the live station once it reads; switched off again when it was off before
   const A = AADD, off = LV.id === null, end = Date.now() + 25000; if (A.wait && A.busy) return; A.wq = ''; const i = $('awh'); if (i) i.value = ''; A.wp = null; A.wait = 'Getting your position…'; A.busy = 1; whDraw(); if (off) lvOn();
-  const t = setInterval(() => { const gone = AADD !== A, got = lvFresh() && plHere(LV.r); if (!gone && !got && Date.now() < end && LV.id !== null) return; clearInterval(t); A.busy = 0; if (got) A.wp = got; A.wait = got ? '' : LV.id === null ? 'Location is turned off for this app' : LV.r ? 'Outside the stationed lines' : 'No position yet'; if (off && LV.id !== null) lvOff(); if (!gone) whDraw(); }, 300); }
+  const t = setInterval(() => { const gone = AADD !== A, got = lvFresh() && plHere(LV.r); if (!gone && !got && Date.now() < end && LV.id !== null) return; clearInterval(t); A.busy = 0; if (got) A.wp = got; A.wait = got ? '' : LV.id === null ? 'Location is turned off for this app' : LV.r ? 'Outside the stationed lines' : 'Position unavailable'; if (off && LV.id !== null) lvOff(); if (!gone) whDraw(); }, 300); }
 const aaDraw = () => { const e = $('aares'); if (e && AADD) e.innerHTML = aaHTML(); };
 const actsHTML = () => { const l = dayRows(DAY);
   return byArea(l.map(x => ({x, a: rowArea(x.r), c: x.r.c}))).map(g => `<p class="isarea">${esc(g.a)}</p><div class="acts">${g.l.map(o => locTile(o.x.r, o.x.id, DAY)).join('')}</div>`).join(''); };
@@ -1030,14 +1030,14 @@ function secSheet() {
   draw(); if (!d.open) d.showModal(); }
 // ---- One Add bar, one kind of sheet (user, 12/25/26, after the drawn proposal: "Proceed with this design implementation"): Activities, Work and Diary Input each end in
 // the same bar pinned over the tabs (.dvaddw, diary.js), where Diary Report has Export. Each bar opens a sheet laid out like "Add to the diary": Add an activity (the
-// search box, Same as yesterday, Paste his message: they were a box inside the list) and Add a field photo (the camera and Upload of the Verify tab, so the photo has
+// search box, Copy from previous day ("Same as yesterday" until 12/29/26), Paste contractor's message: they were a box inside the list) and Add a field photo (the camera and Upload of the Verify tab, so the photo has
 // its station stamp and lands on its stage by itself). What was just added is scrolled to and lit for a moment (LIT); added activities also get Undo for 6 seconds.
 const addBar = (k, t) => `<div class="dvaddw"><button type="button" class="btn" data-${k}="1">${t}</button></div>`;
 let WADD = false, ABEF = null, LIT = null, AUNDO = null, WKEYS = [];      // WADD: Add a field photo is open; ABEF: his activities of the day when Add an activity opened; LIT {part, ids, t0}; WKEYS: the Work rows as drawn
 function addDraw() {
   const e = $('addsheet'), hd = t => `<div class="hd"><span id="addsht">${t}</span><button type="button" data-aaclose="1" aria-label="Close">×</button></div>`; e.hidden = !AADD && !WADD; if (e.hidden) { e.innerHTML = ''; return; }
   e.innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-labelledby="addsht">` + (WADD ? hd('Add a field photo') + pk('data-wcam="1"', 'cam', 'Take a photo') + pk('data-wup="1"', 'up', 'Upload') :
-    hd(AADD.mode === 'where' ? 'Where is it?' : 'Add an activity') + `<input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><div id="aares">${aaHTML()}</div>`) + '</div>';
+    hd(AADD.mode === 'where' ? 'Activity location' : 'Add an activity') + `<input id="aq" class="aq" value="${esc(AADD.q || '')}" placeholder="Item and location" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Activity: item and location"${AADD.mode ? ' hidden' : ''}><div id="aares">${aaHTML()}</div>`) + '</div>';
 }
 function addOpen(act) { if (act) { AADD = {mode: '', q: ''}; WADD = false; ABEF = {day: DAY, ids: new Set((ACTS[DAY] || []).map(a => a.id))}; } else { WADD = true; AADD = null; } addDraw();
   const f = $('addsheet').querySelector(act && !matchMedia('(pointer:coarse)').matches ? '#aq' : '[data-aaclose]'); if (f) f.focus({preventScroll: true}); }      // on a phone the keyboard waits for a tap on the box, so all three ways in stay in view
