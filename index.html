@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="b2be33e8e191">
+<meta name="vc-build" content="1cde32c34e65">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -229,11 +229,22 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .vfind{display:flex;align-items:center;gap:10px;min-height:58px;width:100%;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:12px;padding:0 14px;font:inherit;font-size:17px;background:var(--card);color:var(--muted);text-align:left;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
 .vfind svg,.tqrow svg{width:23px;height:23px;flex:none;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
 .vlone{flex:none}
-/* the locator on Verify (user, 12/29/26: "Proceed with this full design implementation"): with the live station reading, a strip of the line 250 ft back and ahead of the
-   inspector (the items as bars by Lt, Median, Rt; his line and the band of the phone's ±) and three rows: here, ahead, behind. The camera button shrinks to make room. */
+/* the locator on Verify (user, 12/29/26: "Proceed with this full design implementation"): with the live station reading, the live plan and three rows: here, ahead, behind.
+   The camera button shrinks to make room. The live plan (user, the same day, on the drawn proposal: the bar diagram "looks confusing"; "Proceed with this design
+   implementation") took the place of the station strip: the inspector's dot stays in the middle and the plan moves under it; every listed item is drawn at its plan station
+   and offset, the items of the three rows in the color of their row with their plan begin and end marked; a station ruler runs along the bottom. */
 #vloc{display:flex;flex-direction:column;gap:8px;flex:none}#vloc[hidden]{display:none}
-#vstrip{display:block;width:100%;height:auto;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);box-sizing:border-box}
-#vstrip text{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}#vstrip .sb{fill:var(--muted);opacity:.5}#vstrip .sh{fill:var(--btn)}#vstrip .sy{stroke:var(--ink);stroke-width:1.6}#vstrip .sa{fill:var(--btn);opacity:.2}#vstrip .sx{stroke:var(--muted);stroke-width:1}
+:root{--p0:#d9661a;--p1:#12805c;--p2:#7a55c7;--you:#1a73e8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--p0:#f08a3c;--p1:#3cc79a;--p2:#b094f5;--you:#5aa2f5}}:root[data-theme="dark"]{--p0:#f08a3c;--p1:#3cc79a;--p2:#b094f5;--you:#5aa2f5}
+.vplw{position:relative;flex:none}
+#vplan{display:block;width:100%;height:auto;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);box-sizing:border-box;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#vplan text{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}#vpw,#vprw{transition:transform .95s linear}#vplan.cut #vpw,#vplan.cut #vprw{transition:none}
+#vplan .po{fill:none;stroke:var(--muted);opacity:.5}#vplan .pc0{stroke:var(--p0);fill:var(--p0);opacity:1}#vplan .pc1{stroke:var(--p1);fill:var(--p1);opacity:1}#vplan .pc2{stroke:var(--p2);fill:var(--p2);opacity:1}
+#vplan .pd{stroke:none;fill:var(--muted);opacity:.6}#vplan .pb{fill-opacity:.22;stroke-width:1.5}#vplan .pa{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:12 3 2 3;opacity:.7}
+#vplan .pe{fill:none;stroke:var(--ink);stroke-width:1;stroke-dasharray:3 2}#vplan .pt{fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round}#vplan .ph{fill:none;stroke:transparent;stroke-width:18;pointer-events:stroke;cursor:pointer}
+#vplan .pr{fill:var(--card)}#vplan .px{fill:none;stroke:var(--ink);stroke-width:1}#vplan .pya{fill:var(--you);opacity:.14}#vplan .pyd{fill:var(--you);stroke:#fff;stroke-width:2}#vplan .pyt{fill:var(--you);font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:3.5px;stroke-linejoin:round}
+.vpsh{position:absolute;top:7px;right:7px;min-height:26px;padding:0 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}.vpsh[hidden]{display:none}.vpsh::after{content:"";position:absolute;inset:-10px -8px}
+.vpsw{display:inline-block;width:14px;height:5px;border-radius:2px;margin-right:7px;vertical-align:3px}.vpsw.c0{background:var(--p0)}.vpsw.c1{background:var(--p1)}.vpsw.c2{background:var(--p2)}
 .tsug .vlr{display:flex;align-items:center;gap:10px}.vlr .vln{flex:1;min-width:0}.vlr .vln>span{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .vlr em{flex:none;max-width:44%;font-style:normal;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.vlr em.on{background:var(--btn);color:#fff;border-radius:6px;padding:2px 8px}
 .vlnone{margin:0;padding:12px;font-size:14.5px;color:var(--muted)}.tsug .sr{white-space:nowrap}
@@ -312,7 +323,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
     <button type="button" class="vsw" id="vsw" role="switch" aria-checked="false" aria-label="Live stationing"><i></i></button>
   </div>
   <div id="vloc" hidden>
-    <svg id="vstrip" viewBox="0 0 320 74" role="img" aria-label="The items along the line, 250 ft back and ahead of you"></svg>
+    <div class="vplw"><svg id="vplan" viewBox="0 0 320 160" role="img" aria-label="Live plan: the items around you at their plan stations and offsets"><g id="vpw"></g><g id="vpy"></g><g id="vpr"></g><g id="vpf"></g></svg><button type="button" class="vpsh" id="vpsh" hidden></button></div>
     <div class="tsug" id="vlist"></div>
   </div>
   <div class="vmid">
@@ -3100,32 +3111,102 @@ $('cvother').addEventListener('click', () => { CAMPICK = true; typeOpen(); });
 
 // ---- The locator on Verify (user, 12/29/26: "Propose the most accurate and efficient design for locating construction items when an inspector is on the field with live
 // stationing turned on"; after the drawn before and after and five recommendations, "Proceed with this full design implementation"). Under the live station bar, with no tap:
-// the station strip and three rows (nearTop: here, ahead, behind), each with its plan begin and end. A tap on a row does what the same row does on the Item screen: an item
-// with a diagram opens, one without shows its card and Build diagram. The rows are the items that fit where the inspector stands (the camera's rule, to 500 ft); the strip
-// draws every listed item of the line within 250 ft, on all sides. Nothing here is worked out from the phone except his own line and its band. ----
+// the live plan and three rows (nearTop: here, ahead, behind), each with its plan begin and end. A tap on a row does what the same row does on the Item screen: an item
+// with a diagram opens, one without shows its card and Build diagram. The rows are the items that fit where the inspector stands (the camera's rule, to 500 ft); the plan
+// draws every listed item of the line around him, on all sides. Nothing here is worked out from the phone except his own dot and the circle of its ±. ----
+// The live plan (user, 12/29/26, with a screenshot of the station strip: the bar diagram "looks confusing"; "show the construction item object on these plans in realtime
+// while the inspector is walking across the job site"; on the drawn proposal, "Proceed with this design implementation"). It took the place of the station strip (stripSVG).
+//   - His dot stays in the middle; the plan moves under it, up station to the right and Lt on top, as a layout sheet reads. One scale both ways, so a shape is true.
+//   - An item is a line from its plan begin to its plan end at its plan offsets (a work location with an offset band: that band; one station: a mark). The station list
+//     holds no widths, so the line's weight and dashes say the kind of item, not its width. An item with no offset on the plans (the median barrier, a drainage system)
+//     is not drawn: it has its row, and a single station is marked on the ruler.
+//   - The items of the three rows are in the color of their row (the swatch in front of the name); their plan begin and end are marked with the station the plans print.
+//   - The ruler along the bottom carries the stations as the plans print them. The scale follows the rows: as close as shows every row that reads Here.
+//   - A tap on an object does what its row does; the sheet button opens the whole layout sheet with the rows' items marked (installed app).
+// The drawing is made once (VPL.key: line, scale, items; again after walking one screen width) and then only moved, gliding from one reading to the next.
 let VLKEY = '';
-function stripSVG(rows, c, acc, here) {      // rows: the strip's items; c: the reading on the line drawn [line, feet, offset]; here: the records of the rows that read Here or At an end
-  const W = 320, X0 = 34, X1 = 314, R = 250, K = (X1 - X0) / (2 * R), X = s => X0 + (s - c[1] + R) * K, cl = v => Math.max(X0, Math.min(X1, v)), LANE = {Lt: 0, M: 1, Rt: 2}, Y = [5, 21, 37], used = [[], [], []];
-  let h = `<rect class="sa" x="${cl(X(c[1] - acc)).toFixed(1)}" y="2" width="${(cl(X(c[1] + acc)) - cl(X(c[1] - acc))).toFixed(1)}" height="50"/>`;
-  for (const [i, t] of ['Lt', 'Med', 'Rt'].entries()) h += `<text x="4" y="${Y[i] + 10}">${t}</text>`;
-  const bars = rows.filter(x => x.g.c[0] === c[0] && x.g.hi >= c[1] - R && x.g.lo <= c[1] + R).map(x => ({x, a: cl(X(x.g.lo)), b: cl(X(x.g.hi)), ln: LANE[recCls(x.r)] ?? 1})).sort((p, q) => p.a - q.a);
-  for (const p of bars) { const w = Math.max(3, p.b - p.a), a = Math.min(p.a, X1 - 3), u = used[p.ln]; let k = u.findIndex(e => e <= a - 1); if (k < 0) k = u.length < 3 ? u.length : 2; u[k] = a + w;      // up to three thin tracks in a lane, so runs that overlap stay apart
-    h += `<rect class="${here.has(p.x.r) ? 'sh' : 'sb'}" x="${a.toFixed(1)}" y="${Y[p.ln] + k * 5}" width="${w.toFixed(1)}" height="4" rx="1"/>`; }
-  h += `<path class="sx" d="M${X0} 54H${X1}"/>`;
-  const m = GPS.label(c[0], c[1]).match(/(\d+)\+(\d\d(?:\.\d+)?)/), k = m ? +m[1] * 100 + +m[2] - c[1] : 0;      // the stations as the plans print them (the main line's feet run on through the station equation)
-  for (let t = Math.ceil((c[1] - R + k) / 100) * 100; t <= c[1] + R + k; t += 100) { const x = X(t - k); h += `<path class="sx" d="M${x.toFixed(1)} 51v6"/>` + (x > X0 + 12 && x < X1 - 12 ? `<text x="${x.toFixed(1)}" y="69" text-anchor="middle">${t / 100}</text>` : ''); }
-  return h + `<text x="4" y="69">“${esc(c[0])}”</text><path class="sy" d="M${X(c[1]).toFixed(1)} 2V54"/>`;
+const VPL = {key: '', s0: 0, o0: 0, K: 1.6, H: 160, objs: [], sheet: '', rows: []};
+const VPKIND = {rw: [5], sw: [5], cb: [4], mvp: [6], jp: [4], dk: [3], rg: [3], cu: [3], mgs: [3, '8 2'], rs: [3.2, '2 3'], fn: [2, '6 3'], gt: [3], wl: [3], dg: [3]};
+const VPSTEPS = [2.4, 2, 1.6, 1.2, 1, .8];
+const vplRuns = r => r.g || [r], vplSta = (l, s) => l === 'A' && STN && s < STN.eq[1] ? STN.eq[0] - (STN.eq[1] - s) : s;      // the station as the plans print it (the main line's feet run on through the station equation)
+const vplOff = (r, sp) => sp.oa != null || sp.oz != null ? [sp.oa ?? sp.oz, sp.oz ?? sp.oa] : recCls(r) === 'M' ? [0, 0] : null;      // the offsets of a run: the plans', else the line itself for an item the plans place in the median with no offset
+const vplHas = (r, line) => vplRuns(r).some(q => recSpans(q).some(sp => sp.l === line && (sp.z === undefined || sp.band || vplOff(q, sp))));      // the plan can show it on this line: its row gets a swatch
+function vplScale(rows, half) {      // the largest scale that shows every row reading Here (else the nearest row) with 8 ft to spare, and the begin of a row that is up to 150 ft ahead or back
+  const off = rows.filter(x => x.g.off != null && nearGrp(x.g, LV.acc) === 0).map(x => x.g.off), o = off.length ? off : rows.filter(x => x.g.off != null && x.g.along <= 100).slice(0, 1).map(x => x.g.off);
+  const need = o.length ? Math.max(...o) + 8 : 0, along = Math.max(0, ...rows.filter(x => x.g.along > 0 && x.g.along <= 150).map(x => x.g.along + 12)), fits = k => need * k <= half && along * k <= 150;
+  if (!need && !along) return 1.6; return fits(VPL.K) && !VPSTEPS.some(k => k > VPL.K * 1.3 && fits(k)) ? VPL.K : VPSTEPS.find(fits) || .8;      // it changes only when the rows no longer fit, or fit at a clearly larger scale
+}
+function vplCols(rows) {      // a color stays with its item for as long as it has a row: the rows change places while he walks, the objects keep their colors
+  const id = x => vplRuns(x.r)[0], old = VPL.col || new Map(), col = new Map(), free = [0, 1, 2]; for (const x of rows) { const i = old.get(id(x)); if (i !== undefined && free.includes(i)) { col.set(id(x), i); free.splice(free.indexOf(i), 1); } }
+  for (const x of rows) if (!col.has(id(x))) col.set(id(x), free.shift() ?? 0); VPL.col = col; return rows.map(x => col.get(id(x)));
+}
+function vplBuild(c, rows, all, K, H, cols) {      // the drawing around s0 = c[1], o0 = c[2]; returns {world, ruler}
+  const line = c[0], s0 = c[1], o0 = c[2], cy = (H - 22) / 2, Wf = 320 / K, lo = s0 - 2 * Wf, hi = s0 + 2 * Wf, X = s => ((s - s0) * K).toFixed(1), Y = o => ((o - o0) * K).toFixed(1), rowOf = new Map(), recs = [], seen = new Set();
+  rows.forEach((x, i) => vplRuns(x.r).forEach(r => rowOf.set(r, cols[i])));
+  for (const x of [...rows, ...all]) for (const r of vplRuns(x.r)) if (!seen.has(r)) { seen.add(r); recs.push(r); }
+  recs.sort((p, q) => (rowOf.has(p) ? 1 : 0) - (rowOf.has(q) ? 1 : 0));      // the rows' items are drawn last, on top
+  let back = '', top = '', hit = '', marks = '', rul = ''; const objs = [], labs = [], ends = [], segs = [];
+  for (const r of recs) { const i = rowOf.get(r), cls = i === undefined ? 'po' : 'po pc' + i, [w, dash] = VPKIND[r.k] || [3], n = objs.length; let drawn = false;
+    for (const sp of recSpans(r)) { if (sp.l !== line) continue;
+      if (sp.z === undefined) {      // one station on the plans: a mark at its offset, or on the ruler when the plans give none
+        if (sp.a < lo || sp.a > hi) continue; const o = sp.band ? (sp.band[0] + sp.band[1]) / 2 : sp.oa;
+        if (o != null) { const g = `<path class="${cls}" d="M${X(sp.a)} ${(+Y(o) - 5).toFixed(1)}l5 5l-5 5l-5-5z" style="stroke:none"/>`; if (i === undefined) back += g; else top += g; hit += `<circle class="ph" data-pi="${n}" cx="${X(sp.a)}" cy="${Y(o)}" r="3"/>`; drawn = true; }
+        else rul += `<path class="${i === undefined ? 'pd' : 'po pc' + i}" d="M${X(sp.a)} ${H - 22}l4.5-7h-9z" style="stroke:none"/>`;
+        continue; }
+      const a = Math.min(sp.a, sp.z), z = Math.max(sp.a, sp.z); if (z < lo || a > hi) continue; const a1 = Math.max(a, lo), z1 = Math.min(z, hi);
+      if (sp.band) { const g = `<rect class="${cls} pb" x="${X(a1)}" y="${Y(sp.band[0])}" width="${((z1 - a1) * K).toFixed(1)}" height="${Math.max(3, (sp.band[1] - sp.band[0]) * K).toFixed(1)}"/>`; if (i === undefined) back += g; else top += g;
+        hit += `<rect class="ph" data-pi="${n}" x="${X(a1)}" y="${Y(sp.band[0])}" width="${((z1 - a1) * K).toFixed(1)}" height="${Math.max(3, (sp.band[1] - sp.band[0]) * K).toFixed(1)}" style="pointer-events:all;stroke-width:0"/>`; drawn = true;
+        if (i !== undefined) for (const s of [a, z]) if (s >= lo && s <= hi) ends.push({s, o: (sp.band[0] + sp.band[1]) / 2, half: Math.max(9, (sp.band[1] - sp.band[0]) * K / 2 + 4), r});
+        continue; }
+      const oo = vplOff(r, sp); if (!oo) continue; const [oa, oz] = oo;
+      const near = r.bo == null && r.eo == null, at = s => sp.z === sp.a ? oa : oa + (oz - oa) * (s - sp.a) / (sp.z - sp.a), d = `M${X(a1)} ${Y(at(a1))}L${X(z1)} ${Y(at(z1))}`, g = `<path class="${cls}" d="${d}" stroke-width="${near ? 2 : w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;      // near: the list gives the item an offset to find it by (≈), not its own: a thin line
+      segs.push({a: a1, z: z1, at});
+      if (i === undefined) back += g; else top += g; hit += `<path class="ph" data-pi="${n}" d="${d}"/>`; drawn = true;
+      if (i !== undefined) for (const s of [sp.a, sp.z]) if (s >= lo && s <= hi) ends.push({s, o: at(s), half: 9, r});
+    }
+    if (drawn) objs.push(r); }
+  // the plan begin and end of the rows' items: a mark across the object and the station the plans print. Where touching runs of one item meet there is no mark.
+  const busy = (x0, x1, y) => segs.some(g => { const s = Math.min(g.z, Math.max(g.a, s0 + (x0 + x1) / 2 / K)); return s0 + x1 / K >= g.a && s0 + x0 / K <= g.z && Math.abs((g.at(s) - o0) * K - (y - 4)) < 8; }) || labs.some(l => Math.abs(l.y - y) < 12 && x0 < l.x + l.w && x1 > l.x);
+  for (const e of ends) { if (ends.some(q => q !== e && q.r !== e.r && (q.r.g || 0) === (e.r.g || 1) && Math.abs(q.s - e.s) <= 1)) continue;
+    const x = +X(e.s), y = +Y(e.o), t = f2(vplSta(line, e.s)); marks += `<path class="pe" d="M${x} ${(y - e.half).toFixed(1)}V${(y + e.half).toFixed(1)}"/>`;
+    if (labs.some(l => l.t === t && Math.abs(l.x - x - 3) < 3)) continue;      // items that end at the same station share one label
+    const w = t.length * 6.1 + 4, tx = x + 3, toward = e.o > o0 ? -1 : 1, spots = [1, 2, 3, 4].flatMap(n => [toward, -toward].map(d => d < 0 ? y - e.half - 3 - (n - 1) * 12 : y + e.half + 11 + (n - 1) * 12)).filter(v => v + cy > 11 && v + cy < H - 26);      // the station stands beside its mark, first on the side toward him, where no object or other station is in the way
+    const ty = spots.find(v => !busy(tx, tx + w, v)) ?? spots[0]; if (ty === undefined) continue; labs.push({x: tx, y: ty, w, t}); marks += `<text class="pt" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}">${t}</text>`; }
+  const zero = lo <= s0 && Math.abs(o0) * K < H ? `<path class="pa" d="M${X(lo)} ${Y(0)}H${X(hi)}"/>` : '';      // the line itself, where it is in view
+  // the ruler: the stations as the plans print them (the main line's feet run on through the station equation)
+  const k = vplSta(line, s0) - s0, big = K >= 2.4 ? 20 : K >= 1.2 ? 50 : 100, small = K >= 1.2 ? 10 : 50; let ticks = '';
+  for (let t = Math.ceil((lo + k) / small) * small; t <= hi + k; t += small) { const x = X(t - k), B = t % big === 0; ticks += `<path class="px" d="M${x} ${H - 22}v${B ? 6 : 3}"/>` + (B ? `<text x="${x}" y="${H - 5}" text-anchor="middle">${Math.floor(t / 100)}+${String(t % 100).padStart(2, '0')}</text>` : ''); }
+  return {world: zero + back + top + marks + hit, ruler: rul + ticks, objs};
+}
+function vplDraw(rows, all, cols) {
+  const sv = $('vplan'), c = LV.r.primary, H = innerHeight >= 780 ? 160 : innerHeight >= 700 ? 132 : 108, cy = (H - 22) / 2,      // a short phone gets a lower plan, so the camera button stays on the screen
+  K = vplScale(rows, cy - 10), line = c[0], Wf = 320 / K;
+  const key = [line, K, H, rows.map((x, i) => x.r.t + cols[i]).sort().join('|'), all.map(x => x.r.a ? x.r.a[0] : x.r.t).sort().join(',')].join('~'), far = Math.abs(c[1] - VPL.s0) > Wf || Math.abs(c[2] - VPL.o0) * K > H, again = key !== VPL.key || far;      // the same items in another order are the same drawing
+  if (again) { const d = vplBuild(c, rows, all, K, H, cols); Object.assign(VPL, {key, s0: c[1], o0: c[2], K, H, objs: d.objs, rows: rows.map(x => x.r)}); sv.setAttribute('viewBox', `0 0 320 ${H}`);
+    $('vpw').innerHTML = d.world; $('vpr').innerHTML = `<rect class="pr" x="0" y="${H - 22}" width="320" height="22"/><g id="vprw">${d.ruler}</g><path class="px" d="M0 ${H - 22}H320"/>`;
+    $('vpf').innerHTML = `<text x="5" y="13">Lt</text><text x="5" y="${H - 27}">Rt</text>`; }
+  const tx = (160 - (c[1] - VPL.s0) * K).toFixed(1), ty = (cy - (c[2] - VPL.o0) * K).toFixed(1), w = $('vpw'), r = $('vprw'), jump = again || Math.abs(c[1] - (VPL.at ?? c[1])) * K > 110; VPL.at = c[1];
+  if (jump) sv.classList.add('cut');      // a new drawing, or a reading far from the last: it is set in place, not slid there
+  w.style.transform = `translate(${tx}px,${ty}px)`; if (r) r.style.transform = `translate(${tx}px,0px)`;
+  if (jump) { void sv.getBoundingClientRect(); requestAnimationFrame(() => sv.classList.remove('cut')); }
+  const ra = Math.min(150, Math.max(7, LV.acc * K)).toFixed(1), y = $('vpy'); if (y.dataset.k !== ra + '|' + cy) { y.dataset.k = ra + '|' + cy; y.innerHTML = `<circle class="pya" cx="160" cy="${cy}" r="${ra}"/><circle class="pyd" cx="160" cy="${cy}" r="6.5"/><text class="pyt" x="171" y="${cy + 4}">You</text>`; }
+  const w0 = GPS.where(LV.r), sh = w0 && w0.sheet && VF.on() ? w0.sheet : '', b = $('vpsh'); if (sh !== VPL.sheet) { VPL.sheet = sh; b.hidden = !sh; b.textContent = sh; b.setAttribute('aria-label', sh ? `Open layout sheet ${sh}` : ''); }
+  sv.setAttribute('aria-label', `Live plan around ${GPS.label(c[0], c[1])}: ${VPL.objs.length} item${VPL.objs.length === 1 ? '' : 's'} drawn at their plan stations and offsets`);
 }
 function vlocDraw() {
   const box = $('vloc'); if (!box) return; const rows = TAB === 'verify' ? nearNow('ver', 'auto') : null, show = !!rows;
-  if (box.hidden === show) { box.hidden = !show; $('t-verify').classList.toggle('loc', show); VLKEY = ''; fitVerify(); } if (!show) return;
-  const key = rows.map(x => x.r.t + x.td + x.r.ok).join('|') || '-';
-  if (key !== VLKEY) { VLKEY = key; $('vlist').innerHTML = rows.length ? rows.map((x, i) => `<button type="button" class="vlr" data-vn="${i}"><span class="vln"><b>${nearName(x)}</b><span>${esc(nearSub(x.r))}</span></span><em></em></button>`).join('') : '<p class="vlnone">No listed item within 500 ft of where you stand. Other items: Item and location.</p>'; }
-  const here = new Set(); rows.forEach((x, i) => { const s = $('vlist').children[i], e = s && s.querySelector('em'), t = nearSay(x.g, LV.acc), on = nearGrp(x.g, LV.acc) === 0; if (on) for (const r of x.r.g || [x.r]) here.add(r); if (e && e.textContent !== t) e.textContent = t; if (e) e.classList.toggle('on', on); });
-  $('vstrip').innerHTML = stripSVG(nearNow('strip', null) || [], LV.r.primary, LV.acc, here);
+  if (box.hidden === show) { box.hidden = !show; $('t-verify').classList.toggle('loc', show); VLKEY = ''; VPL.key = ''; fitVerify(); } if (!show) return;
+  const line = LV.r.primary[0], cols = vplCols(rows), key = rows.map((x, i) => x.r.t + x.td + x.r.ok + cols[i]).join('|') || '-';
+  if (key !== VLKEY) { VLKEY = key; $('vlist').innerHTML = rows.length ? rows.map((x, i) => `<button type="button" class="vlr" data-vn="${i}"><span class="vln"><b>${vplHas(x.r, line) ? `<i class="vpsw c${cols[i]}" aria-hidden="true"></i>` : ''}${nearName(x)}</b><span>${esc(nearSub(x.r))}</span></span><em></em></button>`).join('') : '<p class="vlnone">No listed item within 500 ft of where you stand. Other items: Item and location.</p>'; }
+  rows.forEach((x, i) => { const s = $('vlist').children[i], e = s && s.querySelector('em'), t = nearSay(x.g, LV.acc), on = nearGrp(x.g, LV.acc) === 0; if (e && e.textContent !== t) e.textContent = t; if (e) e.classList.toggle('on', on); });
+  vplDraw(rows, nearNow('strip', null) || [], cols);
 }
-$('vlist').addEventListener('click', e => { const b = e.target.closest('[data-vn]'), x = b && NEARS.ver.rows[+b.dataset.vn]; if (!x) return; pickLog('v' + (+b.dataset.vn + 1), x); CAMPICK = false; typeOpen();
-  if (!x.r.it) return typePick(x.r); TSEL = x.r.it; $('tq').value = x.r.it.title; $('terr').textContent = ''; typeDraw(); typeGo(); });
+function vlocOpen(r, n, x) { pickLog(n, x || (lvFresh() ? recBest(r, LV.r.all) : null)); CAMPICK = false; typeOpen(); if (!r.it) return typePick(r); TSEL = r.it; $('tq').value = r.it.title; $('terr').textContent = ''; typeDraw(); typeGo(); }      // what a row does in the Item box: a diagram opens, an item without one shows its card and Build diagram
+$('vlist').addEventListener('click', e => { const b = e.target.closest('[data-vn]'), x = b && NEARS.ver.rows[+b.dataset.vn]; if (x) vlocOpen(x.r, 'v' + (+b.dataset.vn + 1), x); });
+$('vplan').addEventListener('click', e => { const t = e.target.closest('[data-pi]'), r = t && VPL.objs[+t.dataset.pi]; if (!r) return; const i = VPL.rows.findIndex(q => vplRuns(q).includes(r)); vlocOpen(i < 0 ? r : VPL.rows[i], i < 0 ? 'vp' : 'vp' + (i + 1)); });
+$('vpsh').addEventListener('click', async () => {      // the whole layout sheet, with the rows' items marked where the sheet shows them
+  const code = VPL.sheet; if (!code) return; const g = {l: [], z: [], d: []}; for (const q of VPL.rows) for (const r of vplRuns(q)) if (r.m) for (const k of ['l', 'z', 'd']) if (r.m[k]) g[k].push(...r.m[k]);
+  try { const S = await VF.sheets(), d = (S.by['plan' + code.toUpperCase()] || [])[0]; if (d) VF.openDoc(d, null, g.l.length || g.z.length || g.d.length ? g : null); } catch (x) { vsay('The sheet list needs signal the first time.'); } });
 
 function typeHits() {
   const w = $('tq').value.trim().toLowerCase().split(/\s+/).filter(Boolean), r = lvFresh() ? LV.r : null; if (!w.length && !r) return [];
