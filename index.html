@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="e6c9a959cf0e">
+<meta name="vc-build" content="038c8180dd24">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -227,6 +227,17 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .vfind{display:flex;align-items:center;gap:10px;min-height:58px;width:100%;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:12px;padding:0 14px;font:inherit;font-size:17px;background:var(--card);color:var(--muted);text-align:left;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
 .vfind svg,.tqrow svg{width:23px;height:23px;flex:none;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
 .vlone{flex:none}
+/* the locator on Verify (user, 12/29/26: "Proceed with this full design implementation"): with the live station reading, a strip of the line 250 ft back and ahead of the
+   inspector (the items as bars by Lt, Median, Rt; his line and the band of the phone's ±) and three rows: here, ahead, behind. The camera button shrinks to make room. */
+#vloc{display:flex;flex-direction:column;gap:8px;flex:none}#vloc[hidden]{display:none}
+#vstrip{display:block;width:100%;height:auto;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);box-sizing:border-box}
+#vstrip text{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}#vstrip .sb{fill:var(--muted);opacity:.5}#vstrip .sh{fill:var(--btn)}#vstrip .sy{stroke:var(--ink);stroke-width:1.6}#vstrip .sa{fill:var(--btn);opacity:.2}#vstrip .sx{stroke:var(--muted);stroke-width:1}
+.tsug .vlr{display:flex;align-items:center;gap:10px}.vlr .vln{flex:1;min-width:0}.vlr .vln span{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.vlr em{flex:none;max-width:44%;font-style:normal;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}.vlr em.on{background:var(--btn);color:#fff;border-radius:6px;padding:2px 8px}
+.vlnone{margin:0;padding:12px;font-size:14.5px;color:var(--muted)}
+.vfoot{display:contents}
+#t-verify.loc .vshut{width:min(104px,14vh);height:min(104px,14vh)}#t-verify.loc .vlab{display:none}#t-verify.loc .vmid{gap:10px}
+#t-verify.loc .vfoot{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;flex:none}#t-verify.loc .vfoot .vfind{min-height:56px;font-size:15.5px;padding:0 10px}#t-verify.loc .vfoot .vbtn{min-height:56px}
 .tqrow{display:flex;align-items:center;gap:2px;margin-top:6px}#tq::-webkit-search-cancel-button{display:none}.tqrow .vin{flex:1;min-width:0}.tqrow button{width:48px;height:52px;margin-right:-10px;flex:none;background:none;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .tsug .use{font-weight:600;font-size:15px;min-height:46px;overflow-wrap:anywhere}#tgo[hidden]{display:none}
 #tsheet{z-index:8}      /* the map and the plan sheets open over it */
@@ -254,7 +265,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #cvrec{padding:0 14px}#cvrec button{background:none;border:0;color:#fff;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
 #cvfold{display:flex;width:100%;min-height:30px;align-items:center;justify-content:center}#cvfold svg,#cvpx svg,#cvother svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}#cvfold[aria-expanded="false"] svg{transform:rotate(180deg)}#cvfold[hidden],#cvlist[hidden],#cvother[hidden]{display:none}
 #cvlist{display:flex;flex-direction:column}.cvr{display:flex;width:100%;min-height:46px;align-items:center;gap:10px;text-align:left;padding:5px 0;border-top:1px solid rgba(255,255,255,.28)!important}
-.cvr b{flex:1;min-width:0;font-size:16px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}.cvr span{flex:none;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
+.cvr .cvn{flex:1;min-width:0}.cvr b{display:block;font-size:16px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}.cvr small{display:block;font-size:13px;line-height:1.25;opacity:.88;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.cvr>span:last-child{flex:none;font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
 .tdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2a6ab5;margin-right:7px;vertical-align:1px}.cvr .tdot{background:#7fb6ff}.tok{font-style:normal;margin-left:7px;color:var(--ok);font-weight:700}.cvr .tok{color:#bcd8f7}
 #cvother{display:flex;width:100%;min-height:46px;align-items:center;justify-content:center;gap:8px;font-size:15.5px!important;font-weight:600!important;border-top:1px solid rgba(255,255,255,.28)!important}
 #cvpin{display:flex;align-items:center;gap:8px;padding:9px 0}#cvpin[hidden]{display:none}#cvpin>div{flex:1;min-width:0}#cvpt{display:block;font-size:17px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}#cvpd{display:block;font-size:16.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:3px;overflow-wrap:anywhere}#cvpx{width:46px;height:46px;margin-right:-10px;display:flex;align-items:center;justify-content:center;flex:none}
@@ -298,14 +309,18 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
     <button type="button" class="vread" id="vread"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span><b id="v1">Live stationing</b><small id="v2"></small></span></button>
     <button type="button" class="vsw" id="vsw" role="switch" aria-checked="false" aria-label="Live stationing"><i></i></button>
   </div>
+  <div id="vloc" hidden>
+    <svg id="vstrip" viewBox="0 0 320 74" role="img" aria-label="The items along the line, 250 ft back and ahead of you"></svg>
+    <div class="tsug" id="vlist"></div>
+  </div>
   <div class="vmid">
     <label class="vshut" id="vcam" for="cam" aria-label="Take a field photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.3-2h7l1.3 2h1.7A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg></label>
     <span class="vlab" aria-hidden="true">Take a field photo</span>
     <button type="button" class="vpend" id="vpend" hidden></button>
     <p id="vmsg" role="status" aria-live="polite"></p>
   </div>
-  <button type="button" class="vfind" id="vtype" aria-label="Construction item and location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Item and location</button>
-  <label class="vbtn vlone" for="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>Upload</label>
+  <div class="vfoot"><button type="button" class="vfind" id="vtype" aria-label="Construction item and location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Item and location</button>
+  <label class="vbtn vlone" for="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>Upload</label></div>
   <input class="sr" type="file" id="cam" accept="image/*" capture="environment" aria-label="Take a field photo with the phone camera"><input class="sr" type="file" id="photo" accept="image/jpeg,image/*" multiple aria-label="Upload field photos"><input class="sr" type="file" id="ashot" accept="image/*" aria-label="Import a screenshot of the contractor's message">
 </section>
 <section class="tab" id="t-daily" aria-labelledby="h-daily">
@@ -618,10 +633,12 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
   <p class="verr" id="kerr" aria-live="polite"></p>
   <p class="vres" id="kres" role="status" aria-live="polite"></p>
   <div class="vtwo"><button type="button" class="vbtn" id="kck">Check only</button><button type="button" class="vact" id="kgo">Correct</button></div>
+  <p class="hint" id="kpth" hidden>Or standing at a plan point:</p>
+  <div class="tsug" id="kpts"></div>
   <button type="button" class="kall" id="kall" hidden><span><b id="kalln"></b><small id="kalls"></small></span><i aria-hidden="true">›</i></button>
 </div></div>
 
-<script src="gps_station.js?v=4170859af668"></script>
+<script src="gps_station.js?v=6b5cf1e3570e"></script>
 <script src="field.js?v=c498749a7010"></script>
 <script src="diary.js?v=0e0b399b2557"></script>
 <script src="docs.js?v=710e3b251850"></script>
@@ -2187,7 +2204,7 @@ function lvPaint() {      // the one reading, shown on the Verify bar, the large
   const hd = headNow(); $('cvsta').textContent = one; $('cvsub').innerHTML = (two || esc(acc)) + (hd ? ' · facing ' + hd.pt : '');
   const k = got && LV.how === 'stake' && LV.stk && LV.stk.by ? LV.stk : null, kage = k ? (Date.now() - k.by.t) / 60000 : 0, kt = k ? `Corrected ${Math.round(k.ft)} ft at ${staText(k.by.sta)} · ` + (kage < 10 ? `${Math.max(1, Math.ceil(10 - kage))} min left` : `fading, ${Math.max(1, Math.ceil(15 - kage))} min left`) : '';      // which stake check moves the reading, and for how long: in full for 10 minutes, then fading out by 15
   for (const id of ['lvcorr', 'kcorr']) { $(id).hidden = !k; $(id).firstElementChild.textContent = kt; }
-  camNear(); typeLive(); aaLive(); ayhLive();
+  camNear(); typeLive(); vlocDraw(); aaLive(); ayhLive();
   lvItems(got && r.primary ? r : null); if (got && !stale) lvSec(r);
 }
 // Section at your station (user, 12/26/26, "Proceed with this recommended design proposal"): the open diagram of a long stretch shows the section of the run the phone stands in (CIDV.secAt); a run
@@ -2259,10 +2276,28 @@ const STK = (() => {
     fit, fix: () => fix, setFix(on) { if (on) { const f = fit(); if (!f || !f.shift) return false; fix = {t: Date.now(), dN: f.shift.dN, dE: f.shift.dE, n: f.good}; } else fix = null; cache = null; saveFix(); return true; }};
 })();
 function stakeAgain() { if (LV.ne && LV.r) { const c = STK.apply(LV.ne[0], LV.ne[1], Date.now()); LV.how = c.how; LV.stk = c; LV.r = GPS.stationNE(c.N, c.E); } lvPaint(); stakeCard(); }      // the reading on screen with the checks as they are now
-function stakeOpen() { $('kq').value = ''; $('ko').value = ''; $('kerr').textContent = ''; $('kres').textContent = ''; stakeCard(); $('ksheet').hidden = false; $('kq').focus(); }
+// At a plan point (user, 12/29/26: "Proceed with this full design implementation"; recommendation 4): the At a stake sheet also lists the plan points the inspector may be
+// standing at: the begin or end of a listed item within 100 ft whose station and offset a sheet prints. A tap fills the station and offset. A fixed feature (a wall's end)
+// can correct the reading like a stake and counts toward the fixed correction; the end of an item that may be built off its plan station (dike, guardrail, barrier, MVP) is
+// "Check only": it measures the reading, moves nothing and is left out of the fit (soft).
+const KFIX = {rw: 1, sw: 1}; let KPT = null, KPTS = [];
+function kptList() {
+  if (!lvFresh() || !STN || !LV.r) return []; const all = LV.r.all, out = [];
+  for (const x of nearRecs(all, {list: nearList(), lim: 100, acc: LV.acc, side: null})) { const r = x.r, q = limQ(r); if (!r.b) continue;
+    for (const [end, p, o, lq] of [[r.one === 'END' ? 'end' : 'begin', r.b, r.bo, r.one === 'END' ? q[1] : q[0]], ...(r.e ? [['end', r.e, r.eo, q[1]]] : [])]) {
+      const c = all.find(c => c[0] === p[0]); if (!c || lq || typeof o !== 'number') continue; const d = Math.hypot(c[1] - ch1(p[0], p[1]), c[2] - o); if (d > 100) continue;
+      out.push({t: r.t, end, soft: !KFIX[r.k], d, q: `${p[0]} ${f2(p[1])}`, o: `${Math.abs(o)} ${o < 0 ? 'Lt' : 'Rt'}`, say: `"${p[0]}" ${f2(p[1])}, ${ofs(o)}`}); } }
+  return out.sort((a, b) => a.d - b.d).slice(0, 3);
+}
+function kptDraw() { KPTS = kptList(); $('kpth').hidden = !KPTS.length; $('kpts').innerHTML = KPTS.map((k, i) => `<button type="button" data-kp="${i}"><b>${esc(k.t)}, ${k.end}</b><span class="tn">${esc(k.say)}</span><span>${k.soft ? 'Check only' : 'Fixed feature: check or correct'} · ${Math.round(k.d)} ft from your reading</span></button>`).join(''); }
+$('kpts').addEventListener('click', e => { const b = e.target.closest('[data-kp]'), k = b && KPTS[+b.dataset.kp]; if (!k) return; KPT = k; $('kq').value = k.q; $('ko').value = k.o; $('kerr').textContent = '';
+  $('kres').textContent = k.soft ? `${k.t}, ${k.end}: it may be built off its plan station, so it is a check only.` : `${k.t}, ${k.end}: a fixed feature. Check only, or Correct.`; });
+function stakeOpen() { KPT = null; $('kq').value = ''; $('ko').value = ''; $('kerr').textContent = ''; $('kres').textContent = ''; stakeCard(); kptDraw(); $('ksheet').hidden = false; if (!KPTS.length) $('kq').focus(); }
 function stakeSave(only) {      // only = "Check only": says how far the reading is from the stake and changes nothing
   const say = t => { $('kerr').textContent = t; }, m = $('kq').value.trim().match(/^(?:"?([A-Za-z][A-Za-z0-9]*)"?\s+)?(\d{1,4})\+(\d{2}(?:\.\d+)?)$/), o = $('ko').value.trim(), om = o.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft)?\s*(lt|rt|left|right)$/i);
+  const kp = KPT && $('kq').value.trim() === KPT.q && o === KPT.o ? KPT : null;      // the plan point tapped, while its station and offset stand as filled
   say(''); $('kres').textContent = '';
+  if (kp && kp.soft && !only) return say('This plan point may be built off its plan station. Use Check only.');
   if (!m) { say('Enter the stake station, for example 198+50'); return $('kq').focus(); }
   if (o && !om) { say('Enter the offset like 45 Rt, or leave it empty'); return $('ko').focus(); }
   if (!lvFresh() || !LV.ne) return say('No current position. Wait for the station to show.');
@@ -2271,7 +2306,7 @@ function stakeSave(only) {      // only = "Check only": says how far the reading
   const sta = +m[2] * 100 + +m[3], raw = GPS.stationNE(LV.ne[0], LV.ne[1]).all.find(c => c[0] === line); if (!raw) return say(`You are not within 300 ft of the "${line}" line.`);
   const off = om ? (/^l/i.test(om[2]) ? -1 : 1) * +om[1] : raw[2], pt = GPS.point(line, sta, off); if (!pt) return say('That station is not on the line.');
   const dN = pt[0] - LV.ne[0], dE = pt[1] - LV.ne[1], d = Math.hypot(dN, dE); if (d > 100) return say(`That stake is ${Math.round(d)} ft from your reading. Check the station.`);
-  const c = {id: 'sk-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t: Date.now(), N: LV.ne[0], E: LV.ne[1], dN, dE, line, sta, off, typedOff: !!om, acc: LV.acc, lat: LV.pos.lat, lon: LV.pos.lon};
+  const c = {id: 'sk-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t: Date.now(), N: LV.ne[0], E: LV.ne[1], dN, dE, line, sta, off, typedOff: !!om, acc: LV.acc, lat: LV.pos.lat, lon: LV.pos.lon, ...(kp ? {plan: `${kp.t}, ${kp.end}`, ...(kp.soft ? {soft: true} : {})} : {})};
   if (only) {
     const at = GPS.stationNE(pt[0], pt[1]).all.find(x => x[0] === line), now = LV.r.all.find(x => x[0] === line); if (!at || !now) return say(`You are not within 300 ft of the "${line}" line.`);
     const ds = Math.round(now[1] - at[1]), dx = om ? Math.round(now[2] - at[2]) : null; c.only = true; c.read = [ds, dx]; c.was = LV.how; STK.add(c); VF.stakePut(c); stakeCard();
@@ -2309,7 +2344,7 @@ function stakePage() {
     else if (f.ok) h += `<button type="button" class="btn skgo" data-skfix="1">Apply as a fixed correction</button><p class="hint">Moves every live reading on the project by the average of these checks. You can take it off here.</p>` + part;
     else h += `<p style="margin:0;font-size:14.5px;line-height:1.4"><b>To make it constant:</b> ${esc(f.missing.join(' · '))}.</p><p class="hint">Needed: ${R.n} checks on a reading of ± ${R.acc} ft or better, on ${R.days} days, ${R.each} in each third of the project, and an average that has stopped moving.</p>`;
     h += '<div class="sklist">' + all.slice().sort((a, b) => b.t - a.t).map(c => { const r = by.get(c.id); if (!r) return '';
-      return `<div class="swx" data-sw="sk:${esc(c.id)}"><div class="cardx"><span class="row" style="justify-content:space-between"><b>${esc(lab(r))}${r.typed ? `, ${Math.abs(r.off).toFixed(0)}′ ${r.off > 0 ? 'Rt' : 'Lt'}` : ''}</b><span${r.good && !r.same ? ' class="skflag"' : ''}>${esc(missSay(r.ds, r.dx))}</span></span><span class="hint">${when(r.t)} · ± ${r.acc} ft · ${r.only ? 'Check only' : 'Correction'}${r.typed ? '' : ' · station only'}${r.good ? '' : ` · not counted (worse than ± ${R.acc} ft)`}</span></div><button type="button" class="swr" data-skrm="${esc(c.id)}">Remove</button></div>`; }).join('') + '</div>';
+      return `<div class="swx" data-sw="sk:${esc(c.id)}"><div class="cardx"><span class="row" style="justify-content:space-between"><b>${esc(lab(r))}${r.typed ? `, ${Math.abs(r.off).toFixed(0)}′ ${r.off > 0 ? 'Rt' : 'Lt'}` : ''}</b><span${r.good && !r.same ? ' class="skflag"' : ''}>${esc(missSay(r.ds, r.dx))}</span></span><span class="hint">${when(r.t)} · ± ${r.acc} ft · ${r.only ? 'Check only' : 'Correction'}${r.typed ? '' : ' · station only'}${c.plan ? ' · ' + esc(c.plan) : ''}${r.good ? '' : r.soft ? ' · not counted (a plan point that may be built off its station)' : ` · not counted (worse than ± ${R.acc} ft)`}</span></div><button type="button" class="swr" data-skrm="${esc(c.id)}">Remove</button></div>`; }).join('') + '</div>';
     h += `<div class="row"><button type="button" class="btn alt sm" data-skcopy="1">Copy all</button><span class="hint" id="skmsg" role="status" aria-live="polite"></span></div><p class="hint">Swipe a row left to remove it.</p>`;
   }
   VF.page('Stake checks', `<div style="display:flex;flex-direction:column;gap:12px">${h}</div>`);
@@ -2878,15 +2913,26 @@ function recHits(text) {
 // that the reading's offset fits the item's (60 ft plus the phone's ±), so a ramp that has no stationed line gets no guesses from the main line. Runs of the same item
 // that touch end to end show as one row. The reading tells where the phone is, not what the camera points at: the inspector's tap decides. ----
 const ch1 = (l, s) => l === 'A' ? chained(s) : s;
+// How sure a plan limit is (user, 12/29/26: "Proceed with this full design implementation"; recommendation 5). A station a sheet prints is exact (0). One the list writes
+// with ≈, or one scaled from a sheet (lq, lw in the station list), carries LIMQ or its own ±. Where the item's detail and its layout sheet print different begins, the
+// difference is the ± (the quantity sheets are left out: they are for payment only). The app's answer adds this ± to the phone's.
+const LIMQ = 10;      // ± ft of a scaled station: a starting value, to be set from stake and plan point checks
+function limQ(r) {      // [begin ±, end ±] in ft
+  if (r.lq) return r.lq;
+  const st = (r.rf || []).map(t => t.match(/^(?!Q-)[A-Z]+\d*-\d+: (?:Beg )?"(\w+)" (\d+)\+(\d\d(?:\.\d+)?)$/)).filter(m => m && r.b && m[1] === r.b[0]).map(m => +m[2] * 100 + +m[3]);
+  const d = st.length > 1 ? Math.round(Math.max(...st) - Math.min(...st)) : 0; return [d, d];
+}
+const recQ = r => r.st ? '' : r.lq ? (r.lq[0] || r.lq[1] ? r.lw || 'scaled' : '') : limQ(r)[0] ? 'sheets differ' : '';      // the word a row shows beside the plan stations; a work location already writes its ≈
 function recSpans(r) {      // where the item is: [{l: line, a: begin, z: end, oa, oz: offsets | band: [from, to] offsets, end: which end a single station is}]
   if (r.sp) return r.sp; const sp = [], num = (h, q) => +h * 100 + +q;
   if (r.b) {
-    if (r.e && r.e[0] === r.b[0]) sp.push({l: r.b[0], a: ch1(r.b[0], r.b[1]), z: ch1(r.e[0], r.e[1]), oa: r.bo, oz: r.eo});
-    else { sp.push({l: r.b[0], a: ch1(r.b[0], r.b[1]), oa: r.bo, end: r.one === 'END' ? 'End' : 'Begin'}); if (r.e) sp.push({l: r.e[0], a: ch1(r.e[0], r.e[1]), oa: r.eo, end: 'End'}); }      // ends on two lines: each end by itself
+    const q = limQ(r);
+    if (r.e && r.e[0] === r.b[0]) sp.push({l: r.b[0], a: ch1(r.b[0], r.b[1]), z: ch1(r.e[0], r.e[1]), oa: r.bo, oz: r.eo, qa: q[0], qz: q[1]});
+    else { sp.push({l: r.b[0], a: ch1(r.b[0], r.b[1]), oa: r.bo, end: r.one === 'END' ? 'End' : 'Begin', qa: r.one === 'END' ? q[1] : q[0]}); if (r.e) sp.push({l: r.e[0], a: ch1(r.e[0], r.e[1]), oa: r.eo, end: 'End', qa: q[1]}); }      // ends on two lines: each end by itself
   } else for (const t of r.st || []) {      // a work location's written stations: "A" 134+50.60 to ≈ 135+51, ≈ 93' Rt
     const o = t.match(/(\d+(?:\.\d+)?)['′](?:[–-](\d+(?:\.\d+)?)['′])? (Lt|Rt)/), sg = o && o[3] === 'Lt' ? -1 : 1, band = o ? [sg * +o[1], sg * +(o[2] || o[1])].sort((x, y) => x - y) : null;
-    for (const m of t.matchAll(/"([A-Z][A-Z0-9]*)" (?:≈ )?(\d+)\+(\d\d(?:\.\d+)?)(?:(?:, [^"]*?)? to (?:≈ )?(\d+)\+(\d\d(?:\.\d+)?))?/g))
-      sp.push({l: m[1], a: ch1(m[1], num(m[2], m[3])), z: m[4] ? ch1(m[1], num(m[4], m[5])) : undefined, band, end: m[4] ? undefined : /^Beg/.test(t) ? 'Begin' : ''});
+    for (const m of t.matchAll(/(≈ )?"([A-Z][A-Z0-9]*)" (≈ )?(\d+)\+(\d\d(?:\.\d+)?)(?:(?:, [^"]*?)? to (≈ )?(\d+)\+(\d\d(?:\.\d+)?))?/g))      // a station written with ≈ was scaled, not printed: it carries its own ± (LIMQ)
+      sp.push({l: m[2], a: ch1(m[2], num(m[4], m[5])), z: m[7] ? ch1(m[2], num(m[7], m[8])) : undefined, band, end: m[7] ? undefined : /^Beg/.test(t) ? 'Begin' : '', qa: m[1] || m[3] ? LIMQ : 0, qz: m[1] || m[6] ? LIMQ : 0});
   }
   return r.sp = sp;
 }
@@ -2924,11 +2970,32 @@ function nearRecs(all, o) {      // o: {list, lim: feet along, acc: the phone's 
   }
   return out.sort((x, y) => x.score - y.score || x.r.t.localeCompare(y.r.t));
 }
-const nearSay = g => { const d = Math.round(g.along); return d < 1 ? 'Here' : `${d} ft ${g.s < g.lo ? 'ahead' : 'back'}`; };
+// What a row says (user, 12/29/26, after the drawn before and after: "Proceed with this full design implementation"). The answer is only as sure as the phone's ± and the
+// plan limit's own ± together: "Here" only when the reading is deeper inside the limits than both; closer than that to an end, "At begin" or "At end"; outside the limits
+// by less than the phone's ±, the same; farther, the feet ahead or back, with "About" when the limit was scaled. An item shorter than twice that doubt is "Here" anywhere in it.
+function nearEnd(g) {      // the plan end nearest the reading: {name, d: feet from it, q: that limit's own ±}
+  const sp = g.sp; if (sp.z === undefined) return {name: sp.end === 'End' ? 'end' : sp.end ? 'begin' : '', d: g.along, q: sp.qa || 0};
+  const low = g.s < g.lo || (g.s <= g.hi && g.s - g.lo <= g.hi - g.s), beg = low === (sp.a <= sp.z); return {name: beg ? 'begin' : 'end', d: Math.abs(g.s - (low ? g.lo : g.hi)), q: (beg ? sp.qa : sp.qz) || 0};
+}
+function nearSay(g, acc) {
+  const a = acc || 0, d = Math.round(g.along), e = nearEnd(g), tol = a + e.q, len = g.hi - g.lo, about = e.q ? 'About ' : '';
+  if (g.sp.z === undefined) return g.along <= tol && (d < 1 || a) ? (e.name ? 'At ' + e.name : e.q ? 'About here' : 'Here') : d < 1 ? 'Here' : `${about}${d} ft ${g.s < g.lo ? 'ahead' : 'back'}`;      // one station on the plans
+  if (d < 1) return e.d > tol ? 'Here' : len <= 2 * tol ? (e.q ? 'About here' : 'Here') : 'At ' + e.name;
+  return g.along <= a ? 'At ' + e.name : `${about}${d} ft ${g.s < g.lo ? 'ahead' : 'back'}`;
+}
+const nearGrp = (g, acc) => { const t = nearSay(g, acc); return / ahead$/.test(t) ? 1 : / back$/.test(t) ? 2 : 0; };      // 0 = here or at an end, 1 = ahead, 2 = behind
+function nearTop(l, acc, n = 3) {      // the rows shown: the items the reading is in or at an end of, then the nearest ahead, then the nearest behind; l is in the ranking's order
+  const grp = x => nearGrp(x.g, acc), pick = l.filter(x => grp(x) === 0).slice(0, n);
+  for (const k of [1, 2]) { const x = l.find(x => grp(x) === k); if (x && pick.length < n) pick.push(x); }
+  for (const x of l) if (pick.length < n && !pick.includes(x)) pick.push(x);
+  return pick.sort((x, y) => grp(x) - grp(y) || x.score - y.score || x.r.t.localeCompare(y.r.t));
+}
 // The picked item in the camera shows its plan begin and end and nothing worked out from the phone (user, 12/23/26: "There should just be the per plan
 // beggining and ending station for the particular construction item"). A diagram the station list has no entry for has only its title's stations (decimals dropped).
 const noDec = t => t.replace(/(\+\d\d)\.00\b/g, '$1');
 const pinSta = r => r.k === 'dg' ? noDec(recSta(r)) : recSta(r);
+const nearOff = r => { if (r.st || !(r.bo && (r.eo || !r.e))) return recSide(r); const a = Math.round(Math.abs(r.bo)), b = r.eo ? Math.round(Math.abs(r.eo)) : a, sd = o => o < 0 ? 'Lt' : 'Rt'; return !r.eo || (a === b && sd(r.bo) === sd(r.eo)) ? `${a}' ${sd(r.bo)}` : sd(r.bo) === sd(r.eo) ? `${a}' to ${b}' ${sd(r.bo)}` : `${a}' ${sd(r.bo)} to ${b}' ${sd(r.eo)}`; };      // the offset to the foot: a row is read at a glance
+const nearSub = r => [pinSta(r), nearOff(r), recQ(r)].filter(Boolean).join(' · ');      // under a row's name: the plan begin and end, the side or offset, and "scaled" where the limit is not printed
 function planLim(r, k) {      // that end's plan station, as the camera's Begin or End starts out; null for an end the plans do not give (the inspector types it or takes it from where he stands)
   if (r && r.st) { const m = r.st.length === 1 && r.st[0].match(/^(?:Beg )?(≈ )?"(\w+)" (≈ )?(\d+\+\d\d(?:\.\d+)?)(?:, (?:≈ )?[\d.]+' (?:Lt|Rt))? to (≈ )?(\d+\+\d\d(?:\.\d+)?)/), ap = m && (m[1] || (k === 'b' ? m[3] : m[5])); return m ? {t: `"${m[2]}" ${k === 'b' ? m[4] : m[6]}`, ...(ap ? {ap: 1} : {plan: 1}), auto: 1} : null; }      // a work location: its two stations as the register writes them
   if (!r || !r.b) return null; const p = k === 'b' ? (r.one === 'END' ? null : r.b) : r.one === 'END' ? r.b : r.e, t = p && `"${p[0]}" ${f2(p[1])}`; return p ? {t: r.k === 'dg' ? noDec(t) : t, plan: 1, auto: 1} : null;
@@ -2968,13 +3035,14 @@ function nearList() {
   const linked = new Set(STN.items.map(recDia).filter(Boolean)), day = DAYS.find(d => d.date === TODAY), tdi = new Set((day ? day.rows : []).map(itemFor).filter(Boolean)), tdw = (day ? day.rows : []).map(r => String(r.feature || '').replace(/\//g, ' ').split(/\s+/).filter(Boolean));
   const dg = ITEMS.filter(i => !linked.has(i)).map(i => { const p = parseItem(i); return p && {t: i.title, k: 'dg', it: i, b: [p.line, p.a], e: [p.line, p.b], sd: p.side || undefined, w: '', d: []}; }).filter(Boolean);
   for (const r of [...STN.items, ...dg]) { const it = recDia(r); r.td = !!(it && tdi.has(it)) || !!(r.id && tdw.some(w => r.id.replace(/\//g, ' ').split(/\s+/).every(x => w.includes(x)))); r.ok = !!it; }
-  NKEY = key; NEARS.cam.at = NEARS.item.at = null; return NLIST = recGroups([...STN.items.filter(r => r.k !== 'wl' || r.td || r.ok), ...dg]);
+  NKEY = key; for (const k in NEARS) NEARS[k].at = null; return NLIST = recGroups([...STN.items.filter(r => r.k !== 'wl' || r.td || r.ok), ...dg]);
 }
 // The order is made again only after 25 ft (or when the side, the reach or the data change), so a row does not move under the thumb; the distances follow every reading.
-const NEARS = {cam: {at: null, key: '', rows: []}, item: {at: null, key: '', rows: []}};
+// cam = the camera's rows, item = the Item screen's, ver = the rows on Verify, strip = every item the station strip on Verify draws (12/29/26).
+const NEARS = {cam: {at: null, key: '', rows: []}, item: {at: null, key: '', rows: []}, ver: {at: null, key: '', rows: []}, strip: {at: null, key: '', rows: []}};
 function nearNow(which, side) {
-  if (!lvFresh() || !STN || !LV.ne) return null; const N = NEARS[which], all = LV.r.all, poor = LV.acc > 30, lim = which === 'cam' ? (poor ? 400 : 200) : 500, key = [side, lim, NKEY].join('|'), list = nearList();
-  if (N.key !== key || !N.at || Math.hypot(LV.ne[0] - N.at[0], LV.ne[1] - N.at[1]) >= 25) { N.rows = nearRecs(all, {list, lim, acc: LV.acc, side, today: r => r.td}).slice(0, 3); N.at = LV.ne.slice(); N.key = [side, lim, NKEY].join('|'); }
+  if (!lvFresh() || !STN || !LV.ne) return null; const N = NEARS[which], all = LV.r.all, poor = LV.acc > 30, lim = which === 'cam' ? (poor ? 400 : 200) : which === 'strip' ? 300 : 500, key = [side, lim, NKEY].join('|'), list = nearList();
+  if (N.key !== key || !N.at || Math.hypot(LV.ne[0] - N.at[0], LV.ne[1] - N.at[1]) >= 25) { const l = nearRecs(all, {list, lim, acc: LV.acc, side, today: r => r.td}); N.rows = which === 'strip' ? l.slice(0, 24) : nearTop(l, LV.acc); N.at = LV.ne.slice(); N.key = [side, lim, NKEY].join('|'); }
   else for (const x of N.rows) { const y = recBest(x.r, all); if (y) { x.r = y.r; x.g = y.g; } }
   return N.rows;
 }
@@ -3005,13 +3073,42 @@ function camNear() {
   if ($('camv').hidden) return; pinTick(); pinLim(); $('camv').classList.toggle('pin', !!PIN); const rows = PIN ? [] : nearNow('cam', 'auto') || [], key = PIN ? 'pin' : (CVFOLD ? 'f|' : 'o|') + rows.map(x => x.r.t + x.td + x.r.ok).join('|');
   $('cvpin').hidden = !PIN; $('cvfold').hidden = !!PIN; $('cvfold').setAttribute('aria-expanded', !CVFOLD); $('cvlist').hidden = !!PIN || CVFOLD; $('cvother').hidden = !!PIN || CVFOLD;
   if (PIN) { $('cvpt').innerHTML = nearName({r: PIN.r, td: PIN.r.td}); $('cvpd').textContent = pinSta(PIN.r); return; }
-  if (key !== CVKEY) { CVKEY = key; $('cvlist').innerHTML = rows.map((x, i) => `<button type="button" class="cvr" data-cn="${i}"><b>${nearName(x)}</b><span></span></button>`).join(''); }
-  rows.forEach((x, i) => { const s = $('cvlist').children[i]; if (s) s.lastElementChild.textContent = nearSay(x.g); });
+  if (key !== CVKEY) { CVKEY = key; $('cvlist').innerHTML = rows.map((x, i) => `<button type="button" class="cvr" data-cn="${i}"><span class="cvn"><b>${nearName(x)}</b><small>${esc(nearSub(x.r))}</small></span><span></span></button>`).join(''); }
+  rows.forEach((x, i) => { const s = $('cvlist').children[i]; if (s) s.lastElementChild.textContent = nearSay(x.g, LV.acc); });
 }
 $('cvlist').addEventListener('click', e => { const b = e.target.closest('[data-cn]'), x = b && NEARS.cam.rows[+b.dataset.cn]; if (x) pinSet(x.r, +b.dataset.cn + 1, x); });
 $('cvpx').addEventListener('click', () => { PIN = null; CVKEY = ''; NEARS.cam.at = null; camNear(); });
 $('cvfold').addEventListener('click', () => { CVFOLD = !CVFOLD; try { localStorage.setItem('vc-cvfold', CVFOLD ? '1' : ''); } catch (e) {} CVKEY = ''; camNear(); });
 $('cvother').addEventListener('click', () => { CAMPICK = true; typeOpen(); });
+
+// ---- The locator on Verify (user, 12/29/26: "Propose the most accurate and efficient design for locating construction items when an inspector is on the field with live
+// stationing turned on"; after the drawn before and after and five recommendations, "Proceed with this full design implementation"). Under the live station bar, with no tap:
+// the station strip and three rows (nearTop: here, ahead, behind), each with its plan begin and end. A tap on a row does what the same row does on the Item screen: an item
+// with a diagram opens, one without shows its card and Build diagram. The rows are the items that fit where the inspector stands (the camera's rule, to 500 ft); the strip
+// draws every listed item of the line within 250 ft, on all sides. Nothing here is worked out from the phone except his own line and its band. ----
+let VLKEY = '';
+function stripSVG(rows, c, acc, here) {      // rows: the strip's items; c: the reading on the line drawn [line, feet, offset]; here: the records of the rows that read Here or At an end
+  const W = 320, X0 = 34, X1 = 314, R = 250, K = (X1 - X0) / (2 * R), X = s => X0 + (s - c[1] + R) * K, cl = v => Math.max(X0, Math.min(X1, v)), LANE = {Lt: 0, M: 1, Rt: 2}, Y = [5, 21, 37], used = [[], [], []];
+  let h = `<rect class="sa" x="${cl(X(c[1] - acc)).toFixed(1)}" y="2" width="${(cl(X(c[1] + acc)) - cl(X(c[1] - acc))).toFixed(1)}" height="50"/>`;
+  for (const [i, t] of ['Lt', 'Med', 'Rt'].entries()) h += `<text x="4" y="${Y[i] + 10}">${t}</text>`;
+  const bars = rows.filter(x => x.g.c[0] === c[0] && x.g.hi >= c[1] - R && x.g.lo <= c[1] + R).map(x => ({x, a: cl(X(x.g.lo)), b: cl(X(x.g.hi)), ln: LANE[recCls(x.r)] ?? 1})).sort((p, q) => p.a - q.a);
+  for (const p of bars) { const w = Math.max(3, p.b - p.a), a = Math.min(p.a, X1 - 3), u = used[p.ln]; let k = u.findIndex(e => e <= a - 1); if (k < 0) k = u.length < 3 ? u.length : 2; u[k] = a + w;      // up to three thin tracks in a lane, so runs that overlap stay apart
+    h += `<rect class="${here.has(p.x.r) ? 'sh' : 'sb'}" x="${a.toFixed(1)}" y="${Y[p.ln] + k * 5}" width="${w.toFixed(1)}" height="4" rx="1"/>`; }
+  h += `<path class="sx" d="M${X0} 54H${X1}"/>`;
+  const m = GPS.label(c[0], c[1]).match(/(\d+)\+(\d\d(?:\.\d+)?)/), k = m ? +m[1] * 100 + +m[2] - c[1] : 0;      // the stations as the plans print them (the main line's feet run on through the station equation)
+  for (let t = Math.ceil((c[1] - R + k) / 100) * 100; t <= c[1] + R + k; t += 100) { const x = X(t - k); h += `<path class="sx" d="M${x.toFixed(1)} 51v6"/>` + (x > X0 + 12 && x < X1 - 12 ? `<text x="${x.toFixed(1)}" y="69" text-anchor="middle">${t / 100}</text>` : ''); }
+  return h + `<text x="4" y="69">“${esc(c[0])}”</text><path class="sy" d="M${X(c[1]).toFixed(1)} 2V54"/>`;
+}
+function vlocDraw() {
+  const box = $('vloc'); if (!box) return; const rows = TAB === 'verify' ? nearNow('ver', 'auto') : null, show = !!rows;
+  if (box.hidden === show) { box.hidden = !show; $('t-verify').classList.toggle('loc', show); VLKEY = ''; fitVerify(); } if (!show) return;
+  const key = rows.map(x => x.r.t + x.td + x.r.ok).join('|') || '-';
+  if (key !== VLKEY) { VLKEY = key; $('vlist').innerHTML = rows.length ? rows.map((x, i) => `<button type="button" class="vlr" data-vn="${i}"><span class="vln"><b>${nearName(x)}</b><span>${esc(nearSub(x.r))}</span></span><em></em></button>`).join('') : '<p class="vlnone">No listed item within 500 ft of where you stand. Other items: Item and location.</p>'; }
+  const here = new Set(); rows.forEach((x, i) => { const s = $('vlist').children[i], e = s && s.querySelector('em'), t = nearSay(x.g, LV.acc), on = nearGrp(x.g, LV.acc) === 0; if (on) for (const r of x.r.g || [x.r]) here.add(r); if (e && e.textContent !== t) e.textContent = t; if (e) e.classList.toggle('on', on); });
+  $('vstrip').innerHTML = stripSVG(nearNow('strip', null) || [], LV.r.primary, LV.acc, here);
+}
+$('vlist').addEventListener('click', e => { const b = e.target.closest('[data-vn]'), x = b && NEARS.ver.rows[+b.dataset.vn]; if (!x) return; pickLog('v' + (+b.dataset.vn + 1), x); CAMPICK = false; typeOpen();
+  if (!x.r.it) return typePick(x.r); TSEL = x.r.it; $('tq').value = x.r.it.title; $('terr').textContent = ''; typeDraw(); typeGo(); });
 
 function typeHits() {
   const w = $('tq').value.trim().toLowerCase().split(/\s+/).filter(Boolean), r = lvFresh() ? LV.r : null; if (!w.length && !r) return [];
@@ -3020,7 +3117,7 @@ function typeHits() {
     .sort((a, b) => a[0] - b[0] || a[1].title.localeCompare(b[1].title, undefined, {numeric: true})).slice(0, 4).map(x => x[1]);
 }
 let THITS = [], TNEAR = null, TNKEY = '', TSIDE = null, TTYPED = false, TKEEP = false, TNS = null;      // TTYPED: "Use as typed" was tapped; TKEEP: opened with limits set in the camera
-const nearText = x => [nearSay(x.g), x.r.it ? '' : recSide(x.r)].filter(Boolean).join(', ');
+const nearText = x => nearSay(x.g, LV.acc);      // the side stands with the plan stations under it (12/29/26)
 function typeLive() {      // the list on the Item screen follows the reading: drawn again when its rows change, otherwise only the distances
   if ($('tsheet').hidden || $('tq').value.trim() || TSEL || TREC) return; const side = lvFresh() && STN ? TSIDE || mySide(LV.r.all) : null, near = lvFresh() && STN ? nearNow('item', side) : null;
   if ((near ? near.map(x => x.r.t + x.td + x.r.ok).join('|') : '') !== TNKEY || !near !== !TNEAR) return typeDraw();
@@ -3033,7 +3130,7 @@ function typeDraw() {      // the item box (user, 12/24/26): three matches, a ta
   const side = !q && !picked && lvFresh() && STN ? TSIDE || mySide(LV.r.all) : null, near = !q && !picked && lvFresh() && STN ? nearNow('item', side) : null; TNEAR = near; TNKEY = near ? near.map(x => x.r.t + x.td + x.r.ok).join('|') : '';
   $('tside').hidden = !near || !LV.r.all.some(c => c[0] === 'A'); for (const b of $('tside').children) b.setAttribute('aria-pressed', b.dataset.sd === side);
   const nums = q.match(/(?:^|\s)\d+(?=\s|$)/g) || [], dia = picked || typed || near ? [] : typeHits().filter(i => !linked.has(i) && (!recs.length || nums.every(x => i.title.split(/\s+/).includes(x.trim())))), tot = dia.length + recs.length, cap = TALL ? tot : 3, d2 = dia.slice(0, cap), n = Math.min(recs.length, cap - d2.length);
-  $('tsug').innerHTML = (near || []).map((x, i) => `<button type="button" data-n="${i}"><b>${nearName(x)}</b><span class="tn">${esc(nearText(x))}</span>${rfLine(x.r)}</button>`).join('') + d2.map(i => `<button type="button" data-k="${esc(i.key)}"><b>${esc(i.title)}</b><span>${esc(i.loc[0] || '')}</span></button>`).join('') +
+  $('tsug').innerHTML = (near || []).map((x, i) => `<button type="button" data-n="${i}"><b>${nearName(x)}</b><span class="tn">${esc(nearText(x))}</span><span>${esc(nearSub(x.r))}</span>${rfLine(x.r)}</button>`).join('') + d2.map(i => `<button type="button" data-k="${esc(i.key)}"><b>${esc(i.title)}</b><span>${esc(i.loc[0] || '')}</span></button>`).join('') +
     recs.slice(0, n).map((r, i) => `<button type="button" data-r="${i}"><b>${esc(r.t)}</b><span class="tn">${esc(recSta(r))}${recSide(r) ? ', ' + esc(recSide(r)) : ''}</span><span>${esc(recAt(r))}</span>${rfLine(r)}</button>`).join('') + (d2.length + n < tot ? `<button type="button" class="all" data-all="1">All ${tot}</button>` : '') +
     (q && !picked && !typed && !CAMPICK && VF.on() ? `<button type="button" class="use" data-use="1"><b>New item “${esc(q)}”</b><span>Enter its stationing</span></button>` : '');      // always the last row (user, 12/24/26: any kind of construction item with his own stationing)
   const form = typeForm(), lims = form || TKEEP; $('tlim').hidden = !lims; $('there').hidden = !lims || LV.id === null; $('tns').hidden = !form; for (const b of $('tns').children) b.setAttribute('aria-pressed', b.dataset.ns === TNS);

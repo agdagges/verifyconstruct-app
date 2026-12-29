@@ -142,7 +142,7 @@
       const pN = c.N + c.dN, pE = c.E + c.dE, [tn, te] = dir(L, L.project(pN, pE)[0]), al = c.dN * tn + c.dE * te, ac = c.dE * tn - c.dN * te, sA = A.project(pN, pE)[0];
       rows.push({ id: c.id, t: c.t, line: c.line, sta: c.sta, off: c.off, typed: !!c.typedOff, only: !!c.only, acc: c.acc, dN: c.dN, dE: c.dE, tn, te, al, ac,
         ds: -al, dx: c.typedOff ? -ac : null,      // the phone read ds ft ahead of the stake (behind when negative) and dx ft right of it (left when negative)
-        sA, third: Math.max(0, Math.min(2, Math.floor(3 * (sA - lim[0]) / (lim[1] - lim[0])))), day: dayOf(c.t), good: typeof c.acc === 'number' && c.acc <= R.acc });
+        sA, third: Math.max(0, Math.min(2, Math.floor(3 * (sA - lim[0]) / (lim[1] - lim[0])))), day: dayOf(c.t), soft: !!c.soft, good: typeof c.acc === 'number' && c.acc <= R.acc && !c.soft });      // soft (12/29/26): a check at a plan point that may be built off its station measures the reading and is left out of the fit
     }
     const solve = g => { let a = 0, b = 0, d = 0, vN = 0, vE = 0;
       for (const r of g) { a += r.tn * r.tn; b += r.tn * r.te; d += r.te * r.te; vN += r.tn * r.al; vE += r.te * r.al; if (r.typed) { a += r.te * r.te; b -= r.te * r.tn; d += r.tn * r.tn; vN -= r.te * r.ac; vE += r.tn * r.ac; } }
