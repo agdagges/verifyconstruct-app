@@ -339,7 +339,7 @@ const VDOC = (() => {
     const done = new Set(rd.ans.length ? P.ans.flatMap(x => x.keys) : []), todo = P.dg.filter(d => !done.has(d.key));      // a diagram whose question was just answered is made again by that answer's own request
     rd.dg = todo.slice(0, 60).map(d => [d.key, d.title, d.why.join(', ')]); rd.more = Math.max(0, todo.length - 60);
     if (!sh.length && !r.a) rd.scan = 1;      // nothing to read on the phone (a scan): the builder reads the pictures and reports the sheets and the diagrams (rdSettle)
-    if (todo.length || rd.scan) rd.rq = await rdAsk(m, rd, blob, mp).catch(() => '') || '';
+    rd.rq = await rdAsk(m, rd, blob, mp).catch(() => '') || '';      // always (12/29/26, What changed): the builder lists what the document changes, also when no built diagram cites its sheets (the request then names no diagram)
     if (rd.scan && !rd.rq) { delete rd.scan; rd.miss = 'text'; }
     m.rd = rd; m.asked = Date.now(); await keep(); rdPut(m); await rdShare().catch(() => {});
   }
