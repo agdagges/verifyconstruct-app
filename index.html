@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="2e74ff579d8f">
+<meta name="vc-build" content="4b7409f873e0">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1063,7 +1063,7 @@ function drawWork() {
   const locs = Object.fromEntries(DAYS.map(d => [d.date, d.rows.length])), shs = {}; for (const [d, l] of Object.entries(ACTS)) if (l.length) locs[d] = (locs[d] || 0) + l.length; for (const d of VF.sheetDays()) shs[d] = VF.dayCards(d).length;
   const all = [...new Set([...Object.keys(locs), ...Object.keys(shs)])].sort((a, b) => ymd(b).localeCompare(ymd(a)));
   if (!all.length) { $('work').innerHTML = '<p class="hint">No activities or Work on file yet.</p>'; return; }
-  if (!DAY) DAY = all.includes(TODAY) ? TODAY : all[0];
+  if (!DAY) DAY = TODAY;      // always today (12/29/26): activities are made here now, and a tab that opened on the last day with any put a new one on that day
   if (!CV) CV = dOf(DAY);
   const rows = dayRows(DAY), keepF = (e => e && ['aq', 'apaste'].includes(e.id) ? {id: e.id, a: e.selectionStart, b: e.selectionEnd} : null)(document.activeElement), nc = VF.dayCards(DAY).length, part0 = PART === 'diary' || PART === 'report' ? PART : PART === 'loc' ? (rows.length || !nc ? 'loc' : 'sheet') : 'sheet';      // Work opens on a day with no photo yet too, for its + Add photo (12/25/26)      // Diary (user, 12/23/26: "I want to start creating daily diary reports on this application"): app/diary.js
   const off = secOff(), shown = SECS.filter(x => !off.includes(x[0])), part = shown.some(x => x[0] === part0) ? part0 : (SECS.slice(SECS.findIndex(x => x[0] === part0) + 1).find(x => !off.includes(x[0])) || shown[0])[0];      // a section switched off (secf): the next one that is on
