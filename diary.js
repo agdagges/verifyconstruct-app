@@ -487,18 +487,46 @@ const VD = (() => {
     if (s.k === 'item' && q[i + 1] && q[i + 1].k === 'item') return q[i + 1];
     return [...q.slice(i + 1), ...q.slice(0, i)].find(r => !r.ok) || (q[i].ok ? {done: 1} : null);
   }
-  const core = {withNote, shortOf, needOf, flagOf, rowsOf, ordOf, tkLine, nextOf, rowsCsv, rowsText, rowsXlsx, rowsDocx, rowsPdf, foundIn, mergeFound, fromDiary, entry, prime: p => { PRIME = p; }, fits, linesOf, crc32, unzip, zip, inflate, docx, readDocx, fileName, pdf, sheetSvg, tw, wrapP, bare, bidOf, titleOf, headOf, planOf, ranges, whereOf, reqPlain, draft, refsOf, capOf, colsOf, tableRows, descOf, textOf, lint, sheetOf, carry, RULES, taTitle, taHead, contractors};
+  // ---- the diary on two devices (12/29/26): what both changed since they last agreed is put together, part by part. b = the copy both had, m = this device's, t = the other's, mn = this
+  // device changed the day last. A part only one side changed is taken from that side; lists go by the id of their rows (or by the value where a row has none), so a name added on the phone and
+  // a photo added on the Mac are both kept; only where both changed the same field the later one counts. ----
+  const canon = o => JSON.stringify(o, (k, v) => k === 'rec' || k === 'rs' || k === 'wait' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(q => [q, v[q]])) : v);
+  const isO = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  function merge3(b, m, t, mn) {
+    const J = canon, M = J(m), T = J(t), B = J(b); if (M === T || T === B) return m; if (M === B) return t;
+    if (isO(m) && isO(t)) { const o = {}, q = isO(b) ? b : {}; for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) { const v = k === 't' && typeof m.t === 'number' && typeof t.t === 'number' ? Math.max(m.t, t.t) : merge3(q[k], m[k], t[k], mn); if (v !== undefined) o[k] = v; } return o; }
+    if (Array.isArray(m) && Array.isArray(t)) {
+      const q = Array.isArray(b) ? b : [], ids = [m, t, q].every(l => l.every(x => isO(x) && x.id)), key = x => ids ? x.id : J(x), at = l => new Map(l.map(x => [key(x), x])), Q = at(q), A = at(mn ? m : t), Z = at(mn ? t : m), o = [];
+      for (const [k, x] of A) { if (Z.has(k)) o.push(ids ? mn ? merge3(Q.get(k), x, Z.get(k), true) : merge3(Q.get(k), Z.get(k), x, false) : x); else if (!Q.has(k) || J(Q.get(k)) !== J(x)) o.push(x); }      // missing on the other side: new here or changed here stays, removed there goes
+      for (const [k, x] of Z) if (!A.has(k) && (!Q.has(k) || (ids && J(Q.get(k)) !== J(x)))) o.push(x);
+      return o;
+    }
+    return mn ? m : t;
+  }
+  // The same card of the day (a stage, a waiting request) becomes a work item on each device by itself, with an id of its own: this device's item takes the other's id, wherever it is named.
+  function sameIds(m, t) {
+    const T = new Set((t.items || []).map(i => i.id)), M = new Set((m.items || []).map(i => i.id)), by = i => i.src ? 's' + i.src : i.rq ? 'r' + i.rq : '', to = {};
+    for (const i of m.items || []) { const k = by(i), o = k && !T.has(i.id) && (t.items || []).find(q => by(q) === k && !M.has(q.id)); if (o) to[i.id] = o.id; }
+    if (!Object.keys(to).length) return {d: m, to}; return {d: JSON.parse(canon(m), (k, v) => typeof v === 'string' && to[v] ? to[v] : v), to};
+  }
+  function into(o, n) {      // the new state into the objects that an open screen already holds
+    for (const k of Object.keys(o)) if (!(k in n) && k !== 'wait' && k !== 'rec' && k !== 'rs') delete o[k];
+    for (const [k, v] of Object.entries(n)) {
+      if (isO(v) && isO(o[k])) into(o[k], v); else if (Array.isArray(v) && Array.isArray(o[k]) && v.every(x => isO(x) && x.id)) { const by = new Map(o[k].map(x => [x && x.id, x])); o[k].splice(0, o[k].length, ...v.map(x => by.has(x.id) ? into(by.get(x.id), x) : x)); } else o[k] = v; }
+    return o;
+  }
+  const core = {merge3, sameIds, into, canon, withNote, shortOf, needOf, flagOf, rowsOf, ordOf, tkLine, nextOf, rowsCsv, rowsText, rowsXlsx, rowsDocx, rowsPdf, foundIn, mergeFound, fromDiary, entry, prime: p => { PRIME = p; }, fits, linesOf, crc32, unzip, zip, inflate, docx, readDocx, fileName, pdf, sheetSvg, tw, wrapP, bare, bidOf, titleOf, headOf, planOf, ranges, whereOf, reqPlain, draft, refsOf, capOf, colsOf, tableRows, descOf, textOf, lint, sheetOf, carry, RULES, taTitle, taHead, contractors};
   if (typeof document === 'undefined') return core;
 
   // ================================================================ the screens
   const KEY = 'vc-diary-v1'; let ALL = null, DDR = null, SAVED = '';
   const load = () => { if (ALL) return ALL; try { ALL = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} if (!ALL || !ALL.days) ALL = {days: {}, set: {off: {}, custom: []}}; ALL.set = ALL.set || {}; ALL.set.off = ALL.set.off || {}; ALL.set.custom = ALL.set.custom || []; return ALL; };
-  const keep = () => { try { const ks = Object.keys(ALL.days).filter(k => touched(ALL.days[k])); const t = JSON.stringify({days: Object.fromEntries(ks.map(k => [k, ALL.days[k]])), set: ALL.set}, (k, v) => k === 'rec' || k === 'rs' || k === 'wait' ? undefined : v); try { localStorage.setItem(KEY, t); } catch (e) {} bput('all', t).then(() => { SAVED = ''; }, () => { SAVED = 'This phone could not save the diary. Free some space.'; MSG = SAVED; MSGD = DAY; }); } catch (e) {} };      // every day is kept (user, 12/23/26: app data stays indefinitely); two copies on the phone
+  const keep = () => { try { const ks = Object.keys(ALL.days).filter(k => touched(ALL.days[k])); const t = JSON.stringify({days: Object.fromEntries(ks.map(k => [k, ALL.days[k]])), set: ALL.set}, (k, v) => k === 'rec' || k === 'rs' || k === 'wait' ? undefined : v); try { localStorage.setItem(KEY, t); } catch (e) {} bput('all', t).then(() => { SAVED = ''; }, () => { SAVED = 'This phone could not save the diary. Free some space.'; MSG = SAVED; MSGD = DAY; }); } catch (e) {} CL.soon(); };      // every day is kept (user, 12/23/26: app data stays indefinitely); two copies on the phone
   const touched = D => D && (D.t || D.crews.length || D.items.some(i => !i.src || Object.keys(i.own || {}).length));
   // the day's blobs (ticket and equipment photos, the finished Word file) stay on this phone
   let dbp = null; const db = () => dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('vc-diary', 1); r.onupgradeneeded = () => r.result.createObjectStore('b'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }));
   const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('b', mode), q = fn(t.objectStore('b')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); };
-  const bget = k => tx('readonly', o => o.get(k)), bput = (k, v) => tx('readwrite', o => o.put(v, k)), bdel = k => tx('readwrite', o => o.delete(k)), URLS = {};
+  const bget = async k => { const v = await tx('readonly', o => o.get(k)); return v === undefined && CL.file(k) ? CL.fetch(k) : v; }, bput = (k, v) => tx('readwrite', o => o.put(v, k)), bdel = k => { CL.gone(k); return tx('readwrite', o => o.delete(k)); }, URLS = {};      // a photo another device added comes from the stored diary (CL)
   const burl = async k => URLS[k] || (URLS[k] = URL.createObjectURL(await bget(k)));
   const iso = d => { const [m, dd, y] = d.split('/'); return `20${y}-${m}-${dd}`; }, cur = () => (VF.on() ? VF.state().cur : {}), clock = t => new Date(t).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
   const srcOf = i => { const [key, s] = String(i.src).split('|'); return {key, s: +s, it: ITEMS.find(x => x.key === key)}; };
@@ -617,6 +645,7 @@ const VD = (() => {
 
 .dvpp img{position:absolute;object-fit:contain;pointer-events:none}
 .dvsv{display:block;width:100%;height:auto}.dvsv rect,.dvsv path{fill:none;stroke:#111}.dvsv text{fill:#111;stroke:none}.dvsv text.q{fill:#a84a10;font-weight:700}.dvsv .z{stroke:none;fill:rgba(245,170,80,0);cursor:pointer}
+.dvcl{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:36px;padding:0 2px;margin:0;background:none;border:0;font:inherit;font-size:13.5px;color:var(--muted);text-align:left;cursor:pointer}.dvcl b{color:var(--accent);font-weight:600;flex:none}
 .dvchg{display:flex;align-items:center;gap:7px;margin:0 0 7px;font-size:13.5px;font-weight:600;color:var(--accent)}.dvchg i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 
 .dvrd{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--muted);box-sizing:border-box}.dvrd.on{border:6px solid var(--btn)}#dvplus .pn{max-height:calc(100vh - 28px);overflow-y:auto}#dvplus .dvl .dvr{min-height:50px;padding:8px 12px}#dvplus .dvl .dvrw{border:0;border-radius:0}#dvplus .dvl>*+.dvr,#dvplus .dvl>*+.dvrw{border-top:1px solid var(--line)}
@@ -651,7 +680,7 @@ const VD = (() => {
   function html(day) {
     const D = dayOf(day), rows = rowsOf(D), ok = rows.filter(r => r.ok).length, names = D.crews.reduce((n, c) => n + c.p.filter(p => plain(p.n)).length, 0); if (!SIG[day]) SIG[day] = sigOf(D); const eq = D.crews.reduce((n, c) => n + c.e.filter(e => plain(e.x)).length, 0), nw = D.wait.reduce((n, w) => n + w.ph.length, 0);
     const sub = r => r.k === 'item' ? r.sta : r.k === 'head' ? `${D.no ? 'No. ' + D.no + ' · ' : ''}${D.start} to ${D.stop} · ${D.weather}` : r.k === 'crew' ? (names ? plural(names, 'name') : '') : eq ? `${eq} listed` : '';
-    let h = '';      // no progress bar above the list (user, 12/25/26: "remove the progress bar on the daily diary section this is not needed"); every row has its own check mark
+    let h = CL.line();      // no progress bar above the list (user, 12/25/26: "remove the progress bar on the daily diary section this is not needed"); every row has its own check mark
     if (nw) h += `<button type="button" class="dvbn" data-a="takeall"><span>${plural(nw, 'photo')} not in the diary</span><b>Add</b></button>`;
     for (const [t, l] of [['Contract Work', rows.filter(r => r.k === 'item' && !r.ta)], ['Extra Work', rows.filter(r => r.k === 'item' && r.ta)]]) if (l.length) h += `<span class="dvlb">${t}</span><div class="dvl">${l.map(r => rowHTML(r, sub(r))).join('')}</div>`;
     h += `<span class="dvlb">Day</span><div class="dvl">${rows.filter(r => r.k !== 'item').map(r => rowHTML(r, sub(r))).join('')}</div>`;
@@ -1178,6 +1207,7 @@ const VD = (() => {
     if (a === 'epick') { mainCrew(D).e.push({id: uid(), x: x.v, at: 0}); return done(); }
     if (a === 'bige') { const p = D.items.flatMap(i => i.ph).find(q => q.id === x.v); if (!el.src) return; return big(el.src, p ? `Add equipment at ${clock(p.at)}` : '', () => { const id = uid(); mainCrew(D).e.push({id, x: '', at: p.at}); put(D); paint(true); const i = $('dvb').querySelector(`input[data-f="e.x"][data-v="${id}"]`); if (i) i.focus(); }); }
     if (a === 'big' || a === 'bigp') { const p = a === 'bigp' && it && it.ph.find(q => q.id === x.v && q.b); return el.src && big(el.src, p ? 'Delete this photo' : '', () => { it.ph = it.ph.filter(q => q !== p); bdel(p.id).catch(() => {}); done(); }); }
+    if (a === 'cloud') return CL.go();
     if (a === 'rule') { const S = load().set; if (el.checked) delete S.off[x.v]; else S.off[x.v] = 1; keep(); return paint(true); }
     if (a === 'crule') { const c = load().set.custom.find(q => q.id === x.v); if (c) c.on = el.checked ? 1 : 0; keep(); return; }
     if (a === 'ruleadd') { const id = uid(); load().set.custom.push({id, t: '', on: 1}); keep(); paint(true); const i = $('dvb').querySelector(`input[data-f="rule"][data-v="${id}"]`); return i && i.focus(); }
@@ -1219,8 +1249,80 @@ const VD = (() => {
       if (!localStorage.getItem(KEY)) A.set = {...o.set, off: (o.set || {}).off || {}, custom: (o.set || {}).custom || []};
       if (n) { keep(); if (!top()) drawWork(); } } catch (e) {}
   }
+  // ================================================================ the diary in Cloudflare, on every device he signed in on (12/29/26; user: "Do you recommend all data in the application gets
+  // automatically stored to cloudflare?", then "Proceed with your recommendation"). services/stage_match/diary.js holds it: one row per day, one for the settings, the photos and files beside
+  // them. This device opens it only after the owner allowed it on the owner page; the app's access code alone does not. Until then nothing of the diary leaves the device.
+  // S = {rev: the last revision read, row: {day: {rev, v: the copy both sides had, d: 1 = still to send}}, up: {file: 1}, del: [files to delete]}, kept beside the diary under 'cloud'.
+  const CL = (() => {
+    const KY = 'vc-diary-key', TRY = 'vc-diary-try', ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} return ''; };
+    let S = null, busy = false, again = false, err = '', big = '', skip = {}, at = 0, tm = 0, poll = 0, ASK = null;
+    const base = () => typeof MATCH_URL === 'string' ? MATCH_URL.replace(/\/+$/, '') : '', code = () => typeof APPCODE === 'string' ? APPCODE : '', can = () => !!(base() && code()), on = () => can() && !!ls(KY);
+    const call = async (p, o = {}, key = ls(KY)) => { const r = await fetch(base() + '/diary' + p, {...o, headers: {'X-VC-Code': code(), 'X-VC-Diary': key, ...(o.headers || {})}}); if (r.ok || r.status === 409) return r; const j = await r.json().catch(() => ({})), e = new Error(j.error || `The service answered ${r.status}.`); e.status = r.status; e.signin = j.signin; throw e; };
+    const st = async () => S || (S = (await tx('readonly', o => o.get('cloud')).catch(() => null)) || {rev: 0, row: {}, up: {}, del: []}), save = () => tx('readwrite', o => o.put(S, 'cloud')).catch(() => {});
+    const file = k => on() && /^(dv-|tpl:)/.test(k), fid = k => k.replace(':', '-');
+    // a form added from a Word file is an object with byte arrays: sent as text, made the same again on the other device
+    const pack = o => new Blob([JSON.stringify(o, (k, v) => v instanceof Uint8Array ? {$b: b64u(v)} : v)], {type: 'application/json'}), open_ = t => JSON.parse(t, (k, v) => v && v.$b !== undefined ? unb64(v.$b) : v);
+    async function fetch_(k) { try { const r = await call('/files/' + fid(k)), v = k.startsWith('tpl:') ? open_(await r.text()) : await r.blob(); await tx('readwrite', o => o.put(v, k)); (await st()).up[k] = 1; save(); return v; } catch (e) { return undefined; } }
+    async function send(k) { const s = await st(); if (s.up[k]) return; const v = await tx('readonly', o => o.get(k)); if (v === undefined) return; await call('/files/' + fid(k), {method: 'PUT', body: k.startsWith('tpl:') ? pack(v) : v, headers: {'Content-Type': k.startsWith('tpl:') ? 'application/json' : v.type || 'application/octet-stream'}}).catch(e => { if (e.status !== 413 && e.status !== 400) throw e; big = 'One file of the diary is too large to store. It stays on this device.'; }); s.up[k] = 1; await save(); }
+    const files = k => k === 'set' ? (ALL.set.tpls || []).map(t => 'tpl:' + t.id) : blobsOf(ALL.days[k]).filter(Boolean), used = () => new Set([...files('set'), ...Object.keys(ALL.days).flatMap(files)]);
+    const cur = k => k === 'set' ? ALL.set : ALL.days[k], has = k => k === 'set' || touched(ALL.days[k]), mark = v => `${v.t || 0}|${v.made || 0}`;
+    const due = k => { const r = S.row[k], v = cur(k); if (!v || !has(k)) return false; const c = canon(v); return !r || (c !== r.v && (r.d || k === 'set' || mark(v) !== mark(JSON.parse(r.v)))); };
+    function take(row) {      // a day of the other device: as it is, or put together with what was changed here meanwhile. true = this device's copy changed
+      const k = row.k, r = S.row[k], t = JSON.parse(row.v), v = canon(t); S.rev = Math.max(S.rev, row.rev); if (r && r.rev >= row.rev) return false;
+      let n = t, d = 0; const m0 = cur(k), was = m0 ? canon(m0) : '';
+      if (m0 && has(k) && (k !== 'set' || r) && !(r && was === r.v)) { const q = k === 'set' ? {d: m0, to: {}} : sameIds(m0, t); for (const s of ST) if (s.day === k) for (const f of ['id', 'ta']) if (q.to[s[f]]) s[f] = q.to[s[f]]; n = merge3(r ? JSON.parse(r.v) : undefined, q.d, t, k === 'set' || (m0.t || 0) >= (t.t || 0)); d = canon(n) !== v ? 1 : 0; }
+      else if (k === 'set' && !r) { n = merge3(undefined, m0, t, false); d = canon(n) !== v ? 1 : 0; }      // the first time on this device: the stored settings, with a form or instruction this device has besides
+      n = JSON.parse(canon(n)); if (m0) into(m0, n); else ALL.days[k] = n; S.row[k] = {rev: row.rev, v, ...(d ? {d: 1} : {})}; return canon(n) !== was;
+    }
+    async function sync() {
+      if (!on() || navigator.onLine === false) { if (on()) err = 'off'; return show(); } if (busy) { again = true; return; } busy = true; let came = false;
+      try { load(); await st();
+        for (let more = true; more;) { const j = await (await call('/rows?since=' + S.rev)).json(); for (const r of j.rows) if (take(r)) came = true; more = j.more && j.rows.length; } await local(came);
+        for (let n = 0; n < 4; n++) { let clash = false;
+          for (const k of ['set', ...Object.keys(ALL.days)]) { if (!due(k) || (skip[k] && skip[k] === canon(cur(k)))) continue; for (const f of files(k)) await send(f); const v = canon(cur(k)), r = await call('/rows', {method: 'POST', body: JSON.stringify({k, v, base: (S.row[k] || {}).rev || 0}), headers: {'Content-Type': 'application/json'}}).catch(e => { if (e.status !== 413) throw e; skip[k] = v; big = 'One day of the diary is too large to store. It stays on this device.'; return null; }); if (!r) continue; const j = await r.json();      // one day that is refused never stops the others
+            if (r.status === 409) { clash = true; if (j.row) { if (S.row[k]) S.row[k].rev = Math.min(S.row[k].rev, j.row.rev - 1); const c = take(j.row); await local(c); came = came || c; } else delete S.row[k]; } else S.row[k] = {rev: j.rev, v}; await save(); }
+          if (!clash) break; }
+        const u = used(); while (S.del.length) { const k = S.del[0]; if (!u.has(k)) await call('/files/' + fid(k), {method: 'DELETE'}); S.del.shift(); delete S.up[k]; await save(); }
+        err = ''; at = Date.now(); await save();
+      } catch (e) { if (e.signin) { ls(KY, ''); err = 'out'; S = null; tx('readwrite', o => o.delete('cloud')).catch(() => {}); } else err = !e.status ? 'off' : e.message; }
+      busy = false; if (came) redrawn(); show(); if (again) { again = false; soon(); } else if (!err) fill();
+    }
+    async function local(c) { if (!c) return; const ks = Object.keys(ALL.days).filter(k => touched(ALL.days[k])), t = JSON.stringify({days: Object.fromEntries(ks.map(k => [k, ALL.days[k]])), set: ALL.set}, (k, v) => k === 'rec' || k === 'rs' || k === 'wait' ? undefined : v); try { localStorage.setItem(KEY, t); } catch (e) {} await tx('readwrite', o => o.put(t, 'all')).catch(() => {}); await save(); }
+    async function fill() {      // the photos and forms of the other devices, one after the other, so the diary opens without signal too
+      const u = used(), l = await tx('readonly', o => o.getAllKeys()).catch(() => null); if (!l) return; const h = new Set(l); let n = 0; for (const k of u) if (!h.has(k) && on() && navigator.onLine !== false) { if (await fetch_(k) === undefined) break; n++; } if (n) { await tplLoad(); redrawn(); } }
+    function redrawn() { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#dv,#dvplus')) return; if (SH || PLUS || BUSY) return; if (top()) { const s = top(); if (s.id && !(ALL.days[s.day] || {items: []}).items.some(i => i.id === s.id)) ST = []; paint(true); } else if (typeof drawWork === 'function' && typeof PART !== 'undefined' && (PART === 'diary' || PART === 'report') && document.body.dataset.tab === 'daily') drawWork(); }
+    const soon = () => { if (!on()) return; clearTimeout(tm); tm = setTimeout(sync, 1500); show(); };
+    const gone = k => { if (!file(k)) return; st().then(s => { if (!s.del.includes(k)) s.del.push(k); save(); soon(); }); };
+    // ---- signing this device in: a random key, its SHA-256 in the address of the owner page, and the same six characters on both screens ----
+    const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), kind = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(u) ? 'Android phone' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows computer' : 'A device'; };
+    async function ask() { let k = ls(TRY); if (!/^[a-f0-9]{64}$/.test(k)) { k = hex(crypto.getRandomValues(new Uint8Array(32))); ls(TRY, k); } const d = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k))); ASK = {d, code: (d.slice(0, 3) + '-' + d.slice(3, 6)).toUpperCase(), url: `${base()}/owner/diary?d=${d}&n=${encodeURIComponent(kind())}`}; card(); }
+    async function wait() {      // he is on the owner page: this device looks whether it was allowed
+      clearTimeout(poll); const k = ls(TRY); if (!k || on() || !can() || !ASK || !ASK.go) return;
+      if (!document.hidden) try { await call('', {}, k); ls(KY, k); ls(TRY, ''); ASK = null; S = {rev: 0, row: {}, up: {}, del: []}; await save(); err = ''; card(); show(); return sync(); } catch (e) {}
+      if (Date.now() - ASK.go < 900000) poll = setTimeout(wait, 3000);
+    }
+    async function out(quiet) { const k = ls(KY); ls(KY, ''); ls(TRY, ''); ASK = null; S = null; err = ''; at = 0; tx('readwrite', o => o.delete('cloud')).catch(() => {}); if (k && can()) call('/device', {method: 'DELETE'}, k).catch(() => {}); if (!quiet) { card(); show(); } }
+    const say = () => !can() ? '' : !on() ? err === 'out' ? 'Signed out · saved on this device only' : 'Saved on this device only' : err === 'off' ? 'No signal · saved on this device' : err || big ? err || big : busy || !at ? 'Saving to Cloudflare' : `Saved to Cloudflare · ${when(at)}`;
+    const line = () => { const t = say(); return t ? `<button type="button" class="dvcl${on() && !err ? '' : ' w'}" id="dvcl" data-a="cloud"><span id="dvclt">${esc(t)}</span>${on() ? '' : '<b>Sign in</b>'}</button>` : ''; };
+    function show() { const e = $('dvcl'), t = say(); if (e) { if (t && !!e.querySelector('b') === !on()) { const s = $('dvclt'); if (s.textContent !== t) s.textContent = t; e.classList.toggle('w', !(on() && !err)); } else e.outerHTML = line(); } const c = $('dyat'); if (c && on() && c.textContent !== t) c.textContent = t; }
+    function card() {      // Settings, Diary on this device
+      const c = $('dycard'); if (!c) return; c.style.display = can() ? 'flex' : 'none'; if (!can()) return;
+      c.innerHTML = '<b>Diary on this device</b>' + (on() ? `<p class="hint">Signed in. Only devices you allow can open your diary.</p><p class="hint" id="dyat" role="status">${esc(say())}</p><div class="row"><button class="btn alt sm" id="dyout" type="button">Sign out</button></div>`
+        : `<p class="hint">Sign in to keep your diary on every device you allow. Crew names, hours and photos are then stored in your Cloudflare account.</p>${ASK ? `<p class="hint">The page shows this code: <b style="font-family:ui-monospace,monospace">${ASK.code}</b></p>` : ''}<div class="row">${ASK ? `<a class="btn sm" id="dyin" href="${esc(ASK.url)}" target="_blank" rel="noopener">Sign in with Microsoft</a>` : ''}<span class="hint" role="status">${ASK && ASK.go ? 'Waiting for you to press Allow' : ''}</span></div>`);
+      const a = $('dyin'); if (a) a.onclick = () => { ASK.go = Date.now(); setTimeout(() => { card(); wait(); }, 400); };
+      const o = $('dyout'); if (o) o.onclick = () => { if (confirm('Sign this device out of the diary? It keeps the diary it has, and stops sharing it.')) out(); };
+    }
+    const settings = async () => { if (can() && !on() && !ASK) await ask(); else card(); };
+    const go = async () => { await settings(); const s = $('setsheet'); if (s) { s.hidden = false; const c = $('dycard'); if (c) c.scrollIntoView({block: 'nearest'}); } };
+    function start() {
+      setInterval(() => { if (!document.hidden && on()) sync(); }, 30000); addEventListener('online', () => sync()); addEventListener('offline', () => show()); document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (on()) sync(); else wait(); });
+      const g = $('gear'); if (g) g.addEventListener('click', settings); let n = 0; const h = setInterval(() => { if (can()) { clearInterval(h); show(); if (on()) sync(); } else if (++n > 600) clearInterval(h); }, 1000);      // the access code is read a moment after the page opens
+    }
+    return {file, fetch: fetch_, gone, soon, line, go, start, sync, forget: () => out(true), on, state: () => ({S, err, at, busy, ASK})};
+  })();
+
   function init() {
-    restore(); if ($('dv')) return; const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
+    restore().then(() => CL.start()); if ($('dv')) return; const sty = document.createElement('style'); sty.textContent = CSS; document.head.appendChild(sty);
     const d = document.createElement('div'); d.id = 'dv'; d.hidden = true; d.innerHTML = '<div id="dvtop"><button type="button" data-a="back">◀ Back</button><span id="dvtitle"></span><div id="dvtools"></div></div><div id="dvb"></div><div id="dvfoot"></div>'; document.body.appendChild(d); if (typeof swWire === 'function') swWire(d);
     const pl = document.createElement('div'); pl.id = 'dvplus'; pl.hidden = true; document.body.appendChild(pl); pl.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el) { if (e.target === pl) { PLUS = null; SH = null; MSG = ''; drawPlus(); } return; } act(el.dataset.a, el.dataset, el).catch(err => alert(err.message || String(err))); });
     const click = e => { const el = e.target.closest('[data-a]'); if (!el || (el.tagName === 'INPUT' && el.type === 'checkbox' && e.type !== 'change') || (e.type === 'change' && !(el.tagName === 'INPUT' && el.type === 'checkbox'))) return; if (el.tagName === 'A') return; e.preventDefault(); if (!top() && !el.closest('#dsec')) return; act(el.dataset.a, el.dataset, el).catch(err => { MSG = err.message || String(err); const m = $('dvmsg'); if (m) m.textContent = MSG; }); };
@@ -1264,6 +1366,6 @@ const VD = (() => {
     tplLoad().then(n => { if (n) redraw(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  return {...core, html, report, dot, mark, days: () => Object.keys(load().days).filter(d => touched(ALL.days[d])), data: d => { DDR = d || null; FORM = undefined; if (d && d.prime) PRIME = d.prime; }, open: () => !!top(), close: () => { ST = []; PLUS = null; SH = null; drawPlus(); toast(''); paint(); }, section, day: dayOf, has: () => !!(DDR && DDR.tpl)};
+  return {...core, html, report, dot, mark, days: () => Object.keys(load().days).filter(d => touched(ALL.days[d])), data: d => { DDR = d || null; FORM = undefined; if (d && d.prime) PRIME = d.prime; }, open: () => !!top(), close: () => { ST = []; PLUS = null; SH = null; drawPlus(); toast(''); paint(); }, section, day: dayOf, put, cloud: CL, has: () => !!(DDR && DDR.tpl)};
 })();
 if (typeof module !== 'undefined') module.exports = VD;

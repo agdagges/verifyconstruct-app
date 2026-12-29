@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="f4cd3899828b">
+<meta name="vc-build" content="c8551b2250c7">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -437,6 +437,7 @@ label.dvpk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width
     <div class="row"><button class="btn sm" id="saveall" type="button">Save everything</button><span class="hint" id="savemsg" role="status" aria-live="polite"></span></div>
   </div>
   <div class="cardx"><b>Check for update</b><p class="hint" id="upat"></p><p class="hint" id="built"></p><div class="row" id="uprow" style="display:none"><button class="btn sm" id="upnow" type="button">Check for update</button><span class="hint" id="upmsg" role="status" aria-live="polite"></span></div><p class="hint" id="sync2" data-sync></p></div>
+  <div class="cardx" id="dycard" style="display:none"></div>
   <div class="cardx" id="stkcard" style="display:none"><b>Stake checks</b><p class="hint" id="stknote"></p>
     <div class="row"><button class="btn sm" id="stkopen" type="button">Open</button><button class="btn alt sm" id="stkcopy" type="button">Copy</button><button class="btn alt sm" id="stkclr" type="button">Remove all</button><span class="hint" id="stkmsg" role="status" aria-live="polite"></span></div></div>
   <div class="cardx" id="lockcard" style="display:none">
@@ -641,8 +642,8 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
 </div></div>
 
 <script src="gps_station.js?v=6b5cf1e3570e"></script>
-<script src="field.js?v=6dc6fbe70ae7"></script>
-<script src="diary.js?v=0e0b399b2557"></script>
+<script src="field.js?v=1cfd17217e89"></script>
+<script src="diary.js?v=3b0d60559144"></script>
 <script src="docs.js?v=09f942678a88"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
@@ -2262,9 +2263,10 @@ const STK = (() => {
   for (const c of L) if (!c.id) c.id = 'sk-' + Math.round(c.t).toString(36) + 'local';
   // The fixed correction (user 12/26/26: "At what point would you make this correction constant across the project aligment for stationing"; "Proceed with this design implementation"):
   // one N, E shift for the whole project, the least-squares fit of every check on this phone (GPS.stakeFit, with its rule of 12 checks). The inspector turns it on from the
-  // Stake checks screen once the rule is met, and off again there. While it is on it follows the checks as they are added or removed. Kept on the phone ('vc-stakefix').
+  // Stake checks screen once the rule is met, and off again there. While it is on it follows the checks as they are added or removed. Kept on the phone ('vc-stakefix') and, since 12/29/26, in the shared record (VF.sfixPut), so it is on or off on every device.
   const FX = 'vc-stakefix'; let fix = null, cache = null; try { fix = JSON.parse(localStorage.getItem(FX) || 'null'); } catch (e) {} if (fix && !(isFinite(fix.dN) && isFinite(fix.dE))) fix = null;
-  const saveFix = () => { try { if (fix) localStorage.setItem(FX, JSON.stringify(fix)); else localStorage.removeItem(FX); } catch (e) {} };
+  let FXAT = +(function () { try { return localStorage.getItem(FX + '-at'); } catch (e) { return 0; } })() || (fix ? fix.t : 0);      // when it was switched last, on any device
+  const saveFix = () => { try { localStorage.setItem(FX + '-at', String(FXAT)); if (fix) localStorage.setItem(FX, JSON.stringify(fix)); else localStorage.removeItem(FX); } catch (e) {} };
   const fit = () => !GPS ? null : cache || (cache = GPS.stakeFit(L, {since: fix ? fix.t : 0}));
   const fixed = () => { if (!fix) return null; const f = fit(); if (f && f.shift && (f.shift.dN !== fix.dN || f.shift.dE !== fix.dE || f.good !== fix.n)) { fix.dN = f.shift.dN; fix.dE = f.shift.dE; fix.n = f.good; saveFix(); } return fix; };
   const keep = () => { cache = null; L.sort((a, b) => a.t - b.t); try { localStorage.setItem(AT, JSON.stringify(L.slice(-300))); } catch (e) {} }, fade = (x, a, b) => Math.max(0, Math.min(1, (b - x) / (b - a)));
@@ -2275,7 +2277,8 @@ const STK = (() => {
     return {N: N + v[0], E: E + v[1], how, by, w, ft: Math.hypot(v[0], v[1])};
   }
   return {apply, all: () => L, has: id => L.some(c => c.id === id), add(c) { L.push(c); keep(); }, drop(id) { const n = L.length; L = L.filter(c => c.id !== id); if (L.length !== n) keep(); return L.length !== n; }, clear() { L = []; keep(); },
-    fit, fix: () => fix, setFix(on) { if (on) { const f = fit(); if (!f || !f.shift) return false; fix = {t: Date.now(), dN: f.shift.dN, dE: f.shift.dE, n: f.good}; } else fix = null; cache = null; saveFix(); return true; }};
+    fit, fix: () => fix, setFix(on) { if (on) { const f = fit(); if (!f || !f.shift) return false; fix = {t: Date.now(), dN: f.shift.dN, dE: f.shift.dE, n: f.good}; } else fix = null; FXAT = Date.now(); cache = null; saveFix(); try { VF.sfixPut(fix, FXAT); } catch (e) {} return true; },
+    fixMerge() { const r = VF.sfix(); if (!r) { if (fix) VF.sfixPut(fix, FXAT || fix.t); return false; } if (r.at <= FXAT) return false; FXAT = r.at; fix = r.v && isFinite(r.v.dN) && isFinite(r.v.dE) ? r.v : null; cache = null; saveFix(); return true; }};      // switched on or off on another device
 })();
 function stakeAgain() { if (LV.ne && LV.r) { const c = STK.apply(LV.ne[0], LV.ne[1], Date.now()); LV.how = c.how; LV.stk = c; LV.r = GPS.stationNE(c.N, c.E); } lvPaint(); stakeCard(); }      // the reading on screen with the checks as they are now
 // At a plan point (user, 12/29/26: "Proceed with this full design implementation"; recommendation 4): the At a stake sheet also lists the plan points the inspector may be
@@ -2318,7 +2321,7 @@ function stakeSave(only) {      // only = "Check only": says how far the reading
 }
 function stakeUndo() { const c = LV.stk && LV.stk.by; if (!c) return; STK.drop(c.id); VF.stakeDrop(c); $('kres').textContent = 'Correction removed.'; stakeAgain(); }
 function stakeMerge() {      // stake checks made on another device come in with the shared record; one taken back there is taken back here
-  let n = 0; for (const x of VF.stakes()) { if (x.gone) { if (STK.drop(x.id)) n++; } else if (x.c && !STK.has(x.id) && isFinite(x.c.dN) && isFinite(x.c.dE)) { STK.add({...x.c, id: x.id}); n++; } } if (n) stakeAgain();
+  let n = 0; for (const x of VF.stakes()) { if (x.gone) { if (STK.drop(x.id)) n++; } else if (x.c && !STK.has(x.id) && isFinite(x.c.dN) && isFinite(x.c.dE)) { STK.add({...x.c, id: x.id}); n++; } } if (STK.fixMerge()) n++; if (n) stakeAgain();
 }
 const missSay = (ds, dx) => { const a = Math.round(ds), b = dx === null || dx === undefined ? 0 : Math.round(dx), p = []; if (a) p.push(`${Math.abs(a)} ft ${a > 0 ? 'ahead' : 'behind'}`); if (b) p.push(`${Math.abs(b)} ft ${b > 0 ? 'right' : 'left'}`); return p.join(', ') || 'on the stake'; };      // how far the phone read from the stake
 function stakeCard() { const all = STK.all(), n = all.filter(c => !c.only).length, k = all.length - n, f = STK.fit(), fx = STK.fix(); $('stkcard').style.display = all.length ? 'flex' : 'none'; $('stknote').textContent = `${plural(n, 'stake correction')} and ${plural(k, 'check')} on this phone.` + (fx ? ' The fixed correction is on.' : ' A correction moves the live station nearby; a check only measured it.'); $('stkclr').textContent = 'Remove all';
@@ -3357,7 +3360,7 @@ $('unlock').addEventListener('click', async () => {
   catch (e) { $('lockmsg').textContent = 'No connection. Try again with signal.'; }
 });
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('unlock').click(); });
-$('forget').addEventListener('click', () => { try { localStorage.removeItem(CODE_AT); } catch (e) {} VF.forget(); APPCODE = ''; KEY = null; INDEX = null; history.replaceState(null, '', location.pathname); document.body.classList.add('locked'); $('lockmsg').textContent = 'The code was removed from this phone.'; });
+$('forget').addEventListener('click', () => { try { localStorage.removeItem(CODE_AT); } catch (e) {} try { VD.cloud.forget(); } catch (e) {} VF.forget(); APPCODE = ''; KEY = null; INDEX = null; history.replaceState(null, '', location.pathname); document.body.classList.add('locked'); $('lockmsg').textContent = 'The code was removed from this phone.'; });
 $('saveall').addEventListener('click', async () => {
   const files = Object.values(INDEX); let n = 0, bad = 0; $('saveall').disabled = true;
   for (const f of files) { try { const r = await fetch(f); if (!r.ok) bad++; else await r.arrayBuffer(); } catch (e) { bad++; } $('savemsg').textContent = `${++n} of ${files.length}`; }
