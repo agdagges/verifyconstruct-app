@@ -790,11 +790,14 @@ const VDOC = (() => {
     h += `<div class="pgtop"><p class="hint">${t.ready} of ${t.total} built${t.preparing ? ` · ${t.preparing} to prepare` : ''}${nu ? ` · ${plural(nu, 'item type')} not read from the plans` : ''}${setupSay() ? ` · <b class="bmn">${esc(setupSay())}</b>` : ''}</p>${pgBar(t.ready, t.total)}</div>`;
     if (rq) h += `<p class="hint pgtop">Preparing ${t.preparing} diagram${t.preparing === 1 ? '' : 's'}. Each one shows under Ready on the Diagrams tab when it is done.</p>`;
     else if (t.preparing && VF.on()) h += `<button type="button" class="btn pbw" data-ppgo="1">Prepare all diagrams · ${t.preparing}</button><p class="hint pgtop">One approval for all ${t.preparing}. They are prepared without you, in the order of the plans, south to north.</p>`;
+    if (VF.on() && everyRq()) h += `<p class="hint pgtop">Preparing everything. Each item type shows where its job stands.</p>`;
+    else if (VF.on() && everyN() && !rq) h += `<button type="button" class="btn pbw" data-pego="1">Prepare everything</button><p class="hint pgtop">${plural(everyN(), 'job')} for the builder, most diagrams first, then the diagrams. Three pilots of each new item type wait for your look.</p>`;
     h += `<div id="ppl" class="pgl">${list(q1.trim().toLowerCase())}</div><p class="hint" style="margin-top:12px">List made ${esc(p.made)}${p.approval ? ` · approved ${esc(p.approval.at || '')}` : ''}</p>`;
     VF.page('Diagrams', h, () => { if (document.body.dataset.tab === 'docs') draw(); });
     const fill = () => { if (typeof s3Fill === 'function') s3Fill($('ppl')); }; fill();
     $('pbody').oninput = e => { if (e.target.id === 'ppq') { $('ppl').innerHTML = list(e.target.value.trim().toLowerCase()); fill(); } };
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = $('ppq') ? $('ppq').value : '';
+      if (b.dataset.pego) { b.disabled = true; return everyGo('Sent from Documents (Prepare everything).').then(() => prepare(q)).catch(() => { b.disabled = false; }); }
       if (b.dataset.ppgo) { b.disabled = true; return VF.newBuild(PREPALL, '', 'Sent from Documents (Prepare all diagrams).').then(() => prepare(q)).catch(() => { b.disabled = false; }); }
       if (b.dataset.pgi) return pgOpen(b.dataset.pgi);
       if (b.dataset.ppb) return bidPage(1, () => setTimeout(() => prepare(q), 0));
@@ -836,6 +839,10 @@ const VDOC = (() => {
   // the whole item type (progress.json todo, go; tools/jobs/jobs.json) has a Start button, on the type's screen under its step and on the row's own list. The tap is the request
   // "Item type job: <type> · <row>". After the three pilots of a type's first run the row "Look at the three pilots" has "Build the rest", the request "Build the rest: <type>".
   // The line says where the request stands in one word (Waiting, Working, Needs you, Done) with the builder's own words; Stop while it waits or works. Nothing is typed here.
+  // Prepare everything (12/30/26, the same go-ahead; the proposal: "The import starts everything"): one request for every job the builder can do and every diagram that can then be built
+  // (CLOUD_BUILDER.md, Prepare everything). Sent by the Import sheet when its switch "Prepare diagrams" is on (kept on the phone, on at first), and by the button on Diagrams.
+  const EVERY = 'Prepare everything', everyRq = () => VF.on() ? VF.openRqs().find(x => x.item === EVERY) : null, everyN = () => { const g = PG(); return g ? g.types.reduce((n, x) => n + (x.todo || []).filter(t => t.go && t.go !== 'look').length, 0) : 0; };
+  const everyGo = why => VF.on() ? VF.newBuild(EVERY, '', why) : Promise.resolve('');
   const JOBRQ = 'Item type job: ', RESTRQ = 'Build the rest: ', jobItem = (type, t) => (t.go === 'look' ? RESTRQ + type : `${JOBRQ}${type} · ${t.do}`).slice(0, 120);
   const jobRq = (type, t) => { if (!VF.on() || !VF.allRqs) return null; const it = jobItem(type, t); return VF.allRqs().filter(x => x.item === it && x.status !== 'cancelled' && !(x.status === 'ready' && Date.now() - (x.upd || x.at) > 6 * 36e5)).sort((a, b) => (b.upd || b.at) - (a.upd || a.at))[0] || null; };      // a finished job whose row is still there after six hours can be started again
   function jobLine(type, j) {
@@ -1190,6 +1197,7 @@ const VDOC = (() => {
   function imDraw() {
     $('imsec').innerHTML = ORDER.map(k => `<button type="button" data-imsec="${k}" aria-pressed="${SEC === k}">${SHORT[k] || GK[k].n}</button>`).join('');
     $('imlist').innerHTML = PICK.map((p, i) => `<div class="imf"><div class="n"><b>${esc(p.name)}<small>${sz(p.f.size)}</small></b><button type="button" data-imx="${i}" aria-label="Take ${esc(p.name)} off">×</button></div></div>`).join('');
+    const pr = $('imprep'); if (pr) { pr.hidden = !VF.on() || SEC === 'rfi'; $('imprepsw').setAttribute('aria-checked', PREF.get('imprep', 1) ? 'true' : 'false'); }      // an RFI document already runs by itself
     $('imgo').hidden = !PICK.length; $('imgo').textContent = (PICK.length > 1 ? `Import ${PICK.length} documents to ` : 'Import to ') + GK[SEC].n;
   }
   function imOpen() { PICK = []; SEC = 'plans'; $('imerr').textContent = ''; imDraw(); $('imsheet').hidden = false; $('imx').focus({preventScroll: true}); }
@@ -1207,12 +1215,14 @@ const VDOC = (() => {
     $('imgo').disabled = false; await keep(); if (!done.length) return; if (done.length < PICK.length) { PICK = PICK.slice(done.length); imDraw(); } else imClose();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     await group(g, '', done[0].id); pump(); scanAll(); setupAsk(g, done.length);
+    if (g !== 'rfi' && VF.on() && PREF.get('imprep', 1)) everyGo(`Sent from Documents (Import, Prepare diagrams is on): ${plural(done.length, 'document')} imported to ${GK[g].n}.`).catch(() => {});      // after the setup request: the import is the approval for both (12/30/26)
   }
 
   function init() {
     if (!$('t-docs')) return;
     $('dimp').addEventListener('click', imOpen); $('imx').addEventListener('click', imClose); $('imgo').addEventListener('click', imGo);
     $('imsheet').addEventListener('click', e => { if (e.target === $('imsheet')) imClose(); });
+    if ($('imprepsw')) $('imprepsw').addEventListener('click', () => { PREF.set('imprep', PREF.get('imprep', 1) ? 0 : 1); imDraw(); });
     $('imfile').addEventListener('change', e => { imAdd(e.target.files, false); }); $('imscan').addEventListener('change', e => { imAdd(e.target.files, true); });
     $('imlist').addEventListener('click', e => { const b = e.target.closest('[data-imx]'); if (b) { PICK.splice(+b.dataset.imx, 1); imDraw(); } });
     $('imsec').addEventListener('click', e => { const b = e.target.closest('[data-imsec]'); if (!b || !GK[b.dataset.imsec]) return; SEC = b.dataset.imsec; imDraw(); const n = $('imsec').querySelector('[aria-pressed="true"]'); if (n) n.focus({preventScroll: true}); });
