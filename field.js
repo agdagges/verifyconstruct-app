@@ -62,8 +62,10 @@ const VF = (() => {
     const d = MEM[TODAY] || (MEM[TODAY] = {t: Date.now(), items: {}}), it = d.items[e.item] || (d.items[e.item] = {}), s = it[e.stage] || (it[e.stage] = {c: {}, m: {}, x: {}, note: ''}); if (!s.x) s.x = {};
     const f = e.f, a = f.slice(f.indexOf(':') + 1); if (f === 'note') s.note = e.v; else if (f.startsWith('c:')) s.c[a] = !!e.v; else if (f.startsWith('m:')) s.m[a] = e.v; else { const x = s.x[a] || (s.x[a] = {}); if (f.startsWith('xc:')) x.c = !!e.v; else x.m = e.v; } return true;
   }
+  let more1 = false;
   async function sync(quiet) {      // quiet: the look every half minute while the app is open (12/29/26); the lists are drawn again only when something came in
-    if (!ready || !on() || busy) return; busy = true; let sent = false, came = !quiet || !!R.q.length, held = null;
+    if (busy && !quiet) more1 = true;      // something was saved while a send was under way: sent right after it (12/30/26: the last page picture of an imported RFI could stay on the device that way)
+    if (!ready || !on() || busy) return; busy = true; more1 = false; let sent = false, came = !quiet || !!R.q.length, held = null;
     const go = async f => { if (held && !held.status) return; try { await f(); } catch (e) { held = held && held.status && e.status ? held : e; } };      // one part that is refused never stops the others, nor what comes in from the other devices (12/29/26); with no signal the rest is not tried
     try { fixUp();
       for (const id of await keys('blobs')) await go(async () => { const b = await get('blobs', id); if (b) await call(`/photos/${id}.jpg`, {method: 'PUT', body: b, headers: {'Content-Type': 'image/jpeg'}}); await del('blobs', id); });
@@ -81,13 +83,13 @@ const VF = (() => {
         for (const e0 of r.events) { R.since = Math.max(R.since, e0.n); const e = seated({id: e0.id, day: e0.day, item: e0.item, stage: e0.stage, f: e0.f, v: e0.v, at: e0.at, dev: e0.dev, title: e0.title, sname: e0.sname, label: e0.label, how: e0.how}), k = K(e), c = R.cur[k]; if (!c || e.at > c.at) { R.cur[k] = e; if (toScreen(e)) seen = true; } } }
       try { if (came) actsMerge(); } catch (e) {}
       try { if (came) flimMerge(); } catch (e) {}
-      try { if (came && typeof VDOC !== 'undefined' && VDOC.fromRecord) VDOC.fromRecord().catch(() => {}); } catch (e) {}      // documents imported or removed on another device (12/29/26)
+      try { if (typeof VDOC !== 'undefined' && VDOC.fromRecord && (came || VDOC.waits())) VDOC.fromRecord().catch(() => {}); } catch (e) {}      // documents imported or removed on another device (12/29/26)
       try { if (came && !document.body.classList.contains('viewing')) drawWork(); } catch (e) {}
       if (seen) { try { localStorage.setItem(STORE, JSON.stringify(MEM)); } catch (e) {} if (!document.body.classList.contains('viewing')) { const y = scrollY; route(); scrollTo(0, y); } else { const f = $('frame').contentDocument, el = f && f.activeElement; if (!(el && /INPUT|TEXTAREA/.test(el.tagName))) redraw(); } }
       err = ''; synced = true; await keep(); try { stakeMerge(); } catch (e) {}
       if (held) throw held;      // said on the screen, tried again at the next look
     } catch (e) { err = navigator.onLine === false || !e.status ? 'offline' : e.message; }
-    busy = false; paint(); if (R.q.length && !err) sync(); else autoStage(); if (sent) pullRq();      // a sheet just asked for shows as queued on its card and in Daily Diary
+    busy = false; paint(); if ((R.q.length || more1) && !err) sync(); else autoStage(); if (sent) pullRq();      // a sheet just asked for shows as queued on its card and in Daily Diary
   }
   const waiting = () => R.q.length + R.rq.filter(x => !x.held).length;
   function status() {

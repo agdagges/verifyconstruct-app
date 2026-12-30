@@ -371,7 +371,7 @@ const VDOC = (() => {
       obj(a, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${a + 1} 0 R>>>>/Contents ${a + 2} 0 R>>`);
       off[a + 1] = n; put(`${a + 1} 0 obj\n<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>stream\n`); put(d); put('\nendstream\nendobj\n'); obj(a + 2, `<</Length ${c.length}>>stream\n${c}\nendstream`); }
     const x = n, k = off.length; put(`xref\n0 ${k}\n0000000000 65535 f \n`); for (let i = 1; i < k; i++) put(String(off[i]).padStart(10, '0') + ' 00000 n \n'); put(`trailer<</Size ${k}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); return new Blob(P, {type: 'application/pdf'}); }
-  let taking = false;
+  let taking = false; const LATE = {}, waits = () => L.some(m => m.src === 'shared' && m.rd && !m.gone && !m.rv && (!LATE[m.id] || LATE[m.id].n < 5 || Date.now() - LATE[m.id].at > 300000));      // a document whose pages had not all arrived (12/30/26): asked for again at the next looks, five times, then every five minutes; before, only when another entry came in
   async function rdShared() {      // the documents other devices imported, and the ones another device removed
     if (taking || !VF.on() || !VF.ready() || !VF.rfis) return; taking = true; let any = false;
     try { await load(); const R = VF.rfis();
@@ -385,7 +385,7 @@ const VDOC = (() => {
         const m = m0 || {id, g: 'rfi', src: 'shared', st: 'stored', size: 0}; Object.assign(m, {name: d.name || d.title, at, type: d.pic ? 'image/jpeg' : 'application/pdf', ...(d.pic ? {pic: 1} : {}), ...(r ? {key: r.key, size: r.size} : {})});
         m.rd = {lab: d.title, q: d.q || '', a: d.a || '', dg: (d.dg || []).map((k, i) => [k, T(k), (d.w || [])[i] || '']), more: d.more || 0, ans: (d.ans || []).map((k, i) => [k, (d.aw || [])[i] || 'RFI question', 0]), rq: d.rq || '', miss: d.miss || '', at, ...(d.scan ? {scan: 1, set: d.set || 0} : {}), ...(m0 && m0.rd && m0.rd.seen ? {seen: 1} : {}),
           sh: (d.sh || []).map(([c, k]) => { const no = noOf(c), q = sh.find(z => String(z[0]) === no); return [c, no, q ? q[1] : 0, k || 0]; })};
-        if (!m0) L.push(m); any = true;
+        if (!m0) L.push(m); any = true; delete m.rv; const w = LATE[id] || (LATE[id] = {n: 0}); w.n++; w.at = Date.now();
         try { let b = null, order = null;
           if (r) b = await (await api('/docs/' + enc(r.key))).blob();
           else if ((p.pg || []).length) { const pg = p.pg.slice().sort((u, v) => u[0] - v[0]), pics = []; for (const [, x] of pg) pics.push(await (await api(`/docs/field-photos/${x}.jpg`)).blob()); b = d.pic ? pics[0] : await rdPdf(pics); order = new Map(pg.map((x, i) => [x[0], i + 1])); }
@@ -525,7 +525,7 @@ const VDOC = (() => {
     const p = PJ(); if (!p) return ''; const n = open(p.rows), N = p.rows.length, A = affAll();
     return lbl('Progress') + `<div class="acts">${line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, n ? `${n} left` : '', pgBar(N - n, N))}${prepRow()}${bmLine()}${dzLine()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
   }
-  // ---- Engine architecture (named "How diagrams are built" until 12/28/26; user of the new name: "proceed with this recommended name for this section"; 12/27/26; user: "Propose a design to where i can track how construction item diagrams are built whenever a feature, program, or component gets
+  // ---- Diagram Architecture (named "How diagrams are built" until 12/28/26 and "Engine architecture" until 12/30/26; user of the new name: "proceed with this recommended name for this section"; 12/27/26; user: "Propose a design to where i can track how construction item diagrams are built whenever a feature, program, or component gets
   // added"; "i want to understand the components, programs, features, etc. of how construction item diagrams are built"; on the drawn screens, "Proceed with this design
   // implementation"): the third row of Progress. Its page lists the seven steps of the progress screens in build order, each with the engine that does it and how many
   // pieces it has; a step opens its pieces, a piece opens on its own page (what it does, kind, the day it was added, what it holds, the
@@ -564,7 +564,7 @@ const VDOC = (() => {
   const bmCount = (b, l) => { const nw = l.filter(i => bmNew(b.pieces[i].added)).length; return esc(plural(l.length, 'piece')) + (nw ? ` · <b class="bmn">${nw} new</b>` : ''); };
   const bmKinds = (b, l) => ['Feature', 'Program', 'Component'].map(k => { const n = l.filter(i => b.pieces[i].kind === k).length; return n ? plural(n, k.toLowerCase()) : ''; }).filter(Boolean).join(' · ');      // what a step is made of, by kind: "1 feature · 3 programs · 1 component" (user, 12/28/26: "Preserving showing the feature and program parts of an engine is important")
   const bmGroups = (b, l) => { const g = []; for (const i of l) { const n = b.pieces[i].group || '', z = g[g.length - 1]; if (z && z[0] === n) z[1].push(i); else g.push([n, [i]]); } return g.map(([n, m]) => `${n ? `<p class="isarea">${esc(n)}</p>` : ''}<div class="isg">${m.map(i => bmPc(b, i)).join('')}</div>`).join(''); };
-  function bmLine() { const b = BM(); if (!b) return ''; const l = Object.values(b.pieces), k = l.filter(x => bmNew(x.added, bmSeen())).length; return line('data-bm="1"', 'Engine architecture', plural(l.length, 'piece'), k ? `${k} new` : ''); }
+  function bmLine() { const b = BM(); if (!b) return ''; const l = Object.values(b.pieces), k = l.filter(x => bmNew(x.added, bmSeen())).length; return line('data-bm="1"', 'Diagram Architecture', plural(l.length, 'piece'), k ? `${k} new` : ''); }
   function bmPage(q0) {
     const b = BM(); if (!b) return; const q1 = typeof q0 === 'string' ? q0 : '', ar = b.around || [];
     if (typeof q0 !== 'string') { bmSince = bmSeen(); try { const d = new Date(), z = n => String(n).padStart(2, '0'); localStorage.setItem('vc-bmseen', `${z(d.getMonth() + 1)}/${z(d.getDate())}/${z(d.getFullYear() % 100)}`); } catch (e) {} }      // a new visit: New counts from the last one, and this one is kept
@@ -579,7 +579,7 @@ const VDOC = (() => {
       return b.steps.concat(ar).map(s => { const l = s.pieces.filter(i => hit(b.pieces[i], s)); return l.length ? `<p class="isarea">${esc(bmNum(b, s.w))}</p><div class="isg">${l.map(i => bmPc(b, i)).join('')}</div>` : ''; }).join('') || '<p class="hint">Nothing matches.</p>';
     };
     const h = `<label class="sr" for="bmq">Search a piece</label><input class="txt pgq" id="bmq" type="search" placeholder="Search a piece" autocomplete="off" autocapitalize="off" value="${esc(q1)}"><div id="bml" class="pgl bml">${list(q1.trim().toLowerCase())}</div>`;
-    VF.page('Engine architecture', h, () => { bmSince = 0; if (document.body.dataset.tab === 'docs') draw(); });
+    VF.page('Diagram Architecture', h, () => { bmSince = 0; if (document.body.dataset.tab === 'docs') draw(); });
     $('pbody').oninput = e => { if (e.target.id === 'bmq') $('bml').innerHTML = list(e.target.value.trim().toLowerCase()); };
     $('pbody').onclick = e => { const x = e.target.closest('button'); if (!x) return; const q = $('bmq') ? $('bmq').value : '', again = () => setTimeout(() => bmPage(q), 0);
       if (x.dataset.bmai) return bmAI(again); if (x.dataset.bms) return bmStep(+x.dataset.bms, again); if (x.dataset.bma) return bmStep(+x.dataset.bma, again, true); if (x.dataset.bmt) return bmTypes(again); if (x.dataset.bmp) return bmPiece(x.dataset.bmp, again); };
@@ -753,6 +753,28 @@ const VDOC = (() => {
   const SHO = '<span class="pgnr"><i></i>Items short</span>';
   const pgBarX = (a, n, off) => off ? `<span class="pgb pgo" aria-hidden="true">${a ? '<i></i>' : ''}<b></b></span>` : pgBar(a, n);
   const pgBar = (a, n) => `<span class="pgb" aria-hidden="true"><i style="width:${pct(a, n)}%"></i></span>`, YOU = '<span class="pgy" role="img" aria-label="Needs you"></span>';
+  // Item type jobs (12/30/26; user: "i agree that we should build from the app"; "Proceed with your recommendation for this implementation"): a row the cloud builder does for
+  // the whole item type (progress.json todo, go; tools/jobs/jobs.json) has a Start button, on the type's screen under its step and on the row's own list. The tap is the request
+  // "Item type job: <type> · <row>". After the three pilots of a type's first run the row "Look at the three pilots" has "Build the rest", the request "Build the rest: <type>".
+  // The line says where the request stands in one word (Waiting, Working, Needs you, Done) with the builder's own words; Stop while it waits or works. Nothing is typed here.
+  const JOBRQ = 'Item type job: ', RESTRQ = 'Build the rest: ', jobItem = (type, t) => (t.go === 'look' ? RESTRQ + type : `${JOBRQ}${type} · ${t.do}`).slice(0, 120);
+  const jobRq = (type, t) => { if (!VF.on() || !VF.allRqs) return null; const it = jobItem(type, t); return VF.allRqs().filter(x => x.item === it && x.status !== 'cancelled' && !(x.status === 'ready' && Date.now() - (x.upd || x.at) > 6 * 36e5)).sort((a, b) => (b.upd || b.at) - (a.upd || a.at))[0] || null; };      // a finished job whose row is still there after six hours can be started again
+  function jobLine(type, j) {
+    const x = pgT(type), t = x && (x.todo || [])[j]; if (!t || !t.go) return '';
+    const rq = jobRq(type, t), st = rq ? rq.status : '', look = t.go === 'look', open = ['phone', 'new', 'building', 'waiting for Mac'].includes(st);
+    const word = !rq ? '' : st === 'building' ? 'Working' : st === 'needs info' ? 'Needs you' : st === 'ready' ? 'Done' : 'Waiting';
+    const f = rq ? [word, ['building', 'needs info', 'ready'].includes(st) && rq.msg ? rq.msg.slice(0, 160) : ''].filter(Boolean).join(' · ') : look ? t.who : `${t.job ? '1 job' : plural(t.n, 'item')}${VF.on() ? '' : ' · ' + t.who}`;
+    const btn = !VF.on() ? '' : open ? `<button type="button" class="btn sm stp" data-jstop="${esc(rq.id)}" data-jt="${esc(t.do)}">Stop</button>` : st === 'needs info' ? `<button type="button" class="btn sm" data-jans="1">Answer</button>` : rq ? '' : `<button type="button" class="btn sm" data-jgo="${j}">${look ? `Build the rest · ${t.n}` : 'Start'}</button>`;
+    return `<div class="act pgjob"><div class="acth"><span class="m"><span class="w">${look || st === 'needs info' ? YOU : ''}${esc(t.do)}</span><span class="f">${esc(f)}</span></span>${btn}</div></div>`;
+  }
+  function jobTap(type, b, again) {      // true when the tap was on a job's line
+    const d = b.dataset; if (d.jans) { VF.request(); return true; }
+    if (d.jstop) { VF.stopAsk(d.jstop, d.jt); const D = document.querySelector('dialog.stopd'); if (D) D.addEventListener('close', again); return true; }
+    if (d.jgo === undefined) return false;
+    const x = pgT(type), t = x && (x.todo || [])[+d.jgo]; if (!t || !t.go) return true; b.disabled = true;
+    VF.newBuild(jobItem(type, t), '', t.go === 'look' ? `Sent from Documents (${type}): the inspector looked at the three pilots. Build the rest of the item type.` : `Sent from Documents (${type}): do this job for the whole item type (CLOUD_BUILDER.md, An item type job).`).then(again).catch(() => { b.disabled = false; });
+    return true;
+  }
   function progress(type, all, ret) {      // ret: where Back goes when the screen was not opened from the list of item types (AI use, 12/29/26)
     const x = pgT(type), p = PG(); if (!x) return; const me = () => setTimeout(() => progress(type, all, ret), 0), bt = ((BM() || {}).types || []).find(t => t.t === type), byAI = !!(BM() || {}).who && !!bt && !bt.values, VALS = p.steps.indexOf('Values read'); const bi = p.steps.indexOf('Built'), todo = (x.todo || []).map((t, j) => [t, j]);
     let h = `<div class="pgtop pgpin"><p class="hint">${pgOff(x) ? `${x.n[bi]} built · not read from the plans` : `${x.n[bi]} of ${x.total} built`}</p>${pgBarX(x.n[bi], x.total, pgOff(x))}</div>`;      // pinned while the steps scroll, as the bar of an open type on the Diagrams tab
@@ -764,12 +786,14 @@ const VDOC = (() => {
     const qs = live && typeof rfiQs === 'function' ? rfiQs().filter(o => !o.part && o.types.has(type)) : null, pts = qs ? qs.filter(o => o.s === 'open').length : new Set(x.items.flatMap(i => (i.q || []).filter(q => q[1] !== TOWORK).map(q => q[0]))).size, wt = qs && typeof rfiWhere === 'function' ? qs.filter(o => o.s === 'answered' && ['wait', 'stop', 'upd'].includes(rfiWhere(o).st)).length : 0;      // the points still to answer, as the RFI log counts them, so an answer shows at once; from the project data when a diagram is not on this device
     const stp = (k, r, you) => `<div class="act"><button type="button" class="acth pgsr" data-pgs="${k}" aria-label="${esc(pgW(k))}: ${esc(r || 'done')}, open the list"><span class="m"><span class="dl"><span class="w">${you === false ? '' : you || todo.some(([t]) => t.k === k && t.you) ? YOU : ''}${esc(pgW(k))}</span><span class="r">${r ? esc(r) : '<span role="img" aria-label="done">✓</span>'}</span></span></span>${GO}</button></div>`;
     const left = k => { const v = x.n[k], pf = k === 0 && x.proof; if (pf && !pgOff(x)) return pf.word === 'Proven' ? '' : pf.word; return v === null ? (k === 0 ? 'Not read' : k === VALS && byAI ? 'Read by AI' : 'Not tracked yet') : v < x.total ? `${x.total - v} left` : pgOff(x) ? `${v} so far` : ''; };      // a type whose plans were not read never gets a check: nobody knows how many items it has
-    h += `<div class="acts pgsl">${pgOrd().filter(k => k < (p.build || 6)).map(k => [p.steps[k], k]).map(([s, k]) => stp(k, left(k), k === RECS && pp && pp.todo)).join('')}</div>`;
+    const jobs = k => todo.filter(([t]) => t.k === k && t.go).map(([, j]) => jobLine(type, j)).join('');      // the builder's rows of the step, each with its Start (12/30/26)
+    h += `<div class="acts pgsl">${pgOrd().filter(k => k < (p.build || 6)).map(k => [p.steps[k], k]).map(([s, k]) => stp(k, left(k), k === RECS && pp && pp.todo) + jobs(k)).join('')}</div>`;
     if (p.steps.length > ASKS) h += `<div class="acts" style="margin-top:16px">${stp(ASKS, pts || wt ? [pts ? `${pts} to answer` : '', wt ? `${wt} waiting on the diagram` : ''].filter(Boolean).join(' · ') : x.n[ASKS] >= x.total && !pgOff(x) ? '' : 'None to answer', qs ? !!pts && undefined : undefined)}</div>`;
     VF.page(famN(type), h, ret || (() => setTimeout(() => prepare(all), 0)));
     const pin = $('pbody').querySelector('.pgpin'); if (pin && pin.offsetHeight) $('pbody').style.setProperty('--pgph', pin.offsetHeight + 'px');
     $('pbody').oninput = null;
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (jobTap(type, b, me)) return;
       if (+d.pgs === ASKS && typeof rfiQs === 'function' && rfiQs().some(o => !o.part && o.types.has(type))) return rfiLog(type, 0, me);      // RFI opens the type's questions in their groups: To answer, Waiting on the diagram, Answered (12/27/26)
       if (d.pgs) return pgGo(type, +d.pgs, me); };
   }
@@ -793,6 +817,7 @@ const VDOC = (() => {
     const paint = () => { $('pgl').innerHTML = list($('pgq').value.trim().toLowerCase()); $('pgfb').innerHTML = flt(); $('pghn').innerHTML = hint(); if ($('pgsg')) $('pgsg').innerHTML = seg(); $('pgjb').innerHTML = o.top ? o.top(cur) : ''; };
     $('pbody').oninput = e => { if (e.target.id === 'pgq') $('pgl').innerHTML = list(e.target.value.trim().toLowerCase()); };
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+      if (o.tap && o.tap(b)) return;
       if (b.dataset.pgsheet) return o.sheet(b.dataset.pgsheet);
       if (b.dataset.pgi) return o.open(b.dataset.pgi.split('|')[1], cur);
       if (b.dataset.pgr && o.job) return o.job(+b.dataset.pgr, cur);
@@ -808,7 +833,7 @@ const VDOC = (() => {
     const mine = q => (t.all === 'apply') === (q[1] === TOWORK), qs = i => (i.q || []).filter(mine);      // an answer a chat still has to work in has its own row
     const all = x.items.filter(i => t.all === 'type' ? true : t.all === 'unbuilt' ? !i.s[bi] : t.all === 'rfi' || t.all === 'apply' ? qs(i).length : i.r.some(z => z && t.w.includes(z)));
     const why = i => t.all === 'rfi' || t.all === 'apply' ? uniq(qs(i).map(q => q[0] + (q[2] ? ` (RFI ${q[2]})` : ''))) : uniq(i.r.filter(z => z && (t.all || t.w.includes(z))));
-    pgList(type, {title: t.do, who: t.who, items: () => all, why, back: ret || (() => setTimeout(() => progress(type, back), 0)), open: name => pgOne(type, name, t.k, () => setTimeout(() => pgItems(type, j, back, ret), 0))});      // ret = where Back goes when the row was opened from a step's Waiting list
+    pgList(type, {title: t.do, who: t.who, top: () => t.go ? `<div class="acts pgjt">${jobLine(type, j)}</div>` : '', tap: b => jobTap(type, b, () => setTimeout(() => pgItems(type, j, back, ret), 0)), items: () => all, why, back: ret || (() => setTimeout(() => progress(type, back), 0)), open: name => pgOne(type, name, t.k, () => setTimeout(() => pgItems(type, j, back, ret), 0))});      // ret = where Back goes when the row was opened from a step's Waiting list
   }
   // Every step opens its list; Recipe opens the recipe itself, which is the same Done | Waiting (a type with no recipe has the plain list, with "Write the recipe" on top).
   const pgGo = (type, k, ret, cur) => k === 0 && pgProof(type) && !pgOff(pgT(type)) ? pgItemList(type, ret, cur) : k === RECS && (pgT(type) || {}).recipe ? pgRecipe(type, ret, cur) : pgStep(type, k, ret, cur);
@@ -1123,5 +1148,5 @@ const VDOC = (() => {
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, rdHash, revs, rdChg, fromRecord: () => rdSync(), rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
+  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, rdHash, revs, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
 })();
