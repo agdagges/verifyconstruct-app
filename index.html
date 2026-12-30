@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="da5a4aa653f5">
+<meta name="vc-build" content="857c8c983d29">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1245,7 +1245,7 @@ let CARD = null;      // {day, item, stage}: the Item Stage card the diagram was
 let HOMEY = {k: '', y: 0}; const placeK = () => [TAB, PART, DAY].join('|');      // where a tab was scrolled when a diagram was opened from it: Back returns there (12/29/26)
 function openCard(day, item, stage) { const k0 = placeK(), y0 = scrollY; CARD = {day, item, stage}; TAB = 'daily'; PART = 'sheet'; DAY = `${day.slice(5, 7)}/${day.slice(8)}/${day.slice(2, 4)}`; CV = dOf(DAY); CFOLD = true; LOPEN = ''; openItem(item, stage, true); if (placeK() !== k0) HOMEY = {k: placeK(), y: 0}; else HOMEY.y = y0; }
 // A field photo opens to its stage's section and the checklist, nothing else (user, 12/23/26: "When i click on a field photo all I want to see is the section that matches the field photo stage the best and a
-// checklist I can check for verification"). This is the stage sheet: title with the Photos switch, the card's field photos, the section, the checklist. Under it one button and nothing else, "Full Diagram"
+// checklist I can check for verification"). This is the stage sheet: title with the Photos switch, the card's field photos, the drawing (on its section, every other view one tap away since 12/29/26), the checklist. Under it one button and nothing else, "Full Diagram"
 // (user, 12/24/26: "On the bottom only show a feature button for Full Diagram. When Full Diagrams are opened never show field photos keep everything organized the same way as the stage sheet"):
 // the whole diagram, every stage in the same order as the stage sheet (title, drawing, Measure, Observe and witness) with its other views, note, references and RFI points, and no field photo
 // anywhere: no collage, no Photos switch, and the photo the diagram itself was built from (#photo) is left out too. The RFI point count is no longer on the button; the points are at their stage in the full diagram.
@@ -1254,7 +1254,7 @@ function openCard(day, item, stage) { const k0 = placeK(), y0 = scrollY; CARD = 
 // from the Diagrams tab or from this button. All of those are on the stage sheet (Daily Diary, Work). Under the full diagram's rows: "Next: Stage N".
 let FOC = false, HEADS = () => {};      // HEADS: the Measure and Observe headings of the stage on screen, with their counts on a stage sheet only
 function focusDraw(d, w, s) {
-  d.body.classList.toggle('vc-focus', FOC); document.body.classList.toggle('vsheet', FOC); let b = d.getElementById('vc-all'); if (!b) { b = d.createElement('button'); b.type = 'button'; b.id = 'vc-all'; b.className = 'vc-btn alt'; (d.getElementById('vc-card') || d.getElementById('checks').parentNode).after(b); b.onclick = () => { FOC = false; const p = d.getElementById('vc-photos'); if (p) p.remove(); focusDraw(d, w, w.CIDV.state().st); w.scrollTo(0, 0); }; }
+  d.body.classList.toggle('vc-focus', FOC); document.body.classList.toggle('vsheet', FOC); let b = d.getElementById('vc-all'); if (!b) { b = d.createElement('button'); b.type = 'button'; b.id = 'vc-all'; b.className = 'vc-btn alt'; (d.getElementById('vc-card') || d.getElementById('checks').parentNode).after(b); b.onclick = () => { FOC = false; const p = d.getElementById('vc-photos'); if (p) p.remove(); const S = w.CIDV.state(); if (S.view !== 'sec') w.CIDV.go(S.st); focusDraw(d, w, S.st); w.scrollTo(0, 0); }; }
   b.textContent = 'Full Diagram';
   let n = d.getElementById('vc-next'); if (!n) { n = d.createElement('button'); n.type = 'button'; n.id = 'vc-next'; n.className = 'vc-btn'; b.after(n); n.onclick = () => { const t = w.CIDV.state().st + 1; if (t < w.B.stages.length) { w.CIDV.go(t); w.scrollTo(0, 0); } }; }
   const last = s >= w.B.stages.length - 1; n.hidden = last; n.textContent = last ? '' : `Next: Stage ${s + 2} ›`;
@@ -1916,9 +1916,10 @@ ul.ck li i{background:#23364a;color:#8fbcf0}ul.ck li i.observe{background:#1d352
 #sheet .p{background:var(--card)}.vc-mv,#vc-card textarea{background:var(--bg);border-color:var(--line)}.vc-btn.alt{background:none;border-color:var(--line);color:var(--ink)}#vc-msg,.vc-shl,#vc-qty .qs,#vc-qty .qr span:first-child{color:var(--mut)}#vc-qty .qc,#vc-qty .qe+.qe{border-color:var(--line)}
 [style*="color:#555"],[style*="color:#666"],[style*="color:#888"]{color:var(--mut)!important}[style*="color:#c62828"]{color:var(--red)!important}[style*="color:#2e7d32"]{color:var(--grn)!important}}`;
   css.textContent += '@media (prefers-color-scheme:dark){#vc-rfd{background:#1b2f45;border-color:#35506b;color:#8fbcf0}.vc-was,.vc-was s{color:var(--mut)}#vc-rfi details{background:#3a2a14;border-color:#6b4a1c;color:#f3c58a}#vc-rfi details>div{color:var(--ink)}#vc-rfi .vcq em{color:#f3a25f}}';
-  css.textContent += `#vc-all{display:none;width:100%;margin:12px 0 0}.vc-focus #vc-all{display:block}.vc-focus header,.vc-focus #strip,.vc-focus #prev,.vc-focus #next,.vc-focus #photo,.vc-focus #tabs,.vc-focus #vt,.vc-focus #vn,.vc-focus #hint,.vc-focus #vc-rfi,.vc-focus #more,.vc-focus #foot,.vc-focus .vc-fold:not(.mh):not(#vc-nf),.vc-focus .vc-ref{display:none!important}
+  css.textContent += `#vc-all{display:none;width:100%;margin:12px 0 0}.vc-focus #vc-all{display:block}.vc-focus header,.vc-focus #strip,.vc-focus #prev,.vc-focus #next,.vc-focus #photo,.vc-focus #vt,.vc-focus #vn,.vc-focus #hint,.vc-focus #vc-rfi,.vc-focus #more,.vc-focus #foot,.vc-focus .vc-fold:not(.mh):not(#vc-nf),.vc-focus .vc-ref{display:none!important}
 body:not(.vc-focus) .vc-cb,body:not(.vc-focus) .vc-mv,body:not(.vc-focus) .vc-lim,body:not(.vc-focus) #vc-vq,body:not(.vc-focus) #vc-card,body:not(.vc-focus) #vc-qty{display:none!important}body:not(.vc-focus) .row.vc-on{background:none}
 @media (max-width:360px){.vc-mv{width:72px}}
+@media (max-width:420px){#tabs button,#vc-bv button{flex:1 1 auto;padding:0 7px}}
 body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;padding:0 2px;margin:2px 0 8px}body:not(.vc-focus) .nav .t small{display:inline;font-size:13.5px}body:not(.vc-focus) .nav .t small::after{content:" · "}body:not(.vc-focus) .nav .t b{font-size:15px}
 #vc-next{display:block;width:100%;margin:12px 0 0}.vc-focus #vc-next,#vc-next[hidden]{display:none}
 #vc-exp{position:relative;height:0;z-index:2}#vc-exp button{position:absolute;right:8px;bottom:8px;width:40px;height:40px;border:1px solid #cfd6de;border-radius:9px;background:rgba(255,255,255,.94);color:#16324f;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}#vc-exp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;background:none}
@@ -1980,21 +1981,40 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
     tl.onclick = go; tl.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && mine()) { e.preventDefault(); go(); } }; tl._mine = mine; }
   let VQ = () => {}, PAST = '';      // the quantity from verified rows of the stage on screen, and the earlier day its stage sheet belongs to (both set by apply)
   // The drawing on the whole screen (12/25/26): the button in its corner, or a tap on it, shows the drawing the page makes for its own enlarged view, here with two fingers to zoom (to 6 times),
-  // one finger to move it and two quick taps (VF.pinch, as on a field photo). The views are under it in the full diagram; a stage sheet has its section only. A 3D view is shown at the angle it has.
+  // one finger to move it and two quick taps (VF.pinch, as on a field photo). The views are under it, in the full diagram and on a stage sheet (every view since 12/29/26). A 3D view is shown at the angle it has.
   { const vw = q('view'), ex = d.createElement('div'), big = d.createElement('div'), pick = () => vw.querySelector('svg,img');
     ex.id = 'vc-exp'; ex.innerHTML = '<button type="button" aria-label="Drawing on the whole screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>'; vw.after(ex);
     big.id = 'vc-big'; big.hidden = true; big.setAttribute('role', 'dialog'); big.setAttribute('aria-label', 'Drawing'); big.innerHTML = '<div class="bh"><button type="button" id="vc-bx" aria-label="Close">✕</button><span id="vc-bt"></span></div><div class="dw" id="vc-bz"></div><div class="tabs" id="vc-bv"></div>'; d.body.appendChild(big);
     const show = () => { const sh = q('sheet'), zm = q('zm'); if (!sh || !zm || !sh.classList.contains('open') || !zm.firstElementChild) return;
       const S = w.CIDV.state(), tabs = [...q('tabs').children].filter(b => b.dataset.v), cur = tabs.find(b => b.dataset.v === S.view);
       q('vc-bz').innerHTML = zm.innerHTML; q('shx').click(); q('vc-bt').textContent = `Stage ${S.st + 1}${cur ? ' · ' + cur.textContent : ''}`;
-      q('vc-bv').hidden = FOC; q('vc-bv').innerHTML = tabs.map(b => `<button type="button" data-bv="${esc(b.dataset.v)}"${b === cur ? ' class="on"' : ''}>${esc(b.textContent)}</button>`).join('');
+      q('vc-bv').innerHTML = tabs.map(b => `<button type="button" data-bv="${esc(b.dataset.v)}"${b === cur ? ' class="on"' : ''}>${esc(b.textContent)}</button>`).join('');
       big.hidden = false; VF.pinch(q('vc-bz')); };
     vw.addEventListener('click', () => w.setTimeout(show, 0));      // after the page opened its own enlarged view
     const tap = el => { if (el) el.dispatchEvent(new w.MouseEvent('click', {bubbles: true, cancelable: true})); };      // an svg has no click() of its own
     ex.firstElementChild.onclick = () => tap(pick());
     q('vc-bx').onclick = () => { big.hidden = true; }; d.addEventListener('keydown', e => { if (e.key === 'Escape' && !big.hidden) { e.preventDefault(); big.hidden = true; } });
     q('vc-bv').onclick = e => { const b = e.target.closest('[data-bv]'), t = b && q('tabs').querySelector(`[data-v="${b.dataset.bv}"]`); if (!t) return; t.click(); tap(pick()); }; }
+  // Every view on a stage sheet (user, 12/29/26: "I should always have the option to see all views on Item stage diagrams"): the view buttons of the full diagram, over the drawing. A sheet still opens on
+  // its section. The page lists the Measure rows of the view on screen, and a plan or a profile draws few or no numbered dimensions, so rows and ticks would come and go with the view: here the section's
+  // rows stay in every view. A view that draws no numbers keeps the section's rows as they are, without their numbers; a view with its own numbers has its own rows first, then the section's rows it lacks.
+  let SECR = null;      // the section's Measure rows of the stage on screen: {k: stage and section, head, rows}
+  const meas = () => { const l = []; let on = false, head = null; for (const el of box.children) { if (el.classList.contains('mh')) { on = el.textContent.startsWith('Measure'); if (on) head = el; } else if (on && el.classList.contains('row')) l.push(el); } return {head, rows: l}; };
+  const rid = el => el._rid || (el._rid = el.dataset.k !== undefined ? 'k' + el.dataset.k : 'x' + el.lastElementChild.textContent.trim()), numOf = el => /[\u2460-\u2473]/.test(el.firstElementChild.textContent);
+  const grab = k => { const m = meas(); m.rows.forEach(el => { rid(el); if (numOf(el)) el._num = 1; }); SECR = {k, ...m}; };
+  function sameRows(s) {
+    if (!FOC || box.dataset.v !== '2') return; const S = w.CIDV.state(), k = s + '|' + S.sec; if (S.view === 'sec') return grab(k);
+    const h0 = box.querySelector('.mh'); if (h0 && h0._same) return;      // this drawing's rows are done
+    if (!SECR || SECR.k !== k) { w.CIDV.go(s, 'sec'); grab(k); w.CIDV.go(s, S.view); }      // another section was picked, or came with the live station, while another view was open
+    const m = meas(), have = new Set(m.rows.map(rid)), own = m.rows.some(numOf), add = SECR.rows.filter(el => !own || !have.has(rid(el)));
+    if (!own) m.rows.forEach(el => el.remove());
+    let at = m.head; if (!at && add.length) { const o = box.querySelector('#rsw'); at = SECR.head; if (o) { o.parentNode.classList.remove('sw'); o.remove(); } box.prepend(at); const b = at.querySelector('#rsw'); if (b) b.setAttribute('aria-checked', !!S.refs); }
+    if (own && m.rows.length) at = m.rows[m.rows.length - 1];
+    for (const el of add) { el.querySelectorAll('.vc-cb,.vc-mv,.vc-lim').forEach(x => x.remove()); el.classList.remove('vc-on'); delete el._vq; for (const a of ['vr', 'vk', 'vx']) delete el.dataset[a]; el.firstElementChild.textContent = ''; at.after(el); at = el; }      // drawn again below, with what is ticked now
+    const h = box.querySelector('.mh'); if (h) h._same = 1;
+  }
   function apply() {
+    sameRows(now());
     const s = now(), stage = w.B.stages[s], past = CARD && CARD.item === it.key && CARD.stage === s && CARD.day !== `20${TODAY.slice(6)}-${TODAY.slice(0, 2)}-${TODAY.slice(3, 5)}` && VF.on() ? CARD.day : '',      // a photo of an earlier day: its checks are read from and written to that day, not today
       cur = past ? VF.dayChecks(past, it.key, s) : st(it.key, s) || {c: {}, m: {}, x: {}, note: ''}, mIdx = [], oIdx = [], mrows = [], orows = []; let sec = null, obsH = null;
     stage.checks.forEach((c, k) => ((c.how === 'measure' || !c.how) ? mIdx : oIdx).push(k));
@@ -2012,7 +2032,7 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
       if (measure) {
         // What the row states and whether the measured value meets it (12/25/26, VLimit = engine/limits.js): "min", "max", "±" and "x to y" are limits; a dimension with none is only compared with the plan.
         const words = txt.textContent.trim(), b0 = txt.firstChild && txt.firstChild.nodeType === 1 && txt.firstChild.tagName === 'B' ? txt.firstChild.textContent : '', lim0 = window.VLimit ? VLimit.of(b0, b0 ? words.slice(b0.length) : words) : null,
-          lim = lim0 && (/[\u2460-\u2473]/.test(el.firstElementChild.textContent) || lim0.kind !== 'plan') ? lim0 : null;      // a row without a number is judged only when its words state a limit beside the length
+          lim = lim0 && (el._num || /[\u2460-\u2473]/.test(el.firstElementChild.textContent) || lim0.kind !== 'plan') ? lim0 : null;      // a row without a number is judged only when its words state a limit beside the length
         const mv = d.createElement('input'); mv.className = 'vc-mv'; mv.placeholder = 'value'; mv.autocomplete = 'off'; mv.value = val; mv.setAttribute('aria-label', 'Measured value'); el.insertBefore(mv, cb);      // on the row, beside the tick box (12/25/26); it was a line of its own under the words
         const lv = d.createElement('div'); lv.className = 'vc-lim'; lv.setAttribute('aria-live', 'polite'); txt.appendChild(lv);
         const show = () => { const r = lim && mv.value.trim() ? VLimit.say(lim, mv.value, SOFT.some(re => re.test(words))) : null; lv.className = 'vc-lim' + (r ? ' ' + r.c : ''); lv.textContent = r ? r.t : ''; }; show();
@@ -2029,7 +2049,7 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
       if (window.VLimit && !qDef(it, s) && rows.length) {
         const c = L && L.b.line === L.e.line && GPS ? qSta(L.b.line) : x => x, len = L && L.b.line === L.e.line ? Math.abs(c(L.e.s) - c(L.b.s)) : 0;
         const R = rows.map(r => { const m = r._vq.mv.value.trim(), ft = m ? VLimit.read(m, r._vq.lim) : null; return {role: r._vq.role, ft: ft != null ? ft : r._vq.lim.kind === 'range' ? 0 : r._vq.lim.n, sym: r._vq.sym, meas: ft != null}; }), Q = VLimit.qty(R, len);
-        if (Q) h = `<div class="vqh">Quantity from verified rows</div><div class="vqn">${Q.v.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1})} ${Q.u}</div><div class="vqs">Constant section: ${esc(Q.math)} · ${R.filter(r => r.role !== 'l' || !len).map(r => `${r.sym} ${r.meas ? 'measured' : 'plan'}`).join(', ')} · Calculated, not a pay quantity</div>`;
+        if (Q) h = `<div class="vqh">Quantity from verified rows</div><div class="vqn">${Q.v.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1})} ${Q.u}</div><div class="vqs">Constant section: ${esc(Q.math)} · ${R.filter(r => r.role !== 'l' || !len).map(r => `${r.sym} ${r.meas ? 'measured' : 'plan'}`.trim()).join(', ')} · Calculated, not a pay quantity</div>`;
       }
       if (!h) { if (old) old.remove(); return; }
       if (old && old._h === h) return;
