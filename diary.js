@@ -562,7 +562,7 @@ const VD = (() => {
     }
     if (s && !it) { if (!o.title) i.title = i.name || 'Work item'; if (!o.hdr) i.hdr = headOf(taTitle(i)); }
     if (!o.text) {
-      const checks = it ? ((it.checks || [])[s.s] || []).map(([how, t], k) => i.use[k] === 1 ? reqPlain(how, t, measured(D.day, s.key, s.s, k)) : '').filter(Boolean) : [];
+      const checks = it ? ((it.checks || [])[s.s] || []).map(([how, t], k) => t && i.use[k] === 1 ? reqPlain(how, t, measured(D.day, s.key, s.s, k)) : '').filter(Boolean) : [];
       i.text = draft({who: contractors(D).split(',')[0], did: i.did || (it ? `worked on ${plain(it.stages[s.s]).toLowerCase()}${sysOf(bare(it.title)) ? ' at ' + sysOf(bare(it.title)) : ''}` : i.sname ? `worked on ${plain(i.sname).toLowerCase()}` : ''), where: it ? whereOf(it, i.sta) : plain(i.sta), checks, ta: i.ta, signed: i.signed, why: i.why});
     }
     for (const k of D.items) if (k.of === i.id && k !== i) redraft(D, k);      // its extra work follows its stationing and wording
@@ -587,6 +587,8 @@ const VD = (() => {
   const dayOf = day => { const A = load(), D = A.days[day] || (A.days[day] = fresh(day)); if (!D.no && DDR && DDR.days && DDR.days[day]) D.no = String(DDR.days[day]); if (!D.insp && DDR && DDR.insp) D.insp = DDR.insp; D.gone = D.gone || {}; return sync(D); };
   const put = D => { D.t = Date.now(); load().days[D.day] = D; const S = ALL.set; S.last = {start: D.start, stop: D.stop, weather: D.weather}; S.insp = D.insp; keep(); };
   const strip = D => { const c = JSON.parse(JSON.stringify(D)); for (const i of c.items) for (const p of i.ph) delete p.rec; return c; };
+  // a stage was added, moved or taken away on a diagram (12/29/26, field.js refit): the work items of every day keep their stage
+  function restage(key, to) { let n = 0; for (const D of Object.values(load().days)) for (const i of D.items || []) { const [k, s] = String(i.src).split('|'), j = to[+s]; if (k !== key || j === undefined || j === +s) continue; i.src = `${k}|${j < 0 ? 900 + +s : j}`; n++; } if (n) keep(); }
   const prevDay = day => Object.keys(load().days).filter(d => ymd(d) < ymd(day) && touched(ALL.days[d])).sort((a, b) => ymd(b).localeCompare(ymd(a)))[0] || '';
   const roster = D => { const p = new Map(), e = new Map(), has = new Set(D.crews.flatMap(c => c.p.map(x => plain(x.n).toLowerCase()))), hasE = new Set(D.crews.flatMap(c => c.e.map(x => plain(x.x).toLowerCase())));
     for (const d of Object.keys(load().days).sort((a, b) => ymd(b).localeCompare(ymd(a)))) for (const c of ALL.days[d].crews || []) { for (const x of c.p) { const k = plain(x.n).toLowerCase(); if (k && !has.has(k) && !p.has(k)) p.set(k, {n: plain(x.n), tr: x.tr}); } for (const x of c.e) { const k = plain(x.x).toLowerCase(); if (k && !hasE.has(k) && !e.has(k)) e.set(k, plain(x.x)); } }
@@ -763,10 +765,10 @@ const VD = (() => {
     if (side) h += sideBar(side);
     if (side === 'x' && !i.ta) return h + `<button type="button" class="dvadd" data-a="xwadd">+ Add extra work</button>`;      // no extra work on this item yet
     if (side !== 'x') {
-      const ck = it ? (it.checks || [])[s.s] || [] : [];
-      if (ck.length) h += `<span class="dvlb">Checklist</span>` + [['m', 'Measurements'], ['o', 'Observations']].map(([g, t]) => { const l = ck.map((c, k) => [c, k]).filter(([c]) => kindOf(c[0]) === g);
+      const ck = it ? (it.checks || [])[s.s] || [] : [], live = ck.filter(c => c[1]).length;      // live: without the empty places of requirements that were dropped (12/29/26)
+      if (ck.length) h += `<span class="dvlb">Checklist</span>` + [['m', 'Measurements'], ['o', 'Observations']].map(([g, t]) => { const l = ck.map((c, k) => [c, k]).filter(([c]) => c[1] && kindOf(c[0]) === g);
         return l.length ? fold(S, 'ck' + g, t, `${l.filter(([, k]) => i.use[k] === 1).length} of ${l.length} checked`, `<div class="dvl">${l.map(([c, k]) => `<div class="dvcx"><input type="checkbox" id="dvc${k}" data-a="use" data-v="${k}"${i.use[k] === 1 ? ' checked' : ''}><span><label for="dvc${k}">${esc(sent(c[1]))}</label>${g === 'm' ? `<input class="dvi" data-f="mv" data-v="${k}" value="${esc(measured(D.day, s.key, s.s, k))}" placeholder="measured value" aria-label="Measured value" autocomplete="off">` : ''}</span></div>`).join('')}</div>`) : ''; }).join('');
-      if (ck.length) { const n = ck.filter((c, k) => i.use[k] === 1).length; h += `<p class="dvs${n < ck.length ? ' dvflag' : ''}" style="margin:0">${n} of ${ck.length} checked. ${n === ck.length ? 'All are written as verified.' : n ? 'Only checked ones are written as verified.' : 'Nothing is written as verified yet.'}</p>`; }      // what the Description of Work will say [A-3]
+      if (live) { const n = ck.filter((c, k) => c[1] && i.use[k] === 1).length; h += `<p class="dvs${n < live ? ' dvflag' : ''}" style="margin:0">${n} of ${live} checked. ${n === live ? 'All are written as verified.' : n ? 'Only checked ones are written as verified.' : 'Nothing is written as verified yet.'}</p>`; }      // what the Description of Work will say [A-3]
     }
     if (i.ta && side !== 'c') h += xwRows(D, i, S);
     if (!i.ta) h += kept(D, i.id);
@@ -1366,6 +1368,6 @@ const VD = (() => {
     tplLoad().then(n => { if (n) redraw(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  return {...core, html, report, dot, mark, days: () => Object.keys(load().days).filter(d => touched(ALL.days[d])), data: d => { DDR = d || null; FORM = undefined; if (d && d.prime) PRIME = d.prime; }, open: () => !!top(), close: () => { ST = []; PLUS = null; SH = null; drawPlus(); toast(''); paint(); }, section, day: dayOf, put, cloud: CL, has: () => !!(DDR && DDR.tpl)};
+  return {...core, html, report, dot, mark, days: () => Object.keys(load().days).filter(d => touched(ALL.days[d])), data: d => { DDR = d || null; FORM = undefined; if (d && d.prime) PRIME = d.prime; }, open: () => !!top(), close: () => { ST = []; PLUS = null; SH = null; drawPlus(); toast(''); paint(); }, section, restage, day: dayOf, put, cloud: CL, has: () => !!(DDR && DDR.tpl)};
 })();
 if (typeof module !== 'undefined') module.exports = VD;

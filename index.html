@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="b177500191f6">
+<meta name="vc-build" content="8b82bd23c195">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -422,7 +422,7 @@ label.dvpk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width
 .pgq{flex:none;width:100%}.isf.pgf>span:not(.sth) b,.isf.pgi>span b{display:block;font-weight:600}.pgw{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.pgw .pgn{font-weight:400}.isf.pgf .pgb{margin-top:6px}
 .isf.pgi{min-height:52px;padding-left:12px}.isf.pgi small{display:block;font-weight:400;font-size:13.5px;line-height:1.35;color:var(--muted);margin-top:2px}
 .pgl .isarea:first-child{margin-top:4px}.pgl .isg .isf:first-child{border-top:0}
-.bmn{color:var(--accent);font-weight:600}.isf.pgi small.dzh{color:var(--accent)}.dzb .isf.pgi{min-height:48px}.isf.pgi .pgn .bmn{display:inline}.bml .pgw b{min-width:0;overflow-wrap:anywhere}.bml .pgn{text-align:right;white-space:nowrap}.bml .pgb{margin:6px 0 2px}.bmio{margin:2px 0 10px}.bmio .plbl:first-child{margin-top:4px}button.bmh{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;cursor:pointer}.bmls .dl .r{text-align:left;font-weight:500}.bmty .dl .w{text-align:right;white-space:nowrap}.bmy{color:var(--ink);font-weight:600}.bmno{color:var(--muted)}.bmkd{margin:-2px 2px 6px}.bmk{margin:8px 2px 0}
+.bmn{color:var(--accent);font-weight:600}.dzs{display:block;font-size:12.5px;line-height:1.35;color:var(--muted);margin-top:2px}.isf.pgi small.dzh{color:var(--accent)}.dzb .isf.pgi{min-height:48px}.isf.pgi .pgn .bmn{display:inline}.bml .pgw b{min-width:0;overflow-wrap:anywhere}.bml .pgn{text-align:right;white-space:nowrap}.bml .pgb{margin:6px 0 2px}.bmio{margin:2px 0 10px}.bmio .plbl:first-child{margin-top:4px}button.bmh{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;cursor:pointer}.bmls .dl .r{text-align:left;font-weight:500}.bmty .dl .w{text-align:right;white-space:nowrap}.bmy{color:var(--ink);font-weight:600}.bmno{color:var(--muted)}.bmkd{margin:-2px 2px 6px}.bmk{margin:8px 2px 0}
 .pgtop.pgpin{position:sticky;top:-14px;z-index:3;background:var(--paper);margin:-14px -16px 0;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
 .pgs .pgh{position:sticky;top:calc(var(--pgph,60px) - 14px);z-index:2;background:var(--paper);margin:0 -16px;padding:9px 18px 6px}.pgs .acts{margin-top:2px}
 .pgir{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pgiq{flex:1;min-width:0;display:flex}.pgir .hint{flex-basis:100%;margin:0}
@@ -696,9 +696,9 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
 </div></div>
 
 <script src="gps_station.js?v=6b5cf1e3570e"></script>
-<script src="field.js?v=94dcce33e8d8"></script>
-<script src="diary.js?v=3b0d60559144"></script>
-<script src="docs.js?v=9f1172bd23d7"></script>
+<script src="field.js?v=02341ccba3ec"></script>
+<script src="diary.js?v=2ae82f1dea93"></script>
+<script src="docs.js?v=f3713143c3d1"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -1854,12 +1854,28 @@ $('rfiopen').addEventListener('click', () => rfiLog());
 $('q').addEventListener('input', draw);
 addEventListener('claude:export', e => e.detail.setRows('#list', ITEMS.map(i => ({'Item': i.title, 'Type': i.type, 'Location': i.loc.join(' · '), 'Stages': i.stages.join('; ')}))));
 
+// ---- An open diagram draws itself again (user, 12/29/26: "I want this to happen automatically and not have to manually tap anything"): when its data, the page code or the rule book changed while it is
+// on the screen, the new one is loaded behind it and takes its place at the same stage, view, section, folds and scroll. It waits while the inspector types, moves the drawing or has a sheet open: a ticked or
+// measured row is saved the moment it is entered, so nothing is lost. ----
+let DRAWN = false, FTOUCH = 0;
+function freshOpen() {
+  const f = $('frame'), it = ITEMS.find(i => i.key === f.dataset.key); if (!it || DRAWN || !document.body.classList.contains('viewing') || f.dataset.file === fileOf(it)) return; let w, d; try { w = f.contentWindow; d = f.contentDocument; } catch (e) { return; }
+  const busy = !w || !w.CIDV || !w.CIDV.state || document.hidden || Date.now() - Math.max(FTOUCH, TOUCHED) < 4000 || /^(INPUT|TEXTAREA)$/.test((d.activeElement || {}).tagName || '') && d.activeElement.type !== 'checkbox' || d.querySelector('#sheet.open') || (d.getElementById('vc-big') || {hidden: true}).hidden === false;
+  if (busy) return void setTimeout(freshOpen, 2000);
+  const S = w.CIDV.state(), y = w.scrollY, id = f.dataset.key, key = fileOf(it), was = w.B.stages.map(s => s.name), n = f.cloneNode(false); DRAWN = true; n.removeAttribute('src'); n.id = 'frame2'; n.setAttribute('aria-hidden', 'true'); n.style.cssText = `position:absolute;left:${f.offsetLeft}px;top:${f.offsetTop}px;width:${f.offsetWidth}px;height:${f.offsetHeight}px;visibility:hidden`;
+  const stop = () => { n.remove(); DRAWN = false; }, late = setTimeout(stop, 20000);
+  n.onload = () => { try { if (!n.contentWindow.CIDV) return; } catch (e) { return; } clearTimeout(late); n.onload = null; const g = $('frame'); if (g !== f || f.dataset.key !== id || !document.body.classList.contains('viewing')) return stop();
+    f.id = 'frame-old'; n.id = 'frame'; n.dataset.file = key; n.dataset.key = id; n.removeAttribute('aria-hidden');
+    try { const W = n.contentWindow; let to = W.B.stages.findIndex(s => s.name === was[S.st]); if (to < 0) to = Math.min(S.st, W.B.stages.length - 1); if (CARD && FOC && CARD.stage !== to) CARD = {...CARD, stage: to}; if (S.sec && W.CIDV.sec) W.CIDV.sec(S.sec); W.CIDV.go(to, S.view); enhance(it, to); W.CIDV.go(to, S.view); W.scrollTo(0, y); } catch (e) {}
+    requestAnimationFrame(() => { n.style.cssText = ''; f.remove(); DRAWN = false; const m = isMade(it); $('vt').innerHTML = `<b>${esc(m.title)}</b>${m.sub ? `<small>${staHTML(m.sub)}</small>` : ''}`; if (ITEMS.find(i => i.key === id) && fileOf(ITEMS.find(i => i.key === id)) !== key) freshOpen(); }); };
+  itemURL(it).then(u => { n.src = u; f.after(n); }).catch(stop);
+}
 // ---- routing: #verify #diagrams #daily #more (older links: #today and #locate open Verify, #locations opens Daily Diary), #item-<key>[/s<stage>] ----
 function route() {
   const m = location.hash.match(/^#item-([^/]+)(?:\/s(\d+)|\/check)?$/), it = m && ITEMS.find(i => i.key === m[1]);
   if (it) {
     const want = m[2] ? +m[2] - 1 : -1, f = $('frame'); { const m = isMade(it); $('vt').innerHTML = `<b>${esc(m.title)}</b>${m.sub ? `<small>${staHTML(m.sub)}</small>` : ''}`; } document.body.classList.add('viewing');
-    if (f.dataset.key !== it.key || f.dataset.file !== it.file) { f.dataset.key = it.key; f.dataset.file = it.file; f.removeAttribute('src'); $('view').classList.add('wait'); f.onload = () => { try { enhance(it, want); } finally { $('view').classList.remove('wait'); } }; itemURL(it).then(u => { if (f.dataset.key === it.key) f.src = u; }).catch(() => { $('view').classList.remove('wait'); if (it.cloud) { f.dataset.key = ''; f.srcdoc = '<p style="font:16px system-ui;padding:24px">This diagram is not saved on this phone yet. Open it once with signal.</p>'; f.onload = null; } }); }
+    if (f.dataset.key !== it.key || f.dataset.file !== fileOf(it) && !DRAWN) { f.dataset.key = it.key; f.dataset.file = fileOf(it); f.removeAttribute('src'); $('view').classList.add('wait'); f.onload = () => { try { enhance(it, want); } finally { $('view').classList.remove('wait'); } }; itemURL(it).then(u => { if (f.dataset.key === it.key) f.src = u; }).catch(() => { $('view').classList.remove('wait'); if (it.cloud) { f.dataset.key = ''; f.srcdoc = '<p style="font:16px system-ui;padding:24px">This diagram is not saved on this phone yet. Open it once with signal.</p>'; f.onload = null; } }); }
     else if (want >= 0) goStage(want);
     return;
   }
@@ -1927,6 +1943,7 @@ const sab = () => { const e = document.createElement('div'); e.style.cssText = '
 function enhance(it, want) {
   let w, d; try { w = $('frame').contentWindow; d = $('frame').contentDocument; if (!d || !w.B || !w.CIDV || !d.getElementById('checks')) return; } catch (e) { return; }
   if (d.getElementById('vc-style')) return;
+  for (const n of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown', 'input']) d.addEventListener(n, () => { FTOUCH = UPTOUCH = Date.now(); }, {passive: true, capture: true});      // the diagram is a page of its own: a touch on it counts as a touch
   const css = d.createElement('style'); css.id = 'vc-style';
   css.textContent = `#ttl{display:none}.wrap{padding-bottom:56px!important}header{padding-top:10px!important}.row{align-items:flex-start}.row>div{flex:1;min-width:0}
 .vc-cb{width:24px;height:24px;flex:none;margin:0 0 0 6px;accent-color:#16324f}.row.vc-on{background:#eef3f9}
@@ -2058,7 +2075,7 @@ body:not(.vc-focus) .card:has(>.nav){background:none;border:0;box-shadow:none;pa
     sameRows(now());
     const s = now(), stage = w.B.stages[s], past = CARD && CARD.item === it.key && CARD.stage === s && CARD.day !== `20${TODAY.slice(6)}-${TODAY.slice(0, 2)}-${TODAY.slice(3, 5)}` && VF.on() ? CARD.day : '',      // a photo of an earlier day: its checks are read from and written to that day, not today
       cur = past ? VF.dayChecks(past, it.key, s) : st(it.key, s) || {c: {}, m: {}, x: {}, note: ''}, mIdx = [], oIdx = [], mrows = [], orows = []; let sec = null, obsH = null;
-    stage.checks.forEach((c, k) => ((c.how === 'measure' || !c.how) ? mIdx : oIdx).push(k));
+    stage.checks.forEach((c, k) => { if (c.text) ((c.how === 'measure' || !c.how) ? mIdx : oIdx).push(k); });      // an empty row is the place of a requirement that was dropped
     for (const el of box.children) { if (el.classList.contains('mh')) { sec = el.textContent.startsWith('Measure') ? 'm' : 'o'; if (sec === 'o') obsH = el; } else if (el.classList.contains('row')) (sec === 'm' ? mrows : orows).push(el); }
     const nx = Math.max(0, mrows.length - mIdx.length);
     const SOFT = typeof rfiSoft === 'function' ? rfiSoft(it.type, w.B, s) : [];      // the Measure rows of this stage that an open RFI question covers: no pass or fail there (12/27/26)
@@ -3607,7 +3624,8 @@ async function deriveKey(code) {
 }
 async function dec(path, key) { const r = await fetch(path, path === 'enc/index.bin' ? {cache: 'no-cache'} : undefined);      /* the data index is always asked for again: a browser kept the old one for up to 10 minutes after a publish, so new counts did not show (12/26/26) */ if (!r.ok) throw new Error('net'); const b = await r.arrayBuffer(); return crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, key || KEY, b.slice(12)); }
 async function getJSON(name) { return ENC ? JSON.parse(new TextDecoder().decode(await dec(INDEX[name]))) : (await fetch(name)).json(); }
-async function itemURL(it) { if (it.cloud) return URLS[it.file] || (URLS[it.file] = URL.createObjectURL(new Blob([await VF.view(it)], {type: 'text/html'}))); if (!ENC) return it.file; return URLS[it.file] || (URLS[it.file] = URL.createObjectURL(new Blob([await dec(INDEX[it.file])], {type: 'text/html'}))); }
+async function itemURL(it) { const k = fileOf(it), mk = b => URLS[k] = URL.createObjectURL(new Blob([b], {type: 'text/html'})); if (URLS[k]) return URLS[k]; if (it.cloud) return mk(await VF.view(it)); if (!ENC) return VF.pageV() ? mk(VF.reshell(await (await fetch(it.file)).text(), VF.shellNow())) : it.file; return mk(VF.reshell(new TextDecoder().decode(await dec(INDEX[it.file])), VF.shellNow())); }
+const fileOf = it => (it.data || it.file) + '|' + VF.pageV();      // what a diagram is drawn from: its data and the app's page code and rule book (12/29/26); a new one of either is a new page
 async function tryCode(code) {      // true when the code opens the file index
   if (clean(code).length < 16) return false;
   try { const k = await deriveKey(code); INDEX = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin', k))); KEY = k; APPCODE = clean(code); try { localStorage.setItem(CODE_AT, clean(code)); } catch (e) {} return true; }
@@ -3615,9 +3633,9 @@ async function tryCode(code) {      // true when the code opens the file index
 }
 function loadAll() {
   getJSON('alignment.json').then(a => { GPS = GpsStation.init(a); liveBoot(); draw(); drawWork(); }).catch(() => {});
-  getJSON('today.json').then(d => { DAYS = d.days || []; AREAS = d.areas && d.areas.list ? d.areas : null; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; QTY = d.qty || {}; PROJ = d.proj && d.proj.rows ? d.proj : null; VD.data(d.ddr); if (UPS && UPS.day) { DAY = UPS.day; CV = dOf(DAY); PART = UPS.part || PART; } drawWork(); draw(); upPlace(); rfiNote(); nearCard(); if (document.body.dataset.tab === 'docs') VDOC.draw(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
+  getJSON('today.json').then(d => { DAYS = d.days || []; AREAS = d.areas && d.areas.list ? d.areas : null; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; QTY = d.qty || {}; PROJ = d.proj && d.proj.rows ? d.proj : null; TODAYV = restOf(d); if (BUNDLE) { ITEMS = VF.merge(BUNDLE); VF.refit(); } VD.data(d.ddr); if (UPS && UPS.day) { DAY = UPS.day; CV = dOf(DAY); PART = UPS.part || PART; } drawWork(); draw(); upPlace(); rfiNote(); nearCard(); if (document.body.dataset.tab === 'docs') VDOC.draw(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
-    BUNDLE = d; ITEMS = VF.merge(d); upAt(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
+    BUNDLE = d; ITEMS = VF.merge(d); VF.refit(); upAt(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
     if (UPS && UPS.day) { DAY = UPS.day; CV = dOf(DAY); PART = UPS.part || PART; }
     draw(); route(); upPlace(); VF.record(); VF.cloud(); stakeCard(); pendPaint(); pendHeal().then(pendRun);
   }).catch(() => { $('list').innerHTML = '<p class="hint">The diagrams did not load. Close and reopen the app.</p>'; });
@@ -3655,9 +3673,19 @@ const upIdle = () => { if (UPNEW && !document.hidden && navigator.onLine && Date
 function upLoad() { try { sessionStorage.setItem('vc-up', JSON.stringify({at: Date.now(), day: DAY, part: PART, y: scrollY})); } catch (e) {} location.reload(); }
 function upSaid() { let s = null; try { s = sessionStorage.getItem('vc-up'); sessionStorage.removeItem('vc-up'); } catch (e) {} if (!s) return; upBar('Updated just now', false); setTimeout(() => { if (!UPNEW) $('upbar').hidden = true; }, 4000); }      // the tab comes back by its #name
 const upNow = back => !!back && TOUCHED < BACKAT && upFree(true) && !document.hidden;      // by itself only on coming back, with nothing touched yet and nothing open
+// New rules without a new load (12/29/26): when the site's scripts are the ones running here and only the diagrams' page code, the rule book or what is counted from them changed, the app takes them in as it
+// runs. Every diagram and list shows them at once, an open diagram draws itself again, nothing is asked. Any other change is a new version of the app, as before.
+let TODAYV = ''; const restOf = d => JSON.stringify({...d, proj: {...(d.proj || {}), page: 0, rules: 0, design: 0, built: 0, parts: 0, progress: 0}});
+async function upRules() {
+  const r = await fetch('./', {cache: 'no-cache'}); if (!r.ok || upBuild(await r.text()) !== ((document.querySelector('meta[name="vc-build"]') || {}).content || '')) return false;
+  const idx = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))), d = JSON.parse(new TextDecoder().decode(await dec(idx['today.json']))); if (!TODAYV || !PROJ || !d.proj || !d.proj.page || restOf(d) !== TODAYV) return false;
+  INDEX = idx; UPV = JSON.stringify(idx); const moved = d.proj.page.v !== (PROJ.page || {}).v; Object.assign(PROJ, d.proj); if (!moved) return true;
+  if (BUNDLE) { ITEMS = VF.merge(BUNDLE); VF.refit(); } if (document.body.classList.contains('viewing')) freshOpen(); else if (upFree(true)) { const y = scrollY; draw(); drawWork(); if (document.body.dataset.tab === 'docs') VDOC.draw(); scrollTo(0, y); } return true;
+}
 async function upCheck(back) {
   if (!ENC || !KEY || !UPV || !navigator.onLine || document.hidden || Date.now() - UPT < 20000) return; UPT = Date.now();
   try { if (!UPNEW && !(await upFind())) return; } catch (e) { return; }
+  if (!UPNEW) try { if (await upRules()) return; } catch (e) {}
   UPNEW = true; if (upNow(back)) return upLoad(); upBar('Update ready', true);
 }
 for (const i of ['cam', 'photo']) { $(i).addEventListener('click', () => { UPICK = true; }); for (const n of ['change', 'cancel']) $(i).addEventListener(n, () => { UPICK = false; }); }

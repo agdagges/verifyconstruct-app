@@ -641,34 +641,32 @@ const VDOC = (() => {
       return l.length ? `${lbl(label)}${what ? `<p class="hint bmkd">${esc(what)}</p>` : ''}<div class="acts pgv pgkv bmls bmty">${l.map(t => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="r">${esc(t.t)}</span><span class="w">${yn(t.reader, 'Reader', 'No reader')} · ${yn(t.recipe, 'Recipe', 'No recipe')}</span></span></span></div></div>`).join('')}</div>` : ''; }).join('');
     VF.page('Item types', h, back); $('pbody').oninput = null; $('pbody').onclick = null;
   }
-  // ---- Design updates (12/28/26; user: "Anytime i make a design change to construciton item diagrams. I wan't the existing diagrams to automatically change"; on the drawn
-  // proposal, "Proceed with this design implementation of your proposal"): the fourth row of Progress. A diagram is its data and what shows it; the design has three layers
-  // (the page code of the app, the stage sheets, the recipe of its item type), each with a version worked out from the engine's files (today.json proj.design, made by
-  // tools/design/design.py). Every diagram in the store carries the versions it was made with (its record's `design`, VF.designs()). This screen only compares the two: nothing
-  // here is typed or remembered, so it cannot say "up to date" for a diagram that is not. A diagram a check stopped keeps its last good version and shows the check's own words.
-  // Read-only: the update itself runs with no one in the app (GitHub asks the builder after an engine change: tools/design/design.py ask, run).
-  // No "What changed" list here (user, 12/28/26, of the log on How diagrams are built: "This is not needed"); the stored file keeps it for chats.
-  const DZ = () => { const p = PJ(); return p && p.design && p.design.page && p.design.build ? p.design : null; }, DZL = ['page', 'print', 'build'], DZW = {page: 'Diagram page', print: 'Stage sheets', build: 'Recipe'}, DZS = {page: 'diagram page', print: 'stage sheets', build: 'recipe'};
+  // ---- Design updates (12/28/26; since 12/29/26 on the shared rules, user: a rule change on every diagram "without having to rebuild"; "I want this to happen automatically"; on the drawn screen,
+  // "Proceed with this full design implementation"): the fourth row of Progress. A diagram is its own facts; how it looks and what it says come from the one page code and rule book the app holds (today.json
+  // proj.page, proj.rules), so Look and Wording are current for every diagram that is tied to them. Shape (stages, parts, geometry) and the stage sheets carry the version they were made with (the
+  // record's `design`, VF.designs()), compared here with the engine's (proj.design). Nothing is typed or remembered. A diagram a check stopped keeps the last good rules and shows the check's own words.
+  // Read-only: everything runs with no one in the app. No "What changed" list here (user, 12/28/26: "This is not needed").
+  const DZ = () => { const p = PJ(); return p && p.design && p.design.page && p.design.build ? p.design : null; }, DZL = ['page', 'build', 'print'], DZS = {page: 'rule book', print: 'stage sheets', build: 'shape'};
   const dzV = (z, c, l) => l === 'page' ? z.page : l === 'print' ? z.print : z.build[(c.design || {}).recipe] || '';
-  const dzOk = (z, c) => { const d = c.design || {}; return {page: !!d.page && d.page === z.page, print: !!d.print && d.print === z.print, build: !!d.recipe && !!z.build[d.recipe] && d.build === z.build[d.recipe]}; };
+  const dzOk = (z, c) => { const d = c.design || {}; return {page: d.page === 'shared', print: c.sheets === 0 || (!!d.print && d.print === z.print), build: !!d.recipe && !!z.build[d.recipe] && d.build === z.build[d.recipe]}; };
   const dzHeld = (z, c, l) => { const h = ((c.design || {}).held || {})[l]; return h && h.v === dzV(z, c, l) ? h : null; };
-  /*dzSum*/ function dzSum(z, list) {      // the counts and the diagrams behind, from the versions and the diagrams' stamps alone
-    const n = list.length, per = {page: 0, print: 0, build: 0}, behind = []; let cur = 0;
-    for (const c of list) { const ok = dzOk(z, c); DZL.forEach(l => { if (ok[l]) per[l]++; }); if (DZL.every(l => ok[l])) { cur++; continue; }
-      const off = DZL.filter(l => !ok[l]), held = off.map(l => dzHeld(z, c, l)).find(Boolean);
-      behind.push({key: c.key, title: c.title, type: c.type, off, why: held ? held.why : !c.design ? 'Not checked against the design yet' : 'Waiting for the update: ' + off.map(l => DZS[l]).join(', '), held: !!held}); }
+  /*dzSum*/ function dzSum(z, list) {      // the counts and the diagrams behind, from the versions and the diagrams' stamps alone; a diagram is current when its rules and shape are: its paper follows by itself
+    const n = list.length, per = {page: 0, print: 0, build: 0}, behind = []; let cur = 0, paper = 0;
+    for (const c of list) { const ok = dzOk(z, c); DZL.forEach(l => { if (ok[l]) per[l]++; }); if (c.sheets !== 0) paper++; if (ok.page && ok.build) cur++;
+      const off = DZL.filter(l => !ok[l]); if (!off.length) continue; const held = off.map(l => dzHeld(z, c, l)).find(Boolean); if (!held && ok.page && ok.build) continue;
+      behind.push({key: c.key, title: c.title, type: c.type, off, why: held ? held.why : !c.design ? 'Not checked against the rules yet' : 'Waiting for the update: ' + off.map(l => DZS[l]).join(', '), held: !!held}); }
     behind.sort((a, b) => (b.held - a.held) || a.title.localeCompare(b.title, undefined, {numeric: true}));
-    return {n, cur, per, behind};
+    return {n, cur, per, behind, paper, printed: paper - (n - per.print)};
   } /*end dzSum*/
   const dzList = () => typeof VF !== 'undefined' && VF.designs ? VF.designs() : [];
   const dzRun = z => typeof VF !== 'undefined' && VF.on && VF.on() ? VF.openRqs().find(x => x.item === (z.ask || 'Design update')) : null;
   function dzLine() { const z = DZ(), l = dzList(); if (!z || !l.length) return ''; const t = dzSum(z, l), run = dzRun(z); return line('data-dz="1"', 'Design updates', `${t.cur} of ${t.n}`, run ? 'updating' : t.behind.length ? `${t.behind.length} behind` : '', pgBar(t.cur, t.n)); }
   function dzPage() {
     const z = DZ(), l = dzList(); if (!z) return; const t = dzSum(z, l), run = dzRun(z);
-    const row = (w, r, bar) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r)}</span></span>${bar || ''}</span></div></div>`;
-    let h = `<div class="pgtop"><p class="hint">${esc(t.n ? `${t.cur} of ${t.n} diagrams on the current design` : 'The diagrams are read when the app has a signal.')}${run ? ` · <b class="bmn">${esc(run.msg || 'Updating')}</b>` : ''}</p>${t.n ? pgBar(t.cur, t.n) : ''}</div>`;
-    if (t.n) h += lbl('Current design') + `<div class="acts pgv pgkv">${DZL.map(k => row(DZW[k], `${t.per[k]} of ${t.n}`, pgBar(t.per[k], t.n))).join('')}</div>`;
-    if (t.behind.length) h += lbl(`Behind · ${t.behind.length}`) + `<div class="isg pgshl dzb">${t.behind.map(b => `<div class="isf pgi"><span><span class="pgw"><b>${esc(b.title)}</b></span><small${b.held ? ' class="dzh"' : ''}>${esc(b.why)}</small></span></div>`).join('')}</div>`;
+    const row = (w, s, r) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r)}</span></span><small class="dzs">${esc(s)}</small></span></div></div>`;
+    let h = `<div class="pgtop"><p class="hint">${esc(t.n ? `${t.cur} of ${t.n} diagrams on the current rules` : 'The diagrams are read when the app has a signal.')}${run ? ` · <b class="bmn">${esc(run.msg || 'Updating')}</b>` : ''}</p>${t.n ? pgBar(t.cur, t.n) : ''}</div>`;
+    if (t.n) h += lbl('Current rules') + `<div class="acts pgv">${row('Look', 'Layout, colors, dimension style', `${t.per.page} of ${t.n}`)}${row('Wording', 'Stage names, requirements', `${t.per.page} of ${t.n}`)}${row('Shape', 'Stages, parts, geometry', `${t.per.build} of ${t.n}`)}${t.paper ? row('Stage sheets', 'Printed in the background', `${t.printed} of ${t.paper}`) : ''}</div>`;
+    h += lbl(`On the last good rules${t.behind.length ? ` · ${t.behind.length}` : ''}`) + (t.behind.length ? `<div class="isg pgshl dzb">${t.behind.map(b => `<div class="isf pgi"><span><span class="pgw"><b>${esc(b.title)}</b></span><small${b.held ? ' class="dzh"' : ''}>${esc(b.why)}</small></span></div>`).join('')}</div>` : '<p class="hint">None</p>');
     VF.page('Design updates', h, () => { if (document.body.dataset.tab === 'docs') draw(); }); $('pbody').oninput = null; $('pbody').onclick = null;
   }
   // ---- Diagrams (prepare at import, Phase 0, 12/25/26): what the batch builder knows about every item the plans list (today.json proj.prepare, tools/batch/prepare.py):
