@@ -524,7 +524,7 @@ const VDOC = (() => {
   // Progress, under the groups (12/26/26): Project setup (the readiness rows that are read, of all of them) and Diagrams, each one line with its bar and, in the accent color, what waits
   function progRows() {
     const p = PJ(); if (!p) return ''; const n = open(p.rows), N = p.rows.length, A = affAll(), ny = needs(), say = setupSay();
-    return lbl('Progress') + `<div class="acts">${ny.length ? line('data-ny="1"', 'Needs you', '', `${ny.length} open`) : ''}${n || say ? line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, say || `${n} left`, pgBar(N - n, N)) : ''}${prepRow()}${bmLine()}${dzLine()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
+    return lbl('Progress') + `<div class="acts">${ny.length ? line('data-ny="1"', 'Needs you', '', `${ny.length} open`) : ''}${n || say ? line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, say || `${n} left`, pgBar(N - n, N)) : ''}${prepRow()}${bmLine()}${dzLine()}${pwLine()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
   }
   // ---- Project setup runs by itself (12/30/26; user: "Propose a design for the project setup progress to be automative. I shouldn't have to type anything in the chat. The
   // stationed lines and item types should already be found automatically with imported project documents"; "I want all information to be synchronous and coherent with no
@@ -739,6 +739,19 @@ const VDOC = (() => {
   const dzList = () => typeof VF !== 'undefined' && VF.designs ? VF.designs() : [];
   const dzRun = z => typeof VF !== 'undefined' && VF.on && VF.on() ? VF.openRqs().find(x => x.item === (z.ask || 'Design update')) : null;
   function dzLine() { const z = DZ(), l = dzList(); if (!z || !l.length) return ''; const t = dzSum(z, l), run = dzRun(z); return line('data-dz="1"', 'Design updates', `${t.cur} of ${t.n}`, run ? 'updating' : t.behind.length ? `${t.behind.length} behind` : '', pgBar(t.cur, t.n)); }
+  // ---- Plan Walk (12/30/26; user: "where can i see the progress of this plan view feature and it's components on this application? Where do you recommend i track this
+  // information"; on the drawn row and page, "Proceed"): one row under Progress and its page. The steps of the work are the project's own list (planwalk_in.json steps);
+  // each stretch's counts are what the layout data holds (planwalk.json, made by tools/planwalk/layout_read.py): today.json proj.planwalk. Nothing is typed, nothing is
+  // counted twice: the plan on Verify draws from the same file. PLAN_WALK.md keeps the design.
+  const PW = () => { const p = PJ(); return p && p.planwalk && p.planwalk.stretches ? p.planwalk : null; };
+  const pwSta = s => { const p = Math.round(s); return `${Math.floor(p / 100)}+${String(p % 100).padStart(2, '0')}`; };
+  function pwLine() { const w = PW(); if (!w) return ''; const st = w.steps || [], cur = Math.min(st.length, st.filter(x => x[1] === 'done').length + 1), a = w.stretches.reduce((n, x) => n + x.widths, 0), N = w.stretches.reduce((n, x) => n + x.items, 0); return line('data-pw="1"', 'Plan Walk', st.length ? `Step ${cur} of ${st.length}` : '', `${a} of ${N} dimensioned`, pgBar(a, N)); }
+  function pwPage() {
+    const w = PW(); if (!w) return; const row = (k, v) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(k)}</span><span class="r">${esc(v)}</span></span></span></div></div>`;
+    let h = lbl('Steps') + `<div class="acts pgv">${(w.steps || []).map((x, i) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${i + 1} · ${esc(x[0])}</span><span class="f">${esc(x[1] === 'done' ? 'Done' + (x[2] ? ' ' + x[2] : '') : x[1] === 'now' ? 'In progress' : 'Not started')}</span></span>${x[1] === 'done' ? READ : x[1] === 'now' ? WARN.replace('Needs someone', 'In progress').replace('>!<', '>…<') : OFF}</div></div>`).join('')}</div>`;
+    for (const x of w.stretches) h += lbl(`${x.name} · "${x.line}" ${pwSta(x.beg)} to ${pwSta(x.end)}`) + `<div class="acts pgv">${row('Lane lines', x.lanes ? 'Read' : 'Not read')}${row('Stations', `${x.items} of ${x.items}`)}${row('Offsets', `${x.offsets} of ${x.items}`)}${row('Widths', `${x.widths} of ${x.items}`)}</div>` + (x.waiting.length ? lbl('Still to read from the plans') + `<div class="isg pgshl">${x.waiting.map(t => `<div class="isf pgi"><span><span class="pgw"><b>${esc(t)}</b></span></span></div>`).join('')}</div>` : '');
+    VF.page('Plan Walk', h, () => { if (document.body.dataset.tab === 'docs') draw(); }); $('pbody').oninput = null; $('pbody').onclick = null;
+  }
   function dzPage() {
     const z = DZ(), l = dzList(); if (!z) return; const t = dzSum(z, l), run = dzRun(z);
     const row = (w, s, r) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r)}</span></span><small class="dzs">${esc(s)}</small></span></div></div>`;
@@ -1226,7 +1239,7 @@ const VDOC = (() => {
     $('imfile').addEventListener('change', e => { imAdd(e.target.files, false); }); $('imscan').addEventListener('change', e => { imAdd(e.target.files, true); });
     $('imlist').addEventListener('click', e => { const b = e.target.closest('[data-imx]'); if (b) { PICK.splice(+b.dataset.imx, 1); imDraw(); } });
     $('imsec').addEventListener('click', e => { const b = e.target.closest('[data-imsec]'); if (!b || !GK[b.dataset.imsec]) return; SEC = b.dataset.imsec; imDraw(); const n = $('imsec').querySelector('[aria-pressed="true"]'); if (n) n.focus({preventScroll: true}); });
-    $('dglist').addEventListener('click', e => { const n = e.target.closest('[data-rdn]'); if (n) { CUR = null; return rdPage(n.dataset.rdn); } const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-ny]')) return needsPage(); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-dz]')) return dzPage(); if (e.target.closest('[data-afp]')) affPage(); });
+    $('dglist').addEventListener('click', e => { const n = e.target.closest('[data-rdn]'); if (n) { CUR = null; return rdPage(n.dataset.rdn); } const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-ny]')) return needsPage(); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-dz]')) return dzPage(); if (e.target.closest('[data-pw]')) return pwPage(); if (e.target.closest('[data-afp]')) affPage(); });
     $('shq').addEventListener('input', () => { $('t-docs').classList.toggle('q', !!$('shq').value.trim()); });      // the search itself is field.js's sheet search (VF.wire): typing shows its results in place of the groups
     $('gear').addEventListener('click', () => { const p = PJ(), c = $('pjcard'); if (c) { c.style.display = p ? '' : 'none'; if (p) $('pjnote').textContent = `${p.rows.length - open(p.rows)} of ${p.rows.length} read` + (setupSay() ? ' · ' + setupSay() : ''); } $('setsheet').hidden = false; });
     if ($('pjopen')) $('pjopen').addEventListener('click', () => { $('setsheet').hidden = true; project(); }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
