@@ -599,9 +599,10 @@ const VDOC = (() => {
     const kv = rows => `<div class="acts pgv pgkv">${rows.filter(r => r[1]).map(row).join('')}</div>`;
     const file = f => f.split('/').pop();
     let h = `<p class="rqst">${esc(x.does)}</p>`;
-    h += kv([s ? ['Engine', s.engine] : ['Where', bmNum(b, x.step)], ['Done by', bmBy(b, x.by)], ['Holds', bmHolds(c), c && (x.has || []).length ? 'data-bml="1"' : '', bmBar(c)], [x.files.length === 1 ? 'File' : 'Files', x.files.map(file).join(', ')]]);
+    h += kv([s ? ['Engine', s.engine] : ['Where', bmNum(b, x.step)], ['Done by', bmBy(b, x.by)], ['Target', x.to ? bmBy(b, x.to) : ''], ['Holds', bmHolds(c), c && (x.has || []).length ? 'data-bml="1"' : '', bmBar(c)], [x.files.length === 1 ? 'File' : 'Files', x.files.map(file).join(', ')]]);
     if (x.check) h += lbl('Check') + bmPara(x.check);
     if (x.ai) h += lbl('AI') + bmPara(x.ai) + (x.less ? lbl('Removed by') + bmPara(x.less) : '');
+    if (x.to) h += lbl('Target') + bmPara(x.how) + (x.waits ? lbl('Waits on') + bmPara(x.waits) : '');      // where the piece should be, what gets it there and what it waits on (12/29/26)
     VF.page(x.name, h, back); $('pt').innerHTML = `${esc(x.name)}<small class="ptk">${esc(x.kind)}</small>`; $('pbody').oninput = null;
     $('pbody').onclick = e => { if (e.target.closest('[data-bml]')) bmList(id, () => setTimeout(() => bmPiece(id, back), 0)); };
   }
@@ -617,6 +618,12 @@ const VDOC = (() => {
     const flat = (w, f, r) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(w)}</span>${f ? `<span class="f">${esc(f)}</span>` : ''}</span>${r ? `<span class="r">${esc(r)}</span>` : ''}</div></div>`;
     const tRow = (t, n, sub, word) => bmRow(`data-bmty="${esc(t)}"`, t, sub, `<b class="bmn">${esc(plural(n, 'item'))}${word ? ' ' + word : ''}</b>`);
     let h = `<div class="pgtop"><p class="hint">${W ? esc(plural(W, 'item')) + ' wait on an AI read' : 'No item waits on an AI read'}</p></div><div class="pgl bml">`;
+    // Target (12/29/26; user: "Propose a design to improve this engine architecture with finding which parts should be programmed, used with AI, or AI"; "The vision here is preserving
+    // speed and accuracy"; on the drawn screen, "Proceed with this design"): the pieces that are not yet done the way they should be, each with who does it now and who should (pieces.json
+    // `to`, made by build_map.py as `targets`), how far it is (its goal count, with a bar) or what it waits on. A piece that reaches its target leaves the list by itself: the data no longer names it.
+    const tg = (b.targets || []).filter(i => b.pieces[i] && b.pieces[i].to);
+    if (tg.length) h += `<p class="isarea">Target</p><div class="isg">${tg.map(i => { const x = b.pieces[i], g = x.goal, far = g && g.of != null;
+      return bmRow(`data-bmp="${esc(i)}"`, x.name, bmNum(b, x.step) + (far ? ` · ${g.n} of ${g.of} ${g.word}` : x.waits ? ' · waits on the owner' : ''), `<b class="bmn">${esc(bmBy(b, x.by))}</b> → ${esc(bmBy(b, x.to))}`, far ? pgBar(g.n, g.of) : ''); }).join('')}</div>`;
     if (wt.length) h += `<p class="isarea">Next to automate</p><div class="isg">${tRow(wt[0][0], wt[0][1], 'Values · a plan reader removes it', '')}</div>`;
     ids.filter(i => b.pieces[i].by === 'ai').forEach(i => { const x = b.pieces[i]; h += `<p class="isarea">${esc(bmNum(b, x.step))} · ${esc(bmBy(b, 'ai'))}, every item</p><div class="isg">${bmPc(b, i)}${wt.map(t => tRow(t[0], t[1], 'Values', 'waiting')).join('')}</div>`; });
     const hl = ids.filter(i => b.pieces[i].by === 'ai_helps');
