@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="ed7b32a1a82f">
+<meta name="vc-build" content="a0e43c2d4683">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -445,6 +445,10 @@ label.dvpk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width
 .isf.pgi{min-height:52px;padding-left:12px}.isf.pgi small{display:block;font-weight:400;font-size:13.5px;line-height:1.35;color:var(--muted);margin-top:2px}
 .pgl .isarea:first-child{margin-top:4px}.pgl .isg .isf:first-child{border-top:0}
 .bmn{color:var(--accent);font-weight:600}.dzs{display:block;font-size:12.5px;line-height:1.35;color:var(--muted);margin-top:2px}.isf.pgi small.dzh{color:var(--accent)}.dzb .isf.pgi{min-height:48px}.isf.pgi .pgn .bmn{display:inline}.bml .pgw b{min-width:0;overflow-wrap:anywhere}.bml .pgn{text-align:right;white-space:nowrap}.bml .pgb{margin:6px 0 2px}.bmio{margin:2px 0 10px}.bmio .plbl:first-child{margin-top:4px}button.bmh{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;cursor:pointer}.bmls .dl .r{text-align:left;font-weight:500}.bmty .dl .w{text-align:right;white-space:nowrap}.bmy{color:var(--ink);font-weight:600}.bmno{color:var(--muted)}.bmkd{margin:-2px 2px 6px}.bmk{margin:8px 2px 0}
+/* Build order (12/30/26): the number in front of a step or a piece, a step's pieces under it, a pointer to a piece that runs elsewhere, and Before / Next on a piece's page */
+.isf.pgi>span.bon{flex:none;width:26px;height:26px;padding:0;border-radius:50%;background:var(--btn);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}.isf.pgi>span.bos{flex:none;width:26px;padding:0;text-align:center;font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.isf.pgi.bor{gap:10px;padding-left:10px}.isf.pgi.bopc{min-height:46px;padding-top:6px;padding-bottom:6px}.isf.pgi.bopc>span b{font-size:15px;font-weight:500}.isf.pgi.bopc small{font-size:12.5px;margin-top:0}.isf.pgi.bolt{min-height:44px}.isf.pgi.bolt>span b{color:var(--muted)}.isf.bonb{cursor:default}.boh{margin:18px 2px 2px;font-size:16px}.boh:first-child{margin-top:4px}.boh+.isg{margin-top:8px}.boh+.isarea,.pgl .boh+.isarea{margin-top:6px}.pgsel.bosl{margin:0;min-height:44px}
+.l.bmn{color:var(--accent)}.bonv{display:flex;gap:8px;margin-top:14px}.bonv .btn{min-height:46px}.bonv .btn:not(.alt){flex:1;min-width:0;justify-content:center;text-align:center}.bonv .alt{flex:none}
 .pgtop.pgpin{position:sticky;top:-14px;z-index:3;background:var(--paper);margin:-14px -16px 0;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
 .pgs .pgh{position:sticky;top:calc(var(--pgph,60px) - 14px);z-index:2;background:var(--paper);margin:0 -16px;padding:9px 18px 6px}.pgs .acts{margin-top:2px}
 .pgir{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pgiq{flex:1;min-width:0;display:flex}.pgir .hint{flex-basis:100%;margin:0}
@@ -723,9 +727,9 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
 </div></div>
 
 <script src="gps_station.js?v=6b5cf1e3570e"></script>
-<script src="field.js?v=0d57f78958a2"></script>
+<script src="field.js?v=88c376c28635"></script>
 <script src="diary.js?v=2ae82f1dea93"></script>
-<script src="docs.js?v=5f0ba6424cfe"></script>
+<script src="docs.js?v=2c27085d7516"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -1504,11 +1508,20 @@ function isRows() {      // every item: the diagrams the app holds, the stored i
 // says where it stands: a navy check = Built, an empty ring = Not built, a part ring = Building. A built row opens on a tap (›); one that is not built has "Build · N min";
 // one being built says so on a third line with the time left over a thin bar (swipe left to remove). No RFI tag on a row (user, 12/24/26: "Remove the RFI symbol on the dropdown list under the diagrams section"): the points are at their stage in the diagram and in the RFI log.
 const ISM = {built: 'Ready', building: 'Preparing', not: 'Needs someone'}, isMark = k => `<i class="ism m-${k}" aria-hidden="true">${k === 'built' ? '✓' : ''}</i><span class="sr">${ISM[k]}. </span>`;
+// The step a build is on (user, 12/30/26, on the drawn row: "Proceed with this design implementation"): the builder's message says it in fixed words (tools/cloud/step.py), "Step 10 of 14 · 3D engine",
+// or "Stopped at 13 of 14 · Build checks: why". The row shows the step under the time left, the bar follows the steps; a stopped step is in the accent color with its reason. Any other message is shown as it is.
+function isStep(m) {
+  m = String(m || ''); const s = m.match(/^Step (\d+) of (\d+) · (.+)$/), x = m.match(/^(?:For the AI run: )?Stopped at (\d+) of (\d+) · ([^:]+): ?(.*)$/); if (s) return {n: +s[1], of: +s[2], t: m};
+  if (x) return {n: +x[1], of: +x[2], stop: 1, t: `Stopped at ${x[1]} · ${x[3]}`, why: x[4]}; const o = PROJ && PROJ.built && PROJ.built.order;
+  return m === 'Saving the diagram.' && o ? {n: o.total, of: o.total, t: `Step ${o.total} of ${o.total} · Publish`} : null;
+}
+const isStepHTML = m => { const s = isStep(m); return !s ? '' : `<span class="l${s.stop ? ' bmn' : ''}" data-step>${esc(s.t)}</span>${s.why ? `<span class="l">${esc(s.why.slice(0, 160))}</span>` : ''}`; };
 function isBar(q, w) {      // how far a build is, from how long builds of its kind have taken; nothing for one that waits
+  const s = q && q.status === 'building' ? isStep(q.msg) : null; if (s) return `<div class="ispb" aria-hidden="true"><i style="width:${Math.round(s.n / s.of * 100)}%"></i></div>`;
   if (!q || !/^(about|taking)/.test(w)) return ''; const p = (Date.now() - (q.t0 || q.at)) / 60000 / VF.est(q.fast); return `<div class="ispb" aria-hidden="true"><i style="width:${Math.round(Math.min(.95, Math.max(.04, p)) * 100)}%"></i></div>`; }
 function isRow(r, h, bare, plain) {      // bare: the build time is said once on the area line, so the button reads Build
   const w = r.state === 'building' ? isWait(r) : '';
-  const body = `<span class="t">${esc(r.title)}</span>${r.sub ? `<span class="l">${staHTML(r.sub)}</span>` : ''}${h && h.t ? `<span class="hit">${esc(h.t)}</span>` : ''}${r.state === 'building' ? `<span class="l" data-run>${esc(['Preparing', w].filter(Boolean).join(' · '))}</span>` : r.it && rfiUpd().has(r.key) ? '<span class="l" data-run>Updating after an RFI answer</span>' : r.it && rfiNotIn(r.key) ? `<span class="l">${rfiNotIn(r.key)} answer${rfiNotIn(r.key) === 1 ? '' : 's'} not in this diagram yet</span>` : r.stopped ? '<span class="l">Stopped</span>' : r.state === 'not' && r.why && !bare ? `<span class="l">${esc(r.why[0].toUpperCase() + r.why.slice(1))}</span>` : ''}`;
+  const body = `<span class="t">${esc(r.title)}</span>${r.sub ? `<span class="l">${staHTML(r.sub)}</span>` : ''}${h && h.t ? `<span class="hit">${esc(h.t)}</span>` : ''}${r.state === 'building' ? `${(isStep(r.rq && r.rq.msg) || {}).stop ? '' : `<span class="l" data-run>${esc(['Preparing', w].filter(Boolean).join(' · '))}</span>`}${isStepHTML(r.rq && r.rq.msg)}` : r.it && rfiUpd().has(r.key) ? '<span class="l" data-run>Updating after an RFI answer</span>' : r.it && rfiNotIn(r.key) ? `<span class="l">${rfiNotIn(r.key)} answer${rfiNotIn(r.key) === 1 ? '' : 's'} not in this diagram yet</span>` : r.stopped ? '<span class="l">Stopped</span>' : r.state === 'not' && r.why && !bare ? `<span class="l">${esc(r.why[0].toUpperCase() + r.why.slice(1))}</span>` : ''}`;
   const main = r.it ? `<button type="button" class="isw" data-key="${esc(r.key)}" data-stage="${h && h.s !== undefined ? h.s : 0}">${body}</button>` : r.state === 'not' ? `<button type="button" class="isw" data-req="${esc(r.key)}">${body}</button>` : `<div class="isw"${r.state === 'building' ? ' tabindex="0" aria-keyshortcuts="Delete"' : ''}>${body}</div>`;
   const act = r.state === 'not' ? '<span class="ago" aria-hidden="true">›</span>' : r.rq && r.rq.status === 'needs info' ? '<button type="button" class="btn alt sm" data-rqs1="1">Answer</button>' : '', stop = r.state !== 'building' || !VF.on() ? '' : r.rq ? (r.rq.status === 'waiting for Mac' ? '' : r.rq.id) : '';
   const row = `<div class="isr${r.it || r.state === 'not' ? ' go' : ''}">${r.state === 'not' || (plain && r.state === 'built') ? `<span class="sr">${ISM[r.state]}. </span>` : isMark(r.state)}<div class="isc">${main}</div><span class="isa">${act}${r.state === 'building' && r.rq && VF.on() && VF.waitText(r.rq.id) ? `<button type="button" class="btn alt sm" data-rqadd="${esc(r.rq.id)}">${esc(VF.waitText(r.rq.id))}</button>` : ''}${r.it ? '<span class="ago" aria-hidden="true">›</span>' : ''}</span>${isBar(r.rq, w)}</div>`;
