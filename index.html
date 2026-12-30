@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="33762765b315">
+<meta name="vc-build" content="a06054ea3d4d">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -265,6 +265,11 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 #gtop:empty{display:none}#gstr{display:block;width:100%;margin:8px 0 0;touch-action:none;cursor:pointer;flex:none}#gstr text{font-size:11px;fill:var(--muted)}#gstr .gsl{fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round}#gstr .gsx{fill:none;stroke:var(--ink);stroke-width:1.4}#gstr .gsp{fill:var(--ink);stroke:var(--card);stroke-width:1.5}
 #gsay{margin:2px 0 0;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:18px;flex:none}#glist h3{flex:none}
 .vgrip{display:flex;align-items:center;justify-content:center;width:100%;height:18px;margin:-6px 0;background:none;border:0;padding:0;cursor:ns-resize;touch-action:none;flex:none;-webkit-tap-highlight-color:transparent}.vgrip i{width:44px;height:5px;border-radius:3px;background:var(--muted)}
+.vtools{display:flex;align-items:center;gap:8px;flex:none}.vtools .vgrip{flex:1;width:auto;height:40px;margin:0}
+.vtb{position:relative;width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--muted);border-radius:10px;background:none;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}.vtb::after{content:"";position:absolute;inset:-4px}
+.vtb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.vtb[aria-disabled="true"]{opacity:.4}.vtb.on,.vtb[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#t-verify.tight #vloc{gap:5px}#t-verify.tight #vkey{display:none}#t-verify.tight .vtb,#t-verify.tight .vtools .vgrip{height:34px}
+#t-verify.big #vkey,#t-verify.big #vlist,#t-verify.big #vrev,#t-verify.big .vtip,#t-verify.big .vgrip i{display:none}#t-verify.big .vgrip{pointer-events:none}
 .vtip{margin:0;text-align:center;font-size:13px;color:var(--muted);flex:none}.vtip[hidden]{display:none}
 .vtr.at{box-shadow:inset 3px 0 0 var(--you)}
 #glist{display:flex;flex-direction:column;max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#glist h3{margin:10px 0 2px;font-size:13.5px;font-weight:600;color:var(--muted)}
@@ -380,7 +385,13 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
   </div>
   <div id="vloc" hidden>
     <div class="vplw"><svg id="vplan" viewBox="0 0 320 160" role="img" aria-label="Plan around you: the items drawn finished at their plan stations"><g id="vpz"></g><g id="vpw"></g><g id="vpy"></g><g id="vpr"></g><g id="vpf"></g></svg><button type="button" class="vpsh" id="vpsh" hidden></button><button type="button" class="vbme" id="vbme" hidden>Back to me</button><button type="button" class="vbme" id="vhop" hidden></button></div>
-    <button type="button" class="vgrip" id="vgrip" aria-label="How many items the plan holds. Drag down for more, up for fewer"><i aria-hidden="true"></i></button>
+    <div class="vtools" id="vtools">
+      <button type="button" class="vtb" id="vzo" aria-label="Zoom out: see farther along the line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button type="button" class="vtb" id="vzi" aria-label="Zoom in: see closer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button type="button" class="vgrip" id="vgrip" aria-label="How many items the plan holds. Drag down for more, up for fewer"><i aria-hidden="true"></i></button>
+      <button type="button" class="vtb" id="vctr" aria-label="Back to your place at the normal zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></button>
+      <button type="button" class="vtb" id="vbigb" aria-pressed="false" aria-label="Make the plan fill the screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
     <p class="vtip" id="vtip" hidden>Drag to move · Pinch to zoom</p>
     <div class="vkey" id="vkey"></div>
     <button type="button" class="vrev" id="vrev" hidden><span></span><i aria-hidden="true">›</i></button>
@@ -2514,7 +2525,7 @@ $('stkclr').addEventListener('click', e => { if (e.target.textContent !== 'Tap a
 let FITH = 0;
 function fitVerify() {
   const s = $('t-verify'); if (TAB !== 'verify' || document.body.classList.contains('viewing') || document.body.classList.contains('locked')) return;
-  const bar = $('tabbar').offsetHeight; const h = Math.max(360, innerHeight - (s.getBoundingClientRect().top + scrollY) - bar); s.style.marginBottom = bar + 'px'; s.style.minHeight = h + 'px'; s.style.height = s.classList.contains('loc') ? h + 'px' : ''; if (FITH !== h) { FITH = h; setTimeout(() => { try { vlocDraw(); } catch (e) {} }, 0); }      // another height (the phone turned, a bar came or went): the plan holds what fits now      // with the plan: exactly the screen, so the table scrolls inside it and the camera row stays in sight
+  const bar = $('tabbar').offsetHeight; const h = Math.max(360, innerHeight - (s.getBoundingClientRect().top + scrollY) - bar); s.style.marginBottom = bar + 'px'; s.style.minHeight = h + 'px'; s.style.height = s.classList.contains('loc') ? h + 'px' : ''; s.classList.toggle('tight', h < 556);      // a short screen: the row of buttons under the plan is lower, the material key gives way and the gaps close, so two items and their table still stand above the camera row if (FITH !== h) { FITH = h; setTimeout(() => { try { vlocDraw(); } catch (e) {} }, 0); }      // another height (the phone turned, a bar came or went): the plan holds what fits now      // with the plan: exactly the screen, so the table scrolls inside it and the camera row stays in sight
 }
 function vvFit() { const v = window.visualViewport, d = document.documentElement.style; if (v) { d.setProperty('--vvh', v.height + 'px'); d.setProperty('--vvt', v.offsetTop + 'px'); } fitVerify(); }
 addEventListener('resize', vvFit); if (window.visualViewport) { visualViewport.addEventListener('resize', vvFit); visualViewport.addEventListener('scroll', vvFit); }
@@ -3300,7 +3311,9 @@ const VKEYS = [[/^(rw|sw|cb|jp|rg|cu|ds)$/, 'Concrete', VMAT.conc], [/^(mvp|dk)$
 const vzOf = r => recCls(r) === 'M' ? 3 : r.k === 'jp' ? 2 : /^(rs|dk|cu|rg|mgs)$/.test(r.k) ? 1 : 0;      // the band an item is drawn in: the median by where the plans place it, the others by their kind
 const vplRuns = r => r.g || [r], vplSta = (l, s) => l === 'A' && STN && s < STN.eq[1] ? STN.eq[0] - (STN.eq[1] - s) : s;      // the station as the plans print it (the main line's feet run on through the station equation)
 let VNU = 0, ALN = null, GSI = []; try { VNU = +localStorage.getItem('vc-vn') || 0; } catch (e) {}
-const vN = () => { const h = parseFloat($('t-verify').style.minHeight) || innerHeight - 110, k = Math.max(1, (innerWidth - 32) / 320), cap = Math.max(2, Math.floor((h - 464) / 29)); return Math.min(cap, VNU || Math.max(3, Math.min(6, Math.floor((h - 355 - 85 * k) / (34 + 25 * k))))); };      // how many items the plan holds: what he set with the handle under it (VNU, kept), else what the screen holds with the whole table in sight above the camera row (k: the plan's units in px; the bar, the handle, the key, the table's head and zone names and the camera row take about 355 px, the plan's strips and zone names 85 units, an item 34 px in the table and 25 units on the plan); never more than the screen has room for beside two table rows and the camera row (cap), so the table cannot be pushed onto the camera row; a table that is too long scrolls inside itself
+let VBIG = false, VBN = 0, VBA = {h: -1, u: 0}, VHOME = null, VDT = {t: 0, x: 0, y: 0};      // the plan expanded over the table (the button under it), how many items that holds, the room it has in the plan's units, the place the centre button returns to, the last tap
+const VZS = [.3, .45, .65, 1, 1.3, 1.6];      // the steps of the - and + buttons (a pinch stops anywhere between)
+const vN = () => { if (VBIG) return VBN || 3; const h = parseFloat($('t-verify').style.minHeight) || innerHeight - 110, k = Math.max(1, (innerWidth - 32) / 320), cap = Math.max(2, Math.floor((h - 498) / 29)); return Math.min(cap, VNU || Math.max(3, Math.min(6, Math.floor((h - 389 - 85 * k) / (34 + 25 * k))))); };      // how many items the plan holds: what he set with the handle under it (VNU, kept), else what the screen holds with the whole table in sight above the camera row (k: the plan's units in px; the bar, the handle, the key, the table's head and zone names and the camera row take about 355 px, the plan's strips and zone names 85 units, an item 34 px in the table and 25 units on the plan); never more than the screen has room for beside two table rows and the camera row (cap), so the table cannot be pushed onto the camera row; a table that is too long scrolls inside itself
 // ---- Viewing: the plan with no live position (user, 12/30/26: "Do you have a recommendation for when the user is not on the field for this verify screen?"; "Propose a recommended
 // design for when live stationing is turned off that is clear, concise, simple, and straightforward"; "could he pick where he wants to go on this preview?"; "should we give the option
 // for a user to drag the plan view screen and make it bigger if he would like?"; "keep the simplicity and clearness"; "Proceed with this design implementation").
@@ -3379,7 +3392,7 @@ function vstrip(cur) {      // the whole main line on one strip: a tick at every
 function vsee() {      // where the plan stands: {live, look, c: [line, feet, offset] its middle, me: the feet are counted from here, acc, side, all, r}
   if (!GPS || !STN) return null; const mk = (o, c) => { const all = o.all || [c]; return {...o, c, all, r: o.r || {primary: c, all, A: c[0] === GPS.lines[0] ? c : o.live && LV.r ? LV.r.A : vaOf(c[0], c[1])}}; };      // r: what GPS.where reads (the main line's reading gives the side of the freeway and the sheet)
   if (lvFresh()) { const p = LV.r.primary, sd = p[2] < 0 ? 'Lt' : 'Rt';
-    if (Math.abs(p[1] - VW.s) > 20 || p[0] !== VW.l || sd !== VW.sd) { Object.assign(VW, {l: p[0], s: p[1], sd}); if (Date.now() - VW.saved > 5000) { VW.saved = Date.now(); vwKeep(); } }      // the last place he stood: where Viewing opens
+    if (Math.abs(p[1] - VW.s) > 20 || p[0] !== VW.l || sd !== VW.sd) { Object.assign(VW, {l: p[0], s: p[1], sd}); VHOME = {l: p[0], s: p[1]}; if (Date.now() - VW.saved > 5000) { VW.saved = Date.now(); vwKeep(); } }      // the last place he stood: where Viewing opens
     if (VW.pan && !VG.n && Date.now() - VW.panAt > 6000) VW.pan = 0;      // he looked ahead: back to him by itself
     return VW.pan ? mk({live: true, look: true, me: p[1], acc: LV.acc, side: 'auto'}, [p[0], p[1] + VW.pan, p[2]]) : mk({live: true, me: p[1], acc: LV.acc, side: 'auto', all: LV.r.all, r: LV.r}, p); }
   VW.pan = 0; if (!VW.l && !vwFirst()) return null;
@@ -3394,7 +3407,7 @@ function vnear(S) {      // the rows of the plan: the items that fit where it st
 const vagain = () => { NEARS.ver.key = ''; VLKEY = ''; VPL.key = ''; vlocDraw(); };
 // "Go to": where the plan should stand
 const vxs = () => ALN && ALN.places && ALN.places.crossings ? ALN.places.crossings.map(c => [ch1(GPS.lines[0], c[1]), c[0]]).sort((a, b) => a[0] - b[0]) : [];
-function vgo(l, s, sd, r) { Object.assign(VW, {l, s, sd: sd || VW.sd, pan: 0}); vwKeep(); if (r) { VSEL = fkey(r); VSELT = Date.now() + 6000; } gsClose(); vagain(); }
+function vgo(l, s, sd, r) { VHOME = {l, s}; Object.assign(VW, {l, s, sd: sd || VW.sd, pan: 0}); vwKeep(); if (r) { VSEL = fkey(r); VSELT = Date.now() + 6000; } gsClose(); vagain(); }
 function gsDraw() {
   const raw = $('gq').value.trim(), q = raw.toLowerCase(), main = GPS.lines[0], list = nearList(), items = [];
   const put = (name, val, go, sub) => { items.push(go); return `<button type="button" class="gro${sub ? ' gsub' : ''}" data-g="${items.length - 1}"><b>${esc(name)}</b>${val ? `<em>${esc(val)}</em>` : ''}</button>`; }, PLc = ALN && ALN.places;
@@ -3575,7 +3588,7 @@ function vplTick(S, cut) {      // one reading or one move: the plan slides, the
   if (bent) { if (!VPL.st) { let h = ''; for (let i = 0; i < 22; i++) h += `<g clip-path="url(#vpc${i})">${VPL.src}</g>`; $('vpst').innerHTML = h; VPL.st = [...$('vpst').children]; }
     const x0 = Math.floor((wl - VPL.s0) * K / 20) * 20; let d0 = D(VPL.s0 + x0 / K); VPL.st.forEach((g, i) => { const xa = x0 + i * 20, d1 = D(VPL.s0 + (xa + 20) / K), m = (d1 - d0) / 20; g.setAttribute('transform', `matrix(1 ${m.toFixed(4)} 0 1 0 ${(d0 - m * xa).toFixed(2)})`); VPL.cr[i].setAttribute('x', (xa - .2).toFixed(1)); d0 = d1; }); }
   // a text under the chip in the plan's corner ("Back to me", the step onto a ramp) is not shown: no two texts on each other
-  const cb = S.look ? $('vbme') : VHOP ? $('vhop') : null, cr = cb && cb.getBoundingClientRect(), bx = cr && cr.width ? sv.getBoundingClientRect() : null, u = bx ? 320 / (bx.width || 320) : 0, c0 = bx ? (cr.left - bx.left) * u : 0, c1 = bx ? (cr.right - bx.left) * u : 0, cy0 = bx ? (cr.top - bx.top) * u : 0;
+  const cb = VHOP ? $('vhop') : null, cr = cb && cb.getBoundingClientRect(), bx = cr && cr.width ? sv.getBoundingClientRect() : null, u = bx ? 320 / (bx.width || 320) : 0, c0 = bx ? (cr.left - bx.left) * u : 0, c1 = bx ? (cr.right - bx.left) * u : 0, cy0 = bx ? (cr.top - bx.top) * u : 0;
   const place = (el, x, x2, y, dy) => { const out = y + dy < lay.HD + 8 || y + dy > lay.H + 1, und = !!bx && x2 > c0 - 3 && x < c1 + 3 && y + dy > cy0 - 3, tf = dy ? `translate(0px,${dy.toFixed(1)}px)` : '', ds = out || und ? 'none' : ''; if (el.style.display !== ds) el.style.display = ds; return tf; };
   for (const t of VPL.ft) { if (!t.el) continue; const f = Math.abs(t.s - me), by = S.live && t.k && f <= near, d = by ? (t.k === 'b' ? 'At begin' : t.k === 'e' ? 'At end' : 'Here') : t.pre + Math.round(f) + ' ft'; if (by) at.add(t.row); if (t.el.textContent !== d) t.el.textContent = d;
     const x = sx(t.s), tf = place(t.el, x - 46, x + 46, t.y, D(t.s)); if (t.el.style.transform !== tf) t.el.style.transform = tf; }
@@ -3616,7 +3629,8 @@ function vplDraw(lay, S) {
     const Ln = vlines() && VLNS[line], way = main ? (w ? (lay.lt ? `← ${w.route} ${w.dir}` : `${w.route} ${w.dir} →`) : '') : Ln ? [vlwhat(Ln), Ln.at === Ln.what ? '' : Ln.at].filter(Boolean).join(' · ') : '', nx = VPL.sheet ? 258 : 304;
     $('vpf').innerHTML = `<text class="pst" x="6" y="14">"${esc(line)}" line${way ? ' · ' + esc(way) : ''}</text>` + (VPL.az == null ? '' : `<g transform="translate(${nx},10)"><circle class="pnc" r="8"/><path class="pna" d="M0 -6.5L3.2 4.5L0 2.4L-3.2 4.5Z" transform="rotate(${(90 - VPL.az).toFixed(0)})"/></g><text x="${nx - 12}" y="14" text-anchor="end">N</text>`) + d.front; VPL.na = $('vpf').querySelector('.pna'); }
   else { for (const [i, e] of lay.list.entries()) { const o = VPL.lay.list[i]; if (o) { o.x = e.x; o.o = e.o; } } }      // the same drawing: only the readings of its rows are new
-  const jump = again || VG.n > 0 || Math.abs(c[1] - (VPL.at ?? c[1])) * K > 110; VPL.at = c[1]; $('vbme').hidden = !S.look; vplTick(S, jump);
+  const jump = again || VG.n > 0 || Math.abs(c[1] - (VPL.at ?? c[1])) * K > 110; VPL.at = c[1]; vplTick(S, jump);
+  const off = S.look || Math.abs(K - 1) > .01 || (!S.live && !!VHOME && (VHOME.l !== c[0] || Math.abs(VHOME.s - c[1]) > 3)); $('vctr').classList.toggle('on', off); $('vzo').setAttribute('aria-disabled', K <= VZS[0] + .01); $('vzi').setAttribute('aria-disabled', K >= VZS[VZS.length - 1] - .01);      // the centre button is lit while the plan is away from his place or the normal zoom
   sv.setAttribute('aria-label', `Plan around ${GPS.label(c[0], c[1])}${S.live ? '' : ', viewing'}: ${lay.list.length} item${lay.list.length === 1 ? '' : 's'}, each drawn finished at its plan stations, with the feet ${S.live ? 'from you' : 'from the pin'} to its begin and end`);
 }
 // Drag to move along the line, pinch to show more or less of it; the handle under the plan for more or fewer items; the hint, once
@@ -3630,10 +3644,17 @@ function vplDraw(lay, S) {
   const up = e => { if (!P.delete(e.pointerId)) return; VG.n = P.size; if (P.size) { const [p] = [...P.values()]; x0 = p[0]; base = VPL.S && VPL.S.live ? VW.pan : VW.s; return; }
     removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
     if (VG.moved) { VW.panAt = Date.now(); try { localStorage.setItem('vc-vk', String(VPL.K)); } catch (x) {} if (VPL.S && !VPL.S.live) vwKeep(); vtipDone(); setTimeout(() => { VG.moved = false; }, 60); } draw(); };
-  sv.addEventListener('pointerdown', e => { if (!VPL.S || (e.pointerType === 'mouse' && e.button)) return; if (!P.size) { addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); VG.moved = false; x0 = e.clientX; base = VPL.S.live ? VW.pan : VW.s; }
+  sv.addEventListener('pointerdown', e => { if (!VPL.S || (e.pointerType === 'mouse' && e.button)) return; if (!VHOME) VHOME = {l: VW.l, s: VW.s}; if (!P.size) { addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); VG.moved = false; x0 = e.clientX; base = VPL.S.live ? VW.pan : VW.s; }
     P.set(e.pointerId, [e.clientX, e.clientY]); VG.n = P.size; if (P.size === 2) { d0 = dist(); k0 = VPL.K; } });
   try { const k = +localStorage.getItem('vc-vk'); if (k >= .3 && k <= 1.6) VPL.K = k; } catch (e) {}
-  $('vbme').addEventListener('click', () => { VW.pan = 0; vlocDraw(); });
+  // The row of buttons under the plan (user, 12/30/26: "Propose a design for making the map easier to navigate. I want to be able to adjust the screen and zoom if i Wanted to easily"; "proceed with this design implementation"):
+  // - and + one step of zoom (VZS), the centre button back to his place at the normal zoom (it took the place of "Back to me"), the last one the plan over the table and back.
+  const keepK = () => { try { localStorage.setItem('vc-vk', String(VPL.K)); } catch (x) {} vtipDone(); };
+  window.vzoom = d => { const K = VPL.K, z = d > 0 ? VZS.find(v => v > K + .01) : [...VZS].reverse().find(v => v < K - .01); if (!z) return; VPL.K = z; keepK(); vagain(); };
+  $('vzo').addEventListener('click', () => vzoom(-1)); $('vzi').addEventListener('click', () => vzoom(1));
+  $('vctr').addEventListener('click', () => { VPL.K = 1; keepK(); VW.pan = 0; if (VPL.S && !VPL.S.live && VHOME) { VW.l = VHOME.l; VW.s = VHOME.s; vwKeep(); } vagain(); });
+  window.vbig = on => { VBIG = !!on; VBN = 0; VBA.h = -1; $('t-verify').classList.toggle('big', VBIG); const b = $('vbigb'); b.setAttribute('aria-pressed', VBIG); b.setAttribute('aria-label', VBIG ? 'Show the table again' : 'Make the plan fill the screen'); b.firstElementChild.firstElementChild.setAttribute('d', VBIG ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'); vtipDone(); fitVerify(); vagain(); };
+  $('vbigb').addEventListener('click', () => vbig(!VBIG));
   // the handle: every 26 px one item more (down) or fewer (up), 2 to 8; the arrow keys do the same
   const gr = $('vgrip'); let gy = 0, gn = 0; const setN = n => { n = Math.max(2, Math.min(8, n)); if (n === vN()) return; VNU = n; try { localStorage.setItem('vc-vn', String(n)); } catch (e) {} vagain(); };
   const gmove = e => { const n = gn + Math.round((e.clientY - gy) / 26); setN(n); }, gup = () => { removeEventListener('pointermove', gmove); removeEventListener('pointerup', gup); removeEventListener('pointercancel', gup); vtipDone(); };
@@ -3647,7 +3668,12 @@ function vlocDraw() {
   const box = $('vloc'); if (!box) return; const S = TAB === 'verify' ? vsee() : null, rows = S ? vnear(S) : null, show = !!rows; vviewDraw(S, show);
   if (box.hidden === show) { box.hidden = !show; $('t-verify').classList.toggle('loc', show); VLKEY = ''; VPL.key = ''; fitVerify(); if (show) vtipOnce(); } if (!show) return;
   if (VSEL && VSELT && Date.now() > VSELT) { VSEL = ''; VSELT = 0; }      // a lit row goes out by itself
-  const c = S.c, line = c[0], lay = vplLay(rows, c), key = (lay.list.map(e => fkey(e.x.r) + revSay(e.x.r)).join('|') || '-') + '~' + line + FLK + VSEL;
+  const c = S.c, line = c[0], lay = vplLay(rows, c);
+  if (VBIG) {      // the room is measured once for a height of the screen; the count then follows what the rows and zones in sight need: one more while a row and a zone name still fit, one fewer when they no longer do
+    if (VBA.h !== FITH) { const sv = $('vplan').getBoundingClientRect(), ft = $('t-verify').querySelector('.vfoot').getBoundingClientRect(), mid = $('t-verify').querySelector('.vmid').offsetHeight; VBA = {h: FITH, u: (ft.top - sv.top - $('vtools').offsetHeight - 8 - (mid ? mid + 8 : 0) - 10) / ((sv.width || 320) / 320)}; }
+    const n = vN(), want = lay.H > VBA.u && n > 2 ? n - 1 : VBA.u - lay.H >= 38 && n < 8 && rows.length >= n ? n + 1 : n; if (want !== n && VBA.u > 60 && (VBA.go = (VBA.go || 0) + 1) < 9) { VBN = want; NEARS.ver.key = ''; return vlocDraw(); } VBA.go = 0;
+  }
+  const key = (lay.list.map(e => fkey(e.x.r) + revSay(e.x.r)).join('|') || '-') + '~' + line + FLK + VSEL;
   if (key !== VLKEY) { VLKEY = key; const kinds = new Set(lay.list.map(e => e.x.r.k)); let zone = -1, fl = false;
     const pend = (r, k) => { const p = planLim(r, k); return p ? (p.ap ? '≈ ' : '') + (limLine(p) === line ? p.t.replace(/^"[^"]*" /, '') : p.t) : ''; };      // that end per the plans, its line named only when it is another line
     const cell = (r, k) => { const f = flimOf(r, k), t = f ? fsta(f, line) : pend(r, k) || '—'; if (f) fl = true;
@@ -3674,7 +3700,9 @@ const vrowAt = i => { const e = VPL.lay && VPL.lay.list[+i]; return e ? e.x : nu
 $('vlist').addEventListener('click', e => {
   const c = e.target.closest('[data-ve]'), bk = e.target.closest('[data-vb]'), o = e.target.closest('[data-vo]'), row = e.target.closest('[data-vn]'), x = row && vrowAt(row.dataset.vn); if (!x) return;
   if (c) return fsOpen(x.r, c.dataset.ve); if (bk) return flimSet(x.r, bk.dataset.vb, null); if (o) vlocOpen(x.r, 'v' + (+row.dataset.vn + 1), x); });
-$('vplan').addEventListener('click', e => {      // a tap on a ring or a bar opens that end's sheet; anywhere else on a row lights it on the plan and in the table
+$('vplan').addEventListener('click', e => {      // a tap on a ring or a bar opens that end's sheet; anywhere else on a row lights it on the plan and in the table; two taps on one spot bring it one step closer
+  const now = Date.now(), S0 = VPL.S; if (S0 && now - VDT.t < 340 && Math.hypot(e.clientX - VDT.x, e.clientY - VDT.y) < 28) { VDT.t = 0; const b = $('vplan').getBoundingClientRect(), st = S0.c[1] + ((e.clientX - b.left) * 320 / (b.width || 320) - 160) / VPL.K; if (!VHOME) VHOME = {l: VW.l, s: VW.s}; if (S0.live) { VW.pan = st - S0.me; VW.panAt = now; } else { VW.s = st; vwKeep(); } vzoom(1); if (VPL.K >= VZS[VZS.length - 1] - .01) vagain(); return; }
+  VDT = {t: now, x: e.clientX, y: e.clientY};
   if (VG.moved) return; const t = e.target.closest('[data-pi]'), en = t && VPL.lay && VPL.lay.list[+t.dataset.pi]; if (!en || !VPL.S) return;
   const bx = $('vplan').getBoundingClientRect(), ux = (e.clientX - bx.left) * 320 / (bx.width || 320), m = (en.marks || []).map(m => [Math.abs(160 + (m.s - VPL.S.c[1]) * VPL.K - ux), m]).sort((a, b) => a[0] - b[0])[0];
   if (m && m[0] < 14) return fsOpen(en.x.r, m[1].k);
