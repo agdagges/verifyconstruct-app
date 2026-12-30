@@ -168,18 +168,17 @@ const VDOC = (() => {
   const bidsOf = () => { const p = PJ(); return (p && p.bids) || []; };
   const bidPin = () => { const B = bidsOf(); return B.length ? [{w: 'Bid items', r: `${B.filter(b => b[2] !== 'open').length} of ${B.length} placed`, open: () => bidPage()}] : []; };      // on top of the Bid item list, with no signal too
   const bidName = n => { const t = n.toLowerCase().replace(/\((mvp|jpcp|rsc|ea|ls|lf|cy|sqft|sqyd|wday)\)/g, m => m.toUpperCase()).replace(/\btype ([a-z0-9]+(?:-[a-z0-9]+)?)/g, (m, x) => 'Type ' + x.toUpperCase()).replace(/\b(hma|uc|oh|hp|mr|bth|cl|ii|iii|r|l|vina|vista|mission|etiwanda|airport|ontario|mills|rochester|philadelphia|riverside|arrow|day canyon)\b/g, m => m.length < 4 ? m.toUpperCase() : m.replace(/\b[a-z]/g, c => c.toUpperCase())); return t.charAt(0).toUpperCase() + t.slice(1); };
-  const bidOpen = () => { const G = new Map(); for (const b of bidsOf()) if (b[2] === 'open') G.set(b[4] || 'Other', (G.get(b[4] || 'Other') || 0) + 1); return [...G].sort((a, b) => b[1] - a[1]); };      // [kind of work, bid items] with no item type yet, most first (12/30/26: shown once, under Diagrams)
-  function bidPage(cur0, back) {
+  function bidPage(cur0) {
     const B = bidsOf(), O = B.filter(b => b[2] === 'open'); let cur = cur0 || 0;
     const say = b => b[2] === 'type' ? b[3].map(famN).join(', ') : b[2] === 'part' ? 'Part of ' + b[3].map(famN).join(', ') : b[2] === 'none' ? 'No diagram' : 'No type yet' + (b[4] ? ' · ' + b[4] : '');
     const list = q => { const hit = (cur ? O : B).filter(b => !q || `${b[0]} ${b[1]} ${say(b)}`.toLowerCase().includes(q)); const row = b => { const go = b[2] !== 'open' && b[2] !== 'none' && b[3].length === 1 && pgT(b[3][0]), t = `<span class="m"><span class="w">${b[0]}${b[7] ? ' (F)' : ''} · ${esc(bidName(b[1]))}</span><span class="f">${esc(say(b))}</span></span>`; return `<div class="act">${go ? `<button type="button" class="acth" data-bt="${esc(b[3][0])}">${t}${GO}</button>` : `<div class="acth rdy">${t}</div>`}</div>`; };
       if (!cur || q) return hit.length ? `<div class="acts">${hit.map(row).join('')}</div>` : '<p class="hint">Nothing matches.</p>';
       const G = new Map(); for (const b of hit) { const g = b[4] || 'Other'; if (!G.has(g)) G.set(g, []); G.get(g).push(b); } return [...G].map(([g, l]) => lbl(`${g} · ${l.length}`) + `<div class="acts">${l.map(row).join('')}</div>`).join(''); };
     const seg = () => [['All', B.length], ['No type yet', O.length]].map(([n, c], j) => `<button type="button" data-bseg="${j}" aria-pressed="${j === cur}">${n} · ${c}</button>`).join('');
-    VF.page('Bid items', `<div class="pgtop"><p class="hint">${B.length - O.length} of ${B.length} placed · ${O.length} with no type yet</p>${pgBar(B.length - O.length, B.length)}</div><div class="seg pg2" id="bsg" role="group" aria-label="Show">${seg()}</div><label class="sr" for="bq">Search the bid items</label><input class="txt pgq" id="bq" type="search" placeholder="Number, name or item type" autocomplete="off" autocapitalize="off"><div id="bl">${list('')}</div>`, back || (() => setTimeout(() => group('bid'), 0)));
+    VF.page('Bid items', `<div class="pgtop"><p class="hint">${B.length - O.length} of ${B.length} placed · ${O.length} with no type yet</p>${pgBar(B.length - O.length, B.length)}</div><div class="seg pg2" id="bsg" role="group" aria-label="Show">${seg()}</div><label class="sr" for="bq">Search the bid items</label><input class="txt pgq" id="bq" type="search" placeholder="Number, name or item type" autocomplete="off" autocapitalize="off"><div id="bl">${list('')}</div>`, () => setTimeout(() => group('bid'), 0));
     const q = () => $('bq').value.trim().toLowerCase();
     $('pbody').oninput = e => { if (e.target.id === 'bq') $('bl').innerHTML = list(q()); };
-    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.bseg) { cur = +b.dataset.bseg; $('bsg').innerHTML = seg(); $('bl').innerHTML = list(q()); return; } if (b.dataset.bt) { const t = b.dataset.bt, c = cur; if (pgProof(t) && !pgOff(pgT(t))) return pgItemList(t, () => setTimeout(() => bidPage(c, back), 0)); progress(t); } };
+    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.bseg) { cur = +b.dataset.bseg; $('bsg').innerHTML = seg(); $('bl').innerHTML = list(q()); return; } if (b.dataset.bt) { const t = b.dataset.bt, c = cur; if (pgProof(t) && !pgOff(pgT(t))) return pgItemList(t, () => setTimeout(() => bidPage(c), 0)); progress(t); } };
   }
   function rows() {
     const b = $('dgrows'); if (!b || !CUR) return; const q = (CUR.q || '').trim().toLowerCase(), im = CUR.sub ? [] : mine().map(m => ({im: m, w: m.name, at: m.at})); VIS = [];
@@ -517,54 +516,14 @@ const VDOC = (() => {
   // and "New project". A project made here is kept on this phone until a chat sets it up (tools/packs/new_project.py); the engine, the standards pack and the app are shared. ----
   const WARN = '<span class="ack awn" role="img" aria-label="Needs someone">!</span>', OFF = '<span class="ack aoff" role="img" aria-label="Not read yet"></span>', READ = '<span class="ack" role="img" aria-label="Read">✓</span>';
   const mark = st => st === 'ok' ? READ : st === 'todo' ? WARN : OFF, open = rows => rows.filter(r => r.s !== 'ok').length;
-  const rdy = (rows, own) => `<div class="acts">${rows.map(r => { const t = `<span class="m"><span class="w">${esc(r.t)}</span><span class="f">${esc(r.l)}</span></span>`; return own && r.k === 'lines' && LN() ? `<div class="act"><button type="button" class="acth" data-lns="1">${t}<span class="pjm">${mark(r.s)}${GO}</span></button></div>` : `<div class="act"><div class="acth rdy">${t}${mark(r.s)}</div></div>`; }).join('')}</div>`;
+  const rdy = rows => `<div class="acts">${rows.map(r => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(r.t)}</span><span class="f">${esc(r.l)}</span></span>${mark(r.s)}</div></div>`).join('')}</div>`;
   const lbl = t => `<p class="plbl">${esc(t)}</p>`;
   const NEW = () => { try { const l = JSON.parse(localStorage.getItem('vc-newproj') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }, newKeep = l => { try { localStorage.setItem('vc-newproj', JSON.stringify(l)); } catch (e) {} };
   const blank = n => { const p = PJ(), pk = ((p && p.packs) || []).find(x => x.id === n.pack); return (p ? p.rows : []).map(r => r.k === 'standards' ? {...r, s: pk ? 'ok' : 'none', l: pk ? pk.name + ' pack' : 'No standards pack chosen'} : r.k === 'stdplans' && pk ? {...r, s: 'ok', l: 'With the ' + pk.name + ' pack'} : {...r, s: 'none', l: 'Not read yet'}); };      // a project just made: the same rows, nothing read
   // Progress, under the groups (12/26/26): Project setup (the readiness rows that are read, of all of them) and Diagrams, each one line with its bar and, in the accent color, what waits
   function progRows() {
-    const p = PJ(); if (!p) return ''; const n = open(p.rows), N = p.rows.length, A = affAll(), ny = needs(), say = setupSay();
-    return lbl('Progress') + `<div class="acts">${ny.length ? line('data-ny="1"', 'Needs you', '', `${ny.length} open`) : ''}${n || say ? line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, say || `${n} left`, pgBar(N - n, N)) : ''}${prepRow()}${bmLine()}${dzLine()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
-  }
-  // ---- Project setup runs by itself (12/30/26; user: "Propose a design for the project setup progress to be automative. I shouldn't have to type anything in the chat. The
-  // stationed lines and item types should already be found automatically with imported project documents"; "I want all information to be synchronous and coherent with no
-  // duplication or confusion"; on the drawn screens, "Proceed with this design implementation"). One home for each thing: Project setup holds the documents that were read
-  // and the stationed lines (today.json proj.lines, made by tools/lines/lines.py); item types and items are counted only under Diagrams. An import of project documents sends
-  // the one request "Project setup" (setupAsk): the builder reads what the documents change (CLOUD_BUILDER.md, Project setup). While that request is open the row says what
-  // it is reading; with every row read and nothing running the row leaves Progress and stays behind the gear (Settings, Project setup). "Needs you" is one list of every
-  // row of the progress data that waits on the inspector and every request that asks him something: a view of the same data, nothing of its own. ----
-  const LN = () => { const p = PJ(); return p && p.lines && Array.isArray(p.lines.lines) ? p.lines : null; };
-  const SETUP = 'Project setup', setupRq = () => VF.on() ? VF.openRqs().find(x => x.item === SETUP) : null;
-  const setupSay = () => { const x = setupRq(); return !x ? '' : x.status === 'building' ? (x.msg ? String(x.msg).slice(0, 40) : 'Reading') : 'Waiting'; };
-  function setupAsk(g, n) {      // an import is the inspector's approval to read it: one request, however many documents; an RFI document has its own request
-    if (g === 'rfi' || !VF.on() || !GK[g]) return;
-    VF.newBuild(SETUP, '', `Sent from Documents (Project setup): the inspector imported ${plural(n, 'document')} into ${GK[g].n}. The import is his approval. Read what the documents change: the stationed lines, the item types and the items, only for the sheets that changed, tomorrow's work first. Never ask him to type: what the plans do not give is one answer in the app (CLOUD_BUILDER.md, Project setup).`).then(() => { if (document.body.dataset.tab === 'docs' && $('page').hidden) draw(); }).catch(() => {});
-  }
-  function needs() {      // [{g heading, w, f, open}]: the builder's questions first, then each item type's rows that wait on the inspector, in the order a diagram is built
-    const g = PG(), out = [], W = (g && g.words) || [];
-    if (VF.on()) for (const x of VF.openRqs().filter(x => x.status === 'needs info')) out.push({g: 'Questions', w: x.item, f: String(x.msg || '').slice(0, 160), open: () => { VF.closePage && VF.closePage(); location.hash = 'diagrams'; }});
-    for (const t of g ? g.types : []) for (const e of t.todo || []) if (e.you) out.push({g: W[e.k] || 'Other', k: e.k, w: famN(t.type), f: `${e.do} · ${e.job ? '1 job' : plural(e.n, 'item')}`, open: () => progress(t.type, '', () => setTimeout(needsPage, 0))});
-    return out.sort((a, b) => (a.k == null ? -1 : a.k) - (b.k == null ? -1 : b.k));
-  }
-  function needsPage() {
-    const l = needs(), G = new Map(); l.forEach((x, i) => { if (!G.has(x.g)) G.set(x.g, []); G.get(x.g).push(i); });
-    const h = l.length ? [...G].map(([g, r]) => lbl(g) + `<div class="acts">${r.map(i => line(`data-nyi="${i}"`, l[i].w, '', 'Answer', `<span class="f">${esc(l[i].f)}</span>`)).join('')}</div>`).join('') : '<p class="hint">Nothing waits on you.</p>';
-    VF.page('Needs you', h, () => { if (document.body.dataset.tab === 'docs') draw(); }); $('pbody').oninput = null;
-    $('pbody').onclick = e => { const b = e.target.closest('[data-nyi]'); if (b && l[+b.dataset.nyi]) l[+b.dataset.nyi].open(); };
-  }
-  const lnName = x => `"${x.n}"${x.w ? ' ' + x.w : ''}`;
-  function linesPage() {      // every stationed line, and every line the plans name that is not proven yet with its reason
-    const L = LN(); if (!L) return; const wait = L.lines.filter(x => x.st !== 'ok'), ok = L.lines.filter(x => x.st === 'ok');
-    const r = x => row(`data-ln="${esc(x.n)}"`, lnName(x), [x.sh, x.st === 'ok' ? (x.it ? plural(x.it, 'item') : '') : x.why].filter(Boolean).join(' · '));
-    const h = `<div class="pgtop"><p class="hint">${L.n} of ${L.of} stationed${L.carry ? ` · ${L.carry} more carry items` : ''}</p>${pgBar(L.n, L.of)}</div>` + (wait.length ? lbl('Found on the plans, not stationed') + `<div class="acts">${wait.map(r).join('')}</div>` : '') + lbl('Stationed') + `<div class="acts">${ok.map(r).join('')}</div>`;
-    VF.page('Stationed lines', h, () => setTimeout(() => project(), 0)); $('pbody').oninput = null;
-    $('pbody').onclick = e => { const b = e.target.closest('[data-ln]'); if (b) linePage(b.dataset.ln); };
-  }
-  function linePage(n) {      // one line: where it starts, its direction, its curves and the point it was checked against, each as the plans give it
-    const L = LN(), x = L && L.lines.find(y => y.n === n); if (!x) return; const sh = (x.rows.find(r => r[2]) || [])[2] || (x.sh || '').split(/,| to /)[0].trim();
-    const h = (x.st === 'ok' ? '' : `<p class="hint pgtop">Not stationed: ${esc(x.why || 'not read yet')}. Nothing is guessed.</p>`) + `<div class="acts">${x.rows.map(r => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(r[0])}</span><span class="f">${esc(r[1])}${r[2] ? ' · ' + esc(r[2]) : ''}</span></span></div></div>`).join('')}</div>` + (sh ? `<div class="acts" style="margin-top:16px">${row('data-lnsh="1"', 'Open ' + sh, 'The sheet the line is read from')}</div>` : '');
-    VF.page(`${lnName(x)} line`, h, () => setTimeout(linesPage, 0)); $('pbody').oninput = null;
-    $('pbody').onclick = async e => { if (!e.target.closest('[data-lnsh]')) return; try { const S = await VF.sheets(), d = (S.by['plan' + sh.toUpperCase()] || [])[0]; if (d) VF.openDoc(d); } catch (x) {} };
+    const p = PJ(); if (!p) return ''; const n = open(p.rows), N = p.rows.length, A = affAll();
+    return lbl('Progress') + `<div class="acts">${line('data-pj="1"', 'Project setup', `${N - n} of ${N}`, n ? `${n} left` : '', pgBar(N - n, N))}${prepRow()}${bmLine()}${dzLine()}${A.n ? line('data-afp="1"', 'Diagrams affected', '', `${A.n} to rebuild`) : ''}</div>`;
   }
   // ---- Diagram Design (named "How diagrams are built" until 12/28/26 and "Engine architecture" and "Diagram Architecture" until 12/30/26; user of the new name: "proceed with this recommended name for this section"; 12/27/26; user: "Propose a design to where i can track how construction item diagrams are built whenever a feature, program, or component gets
   // added"; "i want to understand the components, programs, features, etc. of how construction item diagrams are built"; on the drawn screens, "Proceed with this design
@@ -777,7 +736,7 @@ const VDOC = (() => {
     const tr = x => `<button type="button" class="isf pgf" data-ppt="${esc(x.type)}">${pgPic(x.type, rows)}<span><span class="pgw"><b>${esc(famN(x.type))}</b><span class="pgn">${pgCnt(x.ready, x.total, pgOpenEnd(x.type, x.ready, x.total, pgOff(x)))}</span></span>${pgBarX(x.ready, x.total, pgOpenEnd(x.type, x.ready, x.total, pgOff(x)))}${pgOff(x) ? PNR : pgShort(x.type) ? SHO : ''}</span><i aria-hidden="true">›</i></button>`;
     const list = q => {
       const grp = (name, l) => l.length ? `<p class="isarea">${esc(name)}</p><div class="isg">${l.join('')}</div>` : '';
-      if (!q) return [...fams, ['Other', rest]].map(([name, l]) => grp(name, l.map(([k]) => p.types.find(x => x.type === k)).filter(Boolean).map(tr))).join('') + grp('Found on the bid item list', bidOpen().map(([n, c]) => `<button type="button" class="isf pgi" data-ppb="1"><span><span class="pgw"><b>${esc(n)}</b><span class="pgn">${plural(c, 'bid item')}</span></span></span><i aria-hidden="true">›</i></button>`));
+      if (!q) return [...fams, ['Other', rest]].map(([name, l]) => grp(name, l.map(([k]) => p.types.find(x => x.type === k)).filter(Boolean).map(tr))).join('');
       const ty = p.types.filter(x => famN(x.type).toLowerCase().includes(q) || x.type.toLowerCase().includes(q)); let h = grp('Item types', ty.map(tr)), n = 0;
       for (const x of g ? g.types.slice().sort((a, b) => famN(a.type).localeCompare(famN(b.type))) : []) {
         const hit = x.items.filter(i => (i.t + ' ' + (i.sta || '') + ' ' + i.r.filter(Boolean).join(' ')).toLowerCase().includes(q)).slice(0, Math.max(0, 60 - n)); n += hit.length;
@@ -787,7 +746,7 @@ const VDOC = (() => {
     };
     let h = `<label class="sr" for="ppq">Search an item</label><input class="txt pgq" id="ppq" type="search" placeholder="Search an item" autocomplete="off" autocapitalize="off" value="${esc(q1)}">`;
     const nu = p.types.filter(pgOff).length;
-    h += `<div class="pgtop"><p class="hint">${t.ready} of ${t.total} built${t.preparing ? ` · ${t.preparing} to prepare` : ''}${nu ? ` · ${plural(nu, 'item type')} not read from the plans` : ''}${setupSay() ? ` · <b class="bmn">${esc(setupSay())}</b>` : ''}</p>${pgBar(t.ready, t.total)}</div>`;
+    h += `<div class="pgtop"><p class="hint">${t.ready} of ${t.total} built${t.preparing ? ` · ${t.preparing} to prepare` : ''}${nu ? ` · ${plural(nu, 'item type')} not read from the plans` : ''}</p>${pgBar(t.ready, t.total)}</div>`;
     if (rq) h += `<p class="hint pgtop">Preparing ${t.preparing} diagram${t.preparing === 1 ? '' : 's'}. Each one shows under Ready on the Diagrams tab when it is done.</p>`;
     else if (t.preparing && VF.on()) h += `<button type="button" class="btn pbw" data-ppgo="1">Prepare all diagrams · ${t.preparing}</button><p class="hint pgtop">One approval for all ${t.preparing}. They are prepared without you, in the order of the plans, south to north.</p>`;
     h += `<div id="ppl" class="pgl">${list(q1.trim().toLowerCase())}</div><p class="hint" style="margin-top:12px">List made ${esc(p.made)}${p.approval ? ` · approved ${esc(p.approval.at || '')}` : ''}</p>`;
@@ -797,7 +756,6 @@ const VDOC = (() => {
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = $('ppq') ? $('ppq').value : '';
       if (b.dataset.ppgo) { b.disabled = true; return VF.newBuild(PREPALL, '', 'Sent from Documents (Prepare all diagrams).').then(() => prepare(q)).catch(() => { b.disabled = false; }); }
       if (b.dataset.pgi) return pgOpen(b.dataset.pgi);
-      if (b.dataset.ppb) return bidPage(1, () => setTimeout(() => prepare(q), 0));
       if (b.dataset.ppt && pgT(b.dataset.ppt)) return progress(b.dataset.ppt, q);
       if (b.dataset.ppt && typeof openFam === 'function') { VF.closePage(); location.hash = 'diagrams'; setTimeout(() => openFam(b.dataset.ppt), 0); } };
   }
@@ -1093,7 +1051,7 @@ const VDOC = (() => {
   function project(id) {      // the readiness list of one project; without an id, the project of this app with the list of all projects
     const p = PJ(); if (!p) return; const back = id ? () => setTimeout(() => project(), 0) : () => { if (document.body.dataset.tab === 'docs') draw(); };
     const o = id ? (p.others || []).find(x => x.id === id) : null, nw = id && !o ? NEW().find(x => x.id === id) : null, rows = o ? o.rows : nw ? blank(nw) : p.rows, name = o ? o.name : nw ? nw.name : p.name;
-    let h = lbl(id ? 'Readiness' : 'Read from your documents') + rdy(rows, !id);
+    let h = lbl('Readiness') + rdy(rows);
     if (!id) h += lbl('Projects') + `<div class="acts">${row('data-pjo=""', p.name, [p.contract, p.standards_name].filter(Boolean).join(' · '), READ)}${(p.others || []).map(x => row(`data-pjo="${esc(x.id)}"`, x.name, [x.contract, x.standards_name].filter(Boolean).join(' · ')))
       .join('')}${NEW().map(x => `<div class="swx" data-sw="np:${esc(x.id)}">${row(`data-pjo="${esc(x.id)}"`, x.name, [x.contract, 'Not set up'].filter(Boolean).join(' · '))}<button type="button" class="swr" data-nprm="${esc(x.id)}">Remove</button></div>`).join('')}${row('data-pjn="1"', 'New project', '', '<span class="ago" aria-hidden="true">+</span>')}</div>`;
     VF.page(name, h, back); $('pbody').onclick = pclick;
@@ -1109,7 +1067,6 @@ const VDOC = (() => {
   }
   function pclick(e) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.lns) return linesPage();
     if (d.nprm) { newKeep(NEW().filter(x => x.id !== d.nprm)); return project(); }
     if (d.pjn) return newProject(); if (d.pjo !== undefined && d.pjo) return project(d.pjo);
     if (d.afi) { VF.closePage && VF.closePage(); return openItem(d.afi); } if (d.afgo !== undefined) return rebuild(d.afgo);
@@ -1206,7 +1163,7 @@ const VDOC = (() => {
     catch (e) { $('imerr').textContent = done.length ? `${done.length} of ${PICK.length} imported. This phone has no room for the rest.` : 'This phone has no room for this document.'; }
     $('imgo').disabled = false; await keep(); if (!done.length) return; if (done.length < PICK.length) { PICK = PICK.slice(done.length); imDraw(); } else imClose();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    await group(g, '', done[0].id); pump(); scanAll(); setupAsk(g, done.length);
+    await group(g, '', done[0].id); pump(); scanAll();
   }
 
   function init() {
@@ -1216,10 +1173,9 @@ const VDOC = (() => {
     $('imfile').addEventListener('change', e => { imAdd(e.target.files, false); }); $('imscan').addEventListener('change', e => { imAdd(e.target.files, true); });
     $('imlist').addEventListener('click', e => { const b = e.target.closest('[data-imx]'); if (b) { PICK.splice(+b.dataset.imx, 1); imDraw(); } });
     $('imsec').addEventListener('click', e => { const b = e.target.closest('[data-imsec]'); if (!b || !GK[b.dataset.imsec]) return; SEC = b.dataset.imsec; imDraw(); const n = $('imsec').querySelector('[aria-pressed="true"]'); if (n) n.focus({preventScroll: true}); });
-    $('dglist').addEventListener('click', e => { const n = e.target.closest('[data-rdn]'); if (n) { CUR = null; return rdPage(n.dataset.rdn); } const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-ny]')) return needsPage(); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-dz]')) return dzPage(); if (e.target.closest('[data-afp]')) affPage(); });
+    $('dglist').addEventListener('click', e => { const n = e.target.closest('[data-rdn]'); if (n) { CUR = null; return rdPage(n.dataset.rdn); } const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-pj]')) return project(); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-dz]')) return dzPage(); if (e.target.closest('[data-afp]')) affPage(); });
     $('shq').addEventListener('input', () => { $('t-docs').classList.toggle('q', !!$('shq').value.trim()); });      // the search itself is field.js's sheet search (VF.wire): typing shows its results in place of the groups
-    $('gear').addEventListener('click', () => { const p = PJ(), c = $('pjcard'); if (c) { c.style.display = p ? '' : 'none'; if (p) $('pjnote').textContent = `${p.rows.length - open(p.rows)} of ${p.rows.length} read` + (setupSay() ? ' · ' + setupSay() : ''); } $('setsheet').hidden = false; });
-    if ($('pjopen')) $('pjopen').addEventListener('click', () => { $('setsheet').hidden = true; project(); }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
+    $('gear').addEventListener('click', () => { $('setsheet').hidden = false; }); $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
     $('setsheet').addEventListener('click', e => { if (e.target === $('setsheet')) $('setsheet').hidden = true; });
     addEventListener('online', () => { pump(); scanAll(); });
     setInterval(() => { if (!document.hidden && L.some(m => (m.st === 'phone' && !m.big) || m.gone)) pump(); if (!document.hidden && rdSettle()) again(); if (!document.hidden) { remote(); rdBreak(); } }, 60000);
@@ -1229,5 +1185,5 @@ const VDOC = (() => {
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, cites, affected, project, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, rdHash, revs, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
+  return {draw, group, guess, cites, affected, project, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, rdHash, revs, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
 })();
