@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="ff9009763c60">
+<meta name="vc-build" content="e30f9e7feabd">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -259,6 +259,11 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .vview .vsw[aria-checked="true"] i{background:var(--btn)}.vview .vsw[aria-checked="true"] i::after{left:23px}.vview .vsw[hidden]{display:none}
 #vplan{touch-action:none}#vplan .pvl{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-dasharray:4 3}#vplan .pvp{fill:var(--ink);stroke:var(--card);stroke-width:1}#vplan .pvd{fill:var(--card)}
 .vbme{position:absolute;right:6px;bottom:6px;min-height:26px;padding:0 11px;border:0;border-radius:999px;background:var(--btn);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}.vbme[hidden]{display:none}.vbme::after{content:"";position:absolute;inset:-9px -6px}
+.vvsd button small{display:block;font-size:12px;font-weight:500;line-height:1.1}
+#vplan .pcv{fill:none;stroke:var(--accent);stroke-width:1.8}#vplan .pct{fill:var(--accent)}
+.gx em{font-size:18px;transition:transform .15s}.gx[aria-expanded="true"] em{transform:rotate(90deg)}.gro.gsub{padding-left:18px;min-height:42px;font-size:15.5px}.gro.gsub b{font-weight:500}
+#gtop:empty{display:none}#gstr{display:block;width:100%;margin:8px 0 0;touch-action:none;cursor:pointer;flex:none}#gstr text{font-size:11px;fill:var(--muted)}#gstr .gsl{fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round}#gstr .gsx{fill:none;stroke:var(--ink);stroke-width:1.4}#gstr .gsp{fill:var(--ink);stroke:var(--card);stroke-width:1.5}
+#gsay{margin:2px 0 0;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:18px;flex:none}#glist h3{flex:none}
 .vgrip{display:flex;align-items:center;justify-content:center;width:100%;height:18px;margin:-6px 0;background:none;border:0;padding:0;cursor:ns-resize;touch-action:none;flex:none;-webkit-tap-highlight-color:transparent}.vgrip i{width:44px;height:5px;border-radius:3px;background:var(--muted)}
 .vtip{margin:0;text-align:center;font-size:13px;color:var(--muted);flex:none}.vtip[hidden]{display:none}
 .vtr.at{box-shadow:inset 3px 0 0 var(--you)}
@@ -374,7 +379,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
     <button type="button" class="vsw" id="vvsw" role="switch" aria-checked="false" aria-label="Live stationing"><i></i></button>
   </div>
   <div id="vloc" hidden>
-    <div class="vplw"><svg id="vplan" viewBox="0 0 320 160" role="img" aria-label="Plan around you: the items drawn finished at their plan stations"><g id="vpz"></g><g id="vpw"></g><g id="vpy"></g><g id="vpr"></g><g id="vpf"></g></svg><button type="button" class="vpsh" id="vpsh" hidden></button><button type="button" class="vbme" id="vbme" hidden>Back to me</button></div>
+    <div class="vplw"><svg id="vplan" viewBox="0 0 320 160" role="img" aria-label="Plan around you: the items drawn finished at their plan stations"><g id="vpz"></g><g id="vpw"></g><g id="vpy"></g><g id="vpr"></g><g id="vpf"></g></svg><button type="button" class="vpsh" id="vpsh" hidden></button><button type="button" class="vbme" id="vbme" hidden>Back to me</button><button type="button" class="vbme" id="vhop" hidden></button></div>
     <button type="button" class="vgrip" id="vgrip" aria-label="How many items the plan holds. Drag down for more, up for fewer"><i aria-hidden="true"></i></button>
     <p class="vtip" id="vtip" hidden>Drag to move · Pinch to zoom</p>
     <div class="vkey" id="vkey"></div>
@@ -696,7 +701,8 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
 </div></div>
 <div id="gsheet" class="veil" hidden><div class="vsh" role="dialog" aria-modal="true" aria-labelledby="gsht">
   <div class="vshh"><b id="gsht">Go to</b><button type="button" id="gshx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <input class="vin" id="gq" autocomplete="off" enterkeyhint="go" placeholder="Station, cross street or item" aria-label="Station, cross street or item">
+  <input class="vin" id="gq" autocomplete="off" enterkeyhint="go" placeholder="Station, street, ramp or item" aria-label="Station, street, ramp or item">
+  <div id="gtop"></div>
   <div id="glist"></div>
 </div></div>
 <div id="fsheet" class="veil" hidden><div class="vsh" role="dialog" aria-modal="true" aria-labelledby="fsht">
@@ -3311,17 +3317,75 @@ function vwFirst() {      // no place yet: today's first work, else the first li
   const l = nearList(), r = l.find(x => x.td && recSpans(x).length) || l.find(x => recSpans(x).some(sp => sp.l === GPS.lines[0])); if (!r) return false;
   const sp = recSpans(r).find(sp => sp.l === GPS.lines[0]) || recSpans(r)[0]; Object.assign(VW, {l: sp.l, s: sp.a, sd: vsdOf(r) || 'Lt'}); return true;
 }
+// ---- The whole project on Verify, and the plan bent as the plans draw it (user, 12/30/26: "I should be able to navigate the full project on the verify screen with this design
+// implementation. Off-ramps, On-ramps, mainlines, NB and SB, etc."; "could you represent the curvature and terrain of these locations across the plans. Like a ramp for example has a
+// curve radi depending on what ramp it is in the project plans"; "i want the inspector to feel like he is walking on the construction site digitally and able to locate everything
+// quicklyu"; "Proceed with this full design implementation").
+//   - Every line of alignment.json can be viewed: the bar names the direction (the main line: I-15 SB / NB, the switch reads SB / NB over Lt / Rt) or what the sheets call the
+//     line ("what" and "at" in alignment.json; a line the sheets do not name is a "Ramp"). One chip on the plan steps onto the ramp that runs beside him, and back to the main line.
+//   - Go to: a strip of the whole main line (tap or drag), then the cross streets south to north, each opening to Mainline SB, Mainline NB and its lines.
+//   - The curve: the line and every item on it bend by the line's own curves (radius, begin and end from alignment.json), seen from the tangent where the plan stands; the begin
+//     and end of a curve are marked on the line with the feet to them, the curve is named between them, and the north arrow turns. Along the line the plan stays to scale by
+//     station; across it the bend is the true distance from the tangent.
+let VLNS = null, GXO = null, VHOP = null, VAC = {k: '', v: null};
+function vlines() {      // every stationed line in the feet the app counts in: {name, a0, z0, sg: [{a, z, k: 1 / radius, right +}], cv: [{a, z, R, dr, no}], what, at, main}
+  if (VLNS || !ALN || !GPS || !STN) return VLNS; const m = {};
+  const mk = (d, isMain) => { const sg = [], cv = []; let a = ch1(d.name, d.start); for (const e of d.elements) { const z = ch1(d.name, e[1]); if (!(z > a)) continue; if (e[0] === 'C') { sg.push({a, z, k: e[3] / e[2]}); cv.push({a, z, R: e[2], dr: e[3], no: ''}); } else sg.push({a, z, k: 0}); a = z; }
+    const no = {}; for (const x of String(d.src || '').matchAll(/(\d+[A-Z]?) R ([\d,.]+)/g)) { const R = +x[2].replace(/,/g, '').replace(/\.$/, ''); no[R] = R in no ? '' : x[1]; }      // the curve's number, where the line's own note gives one for that radius
+    for (const c of cv) if (no[c.R] && cv.filter(o => o.R === c.R).length === 1) c.no = no[c.R];
+    if (sg.length) m[d.name] = {name: d.name, a0: sg[0].a, z0: a, sg, cv, what: d.what || '', at: d.at || '', main: isMain}; };
+  mk(ALN.main, true); for (const l of ALN.lines) if (!l.tie_only && GPS.lines.includes(l.name)) mk(l, false);
+  return VLNS = m;
+}
+function vrel(L, c, s) {      // the line at station s seen from its tangent at c: [feet to the right of the tangent, the turn of its heading in radians (right +)]
+  let y = 0, f = 0, p = c; const d = s >= c ? 1 : -1, sg = L.sg;
+  for (let i = 0; i < sg.length + 3 && (d > 0 ? p < s : p > s); i++) { const g = sg.find(g => d > 0 ? p >= g.a && p < g.z : p > g.a && p <= g.z);
+    const e = g ? (d > 0 ? Math.min(g.z, s) : Math.max(g.a, s)) : d > 0 ? (p < L.a0 ? Math.min(L.a0, s) : s) : (p > L.z0 ? Math.max(L.z0, s) : s), n = e - p, k = g ? g.k : 0;
+    if (k) { const f1 = f + k * n; y += (Math.cos(f) - Math.cos(f1)) / k; f = f1; } else y += n * Math.sin(f); p = e; }
+  return [y, f];
+}
+function vlmap(L) {      // where a line runs beside the main line: map [[its station, the main line's]], side, amin, amax
+  if (L.map || L.main) return L; L.map = []; for (let s = L.a0; ; s += 100) { const t = Math.min(s, L.z0), q = GPS.point(L.name, t); if (q) L.map.push([t, GPS.onMain(q[0], q[1])]); if (t >= L.z0) break; }
+  L.side = ''; for (const t of [(L.a0 + L.z0) / 2, L.a0 + 1, L.z0 - 1]) { const q = GPS.point(L.name, t), r = q && GPS.stationNE(q[0], q[1]).A; if (r) { L.side = r[2] < 0 ? 'Lt' : 'Rt'; break; } }
+  const as = L.map.map(x => x[1]); L.amin = Math.min(...as); L.amax = Math.max(...as); return L;
+}
+function vaOf(line, s) {      // the main line's reading beside a place on another line (the side of the freeway and the layout sheet come from it)
+  const k = line + '|' + Math.round(s / 5); if (VAC.k === k) return VAC.v; const q = GPS.point(line, s), r = q && GPS.stationNE(q[0], q[1]).A, L = vlines() && VLNS[line];
+  VAC.k = k; return VAC.v = r || (q && L ? [GPS.lines[0], GPS.onMain(q[0], q[1]), vlmap(L).side === 'Rt' ? 301 : -301] : null);
+}
+const vlwhat = L => L.what || 'Ramp';
+function vlfirst(L, list) {      // where a line opens: its first listed item, else its own beginning
+  let m = Infinity; for (const r of list) for (const sp of recSpans(r)) if (sp.l === L.name) m = Math.min(m, sp.a, sp.z ?? sp.a); return isFinite(m) ? Math.max(L.a0, Math.min(L.z0, m)) : Math.min(L.z0, L.a0 + 20);
+}
+function vhopOf(S) {      // the one step the plan offers while Viewing: onto the line that runs beside him on his side of the main line, or back to the main line
+  if (!S || S.live || !vlines()) return null; const main = GPS.lines[0], l = S.c[0], s = S.c[1];
+  if (l !== main) { const a = vaOf(l, s); return a ? {l: main, s: a[1], sd: a[2] < 0 ? 'Lt' : 'Rt', t: '\u2190 Mainline'} : null; }
+  let best = null; for (const L of Object.values(VLNS)) { if (L.main) continue; vlmap(L); if (L.side !== VW.sd || L.amax - L.amin < 150 || s < L.amin - 30 || s > L.amax + 30) continue;      // a line that only crosses is in Go to, not here
+    const m = L.map.reduce((b, x) => Math.abs(x[1] - s) < Math.abs(b[1] - s) ? x : b), d = Math.min(Math.abs(L.amin - s), Math.abs(L.amax - s)); if (!best || d < best.d) best = {l: L.name, s: m[0], sd: '', d, t: `"${L.name}" ${L.what || 'ramp'} \u2192`}; }
+  return best;
+}
+function vhopDraw(S) { const h = vhopOf(S), b = $('vhop'); VHOP = h; if (b.hidden !== !h) b.hidden = !h; if (h && b.textContent !== h.t) b.textContent = h.t; }
+function vgroups() {      // the cross streets south to north, each with the lines the sheets give it; a line with no street goes under "Other lines"
+  const g = vxs().map(x => ({n: x[1], s: x[0], ls: []})), rest = [];
+  for (const L of Object.values(vlines() || {})) { if (L.main) continue; let o = L.at && g.find(x => x.n === L.at); if (!o && L.at) { vlmap(L); o = {n: L.at, s: (L.amin + L.amax) / 2, ls: []}; g.push(o); } (o ? o.ls : rest).push(L); }
+  g.sort((a, b) => a.s - b.s); if (rest.length) g.push({n: 'Other lines', s: null, ls: rest}); return g;
+}
+const vsayAt = s => { const w = GPS.where({A: [GPS.lines[0], s, VW.sd === 'Rt' ? 1 : -1]}); return GPS.label(GPS.lines[0], s) + (w && w.streets ? ' \u00b7 ' + w.streets : ''); };
+function vstrip(cur) {      // the whole main line on one strip: a tick at every cross street, the pin where the plan stands
+  const A = vlines() && VLNS[GPS.lines[0]]; if (!A) return ''; const X = s => 8 + (s - A.a0) / (A.z0 - A.a0) * 304;
+  return `<svg id="gstr" viewBox="0 0 320 31" role="img" aria-label="The whole project, south to north. Tap or drag to go there"><path class="gsl" d="M8 12H312"/>${vxs().map(x => `<path class="gsx" d="M${X(x[0]).toFixed(1)} 6v12"/>`).join('')}<circle class="gsp" id="gspin" cx="${(cur == null ? -20 : X(cur)).toFixed(1)}" cy="12" r="6"/><text x="8" y="29">South</text><text x="312" y="29" text-anchor="end">North</text></svg><p id="gsay">${cur == null ? '' : esc(vsayAt(cur))}</p>`;
+}
 function vsee() {      // where the plan stands: {live, look, c: [line, feet, offset] its middle, me: the feet are counted from here, acc, side, all, r}
-  if (!GPS || !STN) return null; const mk = (o, c) => { const all = o.all || [c]; return {...o, c, all, r: o.r || {primary: c, all, A: c[0] === GPS.lines[0] ? c : o.live && LV.r ? LV.r.A : null}}; };      // r: what GPS.where reads (the main line's reading gives the side of the freeway and the sheet)
+  if (!GPS || !STN) return null; const mk = (o, c) => { const all = o.all || [c]; return {...o, c, all, r: o.r || {primary: c, all, A: c[0] === GPS.lines[0] ? c : o.live && LV.r ? LV.r.A : vaOf(c[0], c[1])}}; };      // r: what GPS.where reads (the main line's reading gives the side of the freeway and the sheet)
   if (lvFresh()) { const p = LV.r.primary, sd = p[2] < 0 ? 'Lt' : 'Rt';
     if (Math.abs(p[1] - VW.s) > 20 || p[0] !== VW.l || sd !== VW.sd) { Object.assign(VW, {l: p[0], s: p[1], sd}); if (Date.now() - VW.saved > 5000) { VW.saved = Date.now(); vwKeep(); } }      // the last place he stood: where Viewing opens
     if (VW.pan && !VG.n && Date.now() - VW.panAt > 6000) VW.pan = 0;      // he looked ahead: back to him by itself
     return VW.pan ? mk({live: true, look: true, me: p[1], acc: LV.acc, side: 'auto'}, [p[0], p[1] + VW.pan, p[2]]) : mk({live: true, me: p[1], acc: LV.acc, side: 'auto', all: LV.r.all, r: LV.r}, p); }
   VW.pan = 0; if (!VW.l && !vwFirst()) return null;
-  return mk({live: false, me: VW.s, acc: 0, side: VW.sd}, [VW.l, VW.s, VW.sd === 'Rt' ? 80 : -80]);
+  const o = VW.l === GPS.lines[0] ? 80 : 20; return mk({live: false, me: VW.s, acc: 0, side: VW.sd}, [VW.l, VW.s, VW.sd === 'Rt' ? o : -o]);      // on a ramp he stands on the ramp itself: its items are listed only from there (nearRecs)
 }
 function vnear(S) {      // the rows of the plan: the items that fit where it stands (the rule of the three rows, vN of them); ranked again every 25 ft
-  const N = NEARS.ver, c = S.c, list = nearList(), key = [S.side, S.live, NKEY, vN(), c[0]].join('|');
+  const N = NEARS.ver, c = S.c, ramp = !S.live && c[0] !== GPS.lines[0], list = ramp ? nearList().filter(r => !vsdOf(r) || vsdOf(r) === VW.sd) : nearList(), key = [S.side, S.live, NKEY, vN(), c[0]].join('|');      // Viewing a ramp: the items of the side the switch is on, as on the main line (a ramp's items are listed from both sides otherwise)
   if (N.key !== key || !N.at || !(Math.abs(c[1] - N.at[0]) < 25) || !(Math.abs(c[2] - N.at[1]) < 25)) { N.rows = nearTop(nearRecs(S.all, {list, lim: 500, acc: S.acc, side: S.side, today: r => r.td}), S.acc, vN()); N.at = [c[1], c[2]]; N.key = key; }
   else for (const x of N.rows) { const y = recBest(x.r, S.all); if (y) { x.r = y.r; x.g = y.g; } }
   return N.rows;
@@ -3332,27 +3396,39 @@ const vxs = () => ALN && ALN.places && ALN.places.crossings ? ALN.places.crossin
 function vgo(l, s, sd, r) { Object.assign(VW, {l, s, sd: sd || VW.sd, pan: 0}); vwKeep(); if (r) { VSEL = fkey(r); VSELT = Date.now() + 6000; } gsClose(); vagain(); }
 function gsDraw() {
   const raw = $('gq').value.trim(), q = raw.toLowerCase(), main = GPS.lines[0], list = nearList(), items = [];
-  const put = (name, val, go) => { items.push(go); return `<button type="button" class="gro" data-g="${items.length - 1}"><b>${esc(name)}</b>${val ? `<em>${esc(val)}</em>` : ''}</button>`; };
+  const put = (name, val, go, sub) => { items.push(go); return `<button type="button" class="gro${sub ? ' gsub' : ''}" data-g="${items.length - 1}"><b>${esc(name)}</b>${val ? `<em>${esc(val)}</em>` : ''}</button>`; }, PLc = ALN && ALN.places;
   const rec = r => { const sp = recSpans(r)[0]; return sp ? put(r.t, GPS.label(sp.l, sp.a) + (vsdOf(r) ? ' · ' + vsdOf(r) : ''), [sp.l, sp.a, vsdOf(r), r]) : ''; };
-  let h = '';
-  if (!q) { const td = list.filter(r => r.td).slice(0, 6), xs = vxs(); if (td.length) h += '<h3>Today\'s work</h3>' + td.map(rec).join(''); if (xs.length) h += '<h3>Cross streets, south to north</h3>' + xs.map(x => put(x[1], '', [main, x[0], '', null])).join(''); }
+  let h = '', top = '';
+  if (!q) { const td = list.filter(r => r.td).slice(0, 6), xs = vxs(); if (td.length) h += '<h3>Today\'s work</h3>' + td.map(rec).join(''); const S = VPL.S, cur = !S ? null : S.c[0] === main ? S.c[1] : (vaOf(S.c[0], S.c[1]) || [0, null])[1], gs = xs.length ? vgroups() : []; top = vstrip(cur);
+    if (gs.length) { let open = GXO; if (open == null) { open = -1; let bd = Infinity; const ln = S && S.c[0] !== main ? S.c[0] : ''; gs.forEach((x, i) => { const d = ln && x.ls.some(L => L.name === ln) ? -1 : x.s != null && cur != null ? Math.abs(x.s - cur) : Infinity; if (d < bd) { bd = d; open = i; } }); }      // open: the one he tapped, else the one the plan stands at
+      h += '<h3>Interchanges, south to north</h3>' + gs.map((x, i) => { const o = i === open; let r = `<button type="button" class="gro gx" data-gx="${i}" aria-expanded="${o}"><b>${esc(x.n)}</b><em aria-hidden="true">›</em></button>`;
+        if (o) { if (x.s != null && PLc) r += put('Mainline ' + PLc.left, `"${main}" · Lt`, [main, x.s, 'Lt', null], 1) + put('Mainline ' + PLc.right, `"${main}" · Rt`, [main, x.s, 'Rt', null], 1); r += x.ls.map(L => put(vlwhat(L), `"${L.name}"`, [L.name, vlfirst(L, list), '', null], 1)).join(''); } return r; }).join(''); } }
   else { if (/^("?\w+"?\s+)?\d{1,4}\s*[+ ]\s*\d{1,2}(\.\d+)?$|^\d{4,6}(\.\d+)?$/.test(raw)) { const t = staTyped(raw, VW.l || main), m = t && t.match(/^"(\w+)" (\d+)\+(\d\d(?:\.\d+)?)$/); if (m) h += put('Station ' + t, '', [m[1], ch1(m[1], +m[2] * 100 + +m[3]), '', null]); }
     h += vxs().filter(x => x[1].toLowerCase().includes(q)).slice(0, 6).map(x => put(x[1], 'Cross street', [main, x[0], '', null])).join('');
+    h += Object.values(vlines() || {}).filter(L => !L.main && `"${L.name}" ${L.what} ${L.at}`.toLowerCase().includes(q)).slice(0, 6).map(L => put(`"${L.name}" ${L.what || 'ramp'}`, L.at || 'Line', [L.name, vlfirst(L, list), '', null])).join('');
     const ws = q.split(/\s+/); h += list.filter(r => { const n = r.t.toLowerCase(); return ws.every(w => n.includes(w)); }).slice(0, 8).map(rec).join('');
-    if (!h) h = '<p class="gnone">Nothing found. Type a station like 239+06, a cross street or an item.</p>'; }
-  GSI = items; $('glist').innerHTML = h;
+    if (!h) h = '<p class="gnone">Nothing found. Type a station like 239+06, a cross street, a ramp or an item.</p>'; }
+  GSI = items; $('glist').innerHTML = h; if (!top || !$('gstr')) $('gtop').innerHTML = top;      // the strip stays as it is while a street is opened or closed
 }
-function gsOpen() { $('gq').value = ''; gsDraw(); $('gsheet').hidden = false; }
+function gsOpen() { $('gq').value = ''; GXO = null; $('gtop').innerHTML = ''; gsDraw(); $('gsheet').hidden = false; const o = $('glist').querySelector('.gx[aria-expanded="true"]'); $('glist').scrollTop = o && o.offsetTop - $('glist').offsetTop > $('glist').clientHeight - 150 ? o.offsetTop - $('glist').offsetTop - 52 : 0; }      // the interchange the plan stands at is open and in sight under the strip
 function gsClose() { $('gsheet').hidden = true; $('gq').blur(); }
 const gsPick = i => { const g = GSI[+i]; if (g) vgo(g[0], g[1], g[2], g[3]); };
 $('gq').addEventListener('input', gsDraw); $('gq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (GSI.length) gsPick(0); } });
-$('glist').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) gsPick(b.dataset.g); }); $('gshx').addEventListener('click', gsClose);
+$('glist').addEventListener('click', e => { const x = e.target.closest('[data-gx]'); if (x) { GXO = x.getAttribute('aria-expanded') === 'true' ? -1 : +x.dataset.gx; gsDraw(); return; } const b = e.target.closest('[data-g]'); if (b) gsPick(b.dataset.g); });
+(() => {      // the strip of the whole project: the pin follows the finger, the plan goes there when it lifts
+  let on = 0; const A = () => VLNS[GPS.lines[0]], at = e => { const b = $('gstr').getBoundingClientRect(), u = (e.clientX - b.left) * 320 / (b.width || 320), a = A(); return a.a0 + Math.max(0, Math.min(1, (u - 8) / 304)) * (a.z0 - a.a0); };
+  const show = s => { const a = A(); $('gspin').setAttribute('cx', (8 + (s - a.a0) / (a.z0 - a.a0) * 304).toFixed(1)); $('gsay').textContent = vsayAt(s); };
+  $('gtop').addEventListener('pointerdown', e => { const sv = e.target.closest('#gstr'); if (!sv || !VLNS || (e.pointerType === 'mouse' && e.button)) return; on = 1; try { sv.setPointerCapture(e.pointerId); } catch (x) {} show(at(e)); });
+  $('gtop').addEventListener('pointermove', e => { if (on && $('gstr')) show(at(e)); });
+  const end = e => { if (!on) return; on = 0; if (e.type === 'pointerup' && $('gstr')) vgo(GPS.lines[0], at(e), '', null); }; $('gtop').addEventListener('pointerup', end); $('gtop').addEventListener('pointercancel', end);
+})();
+$('vhop').addEventListener('click', () => { const h = VHOP; if (h) vgo(h.l, h.s, h.sd, null); }); $('gshx').addEventListener('click', gsClose);
 $('vvgo').addEventListener('click', gsOpen); $('vvsw').addEventListener('click', () => $('vsw').click());
 $('vview').addEventListener('click', e => { const b = e.target.closest('[data-vsd]'); if (!b || VW.sd === b.dataset.vsd) return; VW.sd = b.dataset.vsd; vwKeep(); vagain(); });
 function vviewDraw(S, show) {      // the gray bar in place of the blue one while there is no live position
   const tv = $('t-verify'), view = show && !S.live; if (tv.classList.contains('view') !== view) { tv.classList.toggle('view', view); $('vview').hidden = !view; fitVerify(); } if (!view) return;
-  const on = LV.id !== null, lab = on ? 'Viewing · no position right now' : 'Viewing', st = GPS.label(S.c[0], S.c[1]); if ($('vvl').textContent !== lab) $('vvl').textContent = lab; if ($('vvs').textContent !== st) $('vvs').textContent = st;
-  for (const b of $('vview').querySelectorAll('[data-vsd]')) b.setAttribute('aria-pressed', b.dataset.vsd === VW.sd); $('vvsw').setAttribute('aria-checked', on); $('vvsw').hidden = $('vbar').hidden;
+  const on = LV.id !== null, main = S.c[0] === GPS.lines[0], PLc = ALN && ALN.places, L = vlines() && VLNS[S.c[0]], dir = main ? (PLc ? `${PLc.route} ${VW.sd === 'Rt' ? PLc.right : PLc.left}` : '') : L ? vlwhat(L) : '', lab = 'Viewing' + (dir ? ' · ' + dir : '') + (on ? ' · no position' : ''), st = GPS.label(S.c[0], S.c[1]); if ($('vvl').textContent !== lab) $('vvl').textContent = lab; if ($('vvs').textContent !== st) $('vvs').textContent = st;
+  for (const b of $('vview').querySelectorAll('[data-vsd]')) { const t = b.dataset.vsd, h = main && PLc ? `${t === 'Rt' ? PLc.right : PLc.left}<small>${t}</small>` : t; if (b.innerHTML !== h) b.innerHTML = h; b.setAttribute('aria-pressed', t === VW.sd); } $('vvsw').setAttribute('aria-checked', on); $('vvsw').hidden = $('vbar').hidden;
 }
 const vshort = r => { let t = r.k === 'rs' ? 'Rumble strip' : r.t.replace(/^Retaining Wall No\. /, 'Ret. Wall ').replace(/^Sound Wall No\. /, 'Sound Wall ').replace(/^Concrete barrier \(Type ([^)]+)\)/, 'Barrier $1').replace(/^Concrete barrier\b/, 'Barrier').replace(/^HMA dike \(Type ([^)]+)\)/, 'Dike Type $1').replace(/^Chain link gate/, 'Gate').replace(/ \((?:Type )?([^)]*)\)$/, ' $1'); return t.length > 24 ? t.slice(0, 23).trimEnd() + '…' : t; };
 const fmtS = (s, d) => d ? f2(s) : `${Math.floor((Math.round(s) + 1e-6) / 100)}+${String(Math.round(s) % 100).padStart(2, '0')}`;
@@ -3458,9 +3534,9 @@ function vplPoint(r, x, cy) {      // an item the plans give one station: its sy
 }
 function vplBuild(c, lay) {      // the drawing around s0 = c[1]: {back, world, labels, front, ft}
   const line = c[0], s0 = c[1], K = VPL.K, Wf = 320 / K, lo = s0 - 2 * Wf, hi = s0 + 2 * Wf, X = s => (s - s0) * K, n = v => v.toFixed(1), out = lay.lt ? -1 : 1;
-  let back = '', w = '', lab = '', front = ''; const ft = [];
-  lay.zones.forEach((z, i) => { back += `<rect class="pzb${i % 2 ? ' alt' : ''}" x="0" y="${z.y}" width="320" height="${z.h}"/><text class="pzt" x="6" y="${z.y + 10}">${VZONES[z.z]}</text>`; });
-  const feet = (s, sign, cy, cls, k, row) => { ft.push({s, k: k || '', row}); return `<text class="pft${cls || ''}" data-ft="${ft.length - 1}" x="${n(X(s) + sign * 8)}" y="${n(cy + 4)}" text-anchor="${sign < 0 ? 'end' : 'start'}"></text>`; };
+  let back = '', w = '', lab = '', front = '', tx = ''; const ft = [], cn = [];
+  lay.zones.forEach((z, i) => { w += `<rect class="pzb${i % 2 ? ' alt' : ''}" x="${n(X(lo))}" y="${z.y}" width="${n((hi - lo) * K)}" height="${z.h}"/>`; back += `<text class="pzt" data-zt="${z.y + 10}" x="6" y="${z.y + 10}">${VZONES[z.z]}</text>`; });      // the zone's band is part of the drawing that bends; its name stays at the left edge and moves with the band there
+  const feet = (s, sign, cy, cls, k, row) => { ft.push({s, k: k || '', row, y: cy + 4, pre: ''}); tx += `<text class="pft${cls || ''}" data-ft="${ft.length - 1}" x="${n(X(s) + sign * 8)}" y="${n(cy + 4)}" text-anchor="${sign < 0 ? 'end' : 'start'}"></text>`; return ''; };      // every text of the plan stands apart from the shapes (tx): the shapes bend with the line, a text only moves
   lay.list.forEach((e, i) => { const x = e.x, cy = e.y + 18.5, cur = x.r, pts = [], marks = []; e.marks = marks;
     if (VSEL && VSEL === fkey(cur)) back += `<rect class="psel" x="1.5" y="${e.y + .5}" width="317" height="24" rx="4"/>`;
     for (const r of vplRuns(cur)) for (const sp of recSpans(r)) { if (sp.l !== line) continue;
@@ -3481,21 +3557,41 @@ function vplBuild(c, lay) {      // the drawing around s0 = c[1]: {back, world, 
   // the line itself with its ticks; the stations as the plans print them (the main line's feet run on through the station equation)
   const k = vplSta(line, s0) - s0, ly = lay.base + 8; w += `<path class="pa" d="M${n(X(lo))} ${ly}H${n(X(hi))}"/>`;
   const st = K >= .6 ? 50 : 100, lb = K >= .6 ? 100 : K >= .34 ? 200 : 500;      // zoomed out: fewer ticks, fewer stations printed
-  for (let t = Math.ceil((lo + k) / st) * st; t <= hi + k; t += st) { const x = n(X(t - k)), B = t % lb === 0; w += `<path class="px" d="M${x} ${ly - (B ? 5 : 3)}v${B ? 10 : 6}"/>` + (B ? `<text class="pst" x="${x}" y="${ly + 15}" text-anchor="middle">${Math.floor(t / 100)}+00</text>` : ''); }
-  return {back, world: w, labels: lab, front, ft};
+  // a curve of the line: its begin and end marked on the line with the feet to them, its name between them (the radius as alignment.json gives it, its number where the line's note has one)
+  const Lc = vlines() && VLNS[line], cvx = [];
+  for (const v of Lc ? Lc.cv.filter(v => v.z > lo && v.a < hi) : []) { const nm = (v.no ? 'Curve ' + v.no + ' · ' : '') + 'R ' + (+v.R.toFixed(2)).toLocaleString('en-US') + '′ ' + (v.dr > 0 ? 'Rt' : 'Lt'); cn.push({v, w: nm.length * 5.9});
+    lab += `<text class="pft pct" data-cn="${cn.length - 1}" y="${ly + 15}" text-anchor="middle">${nm}</text>`;
+    for (const [sc, t] of [[v.a, 'BC'], [v.z, 'EC']]) if (sc >= lo && sc <= hi) { cvx.push(X(sc)); w += `<path class="pcv" d="M${n(X(sc))} ${ly - 7}v14"/>`; ft.push({s: sc, k: '', row: -1, y: ly + 15, pre: t + ' '}); tx += `<text class="pft pct" data-ft="${ft.length - 1}" x="${n(X(sc))}" y="${ly + 15}" text-anchor="middle"></text>`; } }
+  for (let t = Math.ceil((lo + k) / st) * st; t <= hi + k; t += st) { const x = n(X(t - k)), B = t % lb === 0; w += `<path class="px" d="M${x} ${ly - (B ? 5 : 3)}v${B ? 10 : 6}"/>`; if (B && !cvx.some(c => Math.abs(c - x) < 46)) tx += `<text class="pst" data-ts="${t - k}" x="${x}" y="${ly + 15}" text-anchor="middle">${Math.floor(t / 100)}+00</text>`; }
+  return {back, world: w, labels: lab, front, ft, texts: tx, cn};
 }
 function vplTick(S, cut) {      // one reading or one move: the plan slides, the feet are counted again, the names stay on the screen
   const K = VPL.K, ctr = S.c[1], me = S.me, sv = $('vplan'), lay = VPL.lay, sx = s => 160 + (s - ctr) * K, near = Math.max(3, Math.min(S.acc, 30)), at = new Set(); if (cut) sv.classList.add('cut');
   $('vpw').style.transform = `translate(${(160 - (ctr - VPL.s0) * K).toFixed(1)}px,0px)`;
-  for (const t of VPL.ft) { if (!t.el) continue; const f = Math.abs(t.s - me), by = S.live && t.k && f <= near, d = by ? (t.k === 'b' ? 'At begin' : t.k === 'e' ? 'At end' : 'Here') : Math.round(f) + ' ft'; if (by) at.add(t.row); if (t.el.textContent !== d) t.el.textContent = d; }      // within the phone's ± of a plan end: words, not feet
+  // the bend: where a curve of the line is in sight, every station stands D(s) units off its row (Rt +, down), seen from the tangent at the plan's middle
+  const Lb = vlines() && VLNS[S.c[0]], wl = ctr - 200 / K, wh = ctr + 240 / K, bent = !!Lb && Lb.cv.some(v => v.z > wl && v.a < wh), D = bent ? s => vrel(Lb, ctr, s)[0] * K : () => 0, sAt = x => ctr + (x - 160) / K;
+  if (VPL.bent !== bent) { VPL.bent = bent; $('vpu0').style.display = bent ? 'none' : ''; $('vpst').style.display = bent ? '' : 'none'; }
+  if (bent) { if (!VPL.st) { let h = ''; for (let i = 0; i < 22; i++) h += `<g clip-path="url(#vpc${i})">${VPL.src}</g>`; $('vpst').innerHTML = h; VPL.st = [...$('vpst').children]; }
+    const x0 = Math.floor((wl - VPL.s0) * K / 20) * 20; let d0 = D(VPL.s0 + x0 / K); VPL.st.forEach((g, i) => { const xa = x0 + i * 20, d1 = D(VPL.s0 + (xa + 20) / K), m = (d1 - d0) / 20; g.setAttribute('transform', `matrix(1 ${m.toFixed(4)} 0 1 0 ${(d0 - m * xa).toFixed(2)})`); VPL.cr[i].setAttribute('x', (xa - .2).toFixed(1)); d0 = d1; }); }
+  // a text under the chip in the plan's corner ("Back to me", the step onto a ramp) is not shown: no two texts on each other
+  const cb = S.look ? $('vbme') : VHOP ? $('vhop') : null, cr = cb && cb.getBoundingClientRect(), bx = cr && cr.width ? sv.getBoundingClientRect() : null, u = bx ? 320 / (bx.width || 320) : 0, c0 = bx ? (cr.left - bx.left) * u : 0, c1 = bx ? (cr.right - bx.left) * u : 0, cy0 = bx ? (cr.top - bx.top) * u : 0;
+  const place = (el, x, x2, y, dy) => { const out = y + dy < lay.HD + 8 || y + dy > lay.H + 1, und = !!bx && x2 > c0 - 3 && x < c1 + 3 && y + dy > cy0 - 3, tf = dy ? `translate(0px,${dy.toFixed(1)}px)` : '', ds = out || und ? 'none' : ''; if (el.style.display !== ds) el.style.display = ds; return tf; };
+  for (const t of VPL.ft) { if (!t.el) continue; const f = Math.abs(t.s - me), by = S.live && t.k && f <= near, d = by ? (t.k === 'b' ? 'At begin' : t.k === 'e' ? 'At end' : 'Here') : t.pre + Math.round(f) + ' ft'; if (by) at.add(t.row); if (t.el.textContent !== d) t.el.textContent = d;
+    const x = sx(t.s), tf = place(t.el, x - 46, x + 46, t.y, D(t.s)); if (t.el.style.transform !== tf) t.el.style.transform = tf; }
+  const cnx = []; for (const c of VPL.cn || []) { if (!c.el) continue; const a = sx(c.v.a), z = sx(c.v.z), lo = a > -30 ? a + 32 : 4, hi = z < 350 ? z - 32 : 316, ok = hi - lo >= c.w + 8 && lo < 316 && hi > 4, x = (lo + hi) / 2;      // the curve's name stands between its begin and end, in what the screen shows of it
+    if (ok) { c.el.setAttribute('x', x.toFixed(1)); cnx.push([x, c.w / 2 + 18]); } const tf = ok ? place(c.el, x - c.w / 2, x + c.w / 2, lay.base + 23, D(sAt(x))) : ''; if (!ok) c.el.style.display = 'none'; if (c.el.style.transform !== tf) c.el.style.transform = tf; }
+  for (const t of VPL.zt || []) { const tf = place(t.el, 6, 70, t.y, D(sAt(10))); if (t.el.style.transform !== tf) t.el.style.transform = tf; }
+  for (const t of VPL.tl || []) { const x = sx(t.s), tf = place(t.el, x - 18, x + 18, t.y, D(t.s)); if (cnx.some(c => Math.abs(c[0] - x) < c[1])) t.el.style.display = 'none'; if (t.el.style.transform !== tf) t.el.style.transform = tf; }      // within the phone's ± of a plan end: words, not feet
   lay.list.forEach((e, i) => { if (!e.el) return; const L = e.pts.filter(s => sx(s) < 0), R = e.pts.filter(s => sx(s) > 320), tl = L.length ? `← ${Math.round(Math.abs(me - Math.max(...L)))} ft` : '', tr = R.length ? `${Math.round(Math.abs(Math.min(...R) - me))} ft →` : '';
     const rw = tr ? tr.length * 6.1 + 8 : 0, bx = e.pts.length ? sx(Math.min(...e.pts)) - 6.5 : 3, x = Math.max(3, Math.min(bx, 317 - e.nw - rw)).toFixed(1);
-    e.el.pn.style.transform = `translate(${x}px,0px)`; if (e.el.l.textContent !== tl) e.el.l.textContent = tl; if (e.el.r.textContent !== tr) e.el.r.textContent = tr; const lx = (+x + e.nw + 8).toFixed(1); if (tl && e.el.l.getAttribute('x') !== lx) e.el.l.setAttribute('x', lx);
+    const dn = D(sAt(+x + 8)); e.el.pn.style.transform = `translate(${x}px,${dn.toFixed(1)}px)`; place(e.el.pn, +x, +x + e.nw, e.y + 10, dn); if (e.el.l.textContent !== tl) e.el.l.textContent = tl; if (e.el.r.textContent !== tr) e.el.r.textContent = tr; const lx = (+x + e.nw + 8).toFixed(1); if (tl && e.el.l.getAttribute('x') !== lx) e.el.l.setAttribute('x', lx);
+    const tfl = place(e.el.l, +lx, +lx + 60, e.y + 10, D(sAt(+lx + 20))), tfr = place(e.el.r, 316 - rw, 316, e.y + 10, D(sAt(300))); if (e.el.l.style.transform !== tfl) e.el.l.style.transform = tfl; if (e.el.r.style.transform !== tfr) e.el.r.style.transform = tfr;
     const row = $('vlist').querySelector(`.vtr[data-vn="${i}"]`); if (row && row.classList.contains('at') !== at.has(i)) row.classList.toggle('at', at.has(i)); });
   // him (live: the line of his station, the band of the phone's ±, his arrow on the line pointing the way he walks) or the pin (Viewing: white, no band)
   const ym = lay.base + 8, y = $('vpy'), ky = [S.live, lay.HD, lay.H, ym].join('|');
   if (y.dataset.k !== ky) { y.dataset.k = ky; y.innerHTML = S.live ? `<g class="pyg"><rect class="pya" x="-8" y="${lay.HD}" width="16" height="${lay.H - lay.HD}"/><path class="pyl" d="M0 ${lay.HD}V${lay.H}"/><path class="pyd" d="M8 0L-6 -6L-2.5 0L-6 6Z"/></g>` : `<g class="pyg"><path class="pvl" d="M0 ${lay.HD}V${ym - 9}"/><path class="pvp" d="M0 ${ym + 3}l-6-9.5a6 6 0 1 1 12 0z"/><circle class="pvd" cy="${ym - 9.5}" r="2.2"/></g>`; }
-  const g = y.firstChild, hx = sx(me); g.style.transform = `translate(${hx.toFixed(1)}px,0px)`; g.style.display = hx < -20 || hx > 340 ? 'none' : '';
+  const g = y.firstChild, hx = sx(me); g.style.transform = `translate(${hx.toFixed(1)}px,${D(me).toFixed(1)}px)`;
+  if (VPL.na && VPL.az != null && Lb) { const r = `rotate(${(90 - VPL.az - vrel(Lb, VPL.s0, ctr)[1] * 180 / Math.PI).toFixed(0)})`; if (VPL.na.getAttribute('transform') !== r) VPL.na.setAttribute('transform', r); }      // the north arrow turns with the line g.style.display = hx < -20 || hx > 340 ? 'none' : '';
   if (S.live) { if (VPL.ref == null) VPL.ref = me; if (me - VPL.ref > 6) { VPL.dir = 1; VPL.ref = me; } else if (VPL.ref - me > 6) { VPL.dir = -1; VPL.ref = me; }
     const bw = Math.min(150, Math.max(8, 2 * S.acc * K)).toFixed(1), band = g.firstChild, d = `translate(0,${ym}) scale(${VPL.dir},1)`; if (band.getAttribute('width') !== bw) { band.setAttribute('width', bw); band.setAttribute('x', (-bw / 2).toFixed(1)); } if (g.lastChild.getAttribute('transform') !== d) g.lastChild.setAttribute('transform', d); }
   if (cut) { void sv.getBoundingClientRect(); requestAnimationFrame(() => { if (!VG.n) sv.classList.remove('cut'); }); }
@@ -3505,15 +3601,21 @@ function vplDraw(lay, S) {
   if (sh !== VPL.sheet) { VPL.sheet = sh; b.hidden = !sh; b.textContent = sh; b.disabled = !VF.on(); b.setAttribute('aria-label', sh ? (VF.on() ? `Open layout sheet ${sh}` : `Layout sheet ${sh}`) : ''); }
   const key = [line, lay.lt, REV.key, FLK, VSEL, sh, K.toFixed(2), lay.list.map(e => fkey(e.x.r) + ':' + vplRuns(e.x.r).length).join('|')].join('~'), far = Math.abs(c[1] - VPL.s0) > Wf, again = key !== VPL.key || far; VPL.S = S;
   if (again) { const d = vplBuild(c, lay); if (VPL.line !== line) Object.assign(VPL, {line, ref: null, dir: 1}); Object.assign(VPL, {key, s0: c[1], lay, ft: d.ft}); sv.setAttribute('viewBox', `0 0 320 ${lay.H}`);
-    $('vpz').innerHTML = d.back; $('vpw').innerHTML = d.world; $('vpr').innerHTML = d.labels; $('vpy').dataset.k = '';
+    $('vpz').innerHTML = d.back; $('vpr').innerHTML = d.labels; $('vpy').dataset.k = '';
+    // the shapes are drawn straight (vpu0), as on a tangent; where a curve is in sight they show through 22 upright strips of 20 units instead, each a copy slid and sheared to the bend
+    // (vpst, filled the first time a curve comes in sight; plain copies, so every browser styles them as it styles the first); nothing bends up into the strip on top (vpch)
+    let cl = `<clipPath id="vpch"><rect x="-9000" y="${lay.HD}" width="18000" height="${lay.H + 400}"/></clipPath>`; for (let i = 0; i < 22; i++) cl += `<clipPath id="vpc${i}"><rect x="0" y="-400" width="20.4" height="1200"/></clipPath>`;
+    $('vpw').innerHTML = `<defs>${cl}</defs><g id="vpu0">${d.world}</g><g id="vpst" clip-path="url(#vpch)" style="display:none"></g><g id="vpwt">${d.texts}</g>`;
+    Object.assign(VPL, {bent: false, src: d.world, st: null, cr: [...$('vpw').querySelectorAll('clipPath rect')].slice(1), tl: [...$('vpw').querySelectorAll('[data-ts]')].map(el => ({el, s: +el.dataset.ts, y: +el.getAttribute('y')})), cn: d.cn});
+    for (const t of $('vpr').querySelectorAll('[data-cn]')) VPL.cn[+t.dataset.cn].el = t; VPL.zt = [...$('vpz').querySelectorAll('[data-zt]')].map(el => ({el, y: +el.dataset.zt}));
     for (const t of $('vpw').querySelectorAll('[data-ft]')) VPL.ft[+t.dataset.ft].el = t;
     lay.list.forEach((e, i) => { e.el = {pn: $('vpr').querySelector(`[data-pn="${i}"]`), l: $('vpr').querySelector(`[data-pl="${i}"]`), r: $('vpr').querySelector(`[data-pr="${i}"]`)}; });
     // the strip on top: the line and the way traffic runs on his side, the north arrow, and the layout sheet's number (the button beside it)
     const main = line === GPS.lines[0], p1 = GPS.point(line, vplSta(line, c[1])), p2 = GPS.point(line, vplSta(line, c[1] + 30)); if (p1 && p2) VPL.az = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) * 180 / Math.PI;
-    const way = main && w ? (lay.lt ? `← ${w.route} ${w.dir}` : `${w.route} ${w.dir} →`) : '', nx = VPL.sheet ? 258 : 304;
-    $('vpf').innerHTML = `<text class="pst" x="6" y="14">"${esc(line)}" line${way ? ' · ' + esc(way) : ''}</text>` + (VPL.az == null ? '' : `<g transform="translate(${nx},10)"><circle class="pnc" r="8"/><path class="pna" d="M0 -6.5L3.2 4.5L0 2.4L-3.2 4.5Z" transform="rotate(${(90 - VPL.az).toFixed(0)})"/></g><text x="${nx - 12}" y="14" text-anchor="end">N</text>`) + d.front; }
+    const Ln = vlines() && VLNS[line], way = main ? (w ? (lay.lt ? `← ${w.route} ${w.dir}` : `${w.route} ${w.dir} →`) : '') : Ln ? [vlwhat(Ln), Ln.at === Ln.what ? '' : Ln.at].filter(Boolean).join(' · ') : '', nx = VPL.sheet ? 258 : 304;
+    $('vpf').innerHTML = `<text class="pst" x="6" y="14">"${esc(line)}" line${way ? ' · ' + esc(way) : ''}</text>` + (VPL.az == null ? '' : `<g transform="translate(${nx},10)"><circle class="pnc" r="8"/><path class="pna" d="M0 -6.5L3.2 4.5L0 2.4L-3.2 4.5Z" transform="rotate(${(90 - VPL.az).toFixed(0)})"/></g><text x="${nx - 12}" y="14" text-anchor="end">N</text>`) + d.front; VPL.na = $('vpf').querySelector('.pna'); }
   else { for (const [i, e] of lay.list.entries()) { const o = VPL.lay.list[i]; if (o) { o.x = e.x; o.o = e.o; } } }      // the same drawing: only the readings of its rows are new
-  const jump = again || VG.n > 0 || Math.abs(c[1] - (VPL.at ?? c[1])) * K > 110; VPL.at = c[1]; vplTick(S, jump); $('vbme').hidden = !S.look;
+  const jump = again || VG.n > 0 || Math.abs(c[1] - (VPL.at ?? c[1])) * K > 110; VPL.at = c[1]; $('vbme').hidden = !S.look; vplTick(S, jump);
   sv.setAttribute('aria-label', `Plan around ${GPS.label(c[0], c[1])}${S.live ? '' : ', viewing'}: ${lay.list.length} item${lay.list.length === 1 ? '' : 's'}, each drawn finished at its plan stations, with the feet ${S.live ? 'from you' : 'from the pin'} to its begin and end`);
 }
 // Drag to move along the line, pinch to show more or less of it; the handle under the plan for more or fewer items; the hint, once
@@ -3553,7 +3655,7 @@ function vlocDraw() {
     $('vlist').innerHTML = !lay.list.length ? '<p class="vlnone">No listed item within 500 ft of where you stand. Other items: Search.</p>' : '<div class="vth"><span>#</span><span>Item</span><span>Offset</span><span>Begin</span><span>End</span></div>' + lay.list.map((e, i) => { const r = e.x.r, z = e.z !== zone ? `<div class="vtz">${VZONES[e.z]}</div>` : ''; zone = e.z;
       return z + `<div class="vtr${VSEL && VSEL === fkey(r) ? ' sel' : ''}" data-vn="${i}"><button type="button" class="vti" data-vo="${i}" aria-label="${i + 1}, ${esc(r.t)}. Open"><i class="vnb">${i + 1}</i><b>${esc(vshort(r))}</b></button><span class="vto">${esc((nearOff(r) || '—').replace("' to ", '–'))}</span>${cell(r, 'b')}${cell(r, 'e')}${r.rv ? `<div class="vtx vlrv">${esc(revSay(r))}</div>` : ''}${sub(r, 'b')}${sub(r, 'e')}</div>`; }).join('');
     $('vkey').innerHTML = VKEYS.filter(m => [...kinds].some(k => m[0].test(k))).map(m => `<span><i style="background:${m[2]}"></i>${m[1]}</span>`).join('') + (lay.list.some(e => vplRuns(e.x.r).some(r => r.rv)) ? '<span><i class="rv"></i>Revised</span>' : '') + (fl ? '<span><i class="fl"></i>Field</span>' : ''); }
-  vplDraw(lay, S); vrevDraw(rows, (S.live && !S.look && nearNow('strip', null)) || []); fsTick();
+  vhopDraw(S); vplDraw(lay, S); vrevDraw(rows, (S.live && !S.look && nearNow('strip', null)) || []); fsTick();
 }
 // The one line on Verify (12/29/26): "RFI 403 · 2 changes here" while a station an imported document set is within the plan's reach; a tap opens that change (What changed).
 // Right after an import, before its changes are read, the document that holds the layout sheet of the reading says so: the stations shown there are the plans', not yet final.
