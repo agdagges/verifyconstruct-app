@@ -917,6 +917,9 @@ const VDOC = (() => {
     // progress"; "Should we merge the two?" of the recipe step and the recipe row; on the drawn screens, "Proceed with this design implementation"): Items, Requirements, Location, Values,
     // Recipe, Diagram, always in the order a diagram is built, each with what is left ("2 left") or a check when nothing is. RFI is its own card with its open points: it holds no diagram
     // back. The recipe and its parts are inside Recipe; the built diagrams are the Done list of Diagram, so there is no "Open diagrams" row. The words are data (progress.json words).
+    // Needs (12/30/26; user: "So essentially the project setup will fill the 5 trays with data that the diagram builder can analyze?"): what the builder needs for this type, five exact
+    // lines filled by a program (projects/<id>/needs.json). The items' own trays are the steps below: each opens its list with the reason an item waits.
+    const nd = ND(type); if (nd) h += `<div class="acts pgsl">${line('data-nd="1"', 'Needs', `${nd.ready} of ${nd.lines.length} ready`)}</div>`;
     const pp = pgPartsOf(type), live = x.items.filter(i => (i.q || []).length).every(i => (pgRowOf(type, pgId(i)) || {rf: []}).rf.length);
     const qs = live && typeof rfiQs === 'function' ? rfiQs().filter(o => !o.part && o.types.has(type)) : null, pts = qs ? qs.filter(o => o.s === 'open').length : new Set(x.items.flatMap(i => (i.q || []).filter(q => q[1] !== TOWORK).map(q => q[0]))).size, wt = qs && typeof rfiWhere === 'function' ? qs.filter(o => o.s === 'answered' && ['wait', 'stop', 'upd'].includes(rfiWhere(o).st)).length : 0;      // the points still to answer, as the RFI log counts them, so an answer shows at once; from the project data when a diagram is not on this device
     const stp = (k, r, you) => `<div class="act"><button type="button" class="acth pgsr" data-pgs="${k}" aria-label="${esc(pgW(k))}: ${esc(r || 'done')}, open the list"><span class="m"><span class="dl"><span class="w">${you === false ? '' : you || todo.some(([t]) => t.k === k && t.you) ? YOU : ''}${esc(pgW(k))}</span><span class="r">${r ? esc(r) : '<span role="img" aria-label="done">✓</span>'}</span></span></span>${GO}</button></div>`;
@@ -930,7 +933,13 @@ const VDOC = (() => {
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (jobTap(type, b, me)) return;
       if (+d.pgs === ASKS && typeof rfiQs === 'function' && rfiQs().some(o => !o.part && o.types.has(type))) return rfiLog(type, 0, me);      // RFI opens the type's questions in their groups: To answer, Waiting on the diagram, Answered (12/27/26)
-      if (d.pgs) return pgGo(type, +d.pgs, me); };
+      if (d.nd) return ndPage(type, me); if (d.pgs) return pgGo(type, +d.pgs, me); };
+  }
+  const ND = type => { const p = PJ(); return p && Array.isArray(p.needs) ? p.needs.find(x => x.type === type) || null : null; };
+  function ndPage(type, back) {
+    const n = ND(type); if (!n) return; const W = {ok: 'Ready', part: 'Part', stale: 'Read again', gap: 'Missing'};
+    VF.page('Needs', `<div class="pgtop"><p class="hint">${esc(famN(type))} · ${n.ready} of ${n.lines.length} ready</p>${pgBar(n.ready, n.lines.length)}</div><div class="acts">${n.lines.map((x, i) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${i + 1} ${esc(x.k)}</span><span class="f">${esc([x.gap || x.have, x.stale ? 'Replaced: ' + x.stale.join(', ') : '', x.note || ''].filter(Boolean).join(' · '))}</span></span><span class="pjw">${x.st === 'ok' ? 'Ready' : `<b class="bmn">${W[x.st]}</b>`}</span></div></div>`).join('')}</div>${n.one ? `<p class="hint">One item is ${esc(n.one)}.</p>` : ''}`, back);
+    $('pbody').oninput = null; $('pbody').onclick = null;
   }
   // Since 12/26/26 (user: "Create a design proposal that is clear and concise for viewing every progress list. For example "Requirements Ready" should prompt me to
   // a list of MVP's to select from which will allow me to see the requirements tied to each MVP"; "Proceed with this design implementation") every step heading of an
