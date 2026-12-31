@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="173253e3eccd">
+<meta name="vc-build" content="76ed3671a236">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4046,7 +4046,7 @@ async function tryCode(code) {      // true when the code opens the file index
 }
 function loadAll() {
   getJSON('alignment.json').then(a => { ALN = a; GPS = GpsStation.init(a); liveBoot(); draw(); drawWork(); }).catch(() => {});
-  getJSON('today.json').then(d => { DAYS = d.days || []; AREAS = d.areas && d.areas.list ? d.areas : null; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; QTY = d.qty || {}; PROJ = d.proj && d.proj.rows ? d.proj : null; TODAYV = restOf(d); if (BUNDLE) { ITEMS = VF.merge(BUNDLE); VF.refit(); } VD.data(d.ddr); if (UPS && UPS.day) { DAY = UPS.day; CV = dOf(DAY); PART = UPS.part || PART; } drawWork(); draw(); upPlace(); rfiNote(); nearCard(); if (document.body.dataset.tab === 'docs') VDOC.draw(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
+  getJSON('today.json').then(d => { DAYS = d.days || []; AREAS = d.areas && d.areas.list ? d.areas : null; ROADS = readRoads(d.roads || []); PLANS = d.plans && d.plans.sheets ? d.plans : null; STATUS = d.status && d.status.types ? d.status : null; STN = d.stations && d.stations.items ? d.stations : null; QTY = d.qty || {}; PROJ = d.proj && d.proj.rows ? d.proj : null; TODAYV = restOf(d); if (BUNDLE) { ITEMS = VF.merge(BUNDLE); VF.refit(); } VD.data(d.ddr); if (UPS && UPS.day) { DAY = UPS.day; CV = dOf(DAY); PART = UPS.part || PART; } drawWork(); draw(); upPlace(); rfiNote(); nearCard(); if (document.body.dataset.tab === 'docs') VDOC.draw(); VMON.again(); }).catch(() => { $('work').innerHTML = '<p class="hint">The activities did not load.</p>'; });
   getJSON('items.json').then(d => {
     BUNDLE = d; ITEMS = VF.merge(d); VF.refit(); upAt(d); $('built').textContent = `${d.items.length} diagrams · built ${d.built} from engine ${d.commit}`;
     if (UPS && UPS.day) { DAY = UPS.day; CV = dOf(DAY); PART = UPS.part || PART; }
@@ -4093,7 +4093,7 @@ async function upRules() {
   const r = await fetch('./', {cache: 'no-cache'}); if (!r.ok || upBuild(await r.text()) !== ((document.querySelector('meta[name="vc-build"]') || {}).content || '')) return false;
   const idx = JSON.parse(new TextDecoder().decode(await dec('enc/index.bin'))), d = JSON.parse(new TextDecoder().decode(await dec(idx['today.json']))); if (!TODAYV || !PROJ || !d.proj || !d.proj.page || restOf(d) !== TODAYV) return false;
   INDEX = idx; UPV = JSON.stringify(idx); const moved = d.proj.page.v !== (PROJ.page || {}).v; Object.assign(PROJ, d.proj); if (!moved) return true;
-  if (BUNDLE) { ITEMS = VF.merge(BUNDLE); VF.refit(); } if (document.body.classList.contains('viewing')) freshOpen(); else if (upFree(true)) { const y = scrollY; draw(); drawWork(); if (document.body.dataset.tab === 'docs') VDOC.draw(); scrollTo(0, y); } return true;
+  if (BUNDLE) { ITEMS = VF.merge(BUNDLE); VF.refit(); } if (document.body.classList.contains('viewing')) freshOpen(); else if (upFree(true)) { const y = scrollY; draw(); drawWork(); if (document.body.dataset.tab === 'docs') VDOC.draw(); VMON.again(); scrollTo(0, y); } return true;
 }
 async function upCheck(back) {
   if (!ENC || !KEY || !UPV || !navigator.onLine || document.hidden || Date.now() - UPT < 20000) return; UPT = Date.now();
