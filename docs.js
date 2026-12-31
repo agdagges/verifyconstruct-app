@@ -1399,5 +1399,8 @@ const VDOC = (() => {
   // a page of this tab opened from the App System (app/monitor.js, 12/30/26): closing it returns there
   const openPage = (k, back) => { ({design: bmPage, planwalk: pwPage, setup: setupPage})[k](); if (back) VF.after(back); };
   const openStep = (type, k, back) => pgStep(type, k, back, 1);      // the items that wait at one step, from the Monitor tab
-  return {draw, openPage, openStep, openSheetNo, group, guess, cites, affected, project, setupPage, suStatus, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, plChanged, plPage, plSheet, plTake, setupSend, rdHash, revs, rdWait, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
+  function jobRows(type, k) {      // what is left at one step of an item type, for To improve (app/monitor.js, 12/31/26): the builder's jobs with Start, Working or Stop, and work no job covers with who does it
+    const x = pgT(type); return ((x && x.todo) || []).map((t, j) => t.k !== k ? '' : t.go ? jobLine(type, j) : `<div class="act pgjob"><div class="acth"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span><span class="f">${esc(`${plural(t.n, 'item')} · ${t.who}`)}</span></span></div></div>`).join('');
+  }
+  return {draw, jobRows, jobTap, openPage, openStep, openSheetNo, group, guess, cites, affected, project, setupPage, suStatus, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, plChanged, plPage, plSheet, plTake, setupSend, rdHash, revs, rdWait, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
 })();
