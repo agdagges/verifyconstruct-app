@@ -678,7 +678,7 @@ const VDOC = (() => {
   const bmKinds = (b, l) => ['Feature', 'Program', 'Component'].map(k => { const n = l.filter(i => b.pieces[i].kind === k).length; return n ? plural(n, k.toLowerCase()) : ''; }).filter(Boolean).join(' · ');      // what a step is made of, by kind: "1 feature · 3 programs · 1 component" (user, 12/28/26: "Preserving showing the feature and program parts of an engine is important")
   const bmGroups = (b, l) => { const g = []; for (const i of l) { const n = b.pieces[i].group || '', z = g[g.length - 1]; if (z && z[0] === n) z[1].push(i); else g.push([n, [i]]); } return g.map(([n, m]) => `${n ? `<p class="isarea">${esc(n)}</p>` : ''}<div class="isg">${m.map(i => bmPc(b, i)).join('')}</div>`).join(''); };
   function bmLine() { const b = BM(); if (!b) return ''; const l = Object.values(b.pieces), k = l.filter(x => bmNew(x.added, bmSeen())).length; return line('data-bm="1"', 'Diagram Design', plural(l.length, 'piece'), k ? `${k} new` : ''); }
-  const pgLeft = (x, k, byAI) => { const v = x.n[k], pf = k === 0 && x.proof, VALS = PG().steps.indexOf('Values read'); if (pf && !pgOff(x)) return pf.word === 'Proven' ? '' : pf.word; return v === null ? (k === 0 ? 'Not read' : k === VALS && byAI ? 'Read by AI' : 'Not tracked yet') : v < x.total ? `${x.total - v} left` : pgOff(x) ? `${v} so far` : ''; };      // what is left at a step of an item type, on its progress screen and in Build order; '' = done. A type whose plans were not read never gets a check: nobody knows how many items it has
+  const pgLeft = (x, k, byAI) => { const v = x.n[k], pf = k === 0 && x.proof, VALS = PG().steps.indexOf('Values read'); if (pf && !pgOff(x)) return pf.word === 'Proven' ? '' : pf.word; return v === null ? (k === 0 ? 'Not read' : k === VALS && byAI ? 'Read by AI' : 'Not tracked yet') : v < x.total ? (k === 2 ? `${v} of ${x.total}` : `${x.total - v} left`) : pgOff(x) ? `${v} so far` : ''; };      // what is left at a step of an item type, on its progress screen and in Build order; '' = done. A type whose plans were not read never gets a check: nobody knows how many items it has
   const boRow = (attr, no, name, sub, right, cls) => `<button type="button" class="isf pgi bor${cls ? ' ' + cls : ''}" ${attr}>${no}<span><span class="pgw"><b>${esc(name)}</b>${right ? `<span class="pgn">${right}</span>` : ''}</span>${sub ? `<small>${sub}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
   const boBig = n => `<span class="bon">${esc(n)}</span>`, boSm = n => `<span class="bos">${esc(n)}</span>`;
   function boList(b, type) {
@@ -816,7 +816,7 @@ const VDOC = (() => {
   function pwPage() {
     const w = PW(); if (!w) return; const row = (k, v) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(k)}</span><span class="r">${esc(v)}</span></span></span></div></div>`;
     let h = lbl('Steps') + `<div class="acts pgv">${(w.steps || []).map((x, i) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${i + 1} · ${esc(x[0])}</span><span class="f">${esc(x[1] === 'done' ? 'Done' + (x[2] ? ' ' + x[2] : '') : x[1] === 'now' ? 'In progress' : 'Not started')}</span></span>${x[1] === 'done' ? READ : x[1] === 'now' ? WARN.replace('Needs someone', 'In progress').replace('>!<', '>…<') : OFF}</div></div>`).join('')}</div>`;
-    for (const x of w.stretches) h += lbl(`${x.name} · "${x.line}" ${pwSta(x.beg)} to ${pwSta(x.end)}`) + `<div class="acts pgv">${row('Lane lines', x.lanes ? 'Read' : 'Not read')}${row('Stations', `${x.items} of ${x.items}`)}${row('Offsets', `${x.offsets} of ${x.items}`)}${row('Widths', `${x.widths} of ${x.widths_of || x.items}`)}${row('Same record as the diagram', `${x.shared || 0} of ${x.items}`)}</div>` + (x.waiting.length ? lbl('Still to read from the plans') + `<div class="isg pgshl">${x.waiting.map(t => `<div class="isf pgi"><span><span class="pgw"><b>${esc(t)}</b></span></span></div>`).join('')}</div>` : '');
+    for (const x of w.stretches) h += lbl(`${x.name} · "${x.line}" ${pwSta(x.beg)} to ${pwSta(x.end)}`) + `<div class="acts pgv">${row('Lane lines', x.lanes ? 'Read' : 'Not read')}${row('Stations', `${x.items} of ${x.items}`)}${row('Offsets', `${x.offsets} of ${x.items}`)}${row('Widths', `${x.widths} of ${x.widths_of || x.items}`)}${row('Location shared with the diagram', `${x.items} of ${x.items}`)}</div>` + (x.waiting.length ? lbl('Still to read from the plans') + `<div class="isg pgshl">${x.waiting.map(t => `<div class="isf pgi"><span><span class="pgw"><b>${esc(t)}</b></span></span></div>`).join('')}</div>` : '');
     VF.page('Plan Walk', h, () => { if (document.body.dataset.tab === 'docs') draw(); }); $('pbody').oninput = null; $('pbody').onclick = null;
   }
   function dzPage() {
@@ -1039,9 +1039,28 @@ const VDOC = (() => {
   async function openSheetNo(code) { try { const S = await VF.sheets(), d = S.plans.find(p => p.code === code); if (d) VF.openDoc(d); } catch (e) {} }      // the governing copy, as Project plans opens it
   function pgStep(type, k, ret, cur) {      // every item of the type at one step: Done | Waiting (a step that is not tracked for the type lists every item)
     const x = pgT(type); if (!x) return; const nt = x.n[k] === null, done = x.items.filter(i => i.s[k]), wait = x.items.filter(i => !i.s[k]), again = c => () => setTimeout(() => pgStep(type, k, ret, c), 0);
-    pgList(type, {title: pgW(k), top: c => nt || c === 1 ? pgClear(type, k) : '', job: (j, c) => pgItems(type, j, null, again(c)), step: (q, c) => pgGo(type, q, again(c), 1), who: nt ? (k === 0 ? 'Not read: only the built diagrams are listed' : 'Not tracked yet for this item type') : '', seg: nt ? null : [['Done', done.length], ['Waiting', wait.length]], cur: cur != null ? cur : done.length ? 0 : 1,
+    pgList(type, {title: pgW(k), top: c => nt || c === 1 ? pgClear(type, k) : '', job: (j, c) => pgItems(type, j, null, again(c)), step: (q, c) => pgGo(type, q, again(c), 1), who: k === LOCS && !nt ? 'Shown on Plan Walk' : nt ? (k === 0 ? 'Not read: only the built diagrams are listed' : 'Not tracked yet for this item type') : '', seg: nt ? null : k === LOCS ? [['Located', done.length], ['Not located', wait.length]] : [['Done', done.length], ['Waiting', wait.length]], cur: cur != null ? cur : done.length ? 0 : 1,
       items: c => nt ? x.items : c ? wait : done, why: (i, c) => !nt && c ? i.r[k] || '' : '', back: ret,
-      open: (name, c) => { if (k === DIAS && !c && (pgRowOf(type, name) || {}).it) return pgOpen(type + '|' + name); pgOne(type, name, k, again(c)); }});      // a built item of Diagram opens its diagram
+      open: (name, c) => { if (k === DIAS && !c && (pgRowOf(type, name) || {}).it) return pgOpen(type + '|' + name); (k === LOCS ? pgPlace : pgOne)(type, name, k === LOCS ? again(c) : k, k === LOCS ? undefined : again(c)); }});      // a built item of Diagram opens its diagram
+  }
+  // Location of one item (12/30/26; user: "Should we use the locations of construction items from the diagram to this plan view feature or isolate these 2 features"; on the
+  // drawn page, "Proceed with implementing this design"): line, begin, end and offset with the sheet each comes from, what a revision changed, then the two places that read
+  // it: Plan Walk and the diagram. The rows are step 3's own (facts/locations.json, tools/facts/locate.py): there is no second copy to fall behind.
+  const LOCS = 2;
+  function pgPlaceRows(type, i, r, said) {      // said: the step's own rows name what is missing
+    const mk = d => { const m = String(d || '').match(/(\d\d)\/(\d\d)\/(\d\d)/); return m ? +(m[3] + m[1] + m[2]) : 0; }, bd = r && r.it && (r.it.built || r.it.date) || '', late = i.s[DIAS] && i.c && bd && mk(bd) < mk(i.c);      // built before its location changed
+    const L = (i.d || []).filter(d => d[0] === LOCS), go = (at, w, v, o) => `<div class="act"><button type="button" class="acth pgsr" ${at}><span class="m"><span class="dl"><span class="w">${o ? YOU : ''}${esc(w)}</span><span class="r">${esc(v)}</span></span></span>${GO}</button></div>`;
+    return (i.wa ? `<p class="pgwas">${esc(i.wa)}</p>` : '') + (L.length ? `<div class="acts pgv pgkv">${L.map(d => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(d[1])}</span><span class="r">${esc(d[2] || '')}</span></span>${d[3] ? `<span class="f">${esc(d[3])}</span>` : ''}</span></div></div>`).join('')}</div>` : '')
+      + (i.s[LOCS] || said ? '' : `<div class="acts pgv"><div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(i.r[LOCS] || 'Not located')}</span></span></div></div></div>`)
+      + `<div class="acts">${i.l ? go(`data-pgw="${esc(i.l)}"`, 'Show on Plan Walk', '') : ''}${go('data-pgdi="1"', 'Diagram', late ? 'Location changed ' + i.c : i.s[DIAS] ? 'Built' : 'Not built', late)}</div>`;
+  }
+  function pgPlaceTap(b, type, name, back) {
+    if (b.dataset.pgw) return typeof vgoItem === 'function' && vgoItem(b.dataset.pgw) || true;
+    if (b.dataset.pgdi) { const i = pgIt(type, name), r = pgRowOf(type, name); if (i && i.s[DIAS] && r && r.it) pgOpen(type + '|' + name); else pgOne(type, name, DIAS, back); return true; }
+  }
+  function pgPlace(type, name, back) {
+    const i = pgIt(type, name); if (!i) return; VF.page(i.t, `<p class="hint">Location</p>` + pgPlaceRows(type, i, pgRowOf(type, name)), back); $('pbody').oninput = null;
+    $('pbody').onclick = e => { const b = e.target.closest('button'); if (b) pgPlaceTap(b, type, name, () => setTimeout(() => pgPlace(type, name, back), 0)); };
   }
   const pgPts = r => { if (!r || !(r.rf || []).length || typeof rfiAll !== 'function') return null; const ks = r.rf.map(([, t, x]) => rfiId(t, x)); return rfiAll().filter(o => ks.includes(o.k)); };      // null: the item's points are not on this device
   function pgOne(type, name, k, back) {      // one item: its seven steps in the order a diagram is built, each with what that step found for it; read-only
@@ -1059,7 +1078,7 @@ const VDOC = (() => {
       if (ok == null) return note(j === 0 ? 'The plans were not read for this item type. This item is listed because its diagram was built.' : 'Not tracked yet for this item type.');
       if (s === 'Listed') return kv([[0, 'Listed on', (i.sh || []).join(' · ') || 'the station lists', ''], ...of(0)]);
       if (s === 'Requirements ready') return ok ? (typeof reqChecksHTML === 'function' && reqChecksHTML(type)) || note('The checks of this item type are read.') : wait(j);
-      if (s === 'Located') return (of(2).length ? kv(of(2)) : i.sta ? kv([[2, 'Stations', i.sta.replace(/"/g, ''), '']]) : '') + (ok ? '' : wait(j));
+      if (s === 'Located') return i.l || of(2).length ? pgPlaceRows(type, i, r, 1) + (ok ? '' : wait(j)) : (i.sta ? kv([[2, 'Stations', i.sta.replace(/"/g, ''), '']]) : '') + (ok ? '' : wait(j));
       if (s === 'Values read') return (of(3).length ? kv(of(3)) : '') + (ok ? '' : wait(j));
       if (s === 'Recipe covers it') return (ok ? (cs ? kv([[4, 'Type', cs, '']]) : '') : wait(j)) + (x.recipe ? `<div class="acts">${row('data-pgrc="1"', 'Recipe', [x.recipe.file, x.recipe.version && 'version ' + x.recipe.version].filter(Boolean).join(' · '))}</div>` : '');
       if (s === 'Built') return ok && r && r.it ? `<div class="acts">${row('data-pgo="1"', 'Open the diagram', (r.sub || i.sta || '').replace(/"/g, ''))}</div>` : ok ? note('Built. Its diagram is not on this device yet.') : wait(j);
@@ -1070,6 +1089,7 @@ const VDOC = (() => {
     VF.page(i.t, h, back);
     $('pbody').oninput = null; const at = $('pbody').querySelector('details[open]'); if (at && k > 1) at.scrollIntoView({block: 'start'});
     $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.pgw || b.dataset.pgdi) return pgPlaceTap(b, type, name, () => setTimeout(() => pgOne(type, name, LOCS, back), 0));
       if (b.dataset.pgo) return pgOpen(type + '|' + name);
       if (b.dataset.pgq) { const l = open.map(o => o.k); return rfiAnswer(b.dataset.pgq, () => setTimeout(() => pgOne(type, name, ASKS, back), 0), 0, l.includes(b.dataset.pgq) ? {l} : null); }      // Save goes on to the item's next question
       if (b.dataset.pgrc) return pgRecipe(type, () => setTimeout(() => pgOne(type, name, RECS, back), 0)); };

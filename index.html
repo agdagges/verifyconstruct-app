@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="990a7db08207">
+<meta name="vc-build" content="b43bb893ae62">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -275,7 +275,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .vch{display:flex;align-items:center;gap:8px}.vch .vcn{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:34px;background:none;border:0;padding:0;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}.vch .vcn b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vcx{position:relative;flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}.vcx::after{content:"";position:absolute;inset:-5px}.vcx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .vcg{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr);column-gap:8px;font-size:13.5px;line-height:1.35}.vcg.one{grid-template-columns:minmax(0,1.05fr) minmax(0,2fr)}.vcg>*{min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit}.vcg small{display:block;font-size:12.5px;color:var(--muted)}.vcg b{display:block;font-weight:600;overflow-wrap:anywhere}.vcg button{cursor:pointer;-webkit-tap-highlight-color:transparent}.vcg button b{text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px}.vcg em{display:block;font-style:normal;font-size:13px}.vcg .fl{color:var(--you);font-weight:600}
-.vcd{margin:4px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.vcd:empty{display:none}.vcd .nw{white-space:nowrap}
+.vcd{margin:4px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.vcd:empty{display:none}.vcd .vlrv{display:block;color:var(--accent);font-weight:600}.vcd.rv{-webkit-line-clamp:3}.vcd .nw{white-space:nowrap}
 #t-verify.full .vcard{position:absolute;left:7px;right:7px;bottom:45px;z-index:2}#t-verify.full .vcard.up{bottom:auto;top:40px}#t-verify.full .vbelow p,#t-verify.full #vkey,#t-verify.full #vlist,#t-verify.full #vrev,#t-verify:not(.rows) #vlist,#t-verify.rows:not(.full) .vcard,#t-verify.rows .vbelow p{display:none}
 .vugps{min-height:40px;padding:0 13px;margin-right:9px;border:0;border-radius:9px;background:var(--btn);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}.vugps[hidden]{display:none}
 #gslv{display:flex;gap:8px;margin-top:2px}#gslv[hidden]{display:none}#gslv button{flex:1}#gslv button[hidden]{display:none}
@@ -300,6 +300,7 @@ body[data-tab="verify"] #home>.lvstrip{display:none}
 .vtx{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 3px 24px;margin-top:-6px;font-size:12.5px;color:var(--muted)}.vtab .vlrv{color:var(--accent);font-weight:600}
 .vtbk{background:none;border:0;color:var(--you);font:inherit;font-weight:600;padding:6px 0 6px 8px;cursor:pointer;flex:none}
 .vlnone{margin:0;padding:12px;font-size:14.5px;color:var(--muted)}.cvr .cvrv{color:#f3a25f;opacity:1;font-weight:600}
+.pgwas{color:var(--accent);font-weight:600;font-size:14.5px;margin:2px 0 10px}
 .vrev{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:44px;border:1.5px solid var(--accent);border-radius:10px;background:var(--card);color:var(--accent);font:inherit;font-size:14.5px;font-weight:600;padding:0 12px;text-align:left;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}.vrev[hidden]{display:none}.vrev span{flex:1;min-width:0}.vrev i{font-style:normal}.tsug .sr{white-space:nowrap}.tsug .vlrv{color:var(--accent);font-weight:600}
 /* Search, the camera and Upload: one row of equal thirds above the tabs, the camera in the middle as on the phone's own camera screen, "Verify" under it (user, 12/29/26) */
 .vfoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;flex:none;margin-top:auto}
@@ -756,7 +757,7 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
 <script src="gps_station.js?v=6b5cf1e3570e"></script>
 <script src="field.js?v=88c376c28635"></script>
 <script src="diary.js?v=2ae82f1dea93"></script>
-<script src="docs.js?v=bdd322579f2c"></script>
+<script src="docs.js?v=f69ca41fd488"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -3077,7 +3078,7 @@ function revApply(base, docs) {
       const sb = g[1] == null && n[1] == null || near(g[1], n[1]), se = g[2] == null && n[2] == null || near(g[2], n[2]); if (sb && se) continue;      // as on the plans
       const was = [sb || g[1] == null ? '' : 'begin was ' + f2(g[1]), se || g[2] == null ? '' : 'end was ' + f2(g[2])].filter(Boolean).join(', '), at = [sb ? null : n[1], se ? null : n[2]].filter(v => v != null).map(v => ch1(line, v));
       if (r) { const b = n[1] != null ? [line, n[1]] : r.b, e = n[2] != null ? [line, n[2]] : r.e, q = {...copy(r), b, p0: r.p0 || r.b, rv: rv('changed', {was, at})}; if (e) q.e = e; else delete q.e; q.a = ft(b[1], e ? e[1] : null); put(r, q); }
-      else if (n[1] != null) list.push(made(n, 'changed', {was, at})); }
+      else if (n[1] != null && !list.some(x => x.b && x.b[0] === line && near(x.b[1], n[1]) && revTok(x.t).join(' ') === revTok(n[0]).join(' '))) list.push(made(n, 'changed', {was, at})); }      // the list may already stand where the document puts it (step 3 read it)
     for (const n of c.now) if (n[1] != null && !c.was.some(g => g[0] === n[0])) list.push(made(n, 'added', {at: [ch1(line, n[1])]}));      // a piece the document adds
   });
   return list;
@@ -3334,7 +3335,7 @@ function vroom() {      // the px from the plan's top to the camera row: what th
 }
 const VUND = 138;      // px kept under the plan for the card (rows off), so the plan does not jump when an item is tapped
 function vtall() {      // the plan's height in its own units (320 across)
-  const r = vroom(), k = ($('vplan').getBoundingClientRect().width || innerWidth - 32) / 320, rv = $('vrev').hidden ? 0 : 52, n = Math.max(150, VROWS ? Math.min(r - 130, r * .47) : r - VUND - 8 - rv), px = VDH ? Math.max(130, Math.min(r, VDH)) : VFULL ? r : n; return Math.max(110, Math.round(px / k));
+  const r = vroom(), k = ($('vplan').getBoundingClientRect().width || innerWidth - 32) / 320, rv = $('vrev').hidden ? 0 : 52, n = Math.max(150, VROWS ? Math.min(r - 130, r * .47) : r - VUND - 8 - rv - (VCRV ? 18 : 0)), px = VDH ? Math.max(130, Math.min(r, VDH)) : VFULL ? r : n; return Math.max(110, Math.round(px / k));
 }
 // ---- Viewing: the plan with no live position (user, 12/30/26: "Do you have a recommendation for when the user is not on the field for this verify screen?"; "Propose a recommended
 // design for when live stationing is turned off that is clear, concise, simple, and straightforward"; "could he pick where he wants to go on this preview?"; "should we give the option
@@ -3413,7 +3414,7 @@ function vstrip(cur) {      // the whole main line on one strip: a tick at every
   return `<svg id="gstr" viewBox="0 0 320 31" role="img" aria-label="The whole project, south to north. Tap or drag to go there"><path class="gsl" d="M8 12H312"/>${vxs().map(x => `<path class="gsx" d="M${X(x[0]).toFixed(1)} 6v12"/>`).join('')}<circle class="gsp" id="gspin" cx="${(cur == null ? -20 : X(cur)).toFixed(1)}" cy="12" r="6"/><text x="8" y="29">South</text><text x="312" y="29" text-anchor="end">North</text></svg><p id="gsay">${cur == null ? '' : esc(vsayAt(cur))}</p>`;
 }
 function vsee() {      // where the plan stands: {live, look, c: [line, feet, offset] its middle, me: the feet are counted from here, acc, side, all, r}
-  if (!GPS || !STN) return null; const mk = (o, c) => { const all = o.all || [c]; return {...o, c, all, r: o.r || {primary: c, all, A: c[0] === GPS.lines[0] ? c : o.live && LV.r ? LV.r.A : vaOf(c[0], c[1])}}; };      // r: what GPS.where reads (the main line's reading gives the side of the freeway and the sheet)
+  if (!GPS || !STN) return null; const mk = (o, c) => { const all = o.all || [c]; return {...o, c, all, r: o.r || {primary: c, all, A: c[0] === GPS.lines[0] ? c : (o.live && LV.r && LV.r.A) || vaOf(c[0], c[1])}}; };      // r: what GPS.where reads (the main line's reading gives the side of the freeway and the sheet)
   if (LV.id === null) VSET = false;      // "Set by you" stands only while live: with live off it is Viewing
   if (lvFresh() && !VSET) { const p = LV.r.primary, sd = p[2] < 0 ? 'Lt' : 'Rt';
     if (Math.abs(p[1] - VW.s) > 20 || p[0] !== VW.l || sd !== VW.sd) { Object.assign(VW, {l: p[0], s: p[1], sd}); if (Date.now() - VW.saved > 5000) { VW.saved = Date.now(); vwKeep(); } }      // the last place he stood: where Viewing opens
@@ -3431,6 +3432,11 @@ function vnear(S) {      // the rows of the plan: the items that fit where it st
 const vagain = () => { NEARS.ver.key = ''; VLKEY = ''; VPL.key = ''; vlocDraw(); };
 // "Go to": where the plan should stand
 const vxs = () => ALN && ALN.places && ALN.places.crossings ? ALN.places.crossings.map(c => [ch1(GPS.lines[0], c[1]), c[0]]).sort((a, b) => a[0] - b[0]) : [];
+function vgoItem(lk) {      // Show on Plan Walk (Documents, an item's Location; 12/30/26): the plan goes to the item, with its card open. The item is known by its location's key.
+  const r = STN && (nearList().find(x => x.lk === lk) || stnAll().find(x => x.lk === lk)), sp = r && recSpans(r)[0]; if (!sp || !GPS) return false;
+  const st = PROJ && PROJ.planwalk && (PROJ.planwalk.stretches || []).find(s => s.layout && s.line === sp.l && sp.a >= s.beg && sp.a <= s.end), s = sp.z === undefined ? sp.a : Math.min(sp.a, sp.z) + Math.min(60, Math.abs(sp.z - sp.a) / 2);
+  $('page').hidden = true; $('pbody').innerHTML = ''; if (TAB !== 'verify') { addEventListener('hashchange', () => vagain(), {once: true}); location.hash = 'verify'; } vgo(sp.l, s, vsdOf(r) || VW.sd, r); return true;
+}
 function vgo(l, s, sd, r) { if (LV.id !== null) VSET = true; Object.assign(VW, {l, s, sd: sd || VW.sd, pan: 0}); vwKeep(); if (r) { VSEL = fkey(r); VSELT = 0; } gsClose(); vagain(); }      // while live: "Set by you", until he taps Use GPS (never by itself)
 function vgps() { VSET = false; VW.pan = 0; gsClose(); vagain(); }
 function gsDraw() {
@@ -3489,7 +3495,7 @@ let FLIM = {}, FS = null; try { FLIM = JSON.parse(localStorage.getItem('vc-flim-
 const fkey = r => { const p = r.p0 || r.b, s = [r.k, r.t, p ? p[0] : '', r.sd || '', p ? Math.round(p[1]) : (r.st || []).join(';')].join('|'); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (r.k || 'x') + '-' + (h >>> 0).toString(36); };      // one id for an entry of the station list: its kind, name, line, side and plan begin as issued (p0: before a document moved it)
 function flimOf(r, k) {      // the field station of that end, or null: none, or a document imported since stands over it
   const v = (FLIM[fkey(r)] || {})[k]; if (!v) return null;
-  if (r.rv && r.rv.k === 'changed' && new RegExp(k === 'b' ? 'begin was' : 'end was').test(r.rv.was || '')) { const d = typeof VDOC !== 'undefined' && VDOC.revs ? VDOC.revs().find(x => x.id === r.rv.id) : null; if (!d || (d.at || 0) >= (v.t || 0)) return null; }
+  if (r.rv && r.rv.id && r.rv.k === 'changed' && new RegExp(k === 'b' ? 'begin was' : 'end was').test(r.rv.was || '')) { const d = typeof VDOC !== 'undefined' && VDOC.revs ? VDOC.revs().find(x => x.id === r.rv.id) : null; if (!d || (d.at || 0) >= (v.t || 0)) return null; }
   return v;
 }
 const flimStore = () => { try { localStorage.setItem('vc-flim-v1', JSON.stringify(FLIM)); } catch (e) {} };
@@ -3616,7 +3622,7 @@ function vplBuild(c, lay) {      // the drawing around s0 = c[1]: {back, world, 
 //   - Numbers only on the plan; the name, the offset, the stations and the dimensions are on the card of the item he taps.
 //   - Him: the phone's ± is drawn as its true reach; an item with no offset on the plans is named in a line at the top, never drawn at a guess.
 const PWI = {key: '', st: null, its: [], miss: []};
-const pwSt = c => { const p = PROJ && PROJ.planwalk; return p && c[0] === GPS.lines[0] ? (p.stretches || []).find(s => s.layout && s.line === c[0] && c[1] >= s.beg && c[1] <= s.end) || null : null; };
+const pwSt = c => { const p = PROJ && PROJ.planwalk; return p ? (p.stretches || []).find(s => s.layout && s.line === c[0] && c[1] >= s.beg && c[1] <= s.end) || null : null; };      // the main line or a ramp (the 4th St NB on-ramp, 12/30/26)
 const pwAt = (P, s) => { if (s <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (s <= P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return b === a ? y : x + (y - x) * (s - a) / (b - a); } return P[P.length - 1][1]; };
 const pwCut = (P, a, z) => [[a, pwAt(P, a)], ...P.filter(p => p[0] > a && p[0] < z), [z, pwAt(P, z)]];
 const pwTyp = r => { const T = PROJ && PROJ.planwalk && PROJ.planwalk.types || {}; return T[r.t] || (r.k === 'mvp' ? T['@mvp'] : null) || null; };      // the typical width and dimensions of its type, for an item whose own are not read yet (user, 12/30/26: "if information is not fully ready for a construction item it should just show typical")
@@ -3624,7 +3630,7 @@ function pwItems(st) {      // the stretch's items with their shapes: [{r, L, a,
   const list = nearList(), key = [st.name, NKEY, list.length].join('|'); if (PWI.key === key) return PWI; const by = {}, its = [], miss = [];
   for (const L of st.layout.items) by[L.t + '|' + L.l + '|' + Math.round(L.b)] = L; const ds = {}; for (const L of st.layout.items) if (L.k === 'ds') ds[L.t] = L;
   const recs = list.slice(); for (const L of st.layout.items) if (L.add && !recs.some(r => r.id === L.add.id)) recs.push(L.add);
-  for (const r of recs) { const sp = recSpans(r).filter(x => x.l === st.line); if (!sp.length) continue; const p0 = r.p0 || r.b, L = (r.k === 'wl' || r.k === 'ds') && ds[r.id] || (p0 && by[r.t + '|' + p0[0] + '|' + Math.round(p0[1])]) || null;
+  for (const r of recs) { let sp = recSpans(r).filter(x => x.l === st.line); if (!sp.length) { const D = r.k === 'ds' && ds[r.id]; if (!D) continue; sp = [{l: st.line, a: D.sh.pts[0][0], end: ''}]; } const p0 = r.p0 || r.b, L = (r.k === 'wl' || r.k === 'ds') && ds[r.id] || (p0 && by[r.t + '|' + p0[0] + '|' + Math.round(p0[1])]) || null;
     let a = Math.min(...sp.map(x => Math.min(x.a, x.z ?? x.a))), z = Math.max(...sp.map(x => Math.max(x.a, x.z ?? x.a))), sh = L && L.sh || null; const s0 = sp[0]; if (sh && sh.path && !r.rv) { a = sh.path[0][0]; z = sh.path[sh.path.length - 1][0]; }
     if (sh && r.rv && sh.bands) { const moved = (r.bo != null && L.bo != null && Math.abs(r.bo - L.bo) > .05) || (r.eo != null && L.eo != null && Math.abs(r.eo - L.eo) > .05);      // a document moved it: its shape runs between the stations it stands at now
       sh = moved && r.bo != null && r.eo != null ? {bands: [[[[a, r.bo], [z, r.eo]], [[a, r.bo], [z, r.eo]]]]} : {...sh, bands: sh.bands.map(b => b.map(P => pwCut(P, a, z))), path: sh.path && pwCut(sh.path, a, z)}; }
@@ -3638,7 +3644,7 @@ function pwItems(st) {      // the stretch's items with their shapes: [{r, L, a,
 const pwBand = (e, s) => { for (const [n, f] of e.sh.bands) if (s >= n[0][0] - .5 && s <= n[n.length - 1][0] + .5) return [pwAt(n, s), pwAt(f, s)]; const [n, f] = e.sh.bands[0]; return [pwAt(n, s), pwAt(f, s)]; };      // its near and far edge at a station
 const pwMid = (e, s) => { if (e.sh.pts) { const P = e.sh.pts; if (e.sh.ditch) return pwAt(P, s); return P.reduce((b, p) => Math.abs(p[0] - s) < Math.abs(b[0] - s) ? p : b)[1]; } const b = pwBand(e, s); return (b[0] + b[1]) / 2; };
 function pwLay(st, S, T) {      // the true layout at this height: {tru, both, list (what is in sight, top to bottom), Y: offset to height, ...}
-  const HD = 38, both = T >= 290, sd = S.live ? S.side === 'auto' && S.c[2] < 0 ? 'Lt' : S.c[2] < 0 ? 'Lt' : 'Rt' : VW.sd, base = both ? Math.round(HD + (T - HD) / 2) : sd === 'Lt' ? T - 26 : HD + 14, hu = both || sd === 'Lt' ? base - HD - 6 : 16, hd = both || sd === 'Rt' ? T - base - 8 : 20, G = [[0, 0], [84, .3], [126, .8], [160, 1], [400, 1.6]];
+  const HD = 38, both = T >= 290, sd = S.live ? S.side === 'auto' && S.c[2] < 0 ? 'Lt' : S.c[2] < 0 ? 'Lt' : 'Rt' : VW.sd, base = both ? Math.round(HD + (T - HD) / 2) : sd === 'Lt' ? T - 26 : HD + 14, hu = both || sd === 'Lt' ? base - HD - 6 : 16, hd = both || sd === 'Rt' ? T - base - 8 : 20, main = st.line === GPS.lines[0], G = main ? [[0, 0], [84, .3], [126, .8], [160, 1], [400, 1.6]] : [[0, 0], [20, .24], [36, .46], [54, .82], [115, 1], [400, 1.6]];      // a ramp is narrow: its lanes and its edge take the room
   const Y = o => { const k = pwAt(G, Math.abs(o)), h = both ? Math.min(hu, hd) : Math.max(hu, hd); return base + (o < 0 ? -1 : 1) * k * h; }, W = pwItems(st), mine = e => both || Math.abs(e.o) <= 12 || (e.o < 0) === (sd === 'Lt');
   // items that would touch are moved apart, outward, in their real order: one shift for the whole length, so nothing jumps while he walks
   const TH = 4, edge = (e, s) => { const [n, f] = pwBand(e, s), a = Y(n), b = Y(f), d = b - a; if (Math.abs(d) >= TH) return [a, b]; const g = e.o < 0 ? -1 : 1; return Math.abs(e.o) <= 12 ? [(a + b) / 2 - g * TH / 2, (a + b) / 2 + g * TH / 2] : [a, a + g * TH]; }, push = new Map();
@@ -3646,7 +3652,7 @@ function pwLay(st, S, T) {      // the true layout at this height: {tru, both, l
     for (const e of l) { let d = 0; for (const f of done) { const a = Math.max(e.a, f.a), z = Math.min(e.z, f.z); if (z - a < 1) continue; for (let i = 0, n = Math.max(2, Math.ceil((z - a) / 25)); i <= n; i++) { const s = a + (z - a) * i / n; if (Math.abs(pwMid(e, s)) < Math.abs(pwMid(f, s)) - .3) continue; d = Math.max(d, (edge(f, s)[1] - edge(e, s)[0]) * g + push.get(f) + 1.5); } } push.set(e, d); done.push(e); } }
   const E = (e, s) => { const [a, b] = edge(e, s), g = (e.o < 0 ? -1 : 1) * (push.get(e) || 0); return [a + g, b + g]; }, MY = (e, s) => { if (e.sh.pts) return Y(pwMid(e, s)); const [a, b] = e.line ? E(e, s) : pwBand(e, s).map(Y); return (a + b) / 2; };
   const w = 160 / VPL.K, ctr = S.c[1], seen = e => e.z >= ctr - w + 4 && e.a <= ctr + w - 4, dist = e => ctr < e.a ? e.a : ctr > e.z ? e.z : ctr, list = W.its.filter(e => seen(e) && mine(e)).map(e => ({e, x: {r: e.r, g: recGauge(e.r, S.all) || {along: 0}}, z: Math.abs(e.o) <= 12 ? 1 : e.o < 0 ? 0 : 2, y0: MY(e, dist(e)), pts: [], marks: []})).sort((p, q) => p.z - q.z || p.y0 - q.y0);
-  const PLc = ALN && ALN.places; return {tru: true, both, sd, lt: sd === 'Lt', st, list, zones: [], zn: [(PLc ? PLc.left : 'Lt') + ' side', 'Median', (PLc ? PLc.right : 'Rt') + ' side'], base, H: T, HD, Y, E, MY, mine, miss: W.miss.filter(seen).map(m => m.r)};
+  const PLc = main && ALN && ALN.places; return {tru: true, both, sd, lt: sd === 'Lt', st, list, zones: [], zn: [(PLc ? PLc.left : 'Lt') + ' side', main ? 'Median' : 'Ramp', (PLc ? PLc.right : 'Rt') + ' side'], base, H: T, HD, Y, E, MY, mine, miss: W.miss.filter(seen).map(m => m.r)};
 }
 function pwShape(e, X, lay, lo, hi) {      // one item, finished, at its place; the outline also makes the light of the tapped item
   const n = v => v.toFixed(1), {Y, E} = lay, sh = e.sh, k = e.r.k; if (sh.pts) { const P = sh.pts, on = p => `${n(X(p[0]))} ${n(Y(p[1]))}`, d = 'M' + P.map(on).join('L'), pipe = /pipe/.test((e.L || {}).what || '');
@@ -3671,9 +3677,9 @@ function pwBuild(c, lay) {      // the drawing around s0 = c[1], as vplBuild giv
       for (const q of ['b', 'e']) { const f = flimOf(r, q), sf = f && f.l === line ? ch1(line, f.s) : null; if (sf != null && sf >= lo && sf <= hi) top += mark(e, sf, lay.MY(e, sf), q, ' pfl'); } } }
   if (!put) w += lanes; for (let t = Math.ceil((lo + k) / st) * st; t <= hi + k; t += st) { const x = n(X(t - k)), B = t % lb === 0; if (B) { w = `<path class="pgl" d="M${x} ${lay.HD}V${lay.H}"/>` + w; tx += `<text class="pst" data-ts="${t - k}" x="${x}" y="34" text-anchor="middle">${Math.floor(t / 100)}+00</text>`; } w += `<path class="px" d="M${x} ${lay.base - (B ? 5 : 3)}v${B ? 10 : 6}"/>`; }
   w += `<path class="pa" d="M${n(X(lo))} ${lay.base}H${n(X(hi))}"/>` + top;
-  for (const [s, g] of [[lay.st.beg, -1], [lay.st.end, 1]]) if (s > lo && s < hi) { const x = X(s); w += `<rect class="pzb alt" x="${n(g < 0 ? X(lo) : x)}" y="${lay.HD}" width="${n(g < 0 ? x - X(lo) : X(hi) - x)}" height="${lay.H}"/><path class="pvl" d="M${n(x)} ${lay.HD}V${lay.H}"/>`; tx += `<text class="psd" data-ts="${s}" x="${n(x + g * 6)}" y="${lay.HD + 24}" text-anchor="${g < 0 ? 'end' : 'start'}">Not drawn yet</text>`; }      // where the stretch read from the plans ends
+  for (const [s, g] of [[lay.st.beg, -1], [lay.st.end, 1]]) if (s > lo && s < hi && !(vlines() && VLNS[line] && Math.abs(s - (g < 0 ? VLNS[line].a0 : VLNS[line].z0)) < 2)) { const x = X(s); w += `<rect class="pzb alt" x="${n(g < 0 ? X(lo) : x)}" y="${lay.HD}" width="${n(g < 0 ? x - X(lo) : X(hi) - x)}" height="${lay.H}"/><path class="pvl" d="M${n(x)} ${lay.HD}V${lay.H}"/>`; tx += `<text class="psd" data-ts="${s}" x="${n(x + g * 6)}" y="${lay.HD + 24}" text-anchor="${g < 0 ? 'end' : 'start'}">Not drawn yet</text>`; }      // where the stretch read from the plans ends
   const m = lay.miss.map(vshort), ms = m.length ? 'No offset read: ' + (m.length > 2 ? m.length + ' items' : m.join(', ')) : '';
-  let back = ''; const PLc = ALN && ALN.places, name = (s, o) => `<text class="psd" x="6" y="${n(Y(o) + 4)}">${esc(s)}</text>`; if (PLc) lab += (lay.both || lay.lt ? name('← ' + PLc.left, -66) : '') + (lay.both || !lay.lt ? name(PLc.right + ' →', 66) : ''); if (ms) lab += `<text class="pno" id="vnooff" x="6" y="50">${esc(ms)}</text>`;
+  let back = ''; const PLc = line === GPS.lines[0] && ALN && ALN.places, name = (s, o) => `<text class="psd" x="6" y="${n(Y(o) + 4)}">${esc(s)}</text>`; if (PLc) lab += (lay.both || lay.lt ? name('← ' + PLc.left, -66) : '') + (lay.both || !lay.lt ? name(PLc.right + ' →', 66) : ''); if (ms) lab += `<text class="pno" id="vnooff" x="6" y="50">${esc(ms)}</text>`;
   return {back, world: w, labels: lab + '<g id="vpbg"></g>', front: '', ft, texts: tx, cn};
 }
 function pwTick(S, lay, D, sx) {      // the numbers: each stands on its item, stays on it while the plan slides, and moves along it only when it would leave the screen or lie on another
@@ -3701,16 +3707,16 @@ function pwOff(e, me) {      // the offset on the card and in the table: at his 
 }
 // ---- the card of the item he taps (user, 12/30/26: "he should just be able to click on the item and it will give him the information on the stationing and offset"): number, name, offset, Begin and End with
 // the feet to each; a tap on Begin or End opens that end's sheet (Per plan, Here, a typed station, a field photo), a tap on the name the item itself. It stays until he taps the × or the item again.
-let VCK = '';
+let VCK = '', VCRV = false;      // VCRV: the card names a revision, one line more under its values
 function vfeet(S, s, end) { const d = s - S.me, f = Math.round(Math.abs(d)); if (S.live && S.acc <= 30 && f <= Math.max(3, S.acc)) return end === 'b' ? 'At begin' : end === 'e' ? 'At end' : 'Here'; return f < 1 ? (end === 'b' ? 'At begin' : end === 'e' ? 'At end' : 'Here') : `${f.toLocaleString('en-US')} ft ${d > 0 ? 'ahead' : 'back'}`; }      // with a reading worse than 30 ft the phone cannot tell which end he is at: feet only
 function vcardDraw(S, lay) {
   const b = $('vcard'), i = VSEL ? lay.list.findIndex(e => fkey(e.x.r) === VSEL) : -1; let e = i >= 0 ? lay.list[i] : null, r = e && e.x.r; if (VSEL && !r) r = nearList().find(x => fkey(x) === VSEL) || (lay.tru ? (PWI.its.find(x => fkey(x.r) === VSEL) || {}).r : null) || null;
-  if (b.hidden !== !r) { b.hidden = !r; $('vbelow').hidden = !!r; } if (!r) { VCK = ''; return; } const T = lay.tru ? PWI.its.find(x => x.r === r) || null : null, line = S.c[0], sps = recSpans(r).filter(x => x.l === line), sp = r === (e && e.x.r) && e.x.g && e.x.g.sp || sps[0], L = T && T.L;
+  if (b.hidden !== !r) { b.hidden = !r; $('vbelow').hidden = !!r; } { const v = !!(r && r.rv); if (VCRV !== v) { VCRV = v; requestAnimationFrame(vagain); } } if (!r) { VCK = ''; return; } const T = lay.tru ? PWI.its.find(x => x.r === r) || null : null, line = S.c[0], sps = recSpans(r).filter(x => x.l === line), sp = r === (e && e.x.r) && e.x.g && e.x.g.sp || sps[0], L = T && T.L;
   { const y = T && VFULL ? lay.MY(T, Math.max(T.a, Math.min(T.z, S.c[1]))) : e && VFULL ? e.y : 0, up = y > lay.H * .5; if (b.classList.contains('up') !== up) b.classList.toggle('up', up); }      // in full screen it stands on the half the item is not on
   const off = T ? pwOff(T, S.me) : [nearOff(r) || 'Not on the plans', false], one = !(r.b && r.e) && (!sp || sp.z === undefined), at = k => { const x = sps.find(x => x.end === (k === 'b' ? 'Begin' : 'End')); return sp && sp.z !== undefined ? (k === 'b' ? sp.a : sp.z) : x ? x.a : null; }, cell = k => { const f = flimOf(r, k), p = planLim(r, k), t = f ? fsta(f, line) : p ? (p.ap ? '≈ ' : '') + (limLine(p) === line ? p.t.replace(/^"[^"]*" /, '') : p.t) : '—', s = f && f.l === line ? ch1(line, f.s) : one ? sp && sp.a : at(k);
     return `<button type="button" data-ve="${k}"><small${f ? ' class="fl"' : ''}>${one && !sp.end ? 'Station' : k === 'b' ? 'Begin' : 'End'}${f ? ' · Field' + (f.src === 'here' && f.acc ? ` ± ${f.acc} ft` : '') : ''}</small><b>${esc(t)}</b><em>${s == null ? '' : vfeet(S, s, one && !sp.end ? '' : k)}</em></button>`; };
   const ty = L ? null : pwTyp(r), dims = ty ? 'Typical: ' + ty.dims.map(d => `${d[0].toLowerCase()} ${d[1]}`).join(' · ') : L ? [...(L.what && !L.w ? [L.what] : []), ...(L.dims || []).map(d => `${d[0]} ${d[1]}`)].join(' · ') : '', src = L || ty ? String((L || ty).src || '').split(/[:;(]| callout/)[0].trim() : '', key = [VSEL, i, off.join(), one ? cell(sp && sp.end === 'End' ? 'e' : 'b') : cell('b') + cell('e'), dims, revSay(r)].join('~'); if (key === VCK) return; VCK = key;
-  b.innerHTML = `<div class="vch"><button type="button" class="vcn" data-vo aria-label="${esc(r.t)}. Open">${i >= 0 ? `<i class="vnb">${i + 1}</i>` : ''}<b>${esc(r.t)}</b></button><button type="button" class="vcx" data-vx aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="vcg${one ? ' one' : ''}"><div><small>${off[1] ? 'Offset here' : 'Offset'}</small><b>${esc(off[0])}</b></div>${one ? cell(sp && sp.end === 'End' ? 'e' : 'b') : cell('b') + cell('e')}</div><p class="vcd">${r.rv ? `<span class="vlrv">${esc(revSay(r))}</span> ` : ''}${esc([dims, src].filter(Boolean).join(' · ')).replace(/[A-Z]+\d*-\d+/g, '<span class="nw">$&</span>')}</p>`;
+  b.innerHTML = `<div class="vch"><button type="button" class="vcn" data-vo aria-label="${esc(r.t)}. Open">${i >= 0 ? `<i class="vnb">${i + 1}</i>` : ''}<b>${esc(r.t)}</b></button><button type="button" class="vcx" data-vx aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="vcg${one ? ' one' : ''}"><div><small>${off[1] ? 'Offset here' : 'Offset'}</small><b>${esc(off[0])}</b></div>${one ? cell(sp && sp.end === 'End' ? 'e' : 'b') : cell('b') + cell('e')}</div><p class="vcd${r.rv ? ' rv' : ''}">${r.rv ? `<span class="vlrv">${esc(revSay(r))}</span> ` : ''}${esc([dims, src].filter(Boolean).join(' · ')).replace(/[A-Z]+\d*-\d+/g, '<span class="nw">$&</span>')}</p>`;
 }
 $('vcard').addEventListener('click', ev => { const r = nearList().find(x => fkey(x) === VSEL) || (PWI.its.find(x => fkey(x.r) === VSEL) || {}).r; if (ev.target.closest('[data-vx]')) { VSEL = ''; return vagain(); } if (!r) return; const c = ev.target.closest('[data-ve]'); if (c) return fsOpen(r, c.dataset.ve); if (ev.target.closest('[data-vo]')) vlocOpen(r, 'v', null); });
 function vplTick(S, cut) {      // one reading or one move: the plan slides, the feet are counted again, the names stay on the screen
@@ -3729,7 +3735,7 @@ function vplTick(S, cut) {      // one reading or one move: the plan slides, the
   const cnx = []; for (const c of VPL.cn || []) { if (!c.el) continue; const a = sx(c.v.a), z = sx(c.v.z), lo = a > -30 ? a + 32 : 4, hi = z < 350 ? z - 32 : 316, ok = hi - lo >= c.w + 8 && lo < 316 && hi > 4, x = (lo + hi) / 2;      // the curve's name stands between its begin and end, in what the screen shows of it
     if (ok) { c.el.setAttribute('x', x.toFixed(1)); cnx.push([x, c.w / 2 + 18]); } const tf = ok ? place(c.el, x - c.w / 2, x + c.w / 2, lay.base + 23, D(sAt(x))) : ''; if (!ok) c.el.style.display = 'none'; if (c.el.style.transform !== tf) c.el.style.transform = tf; }
   for (const t of VPL.zt || []) { const tf = place(t.el, 6, 70, t.y, D(sAt(10))); if (t.el.style.transform !== tf) t.el.style.transform = tf; }
-  for (const t of VPL.tl || []) { if (lay.tru) { const x = sx(t.s), h = !t.el.classList.contains('psd') && (x < 17 || x > 303) ? 'none' : ''; if (t.el.style.display !== h) t.el.style.display = h; continue; } const x = sx(t.s), tf = place(t.el, x - 18, x + 18, t.y, D(t.s)); if (cnx.some(c => Math.abs(c[0] - x) < c[1])) t.el.style.display = 'none'; if (t.el.style.transform !== tf) t.el.style.transform = tf; }      // within the phone's ± of a plan end: words, not feet
+  for (const t of VPL.tl || []) { if (lay.tru) { const x = sx(t.s), h = (t.el.classList.contains('psd') ? (t.el.getAttribute('text-anchor') === 'end' ? x < 84 : x > 236) : x < 17 || x > 303) ? 'none' : ''; if (t.el.style.display !== h) t.el.style.display = h; continue; } const x = sx(t.s), tf = place(t.el, x - 18, x + 18, t.y, D(t.s)); if (cnx.some(c => Math.abs(c[0] - x) < c[1])) t.el.style.display = 'none'; if (t.el.style.transform !== tf) t.el.style.transform = tf; }      // within the phone's ± of a plan end: words, not feet
   if (lay.tru) pwTick(S, lay, D, sx);
   lay.list.forEach((e, i) => { if (!e.el) return; const L = e.pts.filter(s => sx(s) < 0), R = e.pts.filter(s => sx(s) > 320), tl = L.length ? `← ${Math.round(Math.abs(me - Math.max(...L)))} ft` : '', tr = R.length ? `${Math.round(Math.abs(Math.min(...R) - me))} ft →` : '';
     const rw = tr ? tr.length * 6.1 + 8 : 0, bx = e.pts.length ? sx(Math.min(...e.pts)) - 6.5 : 3, x = Math.max(3, Math.min(bx, 317 - e.nw - rw)).toFixed(1);
@@ -3822,11 +3828,11 @@ function vlocDraw() {
 // Right after an import, before its changes are read, the document that holds the layout sheet of the reading says so: the stations shown there are the plans', not yet final.
 let VRKEY = '';
 function vrevDraw(rows, around) {
-  const b = $('vrev'), seen = new Set(), hits = []; for (const x of [...rows, ...around]) for (const r of vplRuns(x.r)) if (r.rv && !seen.has(r)) { seen.add(r); hits.push([x.g.along, r.rv]); }
+  const b = $('vrev'), was = b.hidden, seen = new Set(), hits = []; for (const x of [...rows, ...around]) for (const r of vplRuns(x.r)) if (r.rv && r.rv.id && !seen.has(r)) { seen.add(r); hits.push([x.g.along, r.rv]); }
   hits.sort((p, q) => p[0] - q[0]); let t = '', id = '', ci = '';
   if (hits.length) { const v = hits[0][1], n = new Set(hits.filter(h => h[1].id === v.id).map(h => h[1].ci)).size, m = hits.filter(h => h[1].id === v.id).length; t = `${v.doc} · ${m} change${m === 1 ? '' : 's'} here`; id = v.id; ci = String(v.ci); }
   else { const w = VPL.S ? GPS.where(VPL.S.r) : null, sh = w && w.sheet, d = sh && typeof VDOC !== 'undefined' && VDOC.revs ? VDOC.revs().filter(x => !x.bd && x.sh.includes(sh)).pop() : null; if (d) { t = `${d.lab} imported · being read`; id = d.id; } }
-  const key = t + '|' + id + '|' + ci; if (key === VRKEY) return; VRKEY = key; b.hidden = !t; b.firstElementChild.textContent = t; b.dataset.id = id; b.dataset.ci = ci; fitVerify();
+  const key = t + '|' + id + '|' + ci; if (key === VRKEY) return; VRKEY = key; b.hidden = !t; b.firstElementChild.textContent = t; b.dataset.id = id; b.dataset.ci = ci; fitVerify(); if (b.hidden !== was) requestAnimationFrame(vagain);      // the plan gives the bar its room
 }
 $('vrev').addEventListener('click', e => { const d = e.currentTarget.dataset; if (!d.id || typeof VDOC === 'undefined') return; if (d.ci !== '' && VDOC.rdChg) VDOC.rdChg(d.id, +d.ci); else if (VDOC.rdPage) VDOC.rdPage(d.id); });
 function vlocOpen(r, n, x) { pickLog(n, x || (lvFresh() ? recBest(r, LV.r.all) : null)); CAMPICK = false; typeOpen(); if (!r.it) return typePick(r); TSEL = r.it; $('tq').value = r.it.title; $('terr').textContent = ''; typeDraw(); typeGo(); }      // what a row does in the Item box: a diagram opens, an item without one shows its card and Build diagram
