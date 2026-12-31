@@ -608,7 +608,7 @@ const VDOC = (() => {
   const suBack = b => b || (() => setTimeout(() => setupPage(), 0));
   function setupDocs(back) { const p = PJ(), n = p.rows.length, k = n - open(p.rows); VF.page('Read from your documents', `<div class="pgtop"><p class="hint">${k} of ${n} read</p>${pgBar(k, n)}</div>` + rdy(p.rows, true), suBack(back)); $('pbody').oninput = null; $('pbody').onclick = e => { if (e.target.closest('[data-lns]')) linesPage(() => setTimeout(() => setupDocs(back), 0)); }; }
   function setupSteps(back) {
-    const s = SU(), at = suAt(), b = BM(); if (!s) return; VF.page('The steps', `<div class="pgtop"><p class="hint">They run in this order on every import.</p></div><div class="acts">${s.steps.map((x, i) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${i + 1} ${esc(x.name)}</span><span class="f">${esc(at === i + 1 ? 'Working now' : x.does)}</span></span>${b && b.who ? `<span class="pjw">${bmWord(b, x.by)}</span>` : ''}</div></div>`).join('')}</div>`, suBack(back)); $('pbody').oninput = null; $('pbody').onclick = null;
+    const s = SU(), at = suAt(), b = BM(); if (!s) return; VF.page('The steps', `<div class="pgtop"><p class="hint">They run in this order on every import.</p></div><div class="acts">${s.steps.map((x, i) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${i + 1} ${esc(x.name)}</span><span class="f">${esc(at === i + 1 ? 'Working now' : x.does)}</span></span>${b && b.who ? `<span class="pjw">${bmTag(x.by)}</span>` : ''}</div></div>`).join('')}</div>`, suBack(back)); $('pbody').oninput = null; $('pbody').onclick = null;
   }
   function setupTrial(back) {
     const t = (SU() || {}).trial; if (!t) return; VF.page('Trial run', `<div class="pgtop"><p class="hint">${esc(t.at)} · your stored documents read again and compared</p></div><div class="acts">${t.rows.map(r => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(r.what)}</span><span class="f">${r.n.toLocaleString()} of ${r.of.toLocaleString()}</span></span>${mark(r.n === r.of ? 'ok' : 'todo')}</div></div>`).join('')}</div>${t.rows.every(r => r.n === r.of) ? '' : '<p class="hint">Setup keeps the stored values where the two differ.</p>'}`, suBack(back)); $('pbody').oninput = null; $('pbody').onclick = null;
@@ -651,7 +651,7 @@ const VDOC = (() => {
   // switch, Build order | Engines, kept as left. Build order (boList) is the pieces in the order they run: the steps done before any diagram, each opened to its pieces (3.2 = the second
   // piece of step 3), what runs for one diagram after Build is tapped (6 to 14), what runs after it is built, and what stands beside the build. A piece that belongs to a step but runs
   // at another place is a pointer there, so a number is used once. With an item type picked, the steps say where that type stands, in the words of its progress screen (pgLeft). Numbers
-  // mean "when it runs" and nothing else: the steps under Engines carry none, a piece has the same number everywhere. Every piece's row says who does it (Programmed, AI once, AI helps, AI).
+  // mean "when it runs" and nothing else: the steps under Engines carry none, a piece has the same number everywhere. Every piece's row says who does it (Program, AI once, AI helps, AI).
   // The order is data (proj.built.order, from `order` of tools/batch/pieces.json), compared by check 6y with engine/build.py.
   const BM = () => { const p = PJ(); return p && p.built && p.built.steps && p.built.pieces ? p.built : null; };
   const bmDay = t => { const m = /^(\d\d)\/(\d\d)\/(\d\d)$/.exec(t || ''); return m ? new Date(2000 + +m[3], +m[1] - 1, +m[2]).getTime() : 0; }, bmToday = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
@@ -662,7 +662,7 @@ const VDOC = (() => {
   const bmRow = (attr, name, sub, right, bar) => `<button type="button" class="isf pgi" ${attr}><span><span class="pgw"><b>${esc(name)}</b>${right ? `<span class="pgn">${right}</span>` : ''}</span>${bar || ''}${sub ? `<small>${esc(sub)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
   // ---- AI use (12/29/26; user: "Show me which components are read by AI and programmed in this construction item diagram system"; "Propose a design for implementing this kind of
   // monitoring into the applicatiion. It is important to know which componenets are automated and used by AI so we can limit friction"; on the drawn screens and the four
-  // recommendations, "Proceed with this design implementation"). Every piece says who does it (pieces.json `by`, checked: a piece without it stops the checks): Programmed, AI once
+  // recommendations, "Proceed with this design implementation"). Every piece says who does it (pieces.json `by`, checked: a piece without it stops the checks): Program, AI once
   // (AI wrote it once, a program runs it), AI helps (AI steps in only where a program cannot) or AI (for every item). A step's row shows one word, worked out from its pieces
   // (build_map.py step_by); the words that mean AI work are in the accent color, like everything that waits. "AI use" is the first row of the page: the friction list, most items
   // first, each with what would remove it. Its numbers are counted here from the prepare list the app already has (items not built, of the item types whose values no program
@@ -670,7 +670,8 @@ const VDOC = (() => {
   // (`values`: record or read), and a route with no build on record shows no number.
   const bmBy = (b, by) => ((b.who || {})[by] || [''])[0], bmIsAI = by => by === 'ai' || by === 'ai_helps';
   const bmWord = (b, by) => { const w = bmBy(b, by); return !w ? '' : bmIsAI(by) ? `<b class="bmn">${esc(w)}</b>` : esc(w); };
-  const bmSide = (b, s) => { if (!b.who || !s.by) return bmCount(b, s.pieces); const nw = s.pieces.filter(i => bmNew(b.pieces[i].added)).length; return [bmWord(b, s.by), nw ? `<b class="bmn">${nw} new</b>` : ''].filter(Boolean).join(' · '); };      // a step's row: its one word, and what is new
+  const STAG = {program: 'Program', both: 'Both', ai_once: 'Both', ai_helps: 'Both', ai: 'AI'}, bmTag = by => !STAG[by] ? '' : by === 'program' ? STAG[by] : `<b class="bmn">${STAG[by]}</b>`;      // a whole step has one tag, the same here, on Project setup and on Monitor (12/31/26); a piece keeps its own word (AI once, AI helps)
+  const bmSide = (b, s) => { if (!b.who || !s.by) return bmCount(b, s.pieces); const nw = s.pieces.filter(i => bmNew(b.pieces[i].added)).length; return [bmTag(s.tag || s.by), nw ? `<b class="bmn">${nw} new</b>` : ''].filter(Boolean).join(' · '); };      // a step's row: its one word, and what is new
   const bmWaits = b => { const pp = PP(), by = {}; if (pp) pp.types.forEach(t => { by[t.type] = Math.max(0, (t.total || 0) - (t.ready || 0)); }); return (b.types || []).filter(t => !t.values && by[t.t] > 0).map(t => [t.t, by[t.t]]).sort((x, y) => y[1] - x[1]); };      // the item types whose values no program stores, each with its items not built yet, most first
   const bmPc = (b, id) => { const x = b.pieces[id]; return bmRow(`data-bmp="${esc(id)}"`, boNo(b, id) + x.name, [x.kind, bmHold(x.count)].filter(Boolean).join(' · '), [bmWord(b, x.by), bmNew(x.added) ? '<b class="bmn">New</b>' : ''].filter(Boolean).join(' · '), bmBar(x.count)); };      // who does it on every row (user, 12/30/26: "on each component of the engine if AI is used or not"); the count moved to the line under the name
   const BO = b => b && b.order && b.order.each ? b.order : null, boNo = (b, id) => { const o = BO(b), n = o && o.no[id]; return n ? n + ' ' : ''; };
@@ -692,7 +693,7 @@ const VDOC = (() => {
     for (const s of o.before) {
       if (s.engine !== eng) { h += `${eng === null ? '' : '</div>'}<p class="isarea">${esc(s.engine)} · ${esc(s.job)}</p><div class="isg">`; eng = s.engine; }
       const k = W.indexOf(s.w), left = x && k >= 0 ? pgLeft(x, k, byAI) : null, ai = left === 'Read by AI', st = b.steps.find(z => z.w === s.w), off = shut(s.w);
-      h += boRow(`data-bof="${esc(s.w)}" aria-expanded="${!off}"`, boBig(s.n), s.w, ai ? '<span class="bmn">Read by AI when Build is tapped</span>' : esc(x && s.w === 'Values' ? 'Every value with its source' : s.gives), left === null ? bmWord(b, st.by) : left === '' ? '<span role="img" aria-label="done">✓</span>' : ai ? '' : esc(left), 'bost');
+      h += boRow(`data-bof="${esc(s.w)}" aria-expanded="${!off}"`, boBig(s.n), s.w, ai ? '<span class="bmn">Read by AI when Build is tapped</span>' : esc(x && s.w === 'Values' ? 'Every value with its source' : s.gives), left === null ? bmTag(st.tag || st.by) : left === '' ? '<span role="img" aria-label="done">✓</span>' : ai ? '' : esc(left), 'bost');
       if (!off) h += s.pieces.map(i => pc(i, o.no[i])).join('') + (s.later || []).map(i => boRow(`data-bmp="${esc(i)}"`, boSm('→'), `${o.no[i]} ${P[i].name}`, '', '', 'bopc bolt')).join('');
     }
     h += '</div><h3 class="pgh boh">Each diagram, after Build is tapped</h3><div class="isg">' + o.each.map(r => { const one = r.pieces.length === 1 && P[r.pieces[0]], e = ((b.steps.find(z => z.w === P[r.pieces[0]].step) || {}).engine || '').replace(/ engine$/i, '');
@@ -732,7 +733,7 @@ const VDOC = (() => {
   function bmStep(k, back, beside) {      // one step: its engine, what goes in, what comes out and its gate, then its pieces by name, in groups where the step has them, each with a bar when its count has a total. beside: one of the names around the steps (Tracking), which has no In, Out or Gate
     const b = BM(), s = b && (beside ? b.around || [] : b.steps)[k]; if (!s) return;
     const io = !beside && s.in && s.out ? `<div class="bmio">${lbl('In')}${bmPara(s.in)}${lbl('Out')}${bmPara(s.out)}${s.gate ? lbl('Gate') + bmPara(s.gate) : ''}</div>` : '';
-    VF.page(s.w, `<div class="pgtop"><p class="hint">${esc((s.engine ? s.engine + ' · ' : '') + plural(s.pieces.length, 'piece'))}${b.who && s.by ? ' · ' + bmWord(b, s.by) : ''}</p></div>${io}<div class="pgl bml">${bmGroups(b, s.pieces)}</div>`, back);
+    VF.page(s.w, `<div class="pgtop"><p class="hint">${esc((s.engine ? s.engine + ' · ' : '') + plural(s.pieces.length, 'piece'))}${b.who && s.by ? ' · ' + bmTag(s.tag || s.by) : ''}</p></div>${io}<div class="pgl bml">${bmGroups(b, s.pieces)}</div>`, back);
     $('pbody').oninput = null; $('pbody').onclick = e => { const x = e.target.closest('button'); if (x && x.dataset.bmp) bmPiece(x.dataset.bmp, () => setTimeout(() => bmStep(k, back, beside), 0)); };
   }
   function bmPiece(id, back) {      // one piece, read-only: every line is the stored data. Holds is a row to tap: it opens the names behind the count, with a bar when the count has a total
@@ -1406,5 +1407,9 @@ const VDOC = (() => {
   function jobRows(type, k) {      // what is left at one step of an item type, for To improve (app/monitor.js, 12/31/26): the builder's jobs with Start, Working or Stop, and work no job covers with who does it
     const x = pgT(type); return ((x && x.todo) || []).map((t, j) => t.k !== k ? '' : t.go ? jobLine(type, j) : `<div class="act pgjob"><div class="acth"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span><span class="f">${esc(`${plural(t.n, 'item')} · ${t.who}`)}</span></span></div></div>`).join('');
   }
-  return {draw, jobRows, jobTap, openPage, openStep, openSheetNo, group, guess, cites, affected, project, setupPage, suStatus, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, plChanged, plPage, plSheet, plTake, setupSend, rdHash, revs, rdWait, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
+  function bestJob(k) {      // the one job the builder can start that moves the most items at one step (k), for the Features view of Monitor (12/31/26): {type, n, row: its line with Start, Working or Stop}
+    let b = null; for (const x of (PG() || {types: []}).types) if (x.listed) (x.todo || []).forEach((t, j) => { if (t.k === k && t.go && t.go !== 'look' && (!b || t.n > b.n)) b = {type: x.type, n: t.n, j}; });
+    return b && {...b, row: jobLine(b.type, b.j, `${b.type} · ${plural(b.n, 'item')}`)};
+  }
+  return {draw, jobRows, bestJob, suImports, suHeld, suSay, affAll, jobTap, openPage, openStep, openSheetNo, group, guess, cites, affected, project, setupPage, suStatus, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, plChanged, plPage, plSheet, plTake, setupSend, rdHash, revs, rdWait, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
 })();
