@@ -48,13 +48,28 @@ const VDOC = (() => {
   }
   const api = async path => { const r = await fetch(base() + path, {headers: {'X-VC-Code': APPCODE}}); if (!r.ok) { const e = new Error(`The service answered ${r.status}.`); e.status = r.status; throw e; } return r; };
   async function remote() {      // imports stored by another phone or a chat
-    if (!VF.on() || Date.now() - REMAT < 60000 || !(await svc())) return; REMAT = Date.now();
+    if (!VF.on() || Date.now() - REMAT < 60000 || !(await svc())) return; REMAT = Date.now(); plRead();
     await load(); const had = L.filter(m => m.st === 'stored' && m.key && !m.gone && !m.rd);
     try { const j = await (await api('/docs/imports/')).json(); RIX = null;
       if (!j.cursor) for (const m of had.filter(x => !j.objects.some(o => o.key === x.key))) {      // taken off on another device (12/29/26): it leaves this one too, once the service itself says that the file is not there; an RFI follows its record (rdShared)
         const r = await fetch(base() + '/docs/' + enc(m.key), {method: 'HEAD', headers: {'X-VC-Code': APPCODE}}); if (r.status !== 404) continue;
         L = L.filter(x => x !== m); await tx('f', 'readwrite', s => s.delete(m.id)).catch(() => {}); if (MAPS[m.id]) { delete MAPS[m.id]; await keepMaps(); } await keep(); }
       REM = j.objects.map(o => { const p = o.key.split('/'); return p.length === 4 && GK[p[1]] ? {id: p[2], g: p[1], name: p[3], size: o.size, at: Date.parse(o.uploaded) || 0, st: 'stored', key: o.key} : null; }).filter(Boolean); again(); await rdSync().catch(() => {}); scanAll(); } catch (e) {}
+  }
+  // What Project setup decided about every imported sheet (12/30/26): plans/changes.json, written by the program (tools/setup/setup.py) as soon as a run is done and read here before any
+  // publish. PC.imports[id].sheets[number] = {st: replaced | same | older | unclear, why}; PC.changes = the lines that differ on a replaced sheet, was and now. Kept for no signal.
+  // Until a sheet is decided the governing one stays: an older sheet never opens in its place (his go-ahead on "Check the revision before replacing a sheet").
+  let PC = null; try { PC = JSON.parse(localStorage.getItem('vc-plchg') || 'null'); } catch (e) {}
+  async function plRead() {
+    try { const r = await fetch(base() + '/docs/' + 'plans/changes.json', {headers: {'X-VC-Code': APPCODE}, cache: 'no-store'}); if (!r.ok) return; plTake(await r.json()); } catch (e) {}
+  }
+  function plTake(j) {
+    if (!j || j.format !== 'vc-plan-changes/1' || JSON.stringify(j) === JSON.stringify(PC)) return; PC = j; RIX = null; try { localStorage.setItem('vc-plchg', JSON.stringify(j)); } catch (e) {} again(); if (document.body.dataset.tab === 'docs' && $('page').hidden) draw();
+  }
+  const plOf = id => (PC && PC.imports && PC.imports[id]) || null, plSt = (id, no) => ((plOf(id) || {sheets: {}}).sheets[no] || {}).st || '', plN = (id, ...s) => Object.values((plOf(id) || {sheets: {}}).sheets).filter(x => s.includes(x.st)).length;
+  function plChanged(key) {      // {codes, d} when a governing sheet this diagram cites was replaced after the diagram was made, else null
+    const it = PC && (PC.changes || []).length && (typeof ITEMS !== 'undefined' ? ITEMS : []).find(i => i.key === key); if (!it) return null; const made = it.at || (typeof BUNDLE !== 'undefined' && BUNDLE && BUNDLE.at) || 0;
+    const c = PC.changes.filter(x => x.at > made && x.code && affected({sheets: [x.code]}, [it]).length); return c.length ? {codes: [...new Set(c.map(x => x.code))], d: mdy(new Date(Math.max(...c.map(x => x.at))))} : null;
   }
   const send = (m, blob) => new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open('PUT', `${base()}/imports/${enc(`${m.g}/${m.id}/${m.name}`)}`); x.setRequestHeader('X-VC-Code', APPCODE); x.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
     x.upload.onprogress = e => { if (e.lengthComputable) { const n = Math.min(99, Math.round(e.loaded / e.total * 100)); if (n !== UP[m.id]) { UP[m.id] = n; again(); } } };
@@ -64,15 +79,24 @@ const VDOC = (() => {
   async function pump() {      // send what is only on this phone, oldest first; take off what was removed
     await load(); if (busy) return; const s = await svc(); if (!s) return; busy = true;
     try {
-      for (const m of L.filter(x => x.gone)) { try { const r = await fetch(`${base()}/imports/${enc(m.key.slice(8))}`, {method: 'DELETE', headers: {'X-VC-Code': APPCODE}}); if (r.ok) { L = L.filter(x => x !== m); keep(); } } catch (e) { break; } }
+      for (const m of L.filter(x => x.gone)) { try { const r = await fetch(`${base()}/imports/${enc(m.key.slice(8))}`, {method: 'DELETE', headers: {'X-VC-Code': APPCODE}}); if (r.ok) { L = L.filter(x => x !== m); if (m.g === 'plans') REMV++; keep(); } } catch (e) { break; } }
       for (const m of L.filter(x => x.st === 'phone' && !x.big && !x.gone).reverse()) {
         if (m.size > (s.max || MAX)) { m.big = 1; keep(); again(); continue; }
         const b = await blobOf(m.id); if (!b) continue; let stop = false;
         try { const j = await send(m, b); m.st = 'stored'; m.key = j.key; delete m.err; } catch (e) { m.err = e.message; if (e.status === 413) m.big = 1; stop = !e.status || e.status === 429 || e.status === 401; }
         delete UP[m.id]; keep(); again(); if (stop) break;
       }
+      setupSend(s);
     } finally { busy = false; }
   }
+  // One request per import (12/30/26, on the design "Project setup as a program"): sent when the last file of the import is in storage, because the setup reads it there. The program
+  // does the seven steps, and asks for the diagrams itself afterwards when Prepare diagrams was on: the two never run at once, and nothing is read twice.
+    function setupSend(s) {
+    const mine = L.filter(m => m.ask && !m.gone), left = mine.filter(m => m.st === 'phone' && !m.big && m.size <= (s.max || MAX)); if (left.length) return;
+    const ok = mine.filter(m => m.st === 'stored'), out = REMV; if (!ok.length && !out) return; const g = ok[0] ? ok[0].g : 'plans', prep = ok.some(m => m.ask === 2), n = ok.length;
+    for (const m of mine) delete m.ask; REMV = 0; keep(); setupAsk(g, n, prep);
+  }
+  let REMV = 0;      // plan documents taken off since the last request: what they replaced comes back
 
   // ---- which group a document goes in: from its name, then from the first pages of a PDF. '' when neither says: the inspector chooses. ----
   function guess(name, text) {
@@ -97,7 +121,8 @@ const VDOC = (() => {
   // one line: the name, then on the right what the app knows (a count, the name of the book) and, in the accent color, what waits; `more` is a bar under the line
   const line = (attr, w, r, wait, more) => `<div class="act"><button type="button" class="acth" ${attr}><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r || '')}${r && wait ? ' · ' : ''}${wait ? `<b>${esc(wait)}</b>` : ''}</span></span>${more || ''}</span>${GO}</button></div>`;
   const say = m => UP[m.id] != null ? `Uploading ${UP[m.id]}%` : m.st === 'stored' ? '' : m.big ? 'On this phone only: over 95 MB' : 'On this phone';
-  const repSay = m => SC[m.id] || (MAPS[m.id] ? (MAPS[m.id].s.length ? `Replaces ${plural(MAPS[m.id].s.length, 'sheet')}` + (MAPS[m.id].n > MAPS[m.id].s.length ? ` · ${plural(MAPS[m.id].n - MAPS[m.id].s.length, 'page')} not a sheet of the plan set` : '') : 'No sheet of the plan set found in it') : '');
+  const plSay = m => { const r = plN(m.id, 'replaced'), h = plN(m.id, 'older', 'unclear'), s = plN(m.id, 'same'); return plOf(m.id) ? [r ? `Replaced ${plural(r, 'sheet')}` : '', h ? `${h} not applied` : '', !r && !h ? (s ? 'Same as the governing sheets' : 'No sheet of the plan set found in it') : ''].filter(Boolean).join(' · ') : ''; };
+  const repSay = m => SC[m.id] || (m.g === 'plans' && plSay(m)) || (MAPS[m.id] ? (MAPS[m.id].s.length ? (m.g === 'rfi' ? 'Replaces ' : 'Checking the revision of ') + plural(MAPS[m.id].s.length, 'sheet') + (MAPS[m.id].n > MAPS[m.id].s.length ? ` · ${plural(MAPS[m.id].n - MAPS[m.id].s.length, 'page')} not a sheet of the plan set` : '') : 'No sheet of the plan set found in it') : '');
   const note = m => m.g === 'rfi' && (m.rd || SC[m.id]) ? [SC[m.id] || rdSay(m), say(m)].filter(Boolean).join(' · ') : [repSay(m), say(m)].filter(Boolean).join(' · ');
   const docRow = m => `<div class="swx" data-sw="doc:${m.id}">${line(`data-im="${m.id}"`, m.name, mdy(new Date(m.at)), '', (note(m) ? `<span class="f">${esc(note(m))}</span>` : '') + (UP[m.id] != null ? `<span class="dgp"><i style="width:${UP[m.id]}%"></i></span>` : ''))}<button type="button" class="swr" data-imrm="${m.id}">Remove</button></div>`;
 
@@ -241,7 +266,7 @@ const VDOC = (() => {
   }
   function rep(d) {      // the import that takes this sheet's place: {id, name, at, p (its page), key}
     if (!d || d.t !== 'plan') return null;
-    if (!RIX) { RIX = new Map(); for (const m of [...L, ...REM]) { if (!isPlanPdf(m) || !MAPS[m.id]) continue; for (const [no, p] of MAPS[m.id].s) { const c = RIX.get(no); if (!c || m.at > c.at) RIX.set(no, {id: m.id, name: m.name, at: m.at, p, key: m.key || '', ...(m.g === 'rfi' ? {rfi: MAPS[m.id].rfi || m.name, marks: (MAPS[m.id].k || {})[p] || []} : {})}); } } }
+    if (!RIX) { RIX = new Map(); for (const m of [...L, ...REM]) { if (!isPlanPdf(m) || !MAPS[m.id]) continue; for (const [no, p] of MAPS[m.id].s) { if (m.g !== 'rfi' && plSt(m.id, no) !== 'replaced') continue; const c = RIX.get(no); if (!c || m.at > c.at) RIX.set(no, {id: m.id, name: m.name, at: m.at, p, key: m.key || '', ...(m.g === 'rfi' ? {rfi: MAPS[m.id].rfi || m.name, marks: (MAPS[m.id].k || {})[p] || []} : {})}); } } }
     return RIX.get(String(d.no)) || null;
   }
 
@@ -536,9 +561,10 @@ const VDOC = (() => {
   const LN = () => { const p = PJ(); return p && p.lines && Array.isArray(p.lines.lines) ? p.lines : null; };
   const SETUP = 'Project setup', setupRq = () => VF.on() ? VF.openRqs().find(x => x.item === SETUP) : null;
   const setupSay = () => { const x = setupRq(); return !x ? '' : x.status === 'building' ? (x.msg ? String(x.msg).slice(0, 40) : 'Reading') : 'Waiting'; };
-  function setupAsk(g, n) {      // an import is the inspector's approval to read it: one request, however many documents; an RFI document has its own request
+  function setupAsk(g, n, prep, use) {      // an import is the inspector's approval to read it: one request, however many documents; an RFI document has its own request. use = 'import:sheet' of a sheet he chose with Use it anyway
     if (g === 'rfi' || !VF.on() || !GK[g]) return;
-    VF.newBuild(SETUP, '', `Sent from Documents (Project setup): the inspector imported ${plural(n, 'document')} into ${GK[g].n}. The import is his approval. Read what the documents change: the stationed lines, the item types and the items, only for the sheets that changed, tomorrow's work first. Never ask him to type: what the plans do not give is one answer in the app (CLOUD_BUILDER.md, Project setup).`).then(() => { if (document.body.dataset.tab === 'docs' && $('page').hidden) draw(); }).catch(() => {});
+    const what = use ? 'the inspector chose a sheet that was not applied' : n ? `the inspector imported ${plural(n, 'document')} into ${GK[g].n}` : 'the inspector removed an imported document';
+    return VF.newBuild(SETUP, '', `Sent from Documents (Project setup): ${what}. His tap is the approval. Seven programmed steps, tools/setup/setup.py; what needs judgment is handed over (CLOUD_BUILDER.md, Project setup).${prep ? ' [prepare:on]' : ''}${use ? ` [use:${use}]` : ''}`).then(() => { if (document.body.dataset.tab === 'docs' && $('page').hidden) draw(); }).catch(() => {});
   }
   function needs() {      // [{g heading, w, f, open}]: the builder's questions first, then each item type's rows that wait on the inspector, in the order a diagram is built
     const g = PG(), out = [], W = (g && g.words) || [];
@@ -551,6 +577,13 @@ const VDOC = (() => {
     const h = l.length ? [...G].map(([g, r]) => lbl(g) + `<div class="acts">${r.map(i => line(`data-nyi="${i}"`, l[i].w, '', 'Answer', `<span class="f">${esc(l[i].f)}</span>`)).join('')}</div>`).join('') : '<p class="hint">Nothing waits on you.</p>';
     VF.page('Needs you', h, () => { if (document.body.dataset.tab === 'docs') draw(); }); $('pbody').oninput = null;
     $('pbody').onclick = e => { const b = e.target.closest('[data-nyi]'); if (b && l[+b.dataset.nyi]) l[+b.dataset.nyi].open(); };
+  }
+  // The seven steps of Project setup and who does each, and the trial run (projects/<id>/setup.json, made by tools/setup/setup.py). While a run is open its step is marked.
+  const SU = () => { const p = PJ(); return p && p.setup && Array.isArray(p.setup.steps) ? p.setup : null; }, suAt = () => { const x = setupRq(), m = x && x.status === 'building' && /^Step (\d+) of/.exec(x.msg || ''); return m ? +m[1] : 0; };
+  function setupRows() {
+    const s = SU(); if (!s) return ''; const at = suAt(), b = BM(), wd = k => b && b.who ? `<span class="pjw">${bmWord(b, k)}</span>` : '', t = s.trial, T = t ? t.rows : [], ok = T.every(r => r.n === r.of);
+    return lbl('Runs on every import') + `<div class="acts">${s.steps.map((x, i) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${i + 1} ${esc(x.name)}</span><span class="f">${esc(at === i + 1 ? 'Working now' : x.does)}</span></span>${wd(x.by)}</div></div>`).join('')}</div>`
+      + (t ? lbl('Trial run · ' + t.at) + `<div class="acts">${T.map(r => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(r.what)}</span><span class="f">${r.n.toLocaleString()} of ${r.of.toLocaleString()}</span></span>${mark(r.n === r.of ? 'ok' : 'todo')}</div></div>`).join('')}</div>${ok ? '' : '<p class="hint">Setup keeps the stored values where the two differ.</p>'}` : '');
   }
   const lnName = x => `"${x.n}"${x.w ? ' ' + x.w : ''}`;
   function linesPage() {      // every stationed line, and every line the plans name that is not proven yet with its reason
@@ -620,7 +653,10 @@ const VDOC = (() => {
   function boList(b, type) {
     const o = BO(b), P = b.pieces, x = type && pgT(type), t = x && (b.types || []).find(z => z.t === type), byAI = !!t && !t.values, W = PG() && PG().words || [];
     const pc = (id, n) => boRow(`data-bmp="${esc(id)}"`, boSm(n), P[id].name, esc(P[id].kind), bmWord(b, P[id].by), 'bopc'), shut = w => PREF.get('bo:' + w, 1) ? 0 : 1;
-    let h = '<h3 class="pgh boh">Before any diagram</h3>', eng = null;
+    // two parts, two headings, and who is at work (12/30/26): Project setup reads the documents, the Diagram builder makes everything about the items from what it stored
+    const su = SU(), at = suAt(), run = VF.on() ? VF.openRqs().find(x => x.status === 'building' && x.item !== SETUP) : null;
+    let h = `<p class="hint bowk" role="status">${esc(at ? `Working now: Project setup, step ${at} of ${su ? su.steps.length : 7}` : run ? `Working now: Diagram builder, ${run.item}` : 'Nothing is running.')}</p>` + (su ? `<h3 class="pgh boh">Project setup</h3><div class="isg">${boRow('data-bosu="1"', boBig(su.steps.length), 'Reads the documents', 'On every import. It never makes an item.', bmWord(b, 'program'))}</div>` : '')
+      + '<h3 class="pgh boh">Diagram builder, before any diagram</h3>', eng = null;
     for (const s of o.before) {
       if (s.engine !== eng) { h += `${eng === null ? '' : '</div>'}<p class="isarea">${esc(s.engine)} · ${esc(s.job)}</p><div class="isg">`; eng = s.engine; }
       const k = W.indexOf(s.w), left = x && k >= 0 ? pgLeft(x, k, byAI) : null, ai = left === 'Read by AI', st = b.steps.find(z => z.w === s.w), off = shut(s.w);
@@ -658,7 +694,7 @@ const VDOC = (() => {
       if (x.dataset.bmv) { PREF.set('bmv', x.dataset.bmv); boTop = 0; bmPage(''); const on = document.querySelector('#bmsw [aria-pressed="true"]'); if (on) on.focus({preventScroll: true}); return; }
       if (x.dataset.bof) { const w = x.dataset.bof; PREF.set('bo:' + w, PREF.get('bo:' + w, 1) ? 0 : 1); redo(); const f = [...$('bol').querySelectorAll('[data-bof]')].find(z => z.dataset.bof === w); if (f) f.focus({preventScroll: true}); return; }
       boTop = $('pbody').scrollTop;
-      if (x.dataset.bmai) return bmAI(again); if (x.dataset.bms) return bmStep(+x.dataset.bms, again); if (x.dataset.bma) return bmStep(+x.dataset.bma, again, true); if (x.dataset.bmt) return bmTypes(again); if (x.dataset.bmp) return bmPiece(x.dataset.bmp, again); };
+      if (x.dataset.bosu) return project(); if (x.dataset.bmai) return bmAI(again); if (x.dataset.bms) return bmStep(+x.dataset.bms, again); if (x.dataset.bma) return bmStep(+x.dataset.bma, again, true); if (x.dataset.bmt) return bmTypes(again); if (x.dataset.bmp) return bmPiece(x.dataset.bmp, again); };
   }
   function bmStep(k, back, beside) {      // one step: its engine, what goes in, what comes out and its gate, then its pieces by name, in groups where the step has them, each with a bar when its count has a total. beside: one of the names around the steps (Tracking), which has no In, Out or Gate
     const b = BM(), s = b && (beside ? b.around || [] : b.steps)[k]; if (!s) return;
@@ -1114,6 +1150,7 @@ const VDOC = (() => {
     const p = PJ(); if (!p) return; const back = id ? () => setTimeout(() => project(), 0) : () => { if (document.body.dataset.tab === 'docs') draw(); };
     const o = id ? (p.others || []).find(x => x.id === id) : null, nw = id && !o ? NEW().find(x => x.id === id) : null, rows = o ? o.rows : nw ? blank(nw) : p.rows, name = o ? o.name : nw ? nw.name : p.name;
     let h = lbl(id ? 'Readiness' : 'Read from your documents') + rdy(rows, !id);
+    if (!id) h += setupRows();
     if (!id) h += lbl('Projects') + `<div class="acts">${row('data-pjo=""', p.name, [p.contract, p.standards_name].filter(Boolean).join(' · '), READ)}${(p.others || []).map(x => row(`data-pjo="${esc(x.id)}"`, x.name, [x.contract, x.standards_name].filter(Boolean).join(' · ')))
       .join('')}${NEW().map(x => `<div class="swx" data-sw="np:${esc(x.id)}">${row(`data-pjo="${esc(x.id)}"`, x.name, [x.contract, 'Not set up'].filter(Boolean).join(' · '))}<button type="button" class="swr" data-nprm="${esc(x.id)}">Remove</button></div>`).join('')}${row('data-pjn="1"', 'New project', '', '<span class="ago" aria-hidden="true">+</span>')}</div>`;
     VF.page(name, h, back); $('pbody').onclick = pclick;
@@ -1157,7 +1194,7 @@ const VDOC = (() => {
   }
   function affAll() {      // every source with diagrams waiting: imported documents not yet asked for, and the chat's re-check
     const items = typeof ITEMS !== 'undefined' ? ITEMS : [], by = [], p = PJ();
-    for (const m of L) { if (m.gone || m.asked || !m.cites || m.g === 'rfi') continue; const a = affected(m.cites, items); if (a.length) by.push({id: m.id, name: m.name, list: a}); }
+    for (const m of L) { if (m.gone || m.asked || !m.cites || m.g === 'rfi') continue; const P = plOf(m.id), a = affected(P && isPlanPdf(m) ? {...m.cites, sheets: Object.values(P.sheets).filter(x => x.st === 'replaced' && x.code).map(x => x.code)} : m.g === 'plans' && isPlanPdf(m) ? {...m.cites, sheets: []} : m.cites, items); if (a.length) by.push({id: m.id, name: m.name, list: a}); }
     if (p && p.recheck && (p.recheck.affected || []).length && !localStorage.getItem('vc-rck-' + p.recheck.at)) by.push({id: '', name: p.recheck.doc || 'Document set re-checked ' + p.recheck.at, list: p.recheck.affected.map(x => ({key: x.key, title: x.title, why: x.why})).filter(x => items.some(i => i.key === x.key))});
     const keys = new Set(by.flatMap(b => b.list.map(x => x.key))); return {n: keys.size, by: by.filter(b => b.list.length)};
   }
@@ -1187,8 +1224,27 @@ const VDOC = (() => {
     if (ext(o.name) === 'pdf') return VF.openDoc({t: 'doc', code: o.name, no: sz(o.size), key: o.key, v: String(o.size)});
     try { await show(o.name, await (await api('/docs/' + enc(o.key))).blob(), back()); } catch (e) { alertLine(navigator.onLine === false || !e.status ? 'No signal. This document opens when there is signal.' : e.message); }
   }
-  async function openIm(id) {
+  // An imported plan document (12/30/26): the sheets it replaced, the ones not applied with the reason, and what changed on each. Use it anyway is the way past a sheet the program held back.
+  function plPage(id) {
+    const m = L.find(x => x.id === id) || REM.find(x => x.id === id), P = plOf(id); if (!m || !P) return; const all = Object.entries(P.sheets), of = (...s) => all.filter(([, x]) => s.includes(x.st)), nm = (no, x) => x.code || 'Sheet ' + no, bk = back();
+    const ch = no => (PC.changes || []).find(c => c.import === id && c.no === no), run = setupRq();
+    const h = lbl(mdy(new Date(m.at))) + `<div class="acts">${row('data-plo="1"', 'Open the document', P.pages ? plural(P.pages, 'page') : '')}</div>`
+      + (of('replaced').length ? lbl('Replaced') + `<div class="acts">${of('replaced').map(([no, x]) => { const c = ch(no); return row(`data-plc="${esc(no)}"`, nm(no, x), [x.why, c ? plural(c.n, 'line') + ' changed' : ''].filter(Boolean).join(' · ')); }).join('')}</div>` : '')
+      + (of('older', 'unclear').length ? lbl('Not applied') + `<div class="acts">${of('older', 'unclear').map(([no, x]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(nm(no, x))}</span><span class="f">${esc(x.why)}</span></span>${VF.on() ? `<button type="button" class="btn sm" data-plu="${esc(no)}"${run ? ' disabled' : ''}>Use it anyway</button>` : ''}</div></div>`).join('')}</div>` : '')
+      + (of('same').length ? lbl('Same as the governing sheet') + `<div class="acts">${of('same').map(([no, x]) => row(`data-pls="${esc(no)}"`, nm(no, x), '')).join('')}</div>` : '') + (P.note || !all.length ? `<p class="hint">${esc(P.note || 'No sheet of the plan set was found in this document.')}</p>` : '');
+    VF.page(m.name, h, bk); $('pbody').oninput = null;
+    $('pbody').onclick = async e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.plo) return openIm(id, 1); if (d.plc) return plSheet(id, d.plc);
+      if (d.plu) { b.disabled = true; b.textContent = 'Asked'; return setupAsk('plans', 0, 0, `${id}:${d.plu}`); }
+      if (d.pls) try { const S = await VF.sheets(), s = S.plans.find(x => String(x.no) === d.pls); if (s) VF.openDoc(s); } catch (x) {} };
+  }
+  function plSheet(id, no) {      // what changed on one sheet: was and now, stations and dimensions first
+    const x = (plOf(id) || {sheets: {}}).sheets[no], c = (PC.changes || []).find(q => q.import === id && q.no === no); if (!x) return; const R = (c && c.rows) || [], n = x.code || 'Sheet ' + no;
+    VF.page(n, `<div class="pgtop"><p class="hint">${esc(x.why)}</p></div><div class="acts">${row('data-pls="1"', 'Open the sheet', '')}</div>` + (R.length ? lbl('Changed on this sheet') + `<div class="acts plw">${R.map(r => `<div class="act"><div class="acth rdy"><span class="m">${r.was ? `<span class="f"><s>${esc(r.was)}</s></span>` : '<span class="f">New</span>'}<span class="w">${esc(r.now || 'Taken off')}</span></span></div></div>`).join('')}</div>${c.n > R.length ? `<p class="hint">${c.n - R.length} more on the sheet.</p>` : ''}` : ''), () => setTimeout(() => plPage(id), 0));
+    $('pbody').oninput = null; $('pbody').onclick = async e => { if (!e.target.closest('[data-pls]')) return; try { const S = await VF.sheets(), s = S.plans.find(q => String(q.no) === no); if (s) VF.openDoc(s); } catch (q) {} };
+  }
+  async function openIm(id, raw) {
     const m = L.find(x => x.id === id) || REM.find(x => x.id === id); if (!m) return; const b = await blobOf(id); if (b && isPlanPdf(m) && !MAPS[m.id]) scan(m, b);
+    if (m.g === 'plans' && plOf(id) && !raw) return plPage(id);
     if (!b) return m.key ? openStored(m) : alertLine(m.src === 'shared' ? 'This document has not arrived on this phone yet. It opens when there is signal.' : 'This document is no longer on this phone.');
     if (ext(m.name) === 'pdf') return VF.openDoc({t: 'doc', code: m.name, no: sz(m.size), key: 'phone/' + m.id, v: '1', blob: async () => b});
     show(m.name, b, back());
@@ -1227,8 +1283,8 @@ const VDOC = (() => {
     catch (e) { $('imerr').textContent = done.length ? `${done.length} of ${PICK.length} imported. This phone has no room for the rest.` : 'This phone has no room for this document.'; }
     $('imgo').disabled = false; await keep(); if (!done.length) return; if (done.length < PICK.length) { PICK = PICK.slice(done.length); imDraw(); } else imClose();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    await group(g, '', done[0].id); pump(); scanAll(); setupAsk(g, done.length);
-    if (g !== 'rfi' && VF.on() && PREF.get('imprep', 1)) everyGo(`Sent from Documents (Import, Prepare diagrams is on): ${plural(done.length, 'document')} imported to ${GK[g].n}.`).catch(() => {});      // after the setup request: the import is the approval for both (12/30/26)
+    if (g !== 'rfi') for (const m of done) m.ask = PREF.get('imprep', 1) ? 2 : 1;      // the request goes when the files are in storage (setupSend); 2 = with Prepare diagrams on
+    await keep(); await group(g, '', done[0].id); pump(); scanAll();
   }
 
   function init() {
@@ -1252,5 +1308,5 @@ const VDOC = (() => {
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, cites, affected, project, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, rdHash, revs, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
+  return {draw, group, guess, cites, affected, project, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, plChanged, plPage, plSheet, plTake, setupSend, rdHash, revs, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
 })();
