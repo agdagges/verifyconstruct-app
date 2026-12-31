@@ -88,13 +88,12 @@ const VMON = (() => {
   const who = (m, k) => (m.who || []).find(w => w.id === k), wby = (m, k) => { const w = who(m, k); return w ? `<em class="mnwho mnw-${w.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${WI[w.id] || ''}</svg>${esc(w.name)}</em>` : ''; }, wtag = (m, i) => wby(m, m.parts[i].by);
   const does = p => [['What the program does', p.pg], ['What AI does', p.ai], ['What you do', p.you]].filter(x => x[1]), pline = (m, i, attr, w, r, wait, sub) => line(attr, w, r, wait, sub, '', wtag(m, i));
   const feeds = (m, i) => inOrder(m, (m.parts[i].s === 'shared' ? m.parts[i].m : m.parts[i].r) || []), uses = (m, i) => inOrder(m, [...(m.parts[i].k || []), ...m.parts[i].u]);
-  function part(id, bk) {      // one component: its relationships drawn, what happens inside in the order it runs, then its check and who does it
-    const m = M(), p = m && m.parts[id]; if (!p) return; const src = p.s === 'shared', o = OPENS[p.opens], W = m.words || {}, inn = feeds(m, id), out = uses(m, id), sn = snum(m, id), x = waits(m, id);
-    const rail = (l, c, say) => l.length ? `<div class="mnrel ${c}">${c === 'mno' ? '<p class="mnrh mnrb">Uses it</p>' : ''}${l.map(i => `<div class="mnrl"><button type="button" data-part="${esc(i)}"><b>${esc(nm(m, i))}</b><span>${esc(say(i))}</span></button></div>`).join('')}</div>` : '';
-    show(p.n, say(p.d) + (does(p).length ? lbl('Who does it') + box(does(p).map(([w, t]) => flat(w, '', t)).join('') + (p.next ? flat('Could it be a program?', '', p.next) : '')) + lbl('Relationships') : '') + `<div class="mnrels">${inn.length ? '<p class="mnrh">Feeds it</p>' : ''}${rail(inn, 'mni', i => W[i + '>' + id] || '')}<div class="mnme"><b>${esc(p.n)}</b><span>${esc(sn)}</span>${wtag(m, id)}</div>${rail(out, 'mno', i => W[id + '>' + i] || '')}</div>`
+  function part(id, bk, on) {      // one component: its relationships as a list (on = the one that is open), who does it, what happens inside in the order it runs, then its check
+    const m = M(), p = m && m.parts[id]; if (!p) return; const src = p.s === 'shared', o = OPENS[p.opens], x = waits(m, id), me = () => back(part, id, bk, on);
+    show(p.n, say(p.d) + `<div class="mnrels" id="mnrels">${relBox(m, id, on)}</div>` + (does(p).length ? lbl('Who does it') + box(does(p).map(([w, t]) => flat(w, '', t)).join('') + (p.next ? flat('Could it be a program?', '', p.next) : '')) : '')
       + ((p.i || []).length ? lbl(src ? 'What it holds' : 'What happens inside') + `<div class="acts pgv mnin">${p.i.map((t, k) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${src ? '' : `<i>${k + 1}</i>`}${esc(t)}</span></span></div></div>`).join('')}</div>` : '')
       + (p.c || p.tab ? lbl('') + box((p.tab ? flat('Where', p.tab) : '') + (p.c ? flat('Check', '', p.c) : '')) : '') + (src || o || x ? lbl('') + acts((x ? toImp(x) : '') + (src ? line(`data-src="${esc(id)}"`, 'Where it stands', x ? '' : 'Shared') : '') + (o ? line(`data-open="${p.opens}"`, o[0], '') : '')) : ''), bk,
-      d => { if (d.part) part(d.part, back(part, id, bk)); else if (d.imp) imp(d.imp, back(part, id, bk)); else if (d.src) source(d.src, back(part, id, bk)); else if (d.open) VDOC.openPage(d.open, back(part, id, bk)); });
+      d => { if (d.rl) return hold($('pbody'), d.rl, () => { on = on === d.rl ? '' : d.rl; $('mnrels').innerHTML = relBox(m, id, on); }); if (d.part) part(d.part, me()); else if (d.imp) imp(d.imp, me()); else if (d.src) source(d.src, me()); else if (d.open) VDOC.openPage(d.open, me()); });
   }
 
   // ---- Components: the seven steps ----
@@ -141,22 +140,22 @@ const VMON = (() => {
   const holds = (m, st) => {      // what a count of Plan Walk holds beside the items that get a diagram, so two true counts do not look like a difference
     const c = m.counted, x = c && c.names.map(w => w.toLowerCase()).join(', '); if (!c || !c.other) return '';
     return st === 'sizes' ? flat('What it counts', num(c.place + c.other), `${num(c.place)} of the ${num(c.list)} items that get a diagram, and ${c.other} that get none: ${x}.${c.no ? ` ${c.no} more have no station on the plans yet.` : ''}`) : st === 'from' || st === 'drawn' ? flat('What it counts', num(c.loc + c.oloc), `${num(c.loc)} located items that get a diagram, and ${c.oloc} that get none: ${x}.`) : ''; };
-  let QK = '';      // the component of the question that is open, by its place; the same on the three pages
+  let QK = '', QR = '';      // the component of the question that is open, by its place, the same on the three pages; its relationship that is open
   function flow(k, bk) {      // one question, on the three pages of a feature
-    const m = M(), f = m && m.flows[k]; if (!f) return; const a = answer(m, f); QK = String((a.at < 0 ? 0 : a.at) + 1);
+    const m = M(), f = m && m.flows[k]; if (!f) return; const a = answer(m, f); QK = String((a.at < 0 ? 0 : a.at) + 1); QR = '';
     const paint = keep => { const y = $('pbody').scrollTop; $('pbody').innerHTML = askHTML(m, f); if (keep) $('pbody').scrollTop = y; rails($('qway')); };
     show(f.q, askHTML(m, f), bk, d => {
-      const me = () => setTimeout(() => { const q = QK; flow(k, bk); QK = q; paint(); }, 0);      // back from a component: the same step is still open
-      if (d.fv) { PREF.set('monv', d.fv); return paint(); } if (d.fk) { QK = QK === d.fk ? '' : d.fk; return paint(1); }
+      const me = () => setTimeout(() => { const q = QK, r = QR; flow(k, bk); QK = q; QR = r; paint(); const o = $('qway').querySelector('.me'); if (o) o.scrollIntoView({block: 'center'}); }, 0);      // back from a component: the same step is still open
+      if (d.fv) { PREF.set('monv', d.fv); QR = ''; return paint(); } if (d.fk) { QK = QK === d.fk ? '' : d.fk; QR = ''; return paint(1); }
+      if (d.rl) return hold($('pbody'), d.rl, () => { QR = QR === d.rl ? '' : d.rl; paint(1); }); if (d.rk) { QK = d.rk; QR = ''; paint(1); const o = $('qway').querySelector('.me'); o.scrollIntoView({block: 'center'}); return o.focus({preventScroll: true}); }
       if (d.clr) { const [e, n] = d.clr.split('.'); PREF.set('mon', 'feat'); PREF.set('monf', e); PREF.set('monv', 'stat'); FK = n; ONLY = ''; $('page').hidden || $('pclose').click(); tab(); const o = $('fway') && $('fway').querySelector('.me'); return o && o.scrollIntoView({block: 'center'}); }
       if (d.part) return part(d.part, me);
     }); rails($('qway'));
   }
   function askHTML(m, f) {
     const v = vw(), W = m.words || {}, A = answer(m, f), k = QK ? +QK - 1 : -1, id = f.p[k], I = id ? feeds(m, id) : [], O = id ? uses(m, id) : [], last = m.parts[f.p[f.p.length - 1]], arr = '<p class="fwa" aria-hidden="true">↓</p>', by = i => (m.proof || {})[i] || {}, near = l => [...l.filter(i => f.p.includes(i)), ...l.filter(i => !f.p.includes(i))];
-    const col = (t, c, l, w, no) => part2(t, c, l.length ? near(l).map(i => `<button type="button" class="fwi${f.p.includes(i) ? ' fwq' : ''}" data-part="${esc(i)}"><b>${esc(nm(m, i))}</b><span>${esc(w(i))}</span></button>`).join('') : `<p class="fwi"><span>${no}</span></p>`);
     const open = (i, now) => {
-      if (v === 'flow') return pan(`<div class="fw2">${col('Predecessors', 'mni', I, x => W[x + '>' + i] || '', 'None. It starts here.')}${col('Successors', 'mno', O, x => W[i + '>' + x] || '', 'None. You see it here.')}</div>`) + `<div class="fwm">${acts(line(`data-part="${esc(i)}"`, 'About this component', ''))}</div>`;
+      if (v === 'flow') return pan(relsOf(m, i, QR, near, j => f.p.includes(j) ? `data-rk="${f.p.indexOf(j) + 1}"` : '').join('')) + `<div class="fwm">${acts(line(`data-part="${esc(i)}"`, 'About this component', ''))}</div>`;
       if (v === 'chk') { const y = by(i); return y.p ? pan(part2('What is compared', 'mno', two(y.p)) + part2('When it stops', 'mnwa', two(y.e))) : pan(two(m.parts[i].you || m.parts[i].d)); }
       const x = f.fix && f.fix[i], F = x && m.features.find(y => y.id === x[0]), s = F && F.steps[x[1] - 1], q = now.q, w = waits(m, i), ty = q && (q.by || []).filter(y => y.n), h = holds(m, AT[i]), rest = ty ? ty.slice(4).reduce((n, y) => n + y.n, 0) : 0;
       const why = now.s !== 'wait' ? two('Nothing is waiting here.') : ty && ty.length ? ty.slice(0, 4).map(y => two(y.t, num(y.n), 1)).join('') + (rest ? two('Other item types', num(rest), 1) : '') : s && s.w ? s.w.map(y => two(y[0], num(y[1]), 1)).join('') : two(now.w);
@@ -164,14 +163,37 @@ const VMON = (() => {
     };
     const top = v === 'flow' ? ['Where you see the answer', last.tab ? `${last.n}, on ${last.tab}` : last.n] : v === 'stat' ? [A.w, A.at < 0 ? 'Nothing is waiting' : `Stops at ${nm(m, f.p[A.at])}`] : ['Every step the app does is checked', 'An update that fails one is stopped or taken back'];
     return `<div class="seg pg2 pg3 mnsv" role="group" aria-label="Page">${VW.map(x => `<button type="button" data-fv="${x[0]}" aria-pressed="${x[0] === v}">${x[1]}</button>`).join('')}</div><p class="mnkey2">${id && v === 'flow' ? '<span><i class="mni"></i>Predecessor</span><span><i class="mnn"></i>Selected</span><span><i class="mno"></i>Successor</span>' : VW.find(x => x[0] === v)[2]}</p>`
-      + `<div class="fw${v === 'flow' ? ' fwl' : ''}" id="qway"><div class="fwe"><b>${esc(top[0])}</b><span>${esc(top[1])}</span></div>${f.p.map((i, n) => { const p = m.parts[i], now = A.l[n], q = now.q, c = n === k ? ' me' : v !== 'flow' ? '' : O.includes(i) ? ' out' : I.includes(i) ? ' in' : '', y = by(i), nx = f.p[n + 1], t = v === 'flow' ? wtag(m, i) : tag(v === 'stat' ? ST[now.s] : y.p ? y.t ? ['Each update', 'run'] : ['Each run', 'run'] : ['You', 'you']);
+      + `<div class="fw${v === 'flow' ? ' fwl' : ''}" id="qway"><div class="fwe"><b>${esc(top[0])}</b><span>${esc(top[1])}</span></div>${f.p.map((i, n) => { const p = m.parts[i], now = A.l[n], q = now.q, c = n === k ? ' me' : v !== 'flow' ? '' : QR && QR !== i ? '' : O.includes(i) ? ' out' : I.includes(i) ? ' in' : '', y = by(i), nx = f.p[n + 1], t = v === 'flow' ? wtag(m, i) : tag(v === 'stat' ? ST[now.s] : y.p ? y.t ? ['Each update', 'run'] : ['Each run', 'run'] : ['You', 'you']);
         return `${arr}<button type="button" class="fwr${c}" data-fk="${n + 1}" aria-expanded="${n === k}"><span class="mnno">${n + 1}</span><span class="fwb"><span class="fwh"><b>${esc(nm(m, i))}</b>${t}</span><span${v === 'stat' && n === A.at ? ' class="fwst"' : ''}>${esc(v === 'flow' ? p.d : v === 'chk' ? p.c || 'You import it. Nothing changes what it says.' : n === A.at ? `The answer stops here: ${now.w}` : now.w)}</span>${v === 'flow' && nx ? `<span class="fws">Gives: ${esc(W[i + '>' + nx] || '')}</span>` : ''}${v === 'stat' && q ? `<span class="fws">${num(q.done)} of ${num(q.of)}</span>${barOf(q).replace('class="pgb"', `class="pgb${now.s === 'ok' ? '' : ' fwo'}"`)}` : ''}</span></button>${n === k ? open(i, now) : ''}`; }).join('')}</div>`;
   }
+
+  // ---- Relationships ----
+  // The same list everywhere (user, 12/31/26: "I want to see the full relationship first like how it is shown with a list format and then when i click it shows me this breakdown for any relationship i choose to
+  // select"; "knowing whether each predecessor or sucessor is a program, AI, or AI use"; "Proceed with this design implementation"): Predecessors, then Successors, each with who does it, what passes and, in
+  // orange, how much waits; a tapped one opens under itself: who gives what to whom, what it does, without it, how AI is used, and a way to the other end. One open at a time. The words and the real value come
+  // from tools/monitor/relations.json, one entry for each relationship, so it reads the same from both sides.
+  // x = {k: its key, n: its name, by, p: what passes, wt: what waits, from, to, d, w: without it, v: the real value, ai, an: where AI is used, go: [attribute, name]}
+  function rels(m, c, l, on, no) {      // no = what is said when there is none
+    const cnt = (m.who || []).map(w => [l.filter(x => x.by === w.id).length, w.name]).filter(x => x[0]).map(x => x.join(' ')).join(', ');
+    return l.length ? `<div class="mrg ${c}"><p class="mrh"><b>${c === 'mni' ? 'Predecessors' : 'Successors'}</b><span>${cnt}</span></p><div class="mrb">${l.map(x => `<div class="mr${x.k === on ? ' op' : ''}"><button type="button" class="mrt" data-rl="${esc(x.k)}" aria-expanded="${x.k === on}"><span class="mrn"><b>${esc(x.n)}</b>${wby(m, x.by)}</span><span class="mrp"><span>${esc(x.p)}</span>${x.wt ? `<em>${esc(x.wt)}</em>` : ''}</span></button>${x.k === on ? relOne(x) : ''}</div>`).join('')}</div></div>` : `<div class="mrg ${c}"><p class="mrh"><b>${c === 'mni' ? 'Predecessors' : 'Successors'}</b><span>${no}</span></p></div>`;
+  }
+  const relOne = x => `<div class="mrx"><div class="mrv" role="img" aria-label="${esc(`${x.from} gives ${x.to}: ${x.v || x.p}`)}"><span>${esc(x.from)}</span><i>→</i><span class="mrm">${esc(x.v || x.p)}</span><i>→</i><span>${esc(x.to)}</span></div><p class="mrq">What it does</p><p>${esc(x.d)}</p><p class="mrq mnwa">Without it</p><p>${esc(x.w)}</p>${x.ai ? `<p class="mrq mrai">How AI is used${x.an ? ` in ${esc(x.an)}` : ''}</p><p>${esc(x.ai)}</p>` : ''}${x.go ? `<button type="button" class="mrgo" ${x.go[0]}>Open ${esc(x.go[1])}${GO}</button>` : ''}</div>`;
+  function hold(box, k, f) {      // draws again and keeps the tapped one where the finger is: the one above it may have closed
+    const at = () => [...box.querySelectorAll('[data-rl]')].find(b => b.dataset.rl === k), a = at(), y = a && a.getBoundingClientRect().top; f(); const b = at(), sc = box.id === 'pbody' ? box : window;
+    if (b && a) { sc.scrollBy(0, b.getBoundingClientRect().top - y); b.focus({preventScroll: true}); }
+  }
+  const lacks = st => { const q = meas(st); return q && q.done < q.of ? q.short || `${num(q.of - q.done)} with no diagram` : ''; };
+  function relsOf(m, id, on, set, go) {      // a component: [what comes before it, what comes after it]. set = the order they stand in (a question puts its own components first), go = where Open leads
+    const W = m.words || {}, E = m.rel || {}, P = m.parts, wt = (a, b) => { const x = waits(m, a) || P[b].s === 'shared' && waits(m, b); return x && !x.you && x.q ? x.r : ''; }, q = set || (l => l);
+    const one = (i, a, b) => { const k = `${a}>${b}`, e = E[k] || {}; return {k: i, n: nm(m, i), by: P[i].by, p: W[k] || '', wt: wt(a, b), from: nm(m, a), to: nm(m, b), d: e.d, w: e.w, v: e.v, ai: P[i].ai, an: nm(m, i), go: [go && go(i) || `data-part="${esc(i)}"`, nm(m, i)]}; };
+    return id === 'monitor' ? ['', ''] : [rels(m, 'mni', q(feeds(m, id)).map(i => one(i, i, id)), on, 'None. It starts here.'), rels(m, 'mno', q(uses(m, id)).map(i => one(i, id, i)), on, 'None. You see it here.')];      // Monitor looks at every component, so a list of its own would say nothing
+  }
+  const relBox = (m, id, on) => { const [a, b] = relsOf(m, id, on); return `${a}<div class="mnme"><b>${esc(m.parts[id].n)}</b><span>${esc(snum(m, id))}</span>${wtag(m, id)}</div>${b}`; };
 
   // ---- Features (the first tab) ----
   // Every feature has the same three pages, one step under the other in the order they run (user, 12/31/26: "I want the design of every feature created in this application like the 3 ones we just reffered to do have
   // this kind of design"; "Change the name to "Workflow" and "Status" for monitoring these features"; "simply just put the feature tab as the first tab before app system"; "Proceed with this design implementation"):
-  //   Workflow   how it works: a tapped step shows its Predecessors and Successors, with a few words on what passes, and a line to each
+  //   Workflow   how it works: a tapped step shows the full list of its Predecessors and Successors, with who does each one, and a line to each; a tapped one opens its breakdown (Relationships, above)
   //   Status     where it stands: a tapped step shows why it waits and what clears it, with the builder's own Start
   //   Checks     whether the result can be trusted: a tapped step shows what is compared and when it stops
   // A new feature is one entry under features in tools/monitor/app_system.json; nothing is drawn for it here.
@@ -227,9 +249,15 @@ const VMON = (() => {
 
   const fname = (f, k) => k === 'in' || k === 'out' ? f[k][0] : k[0] === 'e' ? f.ends[+k[1]].name : `${k} ${f.steps[+k - 1].n}`;
   const pan = h => `<div class="fwp">${h}</div>`, part2 = (t, c, h) => `<div><p class="fwt ${c}">${t}</p>${h}</div>`, two = (t, s, n) => `<p class="fwi${n ? ' fwn' : ''}"><b>${esc(t)}</b>${s ? `<span>${esc(s)}</span>` : ''}</p>`;
-  function links(f, k) {      // Workflow: what comes before the open step and what comes after it
-    const col = (t, c, l, i, no) => part2(t, c, l.length ? l.map(x => `<button type="button" class="fwi" data-fo="${x[i]}" aria-pressed="${ONLY === x[i]}"><b>${esc(fname(f, x[i]))}</b><span>${esc(x[2])}</span></button>`).join('') : `<p class="fwi"><span>${no}</span></p>`), e = k[0] === 'e' ? f.ends[+k[1]].d : '';
-    return pan((e ? `<p class="fwsay">${esc(e)}</p>` : '') + steps4(k > 0 && PRC(f, +k)) + `<div class="fw2">${col('Predecessors', 'mni', f.r.filter(x => x[1] === k), 0, 'None. It starts here.')}${col('Successors', 'mno', f.r.filter(x => x[0] === k), 1, 'None in this feature.')}</div>`);
+  function links(f, k) {      // Workflow: the full list of what comes before the open step and what comes after it; the tapped one opens under itself, and its line stays alone
+    const m = M(), S = (f, i) => f.steps[+i - 1], F = id => m.features.find(x => x.id === id), end = i => i[0] === 'e' ? f.ends[+i[1]] : null, short = i => i > 0 ? S(f, i).n : end(i) ? end(i).name : f[i][0];
+    const wt = (a, e) => { if (e.wt) return lacks(e.wt); const g = a > 0 ? [f, a] : a === 'in' && e.at ? [F(e.at[0]), e.at[1]] : null; if (!g) return ''; const s = S(...g), w = fnow(g[0], s, +g[1]); return w.s !== 'wait' && w.s !== 'you' ? '' : s.z ? `${num(s.z)} waiting` : w.w; };
+    const one = (i, r) => {      // i = the other end, r = [from, to, what passes, its words]
+      const e = r[3] || {}, x = e.at && (i === 'in' || i === 'out') ? S(F(e.at[0]), e.at[1]) : i > 0 ? S(f, i) : end(i) || {by: (f.who || {})[i]}, n = x.n || x.name || short(i), side = j => j === i && e.at && i[0] !== 'e' ? n : short(j);
+      return {k: i, n: fname(f, i), by: x.by, p: r[2], wt: wt(r[0], e), from: side(r[0]), to: side(r[1]), d: e.d, w: e.w, v: e.v, ai: x.ai, an: end(i) ? '' : n, go: e.at && (i === 'in' || i === 'out') ? [`data-rg="${e.at.join(':')}"`, `${n} in ${F(e.at[0]).name}`] : i === 'in' || i === 'out' ? null : [`data-rg="${f.id}:${i}"`, n]};
+    };
+    const e = end(k) ? end(k).d : '', A = f.r.filter(x => x[1] === k).map(x => one(x[0], x)), B = f.r.filter(x => x[0] === k).map(x => one(x[1], x));
+    return pan((e ? `<p class="fwsay">${esc(e)}</p>` : '') + rels(m, 'mni', A, ONLY, 'None. It starts here.') + rels(m, 'mno', B, ONLY, 'None in this feature.') + steps4(k > 0 && PRC(f, +k)));
   }
   function stand(m, f, s, now) {      // Status: why the open step waits and what clears it
     const h = s.st === 'govern' ? held() : [], x = s.imp && waits(m, s.imp), none = now.s === 'no', job = f.id === 'builder' && s.z ? jobBox(s.st) : '';
@@ -292,7 +320,8 @@ const VMON = (() => {
     $('mnlist').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const D = b.dataset, ty = b.closest('[data-ty]');
       if (D.sysv) { PREF.set('sysv', D.sysv); draw(); return scrollTo(0, 0); } if (D.who !== undefined) { WHO = WHO === D.who ? '' : D.who; return draw(); }
-      if (D.fe) { PREF.set('monf', D.fe); FK = ONLY = ''; return draw(); } if (D.fv) { PREF.set('monv', D.fv); ONLY = ''; return draw(); } if (D.fk) { FK = FK === D.fk ? '' : D.fk; ONLY = ''; return draw(); } if (D.fo) { ONLY = ONLY === D.fo ? '' : D.fo; return draw(); }
+      if (D.fe) { PREF.set('monf', D.fe); FK = ONLY = ''; return draw(); } if (D.fv) { PREF.set('monv', D.fv); ONLY = ''; return draw(); } if (D.fk) { FK = FK === D.fk ? '' : D.fk; ONLY = ''; return draw(); } if (D.rl) return hold($('mnlist'), D.rl, () => { ONLY = ONLY === D.rl ? '' : D.rl; draw(); });
+      if (D.rg) { const [f, k] = D.rg.split(':'); PREF.set('monf', f); FK = k; ONLY = ''; draw(); const y = $('mnlist').querySelector('.fw .me'); if (y) { y.scrollIntoView({block: 'center'}); y.focus({preventScroll: true}); } return; }
       if (D.hl) return VDOC.plPage(D.hl, () => setTimeout(tab, 0)); if (D.ftr) return VDOC.openTrial(tab); if (D.spot) return spot(tab); if (D.open) return VDOC.openPage(D.open, tab); if (ty) return VDOC.jobTap(ty.dataset.ty, b, () => setTimeout(tab, 0));
       if (D.flow) return flow(+D.flow); if (D.part) return part(D.part); if (D.step) return step(D.step); if (D.imp) return imp(D.imp);
     });
