@@ -1366,5 +1366,8 @@ const VDOC = (() => {
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, group, guess, cites, affected, project, setupPage, suStatus, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, plChanged, plPage, plSheet, plTake, setupSend, rdHash, revs, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
+  // a page of this tab opened from the App System (app/monitor.js, 12/30/26): closing it returns there
+  const openPage = (k, back) => { ({design: bmPage, planwalk: pwPage, setup: setupPage})[k](); if (back) VF.after(back); };
+  const openStep = (type, k, back) => pgStep(type, k, back, 1);      // the items that wait at one step, from the Monitor tab
+  return {draw, openPage, openStep, group, guess, cites, affected, project, setupPage, suStatus, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, plChanged, plPage, plSheet, plTake, setupSend, rdHash, revs, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
 })();
