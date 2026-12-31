@@ -69,7 +69,8 @@ const VDOC = (() => {
   const plOf = id => (PC && PC.imports && PC.imports[id]) || null, plSt = (id, no) => ((plOf(id) || {sheets: {}}).sheets[no] || {}).st || '', plN = (id, ...s) => Object.values((plOf(id) || {sheets: {}}).sheets).filter(x => s.includes(x.st)).length;
   function plChanged(key) {      // {codes, d} when a governing sheet this diagram cites was replaced after the diagram was made, else null
     const it = PC && (PC.changes || []).length && (typeof ITEMS !== 'undefined' ? ITEMS : []).find(i => i.key === key); if (!it) return null; const made = it.at || (typeof BUNDLE !== 'undefined' && BUNDLE && BUNDLE.at) || 0;
-    const c = PC.changes.filter(x => x.at > made && x.code && affected({sheets: [x.code]}, [it]).length); return c.length ? {codes: [...new Set(c.map(x => x.code))], d: mdy(new Date(Math.max(...c.map(x => x.at))))} : null;
+    if (it.plans && it.plans === PC.version) return null;      // made from the plans as they are now
+    const c = PC.changes.filter(x => x.at > made && x.code && !(x.same || []).includes(key) && affected({sheets: [x.code]}, [it]).length);      // same: the builder's program proved that nothing this item takes from the sheet changed (tools/batch/after_import.py, 12/30/26) return c.length ? {codes: [...new Set(c.map(x => x.code))], d: mdy(new Date(Math.max(...c.map(x => x.at))))} : null;
   }
   const send = (m, blob) => new Promise((res, rej) => { const x = new XMLHttpRequest(); x.open('PUT', `${base()}/imports/${enc(`${m.g}/${m.id}/${m.name}`)}`); x.setRequestHeader('X-VC-Code', APPCODE); x.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
     x.upload.onprogress = e => { if (e.lengthComputable) { const n = Math.min(99, Math.round(e.loaded / e.total * 100)); if (n !== UP[m.id]) { UP[m.id] = n; again(); } } };
@@ -716,7 +717,8 @@ const VDOC = (() => {
     };
     const sw = BO(b) ? `<div class="seg pg2" id="bmsw" role="group" aria-label="Show">${[['order', 'Build order'], ['eng', 'Engines']].map(([k, n]) => `<button type="button" data-bmv="${k}" aria-pressed="${ordr === (k === 'order')}">${n}</button>`).join('')}</div>` : '';
     const ty = ordr && b.types && PG() ? PREF.get('bmty', '') : '', tyOk = (b.types || []).some(t => t.t === ty && pgT(ty)) ? ty : '';
-    const h = ordr ? `${sw}${b.types && PG() ? `<label class="sr" for="boty">Item type</label><select class="txt pgsel bosl" id="boty"><option value="">All item types</option>${b.types.filter(t => pgT(t.t)).map(t => `<option${t.t === tyOk ? ' selected' : ''}>${esc(t.t)}</option>`).join('')}</select>` : ''}<div id="bol" class="pgl bml">${boList(b, tyOk)}</div>` : `${sw}<label class="sr" for="bmq">Search a piece</label><input class="txt pgq" id="bmq" type="search" placeholder="Search a piece" autocomplete="off" autocapitalize="off" value="${esc(q1)}"><div id="bml" class="pgl bml">${list(q1.trim().toLowerCase())}</div>`;
+    const shr = (() => { const s = SH(); if (!s) return ''; const n = s.pieces.filter(p => p.st === 'built').length; return `<div class="isg shr">${bmRow('data-shs="1"', 'Shared pieces', 'One tool, many item types', `${n} of ${s.pieces.length} built`)}</div>`; })();
+    const h = ordr ? `${sw}${shr}${b.types && PG() ? `<label class="sr" for="boty">Item type</label><select class="txt pgsel bosl" id="boty"><option value="">All item types</option>${b.types.filter(t => pgT(t.t)).map(t => `<option${t.t === tyOk ? ' selected' : ''}>${esc(t.t)}</option>`).join('')}</select>` : ''}<div id="bol" class="pgl bml">${boList(b, tyOk)}</div>` : `${sw}${shr}<label class="sr" for="bmq">Search a piece</label><input class="txt pgq" id="bmq" type="search" placeholder="Search a piece" autocomplete="off" autocapitalize="off" value="${esc(q1)}"><div id="bml" class="pgl bml">${list(q1.trim().toLowerCase())}</div>`;
     VF.page('Diagram Design', h, () => { bmSince = 0; if (document.body.dataset.tab === 'docs') draw(); });
     if (ordr) $('pbody').scrollTop = typeof q0 === 'string' ? boTop : 0;
     const redo = () => { $('bol').innerHTML = boList(b, $('boty') ? $('boty').value : ''); };
@@ -725,7 +727,7 @@ const VDOC = (() => {
       if (x.dataset.bmv) { PREF.set('bmv', x.dataset.bmv); boTop = 0; bmPage(''); const on = document.querySelector('#bmsw [aria-pressed="true"]'); if (on) on.focus({preventScroll: true}); return; }
       if (x.dataset.bof) { const w = x.dataset.bof; PREF.set('bo:' + w, PREF.get('bo:' + w, 1) ? 0 : 1); redo(); const f = [...$('bol').querySelectorAll('[data-bof]')].find(z => z.dataset.bof === w); if (f) f.focus({preventScroll: true}); return; }
       boTop = $('pbody').scrollTop;
-      if (x.dataset.bosu) return setupPage(again); if (x.dataset.bmai) return bmAI(again); if (x.dataset.bms) return bmStep(+x.dataset.bms, again); if (x.dataset.bma) return bmStep(+x.dataset.bma, again, true); if (x.dataset.bmt) return bmTypes(again); if (x.dataset.bmp) return bmPiece(x.dataset.bmp, again); };
+      if (x.dataset.shs) return shPage(again); if (x.dataset.bosu) return setupPage(again); if (x.dataset.bmai) return bmAI(again); if (x.dataset.bms) return bmStep(+x.dataset.bms, again); if (x.dataset.bma) return bmStep(+x.dataset.bma, again, true); if (x.dataset.bmt) return bmTypes(again); if (x.dataset.bmp) return bmPiece(x.dataset.bmp, again); };
   }
   function bmStep(k, back, beside) {      // one step: its engine, what goes in, what comes out and its gate, then its pieces by name, in groups where the step has them, each with a bar when its count has a total. beside: one of the names around the steps (Tracking), which has no In, Out or Gate
     const b = BM(), s = b && (beside ? b.around || [] : b.steps)[k]; if (!s) return;
@@ -783,8 +785,8 @@ const VDOC = (() => {
   function bmTypes(back) {      // every item type under its kind of item (numbered, run, segment, place), each with whether a program reads it from the plans and whether it has a recipe: one line for every item, by kind of item
     const b = BM(); if (!b || !b.types) return; const yn = (on, yes, no) => on ? `<span class="bmy">${yes} ✓</span>` : `<span class="bmno">${no}</span>`;
     const h = `<div class="pgtop"><p class="hint">${esc(plural(b.types.length, 'item type'))} · by kind of item</p></div>` + (b.item_kinds || []).map(([key, label, what]) => { const l = b.types.filter(t => t.kind === key);
-      return l.length ? `${lbl(label)}${what ? `<p class="hint bmkd">${esc(what)}</p>` : ''}<div class="acts pgv pgkv bmls bmty">${l.map(t => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="r">${esc(t.t)}</span><span class="w">${yn(t.reader, 'Reader', 'No reader')} · ${yn(t.recipe, 'Recipe', 'No recipe')}</span></span></span></div></div>`).join('')}</div>` : ''; }).join('');
-    VF.page('Item types', h, back); $('pbody').oninput = null; $('pbody').onclick = null;
+      return l.length ? `${lbl(label)}${what ? `<p class="hint bmkd">${esc(what)}</p>` : ''}<div class="acts pgv pgkv bmls bmty">${l.map(t => `<div class="act"><button type="button" class="acth" data-bmtn="${esc(t.t)}"><span class="m"><span class="dl"><span class="r">${esc(t.t)}</span><span class="w">${yn(t.reader, 'Reader', 'No reader')} · ${yn(t.recipe, 'Recipe', 'No recipe')}</span></span></span>${GO}</button></div>`).join('')}</div>` : ''; }).join('');
+    VF.page('Item types', h, back); $('pbody').oninput = null; $('pbody').onclick = e => { const x = e.target.closest('[data-bmtn]'); if (x && ND(x.dataset.bmtn)) ndPage(x.dataset.bmtn, () => setTimeout(() => bmTypes(back), 0)); };      // a type opens its Needs: the pieces its kind picks (12/30/26)
   }
   // ---- Design updates (12/28/26; since 12/29/26 on the shared rules, user: a rule change on every diagram "without having to rebuild"; "I want this to happen automatically"; on the drawn screen,
   // "Proceed with this full design implementation"): the fourth row of Progress. A diagram is its own facts; how it looks and what it says come from the one page code and rule book the app holds (today.json
@@ -872,11 +874,12 @@ const VDOC = (() => {
     else if (t.preparing && VF.on()) h += `<button type="button" class="btn pbw" data-ppgo="1">Prepare all diagrams · ${t.preparing}</button><p class="hint pgtop">One approval for all ${t.preparing}. They are prepared without you, in the order of the plans, south to north.</p>`;
     if (VF.on() && everyRq()) h += `<p class="hint pgtop">Preparing everything. Each item type shows where its job stands.</p>`;
     else if (VF.on() && everyN() && !rq) h += `<button type="button" class="btn pbw" data-pego="1">Prepare everything</button><p class="hint pgtop">${plural(everyN(), 'job')} for the builder, most diagrams first, then the diagrams. Three pilots of each new item type wait for your look.</p>`;
-    h += `<div id="ppl" class="pgl">${list(q1.trim().toLowerCase())}</div><p class="hint" style="margin-top:12px">List made ${esc(p.made)}${p.approval ? ` · approved ${esc(p.approval.at || '')}` : ''}</p>`;
+    h += `<div id="ppnx">${q1.trim() ? '' : nxList()}</div><div id="ppl" class="pgl">${list(q1.trim().toLowerCase())}</div><p class="hint" style="margin-top:12px">List made ${esc(p.made)}${p.approval ? ` · approved ${esc(p.approval.at || '')}` : ''}</p>`;
     VF.page('Diagrams', h, () => { if (document.body.dataset.tab === 'docs') draw(); });
     const fill = () => { if (typeof s3Fill === 'function') s3Fill($('ppl')); }; fill();
-    $('pbody').oninput = e => { if (e.target.id === 'ppq') { $('ppl').innerHTML = list(e.target.value.trim().toLowerCase()); fill(); } };
-    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = $('ppq') ? $('ppq').value : '';
+    $('pbody').oninput = e => { if (e.target.id === 'ppq') { $('ppnx').innerHTML = e.target.value.trim() ? '' : nxList(); $('ppl').innerHTML = list(e.target.value.trim().toLowerCase()); fill(); } };
+    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const q = $('ppq') ? $('ppq').value : '', nx = b.closest('[data-nxt]');
+      if (nx && jobTap(nx.dataset.nxt, b, () => setTimeout(() => prepare(q), 0))) return;
       if (b.dataset.pego) { b.disabled = true; return everyGo('Sent from Documents (Prepare everything).').then(() => prepare(q)).catch(() => { b.disabled = false; }); }
       if (b.dataset.ppgo) { b.disabled = true; return VF.newBuild(PREPALL, '', 'Sent from Documents (Prepare all diagrams).').then(() => prepare(q)).catch(() => { b.disabled = false; }); }
       if (b.dataset.pgi) return pgOpen(b.dataset.pgi);
@@ -924,12 +927,12 @@ const VDOC = (() => {
   const EVERY = 'Prepare everything', everyRq = () => VF.on() ? VF.openRqs().find(x => x.item === EVERY) : null, everyN = () => { const g = PG(); return g ? g.types.reduce((n, x) => n + (x.todo || []).filter(t => t.go && t.go !== 'look').length, 0) : 0; };
   const everyGo = why => VF.on() ? VF.newBuild(EVERY, '', why) : Promise.resolve('');
   const JOBRQ = 'Item type job: ', RESTRQ = 'Build the rest: ', jobItem = (type, t) => (t.go === 'look' ? RESTRQ + type : `${JOBRQ}${type} · ${t.do}`).slice(0, 120);
-  const jobRq = (type, t) => { if (!VF.on() || !VF.allRqs) return null; const it = jobItem(type, t); return VF.allRqs().filter(x => x.item === it && x.status !== 'cancelled' && !(x.status === 'ready' && Date.now() - (x.upd || x.at) > 6 * 36e5)).sort((a, b) => (b.upd || b.at) - (a.upd || a.at))[0] || null; };      // a finished job whose row is still there after six hours can be started again
-  function jobLine(type, j) {
+  const jobRq = (type, t) => { if (!VF.on() || !VF.allRqs) return null; const it = jobItem(type, t), end = t.sh ? ' · ' + t.do : ''; return VF.allRqs().filter(x => (x.item === it || end && x.item.startsWith(JOBRQ) && x.item.endsWith(end)) && x.status !== 'cancelled' && !(x.status === 'ready' && Date.now() - (x.upd || x.at) > 6 * 36e5)).sort((a, b) => (b.upd || b.at) - (a.upd || a.at))[0] || null; };      // a finished job whose row is still there after six hours can be started again
+  function jobLine(type, j, of) {      // of: the row under Next says which item types and how many items instead of '1 job'
     const x = pgT(type), t = x && (x.todo || [])[j]; if (!t || !t.go) return '';
     const rq = jobRq(type, t), st = rq ? rq.status : '', look = t.go === 'look', open = ['phone', 'new', 'building', 'waiting for Mac'].includes(st);
     const word = !rq ? '' : st === 'building' ? 'Working' : st === 'needs info' ? 'Needs you' : st === 'ready' ? 'Done' : 'Waiting';
-    const f = rq ? [word, ['building', 'needs info', 'ready'].includes(st) && rq.msg ? rq.msg.slice(0, 160) : ''].filter(Boolean).join(' · ') : look ? t.who : `${t.job ? '1 job' : plural(t.n, 'item')}${VF.on() ? '' : ' · ' + t.who}`;
+    const f = rq ? [word, ['building', 'needs info', 'ready'].includes(st) && rq.msg ? rq.msg.slice(0, 160) : ''].filter(Boolean).join(' · ') : look ? t.who : of || `${t.job ? '1 job' : plural(t.n, 'item')}${VF.on() ? '' : ' · ' + t.who}`;
     const btn = !VF.on() ? '' : open ? `<button type="button" class="btn sm stp" data-jstop="${esc(rq.id)}" data-jt="${esc(t.do)}">Stop</button>` : st === 'needs info' ? `<button type="button" class="btn sm" data-jans="1">Answer</button>` : rq ? '' : `<button type="button" class="btn sm" data-jgo="${j}">${look ? `Build the rest · ${t.n}` : 'Start'}</button>`;
     return `<div class="act pgjob"><div class="acth"><span class="m"><span class="w">${look || st === 'needs info' ? YOU : ''}${esc(t.do)}</span><span class="f">${esc(f)}</span></span>${btn}</div></div>`;
   }
@@ -967,11 +970,38 @@ const VDOC = (() => {
       if (d.nd) return ndPage(type, me); if (d.pgs) return pgGo(type, +d.pgs, me); };
   }
   const ND = type => { const p = PJ(); return p && Array.isArray(p.needs) ? p.needs.find(x => x.type === type) || null : null; };
-  function ndPage(type, back) {
-    const n = ND(type); if (!n) return; const W = {ok: 'Ready', part: 'Part', stale: 'Read again', gap: 'Missing'};
-    VF.page('Needs', `<div class="pgtop"><p class="hint">${esc(famN(type))} · ${n.ready} of ${n.lines.length} ready</p>${pgBar(n.ready, n.lines.length)}</div><div class="acts">${n.lines.map((x, i) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${i + 1} ${esc(x.k)}</span><span class="f">${esc([x.gap || x.have, x.stale ? 'Replaced: ' + x.stale.join(', ') : '', x.note || ''].filter(Boolean).join(' · '))}</span></span><span class="pjw">${x.st === 'ok' ? 'Ready' : `<b class="bmn">${W[x.st]}</b>`}</span></div></div>`).join('')}</div>${n.one ? `<p class="hint">One item is ${esc(n.one)}.</p>` : ''}`, back);
-    $('pbody').oninput = null; $('pbody').onclick = null;
+  function ndPage(type, back) {      // six lines, the same words in the same order as the steps (12/30/26), each with the shared pieces it uses; a tap on a line opens its pieces
+    const n = ND(type); if (!n) return; const W = {ok: 'Ready', part: 'Part', stale: 'Read again', gap: 'Missing'}, S = SH(), t = S && S.types.find(z => z.t === type), pcs = k => ((t && t.use[k]) || []).map(([i]) => i);
+    const say = x => [x.gap || x.have, x.stale ? 'Replaced: ' + x.stale.join(', ') : '', x.note || ''].filter(Boolean).join(' · '), pc = x => [(x.use || []).join(', '), (x.join || []).length ? 'to join: ' + x.join.join(', ') : '', (x.build || []).length ? 'to build: ' + x.build.join(', ') : ''].filter(Boolean).join(' · ');
+    const row = (x, i) => { const p = pcs(x.k).length, m = `<span class="m"><span class="w">${i + 1} ${esc(x.k)}</span><span class="f">${esc(say(x))}</span>${pc(x) ? `<span class="f shpc">${esc(pc(x).replace(/^to /, 'To '))}</span>` : ''}</span><span class="pjw">${x.st === 'ok' ? 'Ready' : `<b class="bmn">${W[x.st]}</b>`}</span>`; return `<div class="act">${p ? `<button type="button" class="acth" data-shn="${esc(x.k)}">${m}${GO}</button>` : `<div class="acth rdy">${m}</div>`}</div>`; };
+    VF.page('Needs', `<div class="pgtop"><p class="hint">${esc(famN(type))} · ${n.ready} of ${n.lines.length} ready</p>${pgBar(n.ready, n.lines.length)}</div><div class="acts">${n.lines.map(row).join('')}</div>${n.one ? `<p class="hint">One item is ${esc(n.one)}.</p>` : ''}`, back);
+    const me = () => setTimeout(() => ndPage(type, back), 0); $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('[data-shn]'); if (!b) return; const l = pcs(b.dataset.shn); return l.length === 1 ? shPiece(l[0], me) : shPage(me, b.dataset.shn, type); };
   }
+  // ---- Shared pieces (12/30/26; user: "I want this shared piece to be scalable to all construction items on the project"; "explain to me how the pieces would work with similar items"; on the
+  // drawn screens, "Proceed with this design implementation"): the shelf every item type is put together from. Documents, Diagram Design, Shared pieces: every piece under its step, Built or
+  // To build with the items that wait on it; a piece opens what it reads, what it gives and who uses it. Made by tools/batch/shelf.py from the item types' own data; nothing is typed or counted here.
+  // A new item type of the same kind takes the same pieces and brings only its requirements and its recipe.
+  const SH = () => { const p = PJ(); return p && p.shelf && p.shelf.pieces ? p.shelf : null; };
+  const shWord = p => p.st === 'built' ? 'Built' : '<b class="bmn">To build</b>', shSub = p => { const on = p.use.filter(u => u.s === 'on').length, w = p.use.length - on; return [on ? `${plural(on, 'item type')} use${on === 1 ? 's' : ''} it` : '', w ? `${plural(w, 'item type')} ${w === 1 ? 'waits' : 'wait'}, ${plural(p.wait, 'item')}` : ''].filter(Boolean).join(' · '); };
+  function shPage(back, step, type) {      // the whole shelf, or one step of one item type
+    const s = SH(); if (!s) return; const t = type && s.types.find(z => z.t === type), only = t ? new Set(t.use[step].map(x => x[0])) : null, b = s.pieces.filter(p => p.st === 'built').length;
+    const l = s.steps.map(w => [w, s.pieces.filter(p => p.step === w && (!only || only.has(p.id)))]).filter(x => x[1].length);
+    VF.page(t ? step : 'Shared pieces', `<div class="pgtop"><p class="hint">${t ? esc(famN(type)) : `${b} of ${s.pieces.length} built · one tool, many item types`}</p>${t ? '' : pgBar(b, s.pieces.length)}</div><div class="pgl bml">${l.map(([w, ps]) => `${t ? '' : `<p class="isarea">${esc(w)}</p>`}<div class="isg">${ps.map(p => bmRow(`data-shp="${esc(p.id)}"`, p.name, shSub(p), shWord(p))).join('')}</div>`).join('')}</div>`, back);
+    const me = () => setTimeout(() => shPage(back, step, type), 0); $('pbody').oninput = null; $('pbody').onclick = e => { const x = e.target.closest('[data-shp]'); if (x) shPiece(x.dataset.shp, me); };
+  }
+  function shPiece(id, back) {
+    const s = SH(), p = s && s.pieces.find(z => z.id === id); if (!p) return; const W = {on: 'Uses it', join: 'Joins next', build: 'Waits'};
+    const kv = (w, r) => `<div class="act"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">${esc(w)}</span><span class="r">${esc(r)}</span></span></span></div></div>`;
+    VF.page(p.name, `<p class="rqst">${esc(p.does)}</p><div class="acts pgv pgkv">${kv('Step', p.step)}${kv('Reads', p.reads)}${kv('Gives', p.gives)}${kv('Status', p.st === 'built' ? 'Built' : 'To build')}</div>${lbl('Used by')}<div class="acts">${p.use.map(u => line(`data-sht="${esc(u.t)}"`, famN(u.t), u.s === 'on' ? W.on : plural(u.n, 'item'), u.s === 'on' ? '' : W[u.s])).join('')}</div>`, back);
+    const me = () => setTimeout(() => shPiece(id, back), 0); $('pbody').oninput = null; $('pbody').onclick = e => { const b = e.target.closest('[data-sht]'); if (b && pgT(b.dataset.sht)) progress(b.dataset.sht, undefined, me); };
+  }
+  // Next (12/30/26, the same go-ahead): the builder's jobs that hold the most items, first on Diagrams, each with its Start. One job that serves several item types (todo sh: a shared piece) is one row,
+  // and an item type offers the first step it waits on, so a location is read before the values that need it.
+  function nxRows() {
+    const g = PG(), m = new Map(); if (!g) return []; g.types.forEach(x => (x.todo || []).forEach((t, j) => { if (!t.go || t.go === 'look') return; const k = t.sh ? t.do : x.type + '|' + t.do, r = m.get(k) || {n: 0, on: [], j, type: x.type, top: 0, first: false}; if ((x.todo || []).findIndex(z => z.go && z.go !== 'look') === j) r.first = true; r.n += t.n; r.on.push(famN(x.type)); if (t.n > r.top) { r.top = t.n; r.type = x.type; r.j = j; } m.set(k, r); }));
+    return [...m.values()].filter(r => r.first).sort((a, b) => b.n - a.n);
+  }
+  const nxList = () => { const l = nxRows().slice(0, 3); return l.length ? `<p class="isarea">Next · most items first</p><div class="acts nxl">${l.map(r => `<div data-nxt="${esc(r.type)}">${jobLine(r.type, r.j, `${r.on.join(', ')} · ${plural(r.n, 'item')}`)}</div>`).join('')}</div>` : ''; };
   // Since 12/26/26 (user: "Create a design proposal that is clear and concise for viewing every progress list. For example "Requirements Ready" should prompt me to
   // a list of MVP's to select from which will allow me to see the requirements tied to each MVP"; "Proceed with this design implementation") every step heading of an
   // item type opens the list of the type's items for that step (Done | Waiting), and an item opens one read-only screen with its seven steps in build order, the step
