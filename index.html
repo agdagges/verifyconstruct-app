@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VerifyConstruct</title>
 <meta name="vc-mode" content="enc">
-<meta name="vc-build" content="93a04b415474">
+<meta name="vc-build" content="990a7db08207">
 <meta name="vc-match" content="https://vc-stage-match.verifyconstruct-owner.workers.dev">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -533,7 +533,6 @@ label.dvpk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width
     <div class="row"><button class="btn sm" id="saveall" type="button">Save everything</button><span class="hint" id="savemsg" role="status" aria-live="polite"></span></div>
   </div>
   <div class="cardx"><b>Check for update</b><p class="hint" id="upat"></p><p class="hint" id="built"></p><div class="row" id="uprow" style="display:none"><button class="btn sm" id="upnow" type="button">Check for update</button><span class="hint" id="upmsg" role="status" aria-live="polite"></span></div><p class="hint" id="sync2" data-sync></p></div>
-  <div class="cardx" id="pjcard" style="display:none"><b>Project setup</b><p class="hint" id="pjnote"></p><div class="row"><button class="btn sm" id="pjopen" type="button">Open</button></div></div>
   <div class="cardx" id="dycard" style="display:none"></div>
   <div class="cardx" id="stkcard" style="display:none"><b>Stake checks</b><p class="hint" id="stknote"></p>
     <div class="row"><button class="btn sm" id="stkopen" type="button">Open</button><button class="btn alt sm" id="stkcopy" type="button">Copy</button><button class="btn alt sm" id="stkclr" type="button">Remove all</button><span class="hint" id="stkmsg" role="status" aria-live="polite"></span></div></div>
@@ -757,7 +756,7 @@ body.vsheet #vexp{display:none}#vexp:disabled{opacity:.6}
 <script src="gps_station.js?v=6b5cf1e3570e"></script>
 <script src="field.js?v=88c376c28635"></script>
 <script src="diary.js?v=2ae82f1dea93"></script>
-<script src="docs.js?v=2609d838bef9"></script>
+<script src="docs.js?v=bdd322579f2c"></script>
 <script>
 let BUNDLE = null, ITEMS = [], HERE = new Set(), TAB = 'verify';
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
