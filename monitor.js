@@ -1,7 +1,12 @@
 // Monitor, the fifth tab (user, 12/30/26: "I wan't a way to track and monitor this"; "I want to monitor all data like this on the application"; on the drawn screens, "Proceed with this design
 // implementation"; "Make a seperate section on the application just for this monitoring to keep everything organized"; "Put "App System" instead of app map"). Two pages behind one switch, kept as left:
 //   Data         is the information right today? What needs a look comes first. Each row opens to what is right, what is not, what fixes it and who does it
-//   App System   how the app works: the five steps the information flows through, each opened to its parts; a part says what it reads, what uses it, its check and who does it
+//   App System   how the app works, in three views (user, 12/31/26: "Is there a way i can see the a diagram of the workflow for the app system and data"; "could it show which component feeds
+//                another component i want to see more detail in this diagram"; on the drawn screens, "Proceed with this design implementatin"):
+//                Map      every part in its step; a tap lights up what feeds it above and what uses it below
+//                List     the five steps, each opened to its parts
+//                Follow   one real item from its plan sheets to the phone, with its own stored values, and where it stops when something is missing
+//                A part says what comes in, what happens inside and what goes out, each link with the words of what passes (tools/monitor/app_system.json words, inside)
 // The two are linked: a source on Data opens its part, a part whose data is not shared yet opens Data. What a program can know from the repository comes in today.json (proj.monitor, made by
 // tools/monitor/monitor.py); what only the phone knows (checks ticked, the builder's last run, the copy of the project folder) is counted here when the page is drawn.
 // A number that is not known is not shown (user, 12/26/26: "I don't want false information on the application like this").
@@ -62,26 +67,69 @@ const VMON = (() => {
   }
 
   // ---- App System ----
-  const sysHTML = m => m.steps.map((s, k) => (k ? '<p class="mnar" aria-hidden="true">↓</p>' : '') + acts(line(`data-step="${esc(s.id)}"`, `${k + 1} · ${s.name}`, plural(s.parts.length, 'part'), '', s.does))).join('');
+  const SV = [['map', 'Map'], ['list', 'List'], ['follow', 'Follow']], view = () => { const v = PREF.get('sysv', 'map'); return SV.some(x => x[0] === v) ? v : 'map'; };
+  const sysHTML = m => { const v = view(); return `<div class="seg pg2 pg3 mnsv" role="group" aria-label="View">${SV.map(([k, w]) => `<button type="button" data-sysv="${k}" aria-pressed="${k === v}">${w}</button>`).join('')}</div>` + (v === 'map' ? mapHTML(m) : v === 'follow' ? followHTML(m) : listHTML(m)); };
+  const listHTML = m => m.steps.map((s, k) => (k ? '<p class="mnar" aria-hidden="true">↓</p>' : '') + acts(line(`data-step="${esc(s.id)}"`, `${k + 1} · ${s.name}`, plural(s.parts.length, 'part'), '', s.does))).join('');
   const hot = (m, i) => { const s = m.shared.find(x => x.p === i); return s ? (s.copy ? 'Copy' : s.no.length ? 'Partly shared' : '') : ''; };
   function step(id, bk) { const m = M(), k = m.steps.findIndex(s => s.id === id), s = m.steps[k]; if (!s) return; show(`${k + 1} · ${s.name}`, say(s.does) + acts(s.parts.map(i => line(`data-part="${esc(i)}"`, m.parts[i].n, m.parts[i].tab || m.parts[i].by || '', hot(m, i), m.parts[i].d)).join('')), bk, d => { if (d.part) part(d.part, back(step, id, bk)); }); }
   const OPENS = {design: ['Diagram Design', 'data-bm'], planwalk: ['Plan Walk progress', 'data-pw'], setup: ['Project setup', 'data-pj']};
-  function part(id, bk) {      // one part, the same lines for all: Reads (Made by for stored data), Feeds (a reader), Used by, Check, Done by
-    const m = M(), p = m && m.parts[id]; if (!p) return; const ln = l => l.map(i => line(`data-part="${esc(i)}"`, m.parts[i].n, m.steps.find(s => s.id === m.parts[i].s).name)).join(''), src = m.parts[id].s === 'shared';
-    const o = OPENS[p.opens], h = hot(m, id), from = src ? p.m : p.r;
-    show(p.n, say(p.d) + (from.length ? lbl(src ? 'Made by' : 'Reads') + acts(ln(from)) : '') + ((p.k || []).length ? lbl('Feeds') + acts(ln(p.k)) : '') + (p.u.length ? lbl('Used by') + acts(ln(p.u)) : '') + (p.c || p.by ? lbl('') + box((p.c ? flat('Check', '', p.c) : '') + (p.by ? flat('Done by', p.by) : '')) : '') + (o || src ? lbl('') + acts((src ? line(`data-src="${esc(id)}"`, 'See on Data', h ? '' : 'Shared', h) : '') + (o ? line(`data-open="${p.opens}"`, o[0], '') : '')) : ''), bk,
-      d => { if (d.part) part(d.part, back(part, id, bk)); else if (d.src) source(d.src, back(part, id, bk)); else if (d.open) VDOC.openPage(d.open, back(part, id, bk)); });
+  function part(id, bk) {      // one part, the same three groups for all: what comes in, what happens inside, what goes out; then its check and who does it
+    const m = M(), p = m && m.parts[id]; if (!p) return; const src = p.s === 'shared', h = hot(m, id), o = OPENS[p.opens], W = m.words || {};
+    const inn = (src ? p.m : p.r) || [], out = [...new Set([...(p.k || []), ...p.u])], ln = (l, say) => acts(l.map(i => line(`data-part="${esc(i)}"`, m.parts[i].n, '', '', say(i))).join(''));
+    show(p.n, say(p.d) + (inn.length ? lbl('What comes in') + ln(inn, i => W[i + '>' + id] || '') : '') + ((p.i || []).length ? lbl(src ? 'What it holds' : 'What happens inside') + `<div class="acts pgv mnin">${p.i.map((t, k) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${src ? '' : `<i>${k + 1}</i>`}${esc(t)}</span></span></div></div>`).join('')}</div>` : '') + (out.length ? lbl('What goes out') + ln(out, i => W[id + '>' + i] || '') : '')
+      + (p.c || p.by || p.tab ? lbl('') + box((p.tab ? flat('Where', p.tab) : '') + (p.c ? flat('Check', '', p.c) : '') + (p.by ? flat('Done by', p.by) : '')) : '') + lbl('') + acts((src ? line(`data-src="${esc(id)}"`, 'See on Data', h ? '' : 'Shared', h) : '') + (o ? line(`data-open="${p.opens}"`, o[0], '') : '') + line(`data-map="${esc(id)}"`, 'Show on the map', '')), bk,
+      d => { if (d.part) part(d.part, back(part, id, bk)); else if (d.src) source(d.src, back(part, id, bk)); else if (d.open) VDOC.openPage(d.open, back(part, id, bk)); else if (d.map) { PICK = d.map; PREF.set('mon', 'sys'); PREF.set('sysv', 'map'); VF.closePage && VF.closePage(); if (document.body.dataset.tab !== 'monitor') location.hash = 'monitor'; draw(); scrollTo(0, 0); } });
+  }
+
+  // ---- Map ----
+  let PICK = 'locations';      // the part that is lit; none = every part plain
+  const LK = m => { if (LK.m !== m) { const st = i => m.steps.findIndex(x => x.id === m.parts[i].s); LK.m = m; LK.l = Object.keys(m.words || {}).map(k => k.split('>')).filter(([a, b]) => m.parts[a] && m.parts[b] && st(a) < st(b)); } return LK.l; };      // the links that run down the page; the few that run back up are on the part's own page
+  const walk = (m, i, a, b, got = new Set()) => { LK(m).forEach(l => { if (l[a] === i && !got.has(l[b])) { got.add(l[b]); walk(m, l[b], a, b, got); } }); return got; };
+  function mapHTML(m) {
+    const p = PICK && m.parts[PICK], up = p ? walk(m, PICK, 1, 0) : new Set(), dn = p ? walk(m, PICK, 0, 1) : new Set(), look = new Set(m.shared.filter(s => s.copy || (s.no || []).length).map(s => s.p)), o = places(); if (o && o.n) look.add('locations');
+    return `<div class="acts mnpk">${p ? `<div class="act"><button type="button" class="acth" data-part="${esc(PICK)}"><span class="m"><span class="w">${esc(p.n)}</span><span class="f">${esc([up.size ? `Fed by ${up.size}` : '', dn.size ? `used by ${dn.size}` : ''].filter(Boolean).join(' · ') || p.d).replace(/^used/, 'Used')}</span></span><span class="pjw">Open</span>${GO}</button></div>` : '<div class="act"><div class="acth rdy"><span class="m"><span class="f">Tap a part to see what feeds it and what uses it.</span></span></div></div>'}</div>`
+      + `<div class="mnmap" id="mnmap"><svg aria-hidden="true"></svg>${m.steps.map((s, k) => `<p class="mnt">${k + 1} · ${esc(s.name)}</p><div class="mnc">${s.parts.map(i => `<button type="button" data-pick="${esc(i)}" aria-pressed="${i === PICK}" class="${!p ? '' : i === PICK ? 'me' : up.has(i) || dn.has(i) ? 'on' : 'off'}">${esc(m.parts[i].n)}${look.has(i) ? '<i class="mndot" role="img" aria-label="Needs a look"></i>' : ''}</button>`).join('')}</div>`).join('')}</div><p class="mnkey"><i class="mndot" aria-hidden="true"></i>Needs a look on Data</p>`;
+  }
+  function mapLines() {      // the lit links, behind the parts
+    const w = $('mnmap'), m = M(); if (!w || !m) return; const sv = w.querySelector('svg'), R = w.getBoundingClientRect(); if (!R.width) return; if (!PICK || !m.parts[PICK]) { sv.innerHTML = ''; return; }
+    const U = walk(m, PICK, 1, 0).add(PICK), D = walk(m, PICK, 0, 1).add(PICK), at = i => w.querySelector(`[data-pick="${i}"]`).getBoundingClientRect();
+    sv.innerHTML = LK(m).filter(([a, b]) => (U.has(a) && U.has(b)) || (D.has(a) && D.has(b))).map(([a, b]) => { const p = at(a), q = at(b), n = v => v.toFixed(1), x = p.left + p.width / 2 - R.left, y = p.bottom - R.top, u = q.left + q.width / 2 - R.left, v = q.top - R.top, c = (y + v) / 2; return `<path d="M${n(x)} ${n(y)}C${n(x)} ${n(c)} ${n(u)} ${n(c)} ${n(u)} ${n(v)}"/>`; }).join('');
+  }
+
+  // ---- Follow ----
+  const every = () => { const g = PROJ && PROJ.progress; if (!g) return []; if (every.g !== g) { every.g = g; every.l = g.types.flatMap(t => (t.items || []).filter(x => x.l).map(x => ({t: t.type, x}))); } return every.l; };
+  const walks = k => { const p = PROJ && PROJ.planwalk; for (const s of (p && p.stretches) || []) { if ((s.on || []).includes(k)) return {on: 1, name: s.name}; if (s.off && s.off[k]) return {on: 0, name: s.name, why: s.off[k]}; } return null; };
+  function followed() { const l = every(), k = PREF.get('flw', ''); return l.find(e => e.x.l === k) || l.find(e => e.x.s[5] === 1 && e.t === 'MVP' && (walks(e.x.l) || {}).on) || l.find(e => e.x.s[5] === 1) || l[0] || null; }      // his last one, else a built one that is on Plan Walk
+  function followHTML(m) {
+    const e = followed(); if (!e) return '<p class="hint">Opens with the project\'s data.</p>'; const x = e.x, W = m.words || {}, g = PROJ.progress, n = i => m.parts[i].n, rows = k => (x.d || []).filter(r => r[0] === k), how = s => (/ · (looked at|read by the reader)$/.exec(s) || [])[1] || '', bare = s => s.replace(/ · (looked at|read by the reader)$/, '');
+    const all = [...rows(2), ...rows(3)], seen = all.filter(r => how(r[3]) === 'looked at').length, read = all.filter(r => how(r[3]) === 'read by the reader').length;
+    const sh = [...new Set([...(x.sh || []), ...all.flatMap(r => bare(r[3]).match(/\b[A-Z]{1,3}\d{0,2}-\d+[A-Za-z]?\b/g) || [])])], ar = t => `<p class="mnar" aria-hidden="true">↓</p>${t ? `<p class="mnpass">${esc(t)}</p>` : ''}`, val = r => flat(r[1], r[2], bare(r[3])), stop = (w, t) => `<div class="act mnstop"><div class="acth rdy"><span class="m"><span class="dl"><span class="w">Stops here</span><span class="r">${esc(w)}</span></span><span class="f">${esc(t)}</span></span></div></div>`, head = (i, sub) => line(`data-part="${i}"`, n(i), '', '', sub);
+    const loc = x.s[2] === 1, vals = rows(3), pw = walks(x.l), built = x.s[5] === 1, why = k => x.r[k] || '';
+    const val0 = vals.length ? vals.map(val).join('') + (x.s[3] === 0 && why(3) ? stop('', why(3)) : '') : stop('', x.s[3] === 0 && why(3) ? why(3) : 'No values stored yet. AI reads them from the sheets when the diagram is built.');
+    return `<div class="acts mnpk">${line('data-flw="1"', x.t, 'Change', '', [x.sta, e.t].filter(Boolean).join(' · '))}</div>`
+      + lbl('Its plan sheets') + (sh.length ? `<div class="mnc mnsh">${sh.map(c => `<button type="button" data-sheetno="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : box(stop('', 'No sheet is named for this item yet.')))
+      + ar(W['plans>value_engine']) + acts(head('value_engine', [read ? `${plural(read, 'value')} read by the reader` : '', seen ? `${plural(seen, 'value')} looked at on the sheet` : ''].filter(Boolean).join(' · ') || 'Found on the plans'))
+      + ar(W['value_engine>locations']) + `<div class="acts pgv">${head('locations', loc ? 'Stored once, for the diagram and Plan Walk' : '')}${rows(2).map(val).join('')}${loc ? '' : stop('', why(2) || 'Not located on the plans yet')}</div>`
+      + ar(W['value_engine>records']) + `<div class="acts pgv">${head('records', vals.length ? 'Stored once, each with its sheet' : '')}${val0}</div>`
+      + ar(W['locations>diagram_engine']) + `<div class="acts pgv">${head('diagram_engine', '')}${built ? ((x.k || []).length ? line(`data-dia="${esc(x.k[0])}"`, 'Diagram', 'Built') : flat('Diagram', 'Built')) : stop('Not built', why(5) || why(4) || 'Waits for its turn')}</div>`
+      + ar(W['locations>planwalk_layout']) + `<div class="acts pgv">${head('planwalk_layout', '')}${pw && pw.on ? flat('Plan Walk', 'In its place', pw.name) : pw ? stop('Not drawn', `${pw.name} · missing: ${pw.why}`) : flat('Plan Walk', loc ? 'As a row' : 'Not placed', loc ? 'Its stretch is not laid out yet' : 'It needs a location first')}</div>`;
+  }
+  function picker(bk) {      // every listed item, found by its name, station or type
+    const l = every(), hit = q => { const w = q.toLowerCase().split(/\s+/).filter(Boolean), t = l.filter(e => { const s = `${e.x.t} ${e.x.sta} ${e.t} ${e.t === 'MVP' ? 'mvp no. ' + e.x.t.replace(/\D/g, '') : ''}`.toLowerCase(); return w.every(k => s.includes(k)); }); return (t.length ? acts(t.slice(0, 40).map(e => line(`data-it="${esc(e.x.l)}"`, e.x.t, '', '', e.x.sta)).join('')) : say('Nothing by that name.')) + (t.length > 40 ? say(`${t.length - 40} more. Type more to find one.`) : ''); };
+    show('Follow an item', '<label class="sr" for="mnq">Search an item</label><input class="txt pgq" id="mnq" type="search" placeholder="Search an item" autocomplete="off" autocapitalize="off"><div id="mnhit" class="mnhit">' + hit('') + '</div>', bk, d => { if (d.it) { PREF.set('flw', d.it); VF.closePage && VF.closePage(); draw(); scrollTo(0, 0); } });
+    $('pbody').oninput = e => { if (e.target.id === 'mnq') $('mnhit').innerHTML = hit(e.target.value.trim()); };
   }
 
   function draw() {
     const m = M(), v = PREF.get('mon', 'data') === 'sys' ? 'sys' : 'data'; for (const b of $('mnsw').children) b.setAttribute('aria-pressed', String(b.dataset.mnv === v));
-    const h = !m ? '<p class="hint">Opens with the project\'s data.</p>' : v === 'sys' ? sysHTML(m) : dataHTML(m); if ($('mnlist').dataset.h !== h) { $('mnlist').innerHTML = h; $('mnlist').dataset.h = h; }      // drawn again only when something changed
+    const h = !m ? '<p class="hint">Opens with the project\'s data.</p>' : v === 'sys' ? sysHTML(m) : dataHTML(m); if ($('mnlist').dataset.h !== h) { $('mnlist').innerHTML = h; $('mnlist').dataset.h = h; if (v === 'sys') mapLines(); }      // drawn again only when something changed
     if (m) askCopy();
   }
   const again = () => { if (document.body.dataset.tab === 'monitor' && $('page').hidden) draw(); };
   function init() {
     $('mnsw').addEventListener('click', e => { const b = e.target.closest('[data-mnv]'); if (!b) return; PREF.set('mon', b.dataset.mnv); draw(); scrollTo(0, 0); });
-    $('mnlist').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.step) return step(b.dataset.step); const f = {shared, off: offs, copy, ver, con}[b.dataset.mn]; if (f) f(); });
+    $('mnlist').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset; if (D.step) return step(D.step); if (D.sysv) { PREF.set('sysv', D.sysv); draw(); return scrollTo(0, 0); } if (D.pick) { PICK = PICK === D.pick ? '' : D.pick; return draw(); } if (D.part) return part(D.part); if (D.flw) return picker(); if (D.dia) { location.hash = 'item-' + D.dia; return; } if (D.sheetno) return VDOC.openSheetNo(D.sheetno); const f = {shared, off: offs, copy, ver, con}[b.dataset.mn]; if (f) f(); });
+    addEventListener('resize', mapLines); if (document.fonts && document.fonts.ready) document.fonts.ready.then(mapLines);
     setInterval(() => { if (!document.hidden) again(); }, 30000); if (document.body.dataset.tab === 'monitor') draw();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
