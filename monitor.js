@@ -165,6 +165,7 @@ const VMON = (() => {
     const q = meas(s.st === 'live' ? 'lines' : s.st), P = PROJ && PROJ.planwalk, su = f.id === 'setup' ? VDOC.suStatus()[0] : '', at = /^Step (\d+)/.exec(su);
     if (at && +at[1] === n) return {s: 'run', w: 'The program is here now'};
     if (s.st === 'govern' && held().length) return {s: 'you', w: `${plural(held().length, 'sheet')} not applied`};
+    if (s.st === 'callouts') { const n = wrongs(), c = s.ct; return n ? {s: 'wait', w: `${plural(n, 'row')} marked wrong on the spot check`} : c[0] < c[1] ? {s: 'wait', w: `${num(c[1] - c[0])} not settled`, q: {done: c[0], of: c[1]}, r: `${num(c[0])} of ${num(c[1])} callouts saved`} : {s: 'ok', w: s.l, q: {done: c[0], of: c[1]}}; }      // from every sheet that locates items
     if (s.st === 'changed') { const a = VDOC.affAll().n; return a ? {s: 'wait', w: `${plural(a, 'diagram')} to make again`} : came() ? {s: 'ok', w: s.l} : {s: 'no', w: s.no}; }
     if (s.st === 'hand') return !came() ? {s: 'no', w: s.no} : su === 'Up to date' ? {s: 'ok', w: s.l} : {s: 'wait', w: su};
     if (s.st === 'from') { const d = meas('drawn'); return {s: 'ok', w: s.l, r: d ? `${num(d.of)} located` : ''}; }
@@ -177,11 +178,39 @@ const VMON = (() => {
     return flat(`Since ${v.since}`, v.n ? signed(v.n) : 'No change', [v.t || '', by, was].filter(Boolean).join(' · ').replace(/\. · /g, '. '), v.n < 0);
   }
   const jobBox = st => { const q = meas(st), b = q && q.k >= 0 && q.done < q.of ? VDOC.bestJob(q.k) : null; return b ? `<div class="acts mnjb" data-ty="${esc(b.type)}">${b.row}</div>` : ''; };      // the job that moves the most items at this step, with the builder's own Start
+  // What the program of a step of Project setup does, in order, with its counts (user, 12/31/26: "I want to see what the programs do and their process"; "how can i monitor this" "on the application"; "Proceed
+  // with building step 1 and the project setup section to monitor"): projects/<id>/setup.json, proc (tools/setup/setup.py, PROC and process), whose steps stand in the same order as here.
+  const PRC = (f, n) => { const u = f.id === 'setup' && PROJ && PROJ.setup, x = u && u.proc && u.steps[n - 1]; return x ? u.proc[x.k] : null; }, wrongs = () => (spotL() || []).reduce((n, g) => n + g.r.filter(x => x.v === 'w').length, 0);
+  const steps4 = p => p ? part2('What the program does', 'mnpg', p.p.map(([w, c], i) => two(`${i + 1}  ${w}`, c, 1)).join('')) : '';
+  // The spot check: 30 rows of each sheet group, picked by tools/stations/printed.py (spots), each beside the place on its sheet it was read from. Right or Wrong goes into the shared record
+  // (app/field.js, spotPut). The program never grades itself: a wrong one is said on Status and Checks until the program is put right and the row reads differently, which gives it another key.
+  function spotL() {
+    const d = VDOC.sta.data(); if (!d || !d.p) return null; const o = VF.on() && VF.ready() ? VF.spots() : {};
+    return Object.entries(d.p).map(([g, l]) => ({g, r: l.map(([c, i]) => { const r = d.s[c][1][i], k = VDOC.sta.key(c, r); return {c, r, k, v: (o[k] || {}).v || ''}; })}));
+  }
+  function spot(bk) {
+    const L = spotL(), n = L.reduce((q, g) => q + g.r.filter(x => x.v).length, 0), of = L.reduce((q, g) => q + g.r.length, 0);
+    show('Spot check', say('Compare a saved row with what its sheet prints. The rows most likely to be wrong come first.') + box(flat('Checked', `${n} of ${of}`, '', 0, barOf({done: n, of}))) + lbl('By sheet group') + acts(L.map((g, i) => { const v = g.r.filter(x => x.v).length, w = g.r.filter(x => x.v === 'w').length; return line(`data-sg="${i}"`, g.g, w ? '' : v === g.r.length ? 'Done' : `${v} of ${g.r.length}`, w ? `${w} wrong` : ''); }).join('')), bk,
+      d => { if (d.sg) spotG(+d.sg, back(spot, bk)); });
+  }
+  function spotG(i, bk) {      // one group: the next row that has no answer, else all of them with their answers
+    const g = spotL()[i], k = g.r.findIndex(x => !x.v); if (k >= 0) return spotOne(i, k, bk);
+    show(g.g, say(`${g.r.filter(x => x.v === 'r').length} right, ${g.r.filter(x => x.v === 'w').length} wrong. Tap one to look again.`) + acts(g.r.map((x, n) => line(`data-so="${n}"`, VDOC.sta.line(x.r), x.v === 'r' ? 'Right' : '', x.v === 'w' ? 'Wrong' : '', `${x.c}${x.r[5] ? ' · ' + x.r[5] : ''}`)).join('')), bk, d => { if (d.so) spotOne(i, +d.so, back(spotG, i, bk)); });
+  }
+  function spotOne(i, k, bk) {
+    const g = spotL()[i], x = g.r[k], r = x.r, S = VDOC.sta, live = VF.on() && VF.ready();
+    show(`${g.g} · ${k + 1} of ${g.r.length}`, lbl(`What ${x.c} prints`) + `<div class="spbx"><canvas id="spcv" class="spcv" role="img" aria-label="The place on sheet ${esc(x.c)}"></canvas><p class="spms" id="spms">${live ? 'Opening the sheet…' : 'The sheet opens in the installed app.'}</p></div>` + lbl('What was saved')
+      + box(flat('Station', S.line(r)) + (r[0] === 'R' ? '' : flat('Offset', S.off(r[4]))) + (r[11] ? flat('Same point on', S.tie(r).slice(2)) : '') + flat('Kind', S.kind[r[0]]) + (r[5] ? flat('Words', '', r[5]) : ''))
+      + `<div class="spbt"><button type="button" class="btn${x.v === 'r' ? ' on' : ''}" data-sv="r"${live ? '' : ' disabled'}>Right</button><button type="button" class="btn alt${x.v === 'w' ? ' on' : ''}" data-sv="w"${live ? '' : ' disabled'}>Wrong</button></div>` + acts(line('data-ss="1"', 'Open the whole sheet', '')), bk,
+      d => { if (d.ss) return VF.openAt(x.c, r.slice(6, 10)); if (!d.sv) return; if (VF.spotPut(x.k, d.sv)) { const n = spotL()[i].r.findIndex((y, j) => j > k && !y.v); if (n >= 0) spotOne(i, n, bk); else spotG(i, bk); } });
+    const cv = $('spcv'), ms = $('spms'); if (live && cv) VF.sheetCrop(x.c, r.slice(6, 10), cv).then(() => { if (ms.isConnected) ms.hidden = true; }).catch(e => { if (ms.isConnected) ms.textContent = navigator.onLine === false ? 'No signal, and this sheet is not saved on this phone.' : 'The sheet did not open. ' + (e.message || ''); });
+  }
+
   const fname = (f, k) => k === 'in' || k === 'out' ? f[k][0] : k[0] === 'e' ? f.ends[+k[1]].name : `${k} ${f.steps[+k - 1].n}`;
   const pan = h => `<div class="fwp">${h}</div>`, part2 = (t, c, h) => `<div><p class="fwt ${c}">${t}</p>${h}</div>`, two = (t, s, n) => `<p class="fwi${n ? ' fwn' : ''}"><b>${esc(t)}</b>${s ? `<span>${esc(s)}</span>` : ''}</p>`;
   function links(f, k) {      // Workflow: what comes before the open step and what comes after it
     const col = (t, c, l, i, no) => part2(t, c, l.length ? l.map(x => `<button type="button" class="fwi" data-fo="${x[i]}" aria-pressed="${ONLY === x[i]}"><b>${esc(fname(f, x[i]))}</b><span>${esc(x[2])}</span></button>`).join('') : `<p class="fwi"><span>${no}</span></p>`), e = k[0] === 'e' ? f.ends[+k[1]].d : '';
-    return pan((e ? `<p class="fwsay">${esc(e)}</p>` : '') + `<div class="fw2">${col('Predecessors', 'mni', f.r.filter(x => x[1] === k), 0, 'None. It starts here.')}${col('Successors', 'mno', f.r.filter(x => x[0] === k), 1, 'None in this feature.')}</div>`);
+    return pan((e ? `<p class="fwsay">${esc(e)}</p>` : '') + steps4(k > 0 && PRC(f, +k)) + `<div class="fw2">${col('Predecessors', 'mni', f.r.filter(x => x[1] === k), 0, 'None. It starts here.')}${col('Successors', 'mno', f.r.filter(x => x[0] === k), 1, 'None in this feature.')}</div>`);
   }
   function stand(m, f, s, now) {      // Status: why the open step waits and what clears it
     const h = s.st === 'govern' ? held() : [], x = s.imp && waits(m, s.imp), none = now.s === 'no', job = f.id === 'builder' && s.z ? jobBox(s.st) : '';
@@ -189,7 +218,11 @@ const VMON = (() => {
     const clr = none ? two('Import one real document', 'You') : now.s === 'ok' ? '' : job + (x ? two(x.fix, job ? '' : 'Builder') : '') + (s.clr || []).map(y => two(y[0], y[1])).join('');
     return pan(part2(now.s === 'ok' && s.wl ? s.wl : 'Why it waits', 'mnwa', why) + (clr ? part2('What clears it', 'mno', clr) : '')) + (s.mv || s.x || x ? `<div class="fwm">${s.mv || s.x ? box(moved(s.mv) + (s.x ? s.x[1].filter(y => y[1]).map(y => flat(y[0], num(y[1]), s.x[0])).join('') : '')) : ''}${x ? acts(line(`data-imp="${esc(x.id)}"`, 'Every job, by item type', '')) : ''}</div>` : '');
   }
-  const proof = s => pan(part2('What is compared', 'mno', two(s.p)) + part2('When it stops', 'mnwa', two(s.e)));
+  function proof(f, s, n) {      // Checks: what is compared and when it stops; on Stations on every sheet also that the counts add up, and the spot check
+    const p = PRC(f, n), L = s.st === 'callouts' && spotL(), c = g => L.reduce((q, y) => q + y.r.filter(g).length, 0), bad = L ? wrongs() : 0;
+    return pan(part2('What is compared', 'mno', two(s.p)) + (p && p.sum ? part2('Counts add up', 'mno', [['Stations found', p.sum[0]], ['In the saved rows', p.sum[1]], ['In callouts not settled', p.sum[2]], ['Not a callout', p.sum[3]]].map(x => two(x[0], x[1], 1)).join('')) : '') + part2('When it stops', 'mnwa', two(s.e)))
+      + (L ? `<div class="fwm">${acts(line('data-spot="1"', 'Spot check', bad ? '' : `${c(z => z.v)} of ${c(() => 1)}`, bad ? `${bad} wrong` : '', 'Compare saved rows with their sheets') + line('data-open="stations"', 'See the stations', ''))}</div>` : '');
+  }
   function ftop(m, f, v) {      // the box above the steps: [what it says, one line under it]
     if (v === 'flow') return f.in;
     if (v === 'chk') { const t = f.steps.filter(s => s.tr), d = t.filter(s => s.tr[0] !== s.tr[1]).length; return t.length ? [d ? `${plural(d, 'check')} found a difference` : 'Every check passed on the last trial run', `${f.at} · your stored documents read again and compared`] : ['Checked each time it runs', 'No trial run of its own yet']; }
@@ -209,10 +242,10 @@ const VMON = (() => {
     if (k && v === 'flow') f.r.forEach(x => { if (x[1] === k && (!ONLY || ONLY === x[0])) A.add(x[0]); if (x[0] === k && (!ONLY || ONLY === x[1])) B.add(x[1]); });
     const cl = i => `${i === k ? ' me' : ''}${A.has(i) ? ' in' : ''}${B.has(i) ? ' out' : ''}`, end = (i, t, s) => v === 'flow' ? `<button type="button" class="fwe${cl(i)}" data-fk="${i}" aria-expanded="${i === k}"><b>${esc(t)}</b>${s ? `<span>${esc(s)}</span>` : ''}</button>${i === k ? links(f, i) : ''}` : `<div class="fwe"><b>${esc(t)}</b>${s ? `<span>${esc(s)}</span>` : ''}</div>`;
     const row = (s, n) => {
-      const i = String(n + 1), w = v === 'stat' ? fnow(f, s, n + 1) : null, q = w && w.q, r = v === 'chk' ? (s.tr ? s.tr[0] === s.tr[1] ? ['Passed', 'ok'] : ['Differs', 'ai'] : s.no ? ['Not run', 'you'] : s.by === 'you' ? ['You', 'you'] : ['Each run', 'run']) : null;
+      const i = String(n + 1), w = v === 'stat' ? fnow(f, s, n + 1) : null, q = w && w.q, r = v === 'chk' ? (s.st === 'callouts' && wrongs() ? [`${wrongs()} wrong`, 'ai'] : s.tr ? s.tr[0] === s.tr[1] ? ['Passed', 'ok'] : ['Differs', 'ai'] : s.no ? ['Not run', 'you'] : s.by === 'you' ? ['You', 'you'] : ['Each run', 'run']) : null;
       return `<button type="button" class="fwr${cl(i)}" data-fk="${i}" aria-expanded="${i === k}"><span class="mnno">${i}</span><span class="fwb"><span class="fwh"><b>${esc(s.n)}</b>${v === 'flow' ? wby(m, s.by) : tag(w ? ST[w.s] : r)}</span><span>${esc(v === 'flow' ? s.d : w ? w.w : s.c)}</span>`
         + (v === 'flow' ? `<span class="fws">Saves: ${esc(s.sv)}</span>` : w ? (w.r || q ? `<span class="fws">${esc(w.r || `${num(q.done)} of ${num(q.of)}`)}</span>` : '') + (q ? barOf(q).replace('class="pgb"', `class="pgb${w.s === 'ok' ? '' : ' fwo'}"`) : '') : s.tr ? `<span class="fws">${num(s.tr[0])} of ${num(s.tr[1])} ${esc(s.tr[2])}</span>` : '') + '</span></button>'
-        + (i !== k ? '' : v === 'flow' ? links(f, i) : w ? stand(m, f, s, w) : proof(s));
+        + (i !== k ? '' : v === 'flow' ? links(f, i) : w ? stand(m, f, s, w) : proof(f, s, n + 1));
     };
     const you = imps(m).filter(x => ['copy', 'key', 'builder'].includes(x.id)), bar = (l, on, at, say) => l.length > 3 ? `<div class="chips mnwf" role="group" aria-label="${say}">${l.map(x => `<button type="button" class="chip" data-${at}="${x[0]}" aria-pressed="${x[0] === on}">${esc(x[1])}</button>`).join('')}</div>` : `<div class="seg pg2 pg3 mnsv" role="group" aria-label="${say}">${l.map(x => `<button type="button" data-${at}="${x[0]}" aria-pressed="${x[0] === on}">${esc(x[1])}</button>`).join('')}</div>`;
     return (you.length ? acts(you.map(x => line(`data-imp="${esc(x.id)}"`, x.w, '', x.r)).join('')) + lbl('') : '') + bar(m.features.map(x => [x.id, x.name]), f.id, 'fe', 'Feature') + bar(VW, v, 'fv', 'Page')
@@ -241,12 +274,12 @@ const VMON = (() => {
       const b = e.target.closest('button'); if (!b) return; const D = b.dataset, ty = b.closest('[data-ty]');
       if (D.sysv) { PREF.set('sysv', D.sysv); draw(); return scrollTo(0, 0); } if (D.who !== undefined) { WHO = WHO === D.who ? '' : D.who; PICK = null; return draw(); }
       if (D.fe) { PREF.set('monf', D.fe); FK = ONLY = ''; return draw(); } if (D.fv) { PREF.set('monv', D.fv); ONLY = ''; return draw(); } if (D.fk) { FK = FK === D.fk ? '' : D.fk; ONLY = ''; return draw(); } if (D.fo) { ONLY = ONLY === D.fo ? '' : D.fo; return draw(); }
-      if (D.hl) return VDOC.plPage(D.hl, () => setTimeout(tab, 0)); if (D.ftr) return VDOC.openTrial(tab); if (D.open) return VDOC.openPage(D.open, tab); if (ty) return VDOC.jobTap(ty.dataset.ty, b, () => setTimeout(tab, 0));
+      if (D.hl) return VDOC.plPage(D.hl, () => setTimeout(tab, 0)); if (D.ftr) return VDOC.openTrial(tab); if (D.spot) return spot(tab); if (D.open) return VDOC.openPage(D.open, tab); if (ty) return VDOC.jobTap(ty.dataset.ty, b, () => setTimeout(tab, 0));
       if (D.pick) { WHO = ''; PICK = PICK && PICK.i === D.pick && PICK.f === +D.in ? null : {i: D.pick, f: +D.in}; return draw(); } if (D.flow) return flow(+D.flow); if (D.rest) return others(); if (D.part) return part(D.part); if (D.step) return step(D.step); if (D.imp) return imp(D.imp);
     });
     addEventListener('resize', () => { if (document.body.dataset.tab === 'monitor' && TB() === 'feat') rails(); });
     setInterval(() => { if (!document.hidden) again(); }, 30000); if (document.body.dataset.tab === 'monitor') draw();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, again, part, source, flow, step, imp, meas, fnow, open: (f, v, k) => { PREF.set('mon', 'feat'); PREF.set('monf', f); PREF.set('monv', v || 'flow'); FK = k ? String(k) : ''; ONLY = ''; draw(); }, state: () => ({COPY}), setCopy: t => { COPY = t; again(); }};
+  return {draw, again, part, source, flow, step, imp, meas, fnow, spot, spotL, open: (f, v, k) => { PREF.set('mon', 'feat'); PREF.set('monf', f); PREF.set('monv', v || 'flow'); FK = k ? String(k) : ''; ONLY = ''; draw(); }, state: () => ({COPY}), setCopy: t => { COPY = t; again(); }};
 })();

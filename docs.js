@@ -608,7 +608,46 @@ const VDOC = (() => {
   const suBack = b => b || (() => setTimeout(() => setupPage(), 0));
   function setupDocs(back) { const p = PJ(), n = p.rows.length, k = n - open(p.rows); VF.page('Read from your documents', `<div class="pgtop"><p class="hint">${k} of ${n} read</p>${pgBar(k, n)}</div>` + rdy(p.rows, true), suBack(back)); $('pbody').oninput = null; $('pbody').onclick = e => { if (e.target.closest('[data-lns]')) linesPage(() => setTimeout(() => setupDocs(back), 0)); }; }
   function setupSteps(back) {
-    const s = SU(), at = suAt(), b = BM(); if (!s) return; VF.page('The steps', `<div class="pgtop"><p class="hint">They run in this order on every import.</p></div><div class="acts">${s.steps.map((x, i) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${i + 1} ${esc(x.name)}</span><span class="f">${esc(at === i + 1 ? 'Working now' : x.does)}</span></span>${b && b.who ? `<span class="pjw">${bmTag(x.by)}</span>` : ''}</div></div>`).join('')}</div>`, suBack(back)); $('pbody').oninput = null; $('pbody').onclick = null;
+    const s = SU(), at = suAt(), b = BM(); if (!s) return; const go = x => x.k === 'callouts' && ST(), one = (x, i) => `<span class="m"><span class="w">${i + 1} ${esc(x.name)}</span><span class="f">${esc(at === i + 1 ? 'Working now' : x.does)}</span></span>${b && b.who ? `<span class="pjw">${bmTag(x.by)}</span>` : ''}`;
+    VF.page('The steps', `<div class="pgtop"><p class="hint">They run in this order on every import.</p></div><div class="acts">${s.steps.map((x, i) => `<div class="act">${go(x) ? `<button type="button" class="acth" data-sta="1">${one(x, i)}${GO}</button>` : `<div class="acth rdy">${one(x, i)}</div>`}</div>`).join('')}</div>`, suBack(back)); $('pbody').oninput = null;
+    $('pbody').onclick = e => { if (e.target.closest('[data-sta]')) stationsPage(() => setTimeout(() => setupSteps(back), 0)); };
+  }
+  // ---- Stations on every sheet (step 4 of Project setup, 12/31/26; user, on the drawn screens: "Proceed with building step 1 and the project setup section to monitor"): every station printed on the
+  // sheets that locate items, one row for each callout, by sheet. A tap on a row opens the governing sheet right there. today.json proj.printed, one line of text made by tools/stations/printed.py
+  // and read when a page of it is opened. It only shows the list: what item a row belongs to is the Item Value Engine's. ----
+  const ST = () => { const p = PJ(), t = p && p.printed; if (!t) return null; if (ST.t !== t) { ST.t = t; try { ST.d = JSON.parse(t); } catch (e) { ST.d = null; } } return ST.d; };
+  const SKW = {B: 'Begin', E: 'End', EB: 'End, Begin', P: 'Point', R: 'Range'}, sFmt = f => { const c = Math.round(f * 100), h = Math.floor(c / 10000); return `${h}+${((c - h * 10000) / 100).toFixed(2).padStart(5, '0')}`; }, sOff = o => o == null ? 'No offset printed' : o === 0 ? 'On the line' : `${Math.abs(o).toFixed(2)}\u2032 ${o < 0 ? 'Lt' : 'Rt'}`;
+  const sName = l => /^(RW|SW) No\. /.test(l) ? l : `"${l}"`, sKey = (c, r) => `${c}|${r[1]}|${r[2].toFixed(2)}|${r[4] == null ? '' : r[4].toFixed(2)}|${r[0]}`, sLine = r => `${sName(r[1])} ${sFmt(r[2])}${r[3] ? ` to ${sFmt(r[3])}` : ''}`, sTie = r => r[11] ? `= ${sName(r[11][0])} ${sFmt(r[11][1])}${r[11][2] == null ? '' : ', ' + sOff(r[11][2])}` : '';
+  const sNum = n => n.toLocaleString('en-US'), sBad = () => { const o = VF.on() && VF.ready() ? VF.spots() : {}; return k => (o[k] || {}).v === 'w'; };
+  function stationsPage(back) {
+    const d = ST(); if (!d) return; const me = () => setTimeout(() => stationsPage(back), 0), C = Object.values(d.s), sum = f => C.reduce((n, s) => n + f(s), 0), u = sum(s => s[2].length), rows = c => d.s[c][1].length;
+    VF.page('Stations on every sheet', `<div class="pgtop"><p class="hint">${sNum(sum(s => s[1].length))} callouts saved from ${sNum(C.length)} sheets. A program reads them, no AI.</p></div>`
+      + (u ? lbl('Look at') + `<div class="acts">${line('data-stu="1"', 'Not settled', '', sNum(u), '<span class="f">Each with its reason</span>')}</div>` : '')
+      + lbl('Sheets that locate items') + `<div class="acts">${d.g.map(([g, l], i) => line(`data-stg="${i}"`, g, l.some(rows) ? sNum(l.reduce((n, c) => n + rows(c), 0)) : 'None', '', `<span class="f">${plural(l.length, 'sheet')}${l.some(rows) ? '' : ' \u00b7 no stations printed'}</span>`)).join('')}</div>`
+      + lbl('For checking only, never a location') + `<div class="acts">${d.c.map(([g, n]) => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(g)}</span><span class="f">${plural(n, 'sheet')} \u00b7 not read here</span></span></div></div>`).join('')}</div>`, suBack(back)); $('pbody').oninput = null;
+    $('pbody').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.stu) return staOpen(me); if (b.dataset.stg) staGroup(+b.dataset.stg, me); };
+  }
+  function staGroup(i, back) {
+    const d = ST(), [g, l] = d.g[i], me = () => setTimeout(() => staGroup(i, back), 0), some = l.filter(c => d.s[c][1].length || d.s[c][2].length), none = l.filter(c => !some.includes(c));
+    VF.page(g, (some.length ? `<div class="acts">${some.map(c => line(`data-sts="${esc(c)}"`, c, d.s[c][1].length ? plural(d.s[c][1].length, 'callout') : '', d.s[c][2].length ? `${d.s[c][2].length} not settled` : '')).join('')}</div>` : '') + (none.length ? lbl('No stations printed') + `<p class="hint">${none.map(esc).join(', ')}</p>` : ''), back); $('pbody').oninput = null;
+    $('pbody').onclick = e => { const b = e.target.closest('[data-sts]'); if (b) staSheet(b.dataset.sts, d.s[b.dataset.sts][1].length ? 'all' : 'open', me); };
+  }
+  const staRow = (c, r, i, bad) => row(`data-str="${esc(c)}|${i}"`, sLine(r), [r[0] === 'R' ? '' : sOff(r[4]), r[5]].filter(Boolean).join(' \u00b7 ') + (r[11] ? (r[5] || r[4] != null ? ' \u00b7 ' : '') + sTie(r) : ''), `<span class="stk${bad ? ' stw' : ''}">${bad ? 'Marked wrong' : SKW[r[0]]}</span>${GO}`), staU = (c, u, i, code) => row(`data-stx="${esc(c)}|${i}"`, u[1], (code ? c + ' \u00b7 ' : '') + u[0]);
+  const staTap = e => { const d = ST(), b = e.target.closest('[data-str], [data-stx]'); if (!b) return false; const [c, i] = (b.dataset.str || b.dataset.stx).split('|'); VF.openAt(c, b.dataset.str ? d.s[c][1][+i].slice(6, 10) : d.s[c][2][+i].slice(2, 6)); return true; };      // the governing sheet, at that callout
+  function staSheet(c, cut, back) {
+    const s = ST().s[c], bad = sBad(), R = s[1].map((r, i) => [r, i]), ends = R.filter(([r]) => r[0] !== 'P'), chips = [['all', 'All', R.length], ['ends', 'Begin and end', ends.length], ['open', 'Not settled', s[2].length]].filter(x => x[2]);
+    const list = cut === 'open' ? s[2].map((u, i) => staU(c, u, i)).join('') : (cut === 'ends' ? ends : R).map(([r, i]) => staRow(c, r, i, bad(sKey(c, r)))).join('');
+    VF.page(`${c} stations`, `<div class="pgtop"><p class="hint">Tap a row to see it on the sheet.</p></div>${chips.length > 1 ? `<div class="chips">${chips.map(([k, w, n]) => `<button type="button" class="chip" data-stc="${k}" aria-pressed="${k === cut}">${w} ${n}</button>`).join('')}</div>` : ''}<div class="acts">${list}</div>`, back); $('pbody').oninput = null;
+    $('pbody').onclick = e => { const b = e.target.closest('[data-stc]'); if (b) return staSheet(c, b.dataset.stc, back); staTap(e); };
+  }
+  function staOpen(back) {      // everything not settled, by its reason, the fewest first: those are the ones the sheets themselves have to answer for
+    const d = ST(), me = () => setTimeout(() => staOpen(back), 0), W = new Map(); for (const [c, s] of Object.entries(d.s)) s[2].forEach((u, i) => { const w = d.w[u[7]]; if (!W.has(w)) W.set(w, []); W.get(w).push([c, u, i]); }); const L = [...W].sort((a, b) => a[1].length - b[1].length);
+    VF.page('Not settled', `<div class="pgtop"><p class="hint">A station its sheet does not prove. It is listed with the reason, never guessed.</p></div><div class="acts">${L.map(([w, l], i) => line(`data-stw="${i}"`, w, '', sNum(l.length))).join('')}</div>`, back); $('pbody').oninput = null;
+    $('pbody').onclick = e => { const b = e.target.closest('[data-stw]'); if (b) staWhy(...L[+b.dataset.stw], 60, me); };
+  }
+  function staWhy(w, l, n, back) {
+    VF.page(w, `<div class="acts">${l.slice(0, n).map(([c, u, i]) => staU(c, u, i, 1)).join('')}</div>${l.length > n ? `<button type="button" class="btn alt" data-stm="1">Show ${Math.min(60, l.length - n)} more of ${sNum(l.length)}</button>` : ''}`, back); $('pbody').oninput = null;
+    $('pbody').onclick = e => { if (e.target.closest('[data-stm]')) { const y = $('pbody').scrollTop; staWhy(w, l, n + 60, back); $('pbody').scrollTop = y; return; } staTap(e); };
   }
   function setupTrial(back) {
     const t = (SU() || {}).trial; if (!t) return; VF.page('Trial run', `<div class="pgtop"><p class="hint">${esc(t.at)} · your stored documents read again and compared</p></div><div class="acts">${t.rows.map(r => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(r.what)}</span><span class="f">${r.n.toLocaleString()} of ${r.of.toLocaleString()}</span></span>${mark(r.n === r.of ? 'ok' : 'todo')}</div></div>`).join('')}</div>${t.rows.every(r => r.n === r.of) ? '' : '<p class="hint">Setup keeps the stored values where the two differ.</p>'}`, suBack(back)); $('pbody').oninput = null; $('pbody').onclick = null;
@@ -1402,7 +1441,7 @@ const VDOC = (() => {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
   // a page of this tab opened from the App System (app/monitor.js, 12/30/26): closing it returns there
-  const openPage = (k, back) => { ({design: bmPage, planwalk: pwPage, setup: setupPage})[k](); if (back) VF.after(back); };
+  const openPage = (k, back) => { ({design: bmPage, planwalk: pwPage, setup: setupPage, stations: () => stationsPage(back)})[k](); if (back) VF.after(back); };
   const openStep = (type, k, back) => pgStep(type, k, back, 1);      // the items that wait at one step, from the Monitor tab
   function jobRows(type, k) {      // what is left at one step of an item type, for To improve (app/monitor.js, 12/31/26): the builder's jobs with Start, Working or Stop, and work no job covers with who does it
     const x = pgT(type); return ((x && x.todo) || []).map((t, j) => t.k !== k ? '' : t.go ? jobLine(type, j) : `<div class="act pgjob"><div class="acth"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span><span class="f">${esc(`${plural(t.n, 'item')} · ${t.who}`)}</span></span></div></div>`).join('');
@@ -1411,5 +1450,5 @@ const VDOC = (() => {
     let b = null; for (const x of (PG() || {types: []}).types) if (x.listed) (x.todo || []).forEach((t, j) => { if (t.k === k && t.go && t.go !== 'look' && (!b || t.n > b.n)) b = {type: x.type, n: t.n, j}; });
     return b && {...b, row: jobLine(b.type, b.j, `${b.type} · ${plural(b.n, 'item')}`)};
   }
-  return {draw, jobRows, bestJob, suImports, suHeld, suSay, affAll, jobTap, openPage, openTrial: setupTrial, openStep, openSheetNo, group, guess, cites, affected, project, setupPage, suStatus, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, plChanged, plPage, plSheet, plTake, setupSend, rdHash, revs, rdWait, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
+  return {draw, suAt, stationsPage, sta: {data: ST, key: sKey, line: sLine, off: sOff, tie: sTie, kind: SKW}, jobRows, bestJob, suImports, suHeld, suSay, affAll, jobTap, openPage, openTrial: setupTrial, openStep, openSheetNo, group, guess, cites, affected, project, setupPage, suStatus, needs, needsPage, linesPage, linePage, setupAsk, open: imOpen, rep, repBlob: id => blobOf(id), sheetOfPage, rdLabel, rdMarkOf, rdMarks, rdRead, rdPlan, rdClose, rdBusy, rdPage, rdBdOf, rdBdRead, rdStrip, rdStn, rdShots, rdSheets, rdChanged, plChanged, plPage, plSheet, plTake, setupSend, rdHash, revs, rdWait, rdChg, fromRecord: () => rdSync(), waits, rdPdf, drop, state: () => ({L, REM, SVC, MAPS})};
 })();
