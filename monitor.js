@@ -4,14 +4,14 @@
 //   Features     Project setup, Diagram builder and Plan Walk, each with the same three pages: Workflow (how it works), Status (where it stands, what clears it, Start), Checks (can the result be trusted).
 //                What To improve said stands on the step it belongs to, on Status; its page of every job by item type opens from there (imp). What stops the app itself (its update key, the builder, an old copy of
 //                the project folder) stands on top, only while it is so.
-//   App System   how the app works, in two views:
-//                List           the seven steps in the order the work happens, and what always runs behind them. A step opens to what comes in, what happens (2.1, 2.2), what is saved, what is next
-//                               (user, 12/31/26: "i want all of these componenets to be chronological, clear, and concise for me to understand so we can keep improving the system")
-//                Full picture   six questions, each a short flow, numbered in the order the work happens, with what still waits; a tap on a component colors what feeds it (blue) and what uses
-//                               it (green) in all six; a tap on a question opens its flow, step by step, with what passes between; the chips on top light who does it: Program, Both, AI or You (user, 12/31/26: "It is kind of hard to follow this diagram with what
-//                               component feeds each", of the Map before it; "Make sure all the steps iterated in this design are in chronological order")
+//   Field Answers   can the app answer him in the field, and where does the answer stop (user, 12/31/26: "Alright call it "Field Answers" instead"; App System before that). Two views:
+//                Questions      the six questions of the field, each with a plain answer (Answers, Partly), its count and the component where it stops. A tap opens the question on the same three pages as a
+//                               feature: Workflow, Status, Checks (user, 12/31/26: "propose a recommended design for this that follows similar design as the features design"; "proceed with this design
+//                               implementation"). What waits is cleared in Features: Status leads to the step there, so a job has one Start and one count
+//                Components     the seven steps in the order the work happens, and what always runs behind them; a step opens to what comes in, what happens (2.1, 2.2), what is saved, what is next. The chips on
+//                               top list the components one of four does: Program, Both, AI, You
 //                A component's page draws its relationships: what feeds it above, itself in the middle, what uses it below, each on its own line with the words of what passes
-//                (tools/monitor/app_system.json flows, words, inside). Everything in a list stands in the order it runs.
+//                (tools/monitor/app_system.json flows, proof, words, inside). Everything in a list stands in the order it runs.
 // Both are linked, and one count is worked out once (meas) for both. What a program can know from the repository comes in today.json (proj.monitor, made by
 // tools/monitor/monitor.py); what only the phone knows (the imports, the builder's last run, the copy of the project folder) is counted here when the page is drawn.
 // A number that is not known is not shown (user, 12/26/26: "I don't want false information on the application like this").
@@ -63,27 +63,27 @@ const VMON = (() => {
     const m = M(), x = m && waits(m, id); if (!x) return; const q = x.q, e = x.part ? ends(m, x.part) : [], fly = q ? q.by : [];
     show(x.w, say(x.why) + box((q ? flat('Now', `${q.done} of ${q.of}`, q.w, 0, barOf(q)) : flat(x.now[0], x.id === 'builder' ? '' : x.now[1], x.id === 'builder' ? x.now[1] : '', 1)) + flat('What fixes it', '', x.fix) + (x.who ? flat('Who', x.who) : ''))
       + fly.map(t => lbl(t.n ? `${t.t} · ${t.n} of ${t.of}` : t.of ? `${t.t} · ${plural(t.of, 'item')}` : t.t) + `<div class="acts mnjb" data-ty="${esc(t.t)}">${VDOC.jobRows(t.t, q.k)}${line(`data-off="${esc(t.t)}"`, 'See the items', '')}</div>`).join('')
-      + (e.length ? lbl('') + box(flat('Helps', '', e.map(i => m.parts[i].n).join(', '))) : '') + (x.part ? lbl('') + acts(line(`data-part="${esc(x.part)}"`, 'See on App System', '')) : ''), bk,
+      + (e.length ? lbl('') + box(flat('Helps', '', e.map(i => m.parts[i].n).join(', '))) : '') + (x.part ? lbl('') + acts(line(`data-part="${esc(x.part)}"`, 'See in Components', '')) : ''), bk,
       (d, b) => { const me = back(imp, id, bk), ty = b.closest('[data-ty]'); if (d.part) return part(d.part, me); if (d.off) return VDOC.openStep(d.off, q.k, me); if (ty) VDOC.jobTap(ty.dataset.ty, b, () => { back(waits(M(), id) ? imp : tab, id, bk)(); }); });
   }
 
   // ---- a page over the tab ----
   const back = (f, ...a) => () => setTimeout(() => f(...a), 0), tab = () => { if (document.body.dataset.tab === 'monitor') draw(); };
   function show(title, h, bk, tap) { VF.page(title, h, bk || tab); $('pbody').onclick = e => { const b = e.target.closest('button'); if (b && tap) tap(b.dataset, b); }; }
-  function source(id, bk) {      // one source: how it stands and who reads it; what is left is on To improve, how it works on App System
+  function source(id, bk) {      // one source: how it stands and who reads it; what is left is on To improve, how it works on its component page
     const m = M(), p = m && m.parts[id], s = m && m.shared.find(x => x.p === id), x = p && waits(m, id), g = p && (m.improve || []).find(y => y.part === id), q = g && meas(g.st); if (!p) return;
     show(p.n, say(p.d) + box(s ? flat('Shared', plural(s.yes.length, 'item type'), s.yes.join(', ')) + (s.no.length ? flat('Values read apart', plural(s.no.length, 'item type'), s.no.join(', '), 1) : '') : flat('Stored', 'In one place') + (q ? flat('How far', `${q.done} of ${q.of}`, q.w, 0, barOf(q)) : ''))
-      + lbl('Used by') + box(p.u.map(y => flat(m.parts[y].n, m.parts[y].tab || '')).join('') || flat('Nothing yet', '')) + lbl('') + acts((x ? toImp(x) : '') + line(`data-part="${esc(id)}"`, 'See on App System', '')), bk, d => { const me = back(source, id, bk); if (d.part) part(d.part, me); else if (d.imp) imp(d.imp, me); });
+      + lbl('Used by') + box(p.u.map(y => flat(m.parts[y].n, m.parts[y].tab || '')).join('') || flat('Nothing yet', '')) + lbl('') + acts((x ? toImp(x) : '') + line(`data-part="${esc(id)}"`, 'See in Components', '')), bk, d => { const me = back(source, id, bk); if (d.part) part(d.part, me); else if (d.imp) imp(d.imp, me); });
   }
 
-  // ---- App System ----
-  const SV = [['list', 'List'], ['full', 'Full picture']], view = () => (SV.find(x => x[0] === PREF.get('sysv', 'list')) || SV[0])[0];
-  const sysHTML = m => { const v = view(); return `<div class="seg pg2 mnsv" role="group" aria-label="View">${SV.map(([k, w]) => `<button type="button" data-sysv="${k}" aria-pressed="${k === v}">${w}</button>`).join('')}</div>` + (v === 'full' ? fullHTML(m) : listHTML(m)); };
+  // ---- Field Answers ----
+  const SV = [['full', 'Questions'], ['list', 'Components']], view = () => (SV.find(x => x[0] === PREF.get('sysv', 'full')) || SV[0])[0];
+  const sysHTML = m => { const v = view(); return `<div class="seg pg2 mnsv" role="group" aria-label="View">${SV.map(([k, w]) => `<button type="button" data-sysv="${k}" aria-pressed="${k === v}">${w}</button>`).join('')}</div>` + (v === 'full' ? asksHTML(m) : compsHTML(m)); };
   const hot = (m, i) => { const x = waits(m, i); return x ? (i === 'records' ? 'Partly shared' : x.r) : ''; };      // what is orange about a part, in two or three words: the same row as on Status
   const OPENS = {design: ['Diagram Design', 'data-bm'], planwalk: ['Plan Walk progress', 'data-pw'], setup: ['Project setup', 'data-pj']};
   const nm = (m, i) => m.parts[i].short || m.parts[i].n, stp = (m, i) => m.kinds.findIndex(x => x.id === m.parts[i].s), ORD = m => { if (ORD.m !== m) { ORD.m = m; ORD.l = m.steps.flatMap(x => x.parts); } return ORD.l; }, inOrder = (m, l) => { const o = ORD(m); return [...new Set(l)].sort((a, b) => o.indexOf(a) - o.indexOf(b)); };      // every list of parts in the order of the seven steps; stp = its kind (documents, readers, shared data, builders, app)
   // Who does a component (user, 12/31/26: "I want to see whether each component is used by AI, program, or both. With a description of what each application does"; "Proceed with this design implementation"):
-  // one tag of four, the same everywhere on App System. Its words, and what each side does, come with the component (tools/monitor/app_system.json: who, by, pg, ai, next, you).
+  // one tag of four, the same everywhere on Field Answers. Its words, and what each side does, come with the component (tools/monitor/app_system.json: who, by, pg, ai, next, you).
   const WI = {program: '<circle cx="12" cy="12" r="3.4"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M5.3 18.7l2.8-2.8M15.9 8.1l2.8-2.8"/>', both: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>', ai: '<path d="M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z"/>', you: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/>'};
   const who = (m, k) => (m.who || []).find(w => w.id === k), wby = (m, k) => { const w = who(m, k); return w ? `<em class="mnwho mnw-${w.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${WI[w.id] || ''}</svg>${esc(w.name)}</em>` : ''; }, wtag = (m, i) => wby(m, m.parts[i].by);
   const does = p => [['What the program does', p.pg], ['What AI does', p.ai], ['What you do', p.you]].filter(x => x[1]), pline = (m, i, attr, w, r, wait, sub) => line(attr, w, r, wait, sub, '', wtag(m, i));
@@ -97,7 +97,7 @@ const VMON = (() => {
       d => { if (d.part) part(d.part, back(part, id, bk)); else if (d.imp) imp(d.imp, back(part, id, bk)); else if (d.src) source(d.src, back(part, id, bk)); else if (d.open) VDOC.openPage(d.open, back(part, id, bk)); });
   }
 
-  // ---- List: the seven steps ----
+  // ---- Components: the seven steps ----
   const STEPS = m => m.steps.filter(s => s.id !== 'always'), works = (m, s) => s.parts.filter(i => m.parts[i].s !== 'documents' && m.parts[i].s !== 'shared');
   function listHTML(m) {
     const l = imps(m), n = s => l.filter(x => x.part && s.parts.includes(x.part)).length, z = m.steps.find(s => s.id === 'always'), row = (s, k, w, sub) => line(`data-step="${esc(s.id)}"`, w, '', n(s) ? `${n(s)} not finished` : '', sub);
@@ -113,40 +113,59 @@ const VMON = (() => {
       + (nx ? lbl(A[k + 1] ? 'Next' : 'Back to') + acts(line(`data-step="${esc(nx.id)}"`, `${A.indexOf(nx) + 1} · ${nx.name}`, '', '', nx.does)) : ''), bk, d => { if (d.part) part(d.part, back(step, id, bk)); else if (d.step) step(d.step, bk); });
   }
 
-  // ---- Full picture ----
-  let PICK = null, WHO = '';      // the component that is lit: {i, f: the flow it was tapped in}; or the kind that is lit (program, both, ai, you). One of the two at a time
+  let WHO = '';      // the components of one kind alone: program, both, ai, you
+  function compsHTML(m) {
+    const w = who(m, WHO), P = m.parts, of = k => ORD(m).filter(i => P[i].by === k);
+    return (m.who ? `<div class="chips mnwf" role="group" aria-label="Who does it">${[{id: '', name: 'All'}, ...m.who].map(x => `<button type="button" class="chip" data-who="${x.id}" aria-pressed="${x.id === WHO}">${esc(x.name)}${x.id ? ` ${of(x.id).length}` : ''}</button>`).join('')}</div>` : '')
+      + `<p class="mnkey2">${w ? esc(w.does) : 'Tap a step to see its components.'}</p>`
+      + (w ? m.steps.map(s => { const l = s.parts.filter(i => P[i].by === WHO); return l.length ? lbl(snum(m, l[0])) + acts(l.map(i => pline(m, i, `data-part="${esc(i)}"`, P[i].n, '', '', P[i].d)).join('')) : ''; }).join('') : listHTML(m));
+  }
   const LK = m => { if (LK.m !== m) { LK.m = m; LK.l = Object.keys(m.words || {}).map(k => k.split('>')).filter(([a, b]) => m.parts[a] && m.parts[b] && stp(m, a) < stp(m, b)); } return LK.l; };      // the links that run on to a later step
   const ends = (m, i) => { const got = new Set(), go = x => LK(m).forEach(([a, b]) => { if (a === x && !got.has(b)) { got.add(b); go(b); } }); go(i); return inOrder(m, [...got].filter(x => m.parts[x].s === 'app')); };      // the features a component finally reaches
-  function status(st) {      // [what the flow says, whether something waits]: counted from data that has its home elsewhere, nothing of its own
-    const m = M(), q = meas(st), w = q && q.of - q.done;
-    if (st === 'lines') return q ? (w ? [`${w} of ${q.of} lines to station`, 1] : [`All ${q.of} lines stationed`, 0]) : null;
-    if (st === 'checks') return q ? (w ? [`${w} of ${q.of} items have no checks yet`, 1] : ['Every item has its checks', 0]) : null;
-    if (st === 'places') return q ? (w ? [`${w} of ${q.of} items to locate`, 1] : [`All ${q.of} items located`, 0]) : null;
-    if (st === 'values') return q ? [`${q.done} of ${q.of} item types stored`, w ? 1 : 0] : null;
-    if (st === 'rfis') { const n = VDOC.revs().length, w = VDOC.rdWait(); if (w) return [w, 1]; return [n ? `${plural(n, 'document')} imported` : 'None imported yet', 0]; }
-    if (st === 'saved') return VF.on() ? ['Saved on every device', 0] : ['On this phone only', 1];
-    return null;
+
+  // ---- Questions ----
+  const AT = {lines: 'lines', requirements: 'checks', locations: 'places', sizes: 'sizes', planwalk_layout: 'drawn'};      // the components with a count, and the count (meas): the one their step of Features shows
+  function qnow(m, i) {      // how one component of a question stands: {s: its word (ST), w: what is said, q: its count}
+    const p = m.parts[i], q = AT[i] && meas(AT[i]);
+    if (i === 'rfis') { const n = VDOC.revs().length; return {s: 'you', w: n ? `${plural(n, 'document')} imported` : 'None imported yet'}; }
+    if (i === 'rfi_reader') { const t = VDOC.rdWait(); return t ? {s: 'wait', w: t} : {s: 'on', w: p.d}; }
+    if (i === 'field_records') return VF.on() ? {s: 'ok', w: 'Saved on every device'} : {s: 'wait', w: 'On this phone only'};
+    if (p.s === 'documents') return {s: 'you', w: p.d};
+    return q ? {s: q.done < q.of ? 'wait' : 'ok', w: q.done < q.of ? q.short : `All ${q.w}`, q} : {s: 'on', w: p.d};
   }
-  const stat = st => { const s = status(st); return s ? `<span class="mnst2${s[1] ? ' mnw' : ''}">${esc(s[0])}</span>` : ''; };
-  const say3 = (l, f) => l.slice(0, 3).map(f).join('') + (l.length > 3 ? `<p>and ${l.length - 3} more</p>` : '');
-  function lit(m, i) {      // under the flow he tapped in: what it does and who does which part, what it gets, what it gives, where it ends up
-    const W = m.words || {}, inn = feeds(m, i), out = uses(m, i), e = ends(m, i);
-    return `<div class="mnbox"><b>${esc(m.parts[i].n)}</b>${wtag(m, i)}<p>${esc(m.parts[i].d)}</p>${does(m.parts[i]).map(([w, t]) => `<p class="mnbh">${w}</p><p>${esc(t)}</p>`).join('')}${inn.length ? `<p class="mnbh mni">Gets</p>${say3(inn, x => `<p>${esc(W[x + '>' + i])} <span>from ${esc(nm(m, x))}</span></p>`)}` : ''}${out.length ? `<p class="mnbh mno">Gives</p>${say3(out, x => `<p>${esc(W[i + '>' + x])} <span>to ${esc(nm(m, x))}</span></p>`)}` : ''}${e.length ? `<p class="mnbh">Ends up in</p><p>${esc(e.slice(0, 5).map(x => m.parts[x].n).join(', '))}${e.length > 5 ? ` and ${e.length - 5} more` : ''}</p>` : ''}<button type="button" class="mnall" data-part="${esc(i)}">See every connection${GO}</button></div>`;
+  function answer(m, f) {      // {at: where it stops (-1 = nowhere), t: Answers, Partly or Not yet, w: how far, q: its count}: counted where it has its home, nothing of its own
+    const l = f.p.map(i => qnow(m, i)), at = l.findIndex(x => x.s === 'wait'), q = meas(f.st), none = f.st === 'rfis' && !VDOC.revs().length;
+    return {at, l, q, t: none ? ['None yet', 'you'] : at < 0 ? ['Answers', 'ok'] : q && !q.done ? ['Not yet', 'ai'] : ['Partly', 'ai'], w: q ? q.done === q.of ? `All ${num(q.of)} ${q.w}` : `${num(q.done)} of ${num(q.of)} ${q.w}` : at < 0 ? l[0].w : l[at].w};
   }
-  const rest = m => { const f = new Set(m.flows.flatMap(x => x.p)); return ORD(m).filter(i => !f.has(i)); };
-  function fullHTML(m) {
-    const c = PICK && m.parts[PICK.i] ? PICK.i : '', I = new Set(c ? feeds(m, c) : []), O = new Set(c ? uses(m, c) : []), cl = i => !c ? '' : i === c ? 'me' : O.has(i) ? 'out' : I.has(i) ? 'in' : 'off', cw = i => WHO ? (m.parts[i].by === WHO ? '' : 'off') : cl(i), A = ORD(m), w = who(m, WHO), R = rest(m), rw = R.filter(i => m.parts[i].by === WHO);
-    return (m.who ? `<div class="chips mnwf" role="group" aria-label="Who does it">${[{id: '', name: 'All'}, ...m.who].map(x => `<button type="button" class="chip" data-who="${x.id}" aria-pressed="${x.id === WHO}">${esc(x.name)}${x.id ? ` ${A.filter(i => m.parts[i].by === x.id).length}` : ''}</button>`).join('')}</div>` : '')
-      + `<p class="mnkey2">${w ? esc(w.does) : c ? '<span><i class="mni"></i>Feeds it</span><span><i class="mnn"></i>Selected</span><span><i class="mno"></i>Uses it</span>' : 'Tap a component to see what it does and its relationships.'}</p>`
-      + m.flows.map((f, k) => `<div class="mnfl"><button type="button" class="mnq" data-flow="${k}"><b>${k + 1} · ${esc(f.q)}</b>${stat(f.st)}${GO}</button><div class="mnch">${f.p.map((i, n) => `${n ? '<span class="mnto" aria-hidden="true">→</span>' : ''}<button type="button" data-pick="${esc(i)}" data-in="${k}" aria-pressed="${i === c}" class="${cw(i)}">${esc(nm(m, i))}${wtag(m, i)}</button>`).join('')}</div>${c && PICK.f === k ? lit(m, c) : ''}</div>`).join('')
-      + (WHO && rw.length ? lbl(`Supporting components · ${w.name}`) + acts(rw.map(i => pline(m, i, `data-part="${esc(i)}"`, m.parts[i].n, '', '', m.parts[i].d)).join('')) + lbl('') : '') + acts(line('data-rest="1"', WHO ? 'All supporting components' : 'Supporting components', String(R.length)));
+  const asksHTML = m => `<p class="mnkey2">Tap a question to see where its answer comes from.</p><div class="qas">${m.flows.map((f, k) => { const a = answer(m, f); return `<button type="button" class="fwr" data-flow="${k}"><span class="mnno">${k + 1}</span><span class="fwb"><span class="fwh"><b>${esc(f.q)}</b>${tag(a.t)}</span><span>${esc(a.w)}</span>${a.q ? barOf(a.q).replace('class="pgb"', `class="pgb${a.at < 0 ? '' : ' fwo'}"`) : ''}<span class="qch">${f.p.map((i, n) => `${n ? ' → ' : ''}${n === a.at ? `<em><span class="sr">Stops at </span>${esc(nm(m, i))}</em>` : `<i>${esc(nm(m, i))}</i>`}`).join('')}</span></span></button>`; }).join('')}</div>`;
+  const holds = (m, st) => {      // what a count of Plan Walk holds beside the items that get a diagram, so two true counts do not look like a difference
+    const c = m.counted, x = c && c.names.map(w => w.toLowerCase()).join(', '); if (!c || !c.other) return '';
+    return st === 'sizes' ? flat('What it counts', num(c.place + c.other), `${num(c.place)} of the ${num(c.list)} items that get a diagram, and ${c.other} that get none: ${x}.${c.no ? ` ${c.no} more have no station on the plans yet.` : ''}`) : st === 'from' || st === 'drawn' ? flat('What it counts', num(c.loc + c.oloc), `${num(c.loc)} located items that get a diagram, and ${c.oloc} that get none: ${x}.`) : ''; };
+  let QK = '';      // the component of the question that is open, by its place; the same on the three pages
+  function flow(k, bk) {      // one question, on the three pages of a feature
+    const m = M(), f = m && m.flows[k]; if (!f) return; const a = answer(m, f); QK = String((a.at < 0 ? 0 : a.at) + 1);
+    const paint = keep => { const y = $('pbody').scrollTop; $('pbody').innerHTML = askHTML(m, f); if (keep) $('pbody').scrollTop = y; rails($('qway')); };
+    show(f.q, askHTML(m, f), bk, d => {
+      const me = () => setTimeout(() => { const q = QK; flow(k, bk); QK = q; paint(); }, 0);      // back from a component: the same step is still open
+      if (d.fv) { PREF.set('monv', d.fv); return paint(); } if (d.fk) { QK = QK === d.fk ? '' : d.fk; return paint(1); }
+      if (d.clr) { const [e, n] = d.clr.split('.'); PREF.set('mon', 'feat'); PREF.set('monf', e); PREF.set('monv', 'stat'); FK = n; ONLY = ''; $('page').hidden || $('pclose').click(); tab(); const o = $('fway') && $('fway').querySelector('.me'); return o && o.scrollIntoView({block: 'center'}); }
+      if (d.part) return part(d.part, me);
+    }); rails($('qway'));
   }
-  function flow(k, bk) {      // one question, step by step, with what passes between
-    const m = M(), f = m && m.flows[k]; if (!f) return; const W = m.words || {}, at = {lines: 'lines', checks: 'requirements', places: 'locations', values: 'records', rfis: 'rfi_data', saved: 'field_records'}[f.st];
-    show(f.q, `<div class="mnway">${f.p.map((i, n) => `${n ? `<p class="mnps">${esc(W[f.p[n - 1] + '>' + i] || '')}</p>` : ''}<button type="button" data-part="${esc(i)}"><span class="mnno">${n + 1}</span><span class="mnwt"><span class="mnws">${esc(m.parts[i].s === 'app' ? 'What you see' : m.kinds[stp(m, i)].name)}</span><b>${esc(nm(m, i))}</b>${wtag(m, i)}<span class="mnwd">${esc(m.parts[i].d)}</span>${i === at ? stat(f.st) : ''}</span>${GO}</button>`).join('')}</div>`, bk, d => { if (d.part) part(d.part, back(flow, k, bk)); });
-  }
-  function others(bk) {      // the components that stand in no question, under their step (1 · Import), in the order of the steps
-    const m = M(), l = rest(m); show('Supporting components', m.steps.map(s => { const x = s.parts.filter(i => l.includes(i)); return x.length ? lbl(snum(m, x[0])) + acts(x.map(i => pline(m, i, `data-part="${esc(i)}"`, m.parts[i].n, '', '', m.parts[i].d)).join('')) : ''; }).join(''), bk, d => { if (d.part) part(d.part, back(others, bk)); });
+  function askHTML(m, f) {
+    const v = vw(), W = m.words || {}, A = answer(m, f), k = QK ? +QK - 1 : -1, id = f.p[k], I = id ? feeds(m, id) : [], O = id ? uses(m, id) : [], last = m.parts[f.p[f.p.length - 1]], arr = '<p class="fwa" aria-hidden="true">↓</p>', by = i => (m.proof || {})[i] || {}, near = l => [...l.filter(i => f.p.includes(i)), ...l.filter(i => !f.p.includes(i))];
+    const col = (t, c, l, w, no) => part2(t, c, l.length ? near(l).map(i => `<button type="button" class="fwi${f.p.includes(i) ? ' fwq' : ''}" data-part="${esc(i)}"><b>${esc(nm(m, i))}</b><span>${esc(w(i))}</span></button>`).join('') : `<p class="fwi"><span>${no}</span></p>`);
+    const open = (i, now) => {
+      if (v === 'flow') return pan(`<div class="fw2">${col('Predecessors', 'mni', I, x => W[x + '>' + i] || '', 'None. It starts here.')}${col('Successors', 'mno', O, x => W[i + '>' + x] || '', 'None. You see it here.')}</div>`) + `<div class="fwm">${acts(line(`data-part="${esc(i)}"`, 'About this component', ''))}</div>`;
+      if (v === 'chk') { const y = by(i); return y.p ? pan(part2('What is compared', 'mno', two(y.p)) + part2('When it stops', 'mnwa', two(y.e))) : pan(two(m.parts[i].you || m.parts[i].d)); }
+      const x = f.fix && f.fix[i], F = x && m.features.find(y => y.id === x[0]), s = F && F.steps[x[1] - 1], q = now.q, w = waits(m, i), ty = q && (q.by || []).filter(y => y.n), h = holds(m, AT[i]), rest = ty ? ty.slice(4).reduce((n, y) => n + y.n, 0) : 0;
+      const why = now.s !== 'wait' ? two('Nothing is waiting here.') : ty && ty.length ? ty.slice(0, 4).map(y => two(y.t, num(y.n), 1)).join('') + (rest ? two('Other item types', num(rest), 1) : '') : s && s.w ? s.w.map(y => two(y[0], num(y[1]), 1)).join('') : two(now.w);
+      return pan(part2(now.s === 'wait' ? 'Why it waits' : 'How it stands', 'mnwa', why) + (now.s === 'wait' && w ? part2('What clears it', 'mno', two(w.fix)) : '')) + (h || now.s === 'wait' && s ? `<div class="fwm">${h ? box(h) : ''}${now.s === 'wait' && s ? acts(line(`data-clr="${x[0]}.${x[1]}"`, `Go to ${F.name}, step ${x[1]}`, '', '', `${s.n}, in Features`)) : ''}</div>` : '');
+    };
+    const top = v === 'flow' ? ['Where you see the answer', last.tab ? `${last.n}, on ${last.tab}` : last.n] : v === 'stat' ? [A.w, A.at < 0 ? 'Nothing is waiting' : `Stops at ${nm(m, f.p[A.at])}`] : ['Every step the app does is checked', 'An update that fails one is stopped or taken back'];
+    return `<div class="seg pg2 pg3 mnsv" role="group" aria-label="Page">${VW.map(x => `<button type="button" data-fv="${x[0]}" aria-pressed="${x[0] === v}">${x[1]}</button>`).join('')}</div><p class="mnkey2">${id && v === 'flow' ? '<span><i class="mni"></i>Predecessor</span><span><i class="mnn"></i>Selected</span><span><i class="mno"></i>Successor</span>' : VW.find(x => x[0] === v)[2]}</p>`
+      + `<div class="fw${v === 'flow' ? ' fwl' : ''}" id="qway"><div class="fwe"><b>${esc(top[0])}</b><span>${esc(top[1])}</span></div>${f.p.map((i, n) => { const p = m.parts[i], now = A.l[n], q = now.q, c = n === k ? ' me' : v !== 'flow' ? '' : O.includes(i) ? ' out' : I.includes(i) ? ' in' : '', y = by(i), nx = f.p[n + 1], t = v === 'flow' ? wtag(m, i) : tag(v === 'stat' ? ST[now.s] : y.p ? y.t ? ['Each update', 'run'] : ['Each run', 'run'] : ['You', 'you']);
+        return `${arr}<button type="button" class="fwr${c}" data-fk="${n + 1}" aria-expanded="${n === k}"><span class="mnno">${n + 1}</span><span class="fwb"><span class="fwh"><b>${esc(nm(m, i))}</b>${t}</span><span${v === 'stat' && n === A.at ? ' class="fwst"' : ''}>${esc(v === 'flow' ? p.d : v === 'chk' ? p.c || 'You import it. Nothing changes what it says.' : n === A.at ? `The answer stops here: ${now.w}` : now.w)}</span>${v === 'flow' && nx ? `<span class="fws">Gives: ${esc(W[i + '>' + nx] || '')}</span>` : ''}${v === 'stat' && q ? `<span class="fws">${num(q.done)} of ${num(q.of)}</span>${barOf(q).replace('class="pgb"', `class="pgb${now.s === 'ok' ? '' : ' fwo'}"`)}` : ''}</span></button>${n === k ? open(i, now) : ''}`; }).join('')}</div>`;
   }
 
   // ---- Features (the first tab) ----
@@ -159,7 +178,7 @@ const VMON = (() => {
   const VW = [['flow', 'Workflow', 'Tap a step to see what comes before and after it.'], ['stat', 'Status', 'Tap a step to see why it waits and what clears it.'], ['chk', 'Checks', 'Tap a step to see what is compared and when it stops.']], vw = () => (VW.find(x => x[0] === PREF.get('monv', 'flow')) || VW[0])[0];
   const FE = m => m.features.find(f => f.id === PREF.get('monf', '')) || m.features[0], signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n), num = n => n.toLocaleString('en-US');
   let FK = '', ONLY = '';      // the step that is open, the same on the three pages; the one connection that is lit alone
-  const ST = {ok: ['Done', 'ok'], wait: ['Waiting', 'ai'], you: ['You', 'you'], no: ['Not run', 'you'], run: ['Working', 'run']}, tag = ([w, c]) => `<em class="mnwho mnw-${c}">${esc(w)}</em>`;
+  const ST = {ok: ['Done', 'ok'], wait: ['Waiting', 'ai'], you: ['You', 'you'], no: ['Not run', 'you'], run: ['Working', 'run'], on: ['Ready', 'ok']}, tag = ([w, c]) => `<em class="mnwho mnw-${c}">${esc(w)}</em>`;
   const came = () => VDOC.suImports().some(x => x.g !== 'rfi'), held = () => VDOC.suHeld();
   function fnow(f, s, n) {      // how one step stands: {s: its word (ST), w: what is said, q: its count, r: the count in words}. Counted where it has its home: meas, the trial run, the lists of Project setup, Plan Walk's own steps
     const q = meas(s.st === 'live' ? 'lines' : s.st), P = PROJ && PROJ.planwalk, su = f.id === 'setup' ? VDOC.suStatus()[0] : '', at = /^Step (\d+)/.exec(su);
@@ -216,7 +235,7 @@ const VMON = (() => {
     const h = s.st === 'govern' ? held() : [], x = s.imp && waits(m, s.imp), none = now.s === 'no', job = f.id === 'builder' && s.z ? jobBox(s.st) : '';
     const why = h.length ? h.slice(0, 5).map(q => `<button type="button" class="fwi" data-hl="${esc(q.id)}"><b>${esc(q.x.code || 'Sheet ' + q.no)}</b><span>${esc(q.x.why)}</span></button>`).join('') : (now.s === 'wait' || now.s === 'you' || s.wl) && s.w ? s.w.map(y => two(y[0], num(y[1]), 1)).join('') + (s.wf ? two(s.wf) : '') : none ? two(s.no) : now.s === 'you' ? two(now.w) : now.s === 'wait' ? two(now.w) : two('Nothing is waiting.');
     const clr = none ? two('Import one real document', 'You') : now.s === 'ok' ? '' : job + (x ? two(x.fix, job ? '' : 'Builder') : '') + (s.clr || []).map(y => two(y[0], y[1])).join('');
-    return pan(part2(now.s === 'ok' && s.wl ? s.wl : 'Why it waits', 'mnwa', why) + (clr ? part2('What clears it', 'mno', clr) : '')) + (s.mv || s.x || x ? `<div class="fwm">${s.mv || s.x ? box(moved(s.mv) + (s.x ? s.x[1].filter(y => y[1]).map(y => flat(y[0], num(y[1]), s.x[0])).join('') : '')) : ''}${x ? acts(line(`data-imp="${esc(x.id)}"`, 'Every job, by item type', '')) : ''}</div>` : '');
+    return pan(part2(now.s === 'ok' && s.wl ? s.wl : 'Why it waits', 'mnwa', why) + (clr ? part2('What clears it', 'mno', clr) : '')) + (s.mv || s.x || x || f.id === 'planwalk' && holds(m, s.st) ? `<div class="fwm">${s.mv || s.x || f.id === 'planwalk' && holds(m, s.st) ? box((f.id === 'planwalk' ? holds(m, s.st) : '') + moved(s.mv) + (s.x ? s.x[1].filter(y => y[1]).map(y => flat(y[0], num(y[1]), s.x[0])).join('') : '')) : ''}${x ? acts(line(`data-imp="${esc(x.id)}"`, 'Every job, by item type', '')) : ''}</div>` : '');
   }
   function proof(f, s, n) {      // Checks: what is compared and when it stops; on Stations on every sheet also that the counts add up, and the spot check
     const p = PRC(f, n), L = s.st === 'callouts' && spotL(), c = g => L.reduce((q, y) => q + y.r.filter(g).length, 0), bad = L ? wrongs() : 0;
@@ -253,8 +272,8 @@ const VMON = (() => {
       + `<div class="fw${v === 'flow' ? ' fwl' : ''}" id="fway">${end('in', T[0], T[1])}${f.steps.map((s, n) => arr + row(s, n)).join('')}`
       + (v === 'flow' ? (f.ends ? arr + `<div class="fwx" data-row="1">${f.ends.map((x, n) => `<button type="button" class="fwe${cl('e' + n)}" data-fk="e${n}" aria-expanded="${k === 'e' + n}"><b>${esc(x.name)}</b></button>`).join('')}</div>${k[0] === 'e' ? links(f, k) : ''}` : '') + arr + end('out', f.out[0], f.out[1]) : '') + '</div>' + fend(m, f, v);
   }
-  function rails() {      // Workflow: a line from every predecessor down to the open step on the left, and from it to every successor on the right (dashed). Worked out from where the boxes stand
-    const W = $('fway'); if (!W) return; const old = W.querySelector('svg.fwsv'); if (old) old.remove(); const me = W.querySelector('.fwl .me, .me'); if (!W.classList.contains('fwl') || !me || !W.offsetWidth) return;
+  function rails(W = $('fway')) {      // Workflow: a line from every predecessor down to the open step on the left, and from it to every successor on the right (dashed). Worked out from where the boxes stand
+    if (!W) return; const old = W.querySelector('svg.fwsv'); if (old) old.remove(); const me = W.querySelector('.fwl .me, .me'); if (!W.classList.contains('fwl') || !me || !W.offsetWidth) return;
     const b = W.getBoundingClientRect(), y = e => { const r = (e.closest('[data-row]') || e).getBoundingClientRect(); return Math.round(r.top - b.top + r.height / 2); }, y0 = y(me), w = W.offsetWidth, ys = c => [...new Set([...W.querySelectorAll('[data-fk].' + c)].map(y))], a = ys('in'), o = ys('out'), X = w - 16;
     W.insertAdjacentHTML('beforeend', `<svg class="fwsv" width="${w}" height="${W.offsetHeight}" aria-hidden="true">${a.length ? `<g class="mni">${a.map(t => `<path d="M16 ${t}H5V${y0}"/>`).join('')}<path d="M5 ${y0}H12"/><path class="h" d="M16 ${y0}l-7 -4.5v9z"/></g>` : ''}${o.length ? `<g class="mno">${`<path d="M${X} ${y0}H${w - 5}"/>`}${o.map(t => `<path d="M${w - 5} ${y0}V${t}H${X + 5}"/><path class="h" d="M${X} ${t}l7 -4.5v9z"/>`).join('')}</g>` : ''}</svg>`);
   }
@@ -272,14 +291,14 @@ const VMON = (() => {
     $('mnsw').addEventListener('click', e => { const b = e.target.closest('[data-mnv]'); if (!b) return; PREF.set('mon', b.dataset.mnv); draw(); scrollTo(0, 0); });
     $('mnlist').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const D = b.dataset, ty = b.closest('[data-ty]');
-      if (D.sysv) { PREF.set('sysv', D.sysv); draw(); return scrollTo(0, 0); } if (D.who !== undefined) { WHO = WHO === D.who ? '' : D.who; PICK = null; return draw(); }
+      if (D.sysv) { PREF.set('sysv', D.sysv); draw(); return scrollTo(0, 0); } if (D.who !== undefined) { WHO = WHO === D.who ? '' : D.who; return draw(); }
       if (D.fe) { PREF.set('monf', D.fe); FK = ONLY = ''; return draw(); } if (D.fv) { PREF.set('monv', D.fv); ONLY = ''; return draw(); } if (D.fk) { FK = FK === D.fk ? '' : D.fk; ONLY = ''; return draw(); } if (D.fo) { ONLY = ONLY === D.fo ? '' : D.fo; return draw(); }
       if (D.hl) return VDOC.plPage(D.hl, () => setTimeout(tab, 0)); if (D.ftr) return VDOC.openTrial(tab); if (D.spot) return spot(tab); if (D.open) return VDOC.openPage(D.open, tab); if (ty) return VDOC.jobTap(ty.dataset.ty, b, () => setTimeout(tab, 0));
-      if (D.pick) { WHO = ''; PICK = PICK && PICK.i === D.pick && PICK.f === +D.in ? null : {i: D.pick, f: +D.in}; return draw(); } if (D.flow) return flow(+D.flow); if (D.rest) return others(); if (D.part) return part(D.part); if (D.step) return step(D.step); if (D.imp) return imp(D.imp);
+      if (D.flow) return flow(+D.flow); if (D.part) return part(D.part); if (D.step) return step(D.step); if (D.imp) return imp(D.imp);
     });
-    addEventListener('resize', () => { if (document.body.dataset.tab === 'monitor' && TB() === 'feat') rails(); });
+    addEventListener('resize', () => { if (document.body.dataset.tab !== 'monitor') return; if (TB() === 'feat') rails(); rails($('qway')); });
     setInterval(() => { if (!document.hidden) again(); }, 30000); if (document.body.dataset.tab === 'monitor') draw();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, again, part, source, flow, step, imp, meas, fnow, spot, spotL, open: (f, v, k) => { PREF.set('mon', 'feat'); PREF.set('monf', f); PREF.set('monv', v || 'flow'); FK = k ? String(k) : ''; ONLY = ''; draw(); }, state: () => ({COPY}), setCopy: t => { COPY = t; again(); }};
+  return {draw, again, part, source, flow, step, imp, meas, fnow, spot, spotL, answer: k => answer(M(), M().flows[k]), open: (f, v, k) => { PREF.set('mon', 'feat'); PREF.set('monf', f); PREF.set('monv', v || 'flow'); FK = k ? String(k) : ''; ONLY = ''; draw(); }, state: () => ({COPY}), setCopy: t => { COPY = t; again(); }};
 })();

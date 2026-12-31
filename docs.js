@@ -1440,7 +1440,7 @@ const VDOC = (() => {
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  // a page of this tab opened from the App System (app/monitor.js, 12/30/26): closing it returns there
+  // a page of this tab opened from Monitor (app/monitor.js, 12/30/26): closing it returns there
   const openPage = (k, back) => { ({design: bmPage, planwalk: pwPage, setup: setupPage, stations: () => stationsPage(back)})[k](); if (back) VF.after(back); };
   const openStep = (type, k, back) => pgStep(type, k, back, 1);      // the items that wait at one step, from the Monitor tab
   function jobRows(type, k) {      // what is left at one step of an item type, for To improve (app/monitor.js, 12/31/26): the builder's jobs with Start, Working or Stop, and work no job covers with who does it
