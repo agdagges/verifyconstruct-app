@@ -550,11 +550,11 @@ const VDOC = (() => {
   const blank = n => { const p = PJ(), pk = ((p && p.packs) || []).find(x => x.id === n.pack); return (p ? p.rows : []).map(r => r.k === 'standards' ? {...r, s: pk ? 'ok' : 'none', l: pk ? pk.name + ' pack' : 'No standards pack chosen'} : r.k === 'stdplans' && pk ? {...r, s: 'ok', l: 'With the ' + pk.name + ' pack'} : {...r, s: 'none', l: 'Not read yet'}); };      // a project just made: the same rows, nothing read
   // The lower half of the tab in three groups (12/30/26; user: "do you think we should make the project setup it's own seperate sectin on this application for monitoring?"; on the drawn
   // screens, "Proceed with this design implementation and make everything organized, clear, and concise"): Needs you = what he has to do, gone when nothing waits; Progress = how far the
-  // project is (Project setup, always here with one status, Diagrams, and Each step: the count of every step Monitor explains, app/steps.js, 1/1/27); How it is built = the parts for whoever looks after the app. Every number is the one its own page shows.
+  // project is (Project setup, always here with one status, and Diagrams); How it is built = the parts for whoever looks after the app. Every number is the one its own page shows.
   function progRows() {
     const p = PJ(); if (!p) return ''; const A = affAll(), ny = needs().length, hd = suHeld().length, nw = suNew().length, g = (t, r) => { const x = r.filter(Boolean).join(''); return x ? lbl(t) + `<div class="acts">${x}</div>` : ''; }, [st, wait] = suStatus();
     return g('Needs you', [ny ? line('data-ny="1"', 'To answer', '', String(ny)) : '', hd ? line('data-nh="1"', 'Sheets not applied', '', String(hd)) : '', nw ? line('data-nw="1"', 'Pages not in your plan set', '', String(nw)) : '', A.n ? line('data-afp="1"', 'Diagrams affected', '', String(A.n)) : ''])
-      + g('Progress', [line('data-pj="1"', SETUP, wait ? '' : st, wait ? st : ''), prepRow(), VSTP.row()]) + g('How it is built', [bmLine(), dzLine(), pwLine()]);
+      + g('Progress', [line('data-pj="1"', SETUP, wait ? '' : st, wait ? st : ''), prepRow()]) + g('How it is built', [bmLine(), dzLine(), pwLine()]);
   }
   // ---- Project setup runs by itself (12/30/26; user: "Propose a design for the project setup progress to be automative. I shouldn't have to type anything in the chat. The
   // stationed lines and item types should already be found automatically with imported project documents"; "I want all information to be synchronous and coherent with no
@@ -1444,7 +1444,7 @@ const VDOC = (() => {
     $('imfile').addEventListener('change', e => { imAdd(e.target.files, false); }); $('imscan').addEventListener('change', e => { imAdd(e.target.files, true); });
     $('imlist').addEventListener('click', e => { const b = e.target.closest('[data-imx]'); if (b) { PICK.splice(+b.dataset.imx, 1); imDraw(); } });
     $('imsec').addEventListener('click', e => { const b = e.target.closest('[data-imsec]'); if (!b || !GK[b.dataset.imsec]) return; SEC = b.dataset.imsec; imDraw(); const n = $('imsec').querySelector('[aria-pressed="true"]'); if (n) n.focus({preventScroll: true}); });
-    $('dglist').addEventListener('click', e => { const n = e.target.closest('[data-rdn]'); if (n) { CUR = null; return rdPage(n.dataset.rdn); } const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-stp]')) return VSTP.list(); if (e.target.closest('[data-ny]')) return needsPage(); if (e.target.closest('[data-pj]')) return setupPage(); if (e.target.closest('[data-nh]')) return heldGo(); if (e.target.closest('[data-nw]')) return heldGo(suNew()); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-dz]')) return dzPage(); if (e.target.closest('[data-pw]')) return pwPage(); if (e.target.closest('[data-afp]')) affPage(); });
+    $('dglist').addEventListener('click', e => { const n = e.target.closest('[data-rdn]'); if (n) { CUR = null; return rdPage(n.dataset.rdn); } const b = e.target.closest('[data-dg]'); if (b) return group(b.dataset.dg); if (e.target.closest('[data-ny]')) return needsPage(); if (e.target.closest('[data-pj]')) return setupPage(); if (e.target.closest('[data-nh]')) return heldGo(); if (e.target.closest('[data-nw]')) return heldGo(suNew()); if (e.target.closest('[data-pp]')) return prepare(); if (e.target.closest('[data-bm]')) return bmPage(); if (e.target.closest('[data-dz]')) return dzPage(); if (e.target.closest('[data-pw]')) return pwPage(); if (e.target.closest('[data-afp]')) affPage(); });
     $('shq').addEventListener('input', () => { $('t-docs').classList.toggle('q', !!$('shq').value.trim()); });      // the search itself is field.js's sheet search (VF.wire): typing shows its results in place of the groups
     $('gear').addEventListener('click', () => { $('setsheet').hidden = false; });
     $('setx').addEventListener('click', () => { $('setsheet').hidden = true; });
@@ -1457,13 +1457,13 @@ const VDOC = (() => {
     setTimeout(() => load().then(scanAll), 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  // a page of this tab opened from a step (app/steps.js) or from Monitor (12/30/26): closing it returns there
+  // a page of this tab opened from Monitor (app/monitor.js, 12/30/26): closing it returns there
   const openPage = (k, back) => { ({design: bmPage, planwalk: pwPage, setup: setupPage, stations: () => stationsPage(back), noitem: () => staNone(back)})[k](); if (back) VF.after(back); };
-  const openStep = (type, k, back) => pgStep(type, k, back, 1);      // the items that wait at one step, from its page (app/steps.js)
-  function jobRows(type, k) {      // what is left at one step of an item type, for its page (app/steps.js, 12/31/26): the builder's jobs with Start, Working or Stop, and work no job covers with who does it
+  const openStep = (type, k, back) => pgStep(type, k, back, 1);      // the items that wait at one step, from the Monitor tab
+  function jobRows(type, k) {      // what is left at one step of an item type, for To improve (app/monitor.js, 12/31/26): the builder's jobs with Start, Working or Stop, and work no job covers with who does it
     const x = pgT(type); return ((x && x.todo) || []).map((t, j) => t.k !== k ? '' : t.go ? jobLine(type, j) : `<div class="act pgjob"><div class="acth"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span><span class="f">${esc(`${plural(t.n, 'item')} · ${t.who}`)}</span></span></div></div>`).join('');
   }
-  function bestJob(k) {      // the one job the builder can start that moves the most items at one step (k), for its page (app/steps.js, 12/31/26): {type, n, row: its line with Start, Working or Stop}
+  function bestJob(k) {      // the one job the builder can start that moves the most items at one step (k), for the Features view of Monitor (12/31/26): {type, n, row: its line with Start, Working or Stop}
     let b = null; for (const x of (PG() || {types: []}).types) if (x.listed) (x.todo || []).forEach((t, j) => { if (t.k === k && t.go && t.go !== 'look' && (!b || t.n > b.n)) b = {type: x.type, n: t.n, j}; });
     return b && {...b, row: jobLine(b.type, b.j, `${b.type} · ${plural(b.n, 'item')}`)};
   }
