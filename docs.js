@@ -632,7 +632,8 @@ const VDOC = (() => {
     VF.page(g, (some.length ? `<div class="acts">${some.map(c => line(`data-sts="${esc(c)}"`, c, d.s[c][1].length ? plural(d.s[c][1].length, 'callout') : '', d.s[c][2].length ? `${d.s[c][2].length} not settled` : '')).join('')}</div>` : '') + (none.length ? lbl('No stations printed') + `<p class="hint">${none.map(esc).join(', ')}</p>` : ''), back); $('pbody').oninput = null;
     $('pbody').onclick = e => { const b = e.target.closest('[data-sts]'); if (b) staSheet(b.dataset.sts, d.s[b.dataset.sts][1].length ? 'all' : 'open', me); };
   }
-  const staRow = (c, r, i, bad) => row(`data-str="${esc(c)}|${i}"`, sLine(r), [r[0] === 'R' ? '' : sOff(r[4]), r[5]].filter(Boolean).join(' \u00b7 ') + (r[11] ? (r[5] || r[4] != null ? ' \u00b7 ' : '') + sTie(r) : ''), `<span class="stk${bad ? ' stw' : ''}">${bad ? 'Marked wrong' : SKW[r[0]]}</span>${GO}`), staU = (c, u, i, code) => row(`data-stx="${esc(c)}|${i}"`, u[1], (code ? c + ' \u00b7 ' : '') + u[0]);
+  const sItem = (c, i) => ((ST().m || {})[c] || {})[i] || '';      // the item that begins or ends at a callout: the Diagram builder names it (tools/stations/marks.py), step 4 only saves what is printed
+  const staRow = (c, r, i, bad) => row(`data-str="${esc(c)}|${i}"`, sLine(r), [r[0] === 'R' ? '' : sOff(r[4]), r[5]].filter(Boolean).join(' \u00b7 ') + (r[11] ? (r[5] || r[4] != null ? ' \u00b7 ' : '') + sTie(r) : '') + (sItem(c, i) ? ` \u00b7 Item: ${sItem(c, i)}` : ''), `<span class="stk${bad ? ' stw' : ''}">${bad ? 'Marked wrong' : SKW[r[0]]}</span>${GO}`), staU = (c, u, i, code) => row(`data-stx="${esc(c)}|${i}"`, u[1], (code ? c + ' \u00b7 ' : '') + u[0]);
   const staTap = e => { const d = ST(), b = e.target.closest('[data-str], [data-stx]'); if (!b) return false; const [c, i] = (b.dataset.str || b.dataset.stx).split('|'); VF.openAt(c, b.dataset.str ? d.s[c][1][+i].slice(6, 10) : d.s[c][2][+i].slice(2, 6)); return true; };      // the governing sheet, at that callout
   function staSheet(c, cut, back) {
     const s = ST().s[c], bad = sBad(), R = s[1].map((r, i) => [r, i]), ends = R.filter(([r]) => r[0] !== 'P'), chips = [['all', 'All', R.length], ['ends', 'Begin and end', ends.length], ['open', 'Not settled', s[2].length]].filter(x => x[2]);
@@ -648,6 +649,16 @@ const VDOC = (() => {
   function staWhy(w, l, n, back) {
     VF.page(w, `<div class="acts">${l.slice(0, n).map(([c, u, i]) => staU(c, u, i, 1)).join('')}</div>${l.length > n ? `<button type="button" class="btn alt" data-stm="1">Show ${Math.min(60, l.length - n)} more of ${sNum(l.length)}</button>` : ''}`, back); $('pbody').oninput = null;
     $('pbody').onclick = e => { if (e.target.closest('[data-stm]')) { const y = $('pbody').scrollTop; staWhy(w, l, n + 60, back); $('pbody').scrollTop = y; return; } staTap(e); };
+  }
+  function staNone(back) {      // the callouts that say Begin or End and have no item, by what they say: an item that may be missing from the list stands first
+    const d = ST(), me = () => setTimeout(() => staNone(back), 0), L = d && d.x; if (!L) return;
+    VF.page('Begin or End with no item', `<div class="pgtop"><p class="hint">Each callout is compared with where your items begin and end. These match none.</p></div><div class="acts">${L.map(([w, l], i) => line(`data-stw="${i}"`, w, i ? sNum(l.length) : '', i ? '' : sNum(l.length))).join('')}</div>`, back); $('pbody').oninput = null;
+    $('pbody').onclick = e => { const b = e.target.closest('[data-stw]'); if (b) staNoneOf(...L[+b.dataset.stw], 60, me); };
+  }
+  function staNoneOf(w, l, n, back) {
+    const d = ST(), bad = sBad();
+    VF.page(w, `<div class="acts">${l.slice(0, n).map(([c, i]) => { const r = d.s[c][1][i]; return row(`data-str="${esc(c)}|${i}"`, sLine(r), [c, r[0] === 'R' ? '' : sOff(r[4]), r[5]].filter(Boolean).join(' \u00b7 '), `<span class="stk${bad(sKey(c, r)) ? ' stw' : ''}">${SKW[r[0]]}</span>${GO}`); }).join('')}</div>${l.length > n ? `<button type="button" class="btn alt" data-stm="1">Show ${Math.min(60, l.length - n)} more of ${sNum(l.length)}</button>` : ''}`, back); $('pbody').oninput = null;
+    $('pbody').onclick = e => { if (e.target.closest('[data-stm]')) { const y = $('pbody').scrollTop; staNoneOf(w, l, n + 60, back); $('pbody').scrollTop = y; return; } staTap(e); };
   }
   function setupTrial(back) {
     const t = (SU() || {}).trial; if (!t) return; VF.page('Trial run', `<div class="pgtop"><p class="hint">${esc(t.at)} · your stored documents read again and compared</p></div><div class="acts">${t.rows.map(r => `<div class="act"><div class="acth rdy"><span class="m"><span class="w">${esc(r.what)}</span><span class="f">${r.n.toLocaleString()} of ${r.of.toLocaleString()}</span></span>${mark(r.n === r.of ? 'ok' : 'todo')}</div></div>`).join('')}</div>${t.rows.every(r => r.n === r.of) ? '' : '<p class="hint">Setup keeps the stored values where the two differ.</p>'}`, suBack(back)); $('pbody').oninput = null; $('pbody').onclick = null;
@@ -1441,7 +1452,7 @@ const VDOC = (() => {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
   // a page of this tab opened from Monitor (app/monitor.js, 12/30/26): closing it returns there
-  const openPage = (k, back) => { ({design: bmPage, planwalk: pwPage, setup: setupPage, stations: () => stationsPage(back)})[k](); if (back) VF.after(back); };
+  const openPage = (k, back) => { ({design: bmPage, planwalk: pwPage, setup: setupPage, stations: () => stationsPage(back), noitem: () => staNone(back)})[k](); if (back) VF.after(back); };
   const openStep = (type, k, back) => pgStep(type, k, back, 1);      // the items that wait at one step, from the Monitor tab
   function jobRows(type, k) {      // what is left at one step of an item type, for To improve (app/monitor.js, 12/31/26): the builder's jobs with Start, Working or Stop, and work no job covers with who does it
     const x = pgT(type); return ((x && x.todo) || []).map((t, j) => t.k !== k ? '' : t.go ? jobLine(type, j) : `<div class="act pgjob"><div class="acth"><span class="m"><span class="w">${t.you ? YOU : ''}${esc(t.do)}</span><span class="f">${esc(`${plural(t.n, 'item')} · ${t.who}`)}</span></span></div></div>`).join('');
