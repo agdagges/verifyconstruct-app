@@ -13,7 +13,7 @@ const VMON = (() => {
   const SEC = [['feat', 'Features', 'Search features'], ['data', 'Database', 'Search the database'], ['serv', 'Services', 'Search services']], V = () => (SEC.find(x => x[0] === PREF.get('mon', 'feat')) || SEC[0])[0];
   const LN = {phone: 'On this phone'};      // a place that is no service
   const ONE = {feat: '', data: '', serv: ''}, GR = {feat: '', data: '', serv: ''}, FO = new Set();      // what is open in each section, its group, and the rows unfolded in what is open: all folded again when another one is opened
-  let Q = '', FP = false, PN = 0, WAY = [], COPY = 0, ASKED = 0;      // the search, the filter open, the drawing that shows, the way back, when the project folder was last copied online (0 = the service does not say)
+  let Q = '', FP = false, PN = new Set(), WAY = [], COPY = 0, ASKED = 0;      // the search, the filter open, the drawings that are open, the way back, when the project folder was last copied online (0 = the service does not say)
 
   // ---- the three lists as one kind of row: {v section, id, g group, n name, no its number, r what stands right, t what the search reads} ----
   const nameOf = (m, i) => { const d = m.data.find(x => x.id === i); return d ? d.n : m.docs[i] || i; }, stepOf = (m, k) => { for (const f of m.features) for (const [i, s] of f.steps.entries()) if (s.k === k) return {f, s, i}; return null; };
@@ -54,9 +54,10 @@ const VMON = (() => {
     bearing: d => { const q = /([NS])(\d+)°(\d+)′.*([EW])/.exec(d.label), t = (+q[2] + q[3] / 60) * Math.PI / 180, dx = Math.sin(t) * (q[4] === 'E' ? 1 : -1), dy = Math.cos(t) * (q[1] === 'S' ? 1 : -1), h = Math.min(90 / Math.abs(dx || .01), 44 / Math.abs(dy || .01)), R = v => Math.round(v * 10) / 10, X = R(150 + dx * h), Y = R(58 + dy * h), down = dx * dy > 0; return pln(R(150 - dx * h), R(58 - dy * h), X, Y, 'g') + pdt(R(150 - dx * h), R(58 - dy * h)) + phd(X, Y, dx, dy) + ptx(down ? 292 : 8, 22, d.label, 'b', down ? 'end' : 'start'); },
     run: d => { const [A, B] = d.label.split(' to '), a = ft(A), b = ft(B), X = v => Math.round(16 + (v - a) / (b - a) * 268), st = Math.max(1, Math.ceil((b - a) / 600)) * 100, T = []; for (let v = Math.ceil(a / 100) * 100; v <= b; v += st) T.push(v); return pln(16, 58, 284, 58, 'g') + T.map(v => pln(X(v), 50, X(v), 66) + ptx(X(v), 84, String(v / 100))).join('') + ptx(8, 36, A, 'b', 'start') + ptx(292, 36, B, 'b', 'end'); },
     point: d => { const v = ft(d.at), h = Math.floor(v / 100), x = Math.round(34 + (v - h * 100) * .76); return pln(10, 76, 290, 76) + [0, 1, 2, 3].map(i => pln(34 + i * 76, 69, 34 + i * 76, 83) + ptx(34 + i * 76, 102, String(h + i))).join('') + '<rect x="96" y="8" width="124" height="30" rx="5"/>' + ptx(158, 28, d.label, 'b') + `<path class="l" d="M96 23H${x + 30}L${x + 3} 68"/>` + pdt(x, 76); }};
-  const pone = (q, n, i) => `<div class="pqc"><p class="pqh"><i>${n}.${i + 1}</i><b>${esc(q.t)}</b></p>${pict(q.d, n, q.s)}<p class="pqs">${esc(q.s)}</p>${q.r ? `<p class="pqr"><b>Rule</b> ${esc(q.r)}</p>` : ''}${q.sh ? `<button type="button" class="mrgo" data-sh="${esc(q.sh[0])}|${q.sh[1] ? q.sh[1].join(',') : ''}">Open ${esc(q.sh[0])}${GO}</button>` : ''}</div>`;
-  const draws = (s, no) => { const l = s.pr, i = Math.min(PN, l.length - 1);      // one drawing at a time; the others lie unseen under it, so the row is as tall as its tallest drawing and Next never moves under the finger
-    return `<div class="pqk">${pone(l[i], no, i)}${l.map((q, n) => n === i ? '' : `<div class="pqz" aria-hidden="true" inert>${pone(q, no, n).replace(/ data-sh="[^"]*"/, '')}</div>`).join('')}</div>` + (l.length > 1 ? `<div class="pqv"><button type="button" data-q1="${i - 1}"${i ? '' : ' disabled'}>Back</button><span role="img" aria-label="Drawing ${i + 1} of ${l.length}">${l.map((_, n) => `<i${n === i ? ' class="on"' : ''}></i>`).join('')}</span><button type="button" data-q1="${i + 1}"${i < l.length - 1 ? '' : ' disabled'}>Next</button></div>` : '') + `<button type="button" class="mrgo pqall" data-q2="1">See all on one page${GO}</button>`; };
+  const DOES = {ai: 'AI', you: 'You'}, ends = l => l ? `<div class="pqe">${l.map(([t, w]) => `<p class="pqe-${t}">${esc(w)}</p>`).join('')}</div>` : '';
+  const pdet = (q, n) => `<div class="pqd">${q.d ? pict(q.d, n, q.s || q.t) : ''}${q.r ? `<p class="pqr"><b>Rule</b> ${esc(q.r)}</p>` : ''}<p class="pqw"><b>Done by</b> ${DOES[q.by] || 'Program'}</p><p class="pqw"><b>${q.by ? 'Follows' : 'Program'}</b> ${q.at.map(a => esc(a.replace(/^.*\/(?=[^/]+$)/, '').replace(/[:#]/, ', '))).join(' · ')}</p>${q.sh ? `<button type="button" class="mrgo" data-sh="${esc(q.sh[0])}|${q.sh[1] ? q.sh[1].join(',') : ''}">Open ${esc(q.sh[0])}${GO}</button>` : ''}</div>`;
+  const pone = (q, n, i, o) => { const h = `<i>${n}.${i + 1}</i><b>${esc(q.t)}</b>`; return `<div class="pqc">${o === undefined ? `<p class="pqh">${h}</p>` : `<button type="button" class="pqh" data-q1="${i}" aria-expanded="${o}">${h}<em aria-hidden="true"></em></button>`}${q.s ? `<p class="pqs">${esc(q.s)}</p>` : ''}${ends(q.o)}${o === false ? '' : pdet(q, n)}</div>`; };      // one drawing: its name, what it does, every way it can end; a tap shows its picture, its rule, who does it and the program it was read from
+  const draws = (s, no) => `<div class="pqk">${s.pr.map((q, i) => pone(q, no, i, PN.has(i))).join('')}</div><button type="button" class="mrgo pqall" data-q2="1">See all on one page${GO}</button>`;      // every drawing of the step under the other, in the order its program runs (user, 1/1/27: "I want it to exactly represent the operation of work for each feature")
   const news = () => { const u = PROJ && PROJ.updates; return u && u.l && u.l.length ? u : null; };
   const FOLDS = {      // the rows of what is open: [key, name, what stands right, its content]
     feat: (m, k) => { const {f, s, i} = stepOf(m, k), [A, B] = tiesOf(m, k), u = k === 'support.publish' && news(); return [['how', 'Operation', plural(s.pr.length, 'drawing'), () => draws(s, i + 1)], ['flow', 'Data flow', 'Input to output', () => flowOf(m, s)],
@@ -100,10 +101,10 @@ const VMON = (() => {
   const show = () => { const e = $('mnlist').querySelector('.mnit.op'); if (!e) return; const r = e.getBoundingClientRect(); scrollBy(0, r.top - 64); const b = e.querySelector('.mnrw'); b && b.focus({preventScroll: true}); };
   function go(to, keep) {      // a chip or a line leads to another row: the way back is kept
     const m = M(), i = to.indexOf(':'), v = to.slice(0, i), id = to.slice(i + 1), o = V(); if (!m || !rows(m, v).some(x => x.id === id)) return;
-    if (!keep) { const w = ONE[o] && rows(m, o).find(x => x.id === ONE[o]); w ? WAY.push({v: o, id: ONE[o], n: w.n, fo: [...FO], g: GR[o], q: Q, pn: PN, y: scrollY}) : (WAY = []); }
-    PREF.set('mon', v); ONE[v] = id; GR[v] = ''; Q = ''; FP = false; FO.clear(); PN = 0; draw(); show();
+    if (!keep) { const w = ONE[o] && rows(m, o).find(x => x.id === ONE[o]); w ? WAY.push({v: o, id: ONE[o], n: w.n, fo: [...FO], g: GR[o], q: Q, pn: [...PN], y: scrollY}) : (WAY = []); }
+    PREF.set('mon', v); ONE[v] = id; GR[v] = ''; Q = ''; FP = false; FO.clear(); PN.clear(); draw(); show();
   }
-  function back() { const w = WAY.pop(); if (!w) return; PREF.set('mon', w.v); ONE[w.v] = w.id; GR[w.v] = w.g; Q = w.q; FP = false; FO.clear(); w.fo.forEach(x => FO.add(x)); PN = w.pn; draw(); scrollTo(0, w.y); }
+  function back() { const w = WAY.pop(); if (!w) return; PREF.set('mon', w.v); ONE[w.v] = w.id; GR[w.v] = w.g; Q = w.q; FP = false; FO.clear(); w.fo.forEach(x => FO.add(x)); PN = new Set(w.pn); draw(); scrollTo(0, w.y); }
 
   // ---- what only the phone knows ----
   async function askCopy() {      // the service says when the Mac last copied the project folder; an older service does not know the question, and then no row is shown
@@ -121,15 +122,15 @@ const VMON = (() => {
   function still(b, q, f) { const y = b.getBoundingClientRect().top; f(); const c = $('mnlist').querySelector(q); if (c) { scrollBy(0, c.getBoundingClientRect().top - y); c.focus({preventScroll: true}); } }      // draws again and keeps the tapped button under the finger
 
   function init() {
-    $('mnsw').addEventListener('click', e => { const b = e.target.closest('[data-mnv]'); if (!b) return; PREF.set('mon', b.dataset.mnv); Q = ''; FP = false; WAY = []; FO.clear(); PN = 0; draw(); scrollTo(0, 0); });
+    $('mnsw').addEventListener('click', e => { const b = e.target.closest('[data-mnv]'); if (!b) return; PREF.set('mon', b.dataset.mnv); Q = ''; FP = false; WAY = []; FO.clear(); PN.clear(); draw(); scrollTo(0, 0); });
     $('mnq').addEventListener('input', () => { Q = $('mnq').value; draw(); }); $('mnfb').addEventListener('click', () => { FP = !FP; draw(); });
     $('mnfl').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; GR[V()] = b.dataset.g; FP = false; draw(); $('mnfb').focus({preventScroll: true}); });
     $('mntop').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
     $('mnlist').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const D = b.dataset, v = V(), m = M(); if (!m) return;
-      if (D.one) return still(b, `[data-one="${D.one}"]`, () => { ONE[v] = ONE[v] === D.one ? '' : D.one; WAY = []; FO.clear(); PN = 0; draw(); });
+      if (D.one) return still(b, `[data-one="${D.one}"]`, () => { ONE[v] = ONE[v] === D.one ? '' : D.one; WAY = []; FO.clear(); PN.clear(); draw(); });
       if (D.ro) { FO.has(D.ro) ? FO.delete(D.ro) : FO.add(D.ro); return still(b, `[data-ro="${D.ro}"]`, draw); } if (D.bk) return back(); if (D.go) return go(D.go); if (D.sh) return sheet(D.sh); if (D.g !== undefined) { GR[v] = ''; return draw(); }
-      if (D.q1) { const n = /Next/.test(b.textContent); PN = +D.q1; return still(b, `.pqv button:${n ? 'last' : 'first'}-of-type`, draw); } if (D.q2) return seeAll(ONE.feat, ''); if (D.prog) return VSTP.step(D.prog, () => setTimeout(tab, 0));
+      if (D.q1) { PN.has(+D.q1) ? PN.delete(+D.q1) : PN.add(+D.q1); return still(b, `[data-q1="${D.q1}"]`, draw); } if (D.q2) return seeAll(ONE.feat, ''); if (D.prog) return VSTP.step(D.prog, () => setTimeout(tab, 0));
     });
     setInterval(() => { if (!document.hidden) again(); }, 30000); if (document.body.dataset.tab === 'monitor') draw();
   }
