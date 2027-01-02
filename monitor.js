@@ -5,7 +5,7 @@
 //   Database    every kind of data the app keeps: What it holds (one real record), Relationships (made by, used by)
 //   Services    what the app runs on: what it is for, what happens when it stops, what to watch
 // Each fact stands once ("I wan't to limit all duplication"): no Status and no Checks here; every count is on Documents, Progress, Each step (app/steps.js), and a step links there only while it waits.
-// On top: the last update of the app and whether it passed. Under the sections one search, with the filter in it as its symbol alone ("don't list the filter name simply just put the filter symbol").
+// Nothing stands above the sections but what stops the app itself, only while it is so (user, 1/1/27: "remove the last updated tab on the top this is not needed"); the updates are on Publishing. Under the sections one search, with the filter in it as its symbol alone ("don't list the filter name simply just put the filter symbol").
 // Everything shown is data: tools/monitor/app_system.json, concepts.json, process.json, checked against the code and written to projects/<id>/monitor.json by tools/monitor/monitor.py. A new step, kind of data or
 // service is one entry there; nothing is drawn for it here.
 const VMON = (() => {
@@ -13,7 +13,7 @@ const VMON = (() => {
   const SEC = [['feat', 'Features', 'Search features'], ['data', 'Database', 'Search the database'], ['serv', 'Services', 'Search services']], V = () => (SEC.find(x => x[0] === PREF.get('mon', 'feat')) || SEC[0])[0];
   const LN = {phone: 'On this phone'};      // a place that is no service
   const ONE = {feat: '', data: '', serv: ''}, GR = {feat: '', data: '', serv: ''}, FO = new Set();      // what is open in each section, its group, and the rows unfolded in what is open: all folded again when another one is opened
-  let Q = '', FP = false, PN = 0, WAY = [], COPY = 0, ASKED = 0, ST = null, STAT = 0;      // the search, the filter open, the drawing that shows, the way back, when the project folder was last copied online (0 = the service does not say), the state of the app's last update
+  let Q = '', FP = false, PN = 0, WAY = [], COPY = 0, ASKED = 0;      // the search, the filter open, the drawing that shows, the way back, when the project folder was last copied online (0 = the service does not say)
 
   // ---- the three lists as one kind of row: {v section, id, g group, n name, no its number, r what stands right, t what the search reads} ----
   const nameOf = (m, i) => { const d = m.data.find(x => x.id === i); return d ? d.n : m.docs[i] || i; }, stepOf = (m, k) => { for (const f of m.features) for (const [i, s] of f.steps.entries()) if (s.k === k) return {f, s, i}; return null; };
@@ -82,19 +82,19 @@ const VMON = (() => {
     return !hit.length && !o.length ? `<p class="hint">Nothing found for "${esc(q)}".</p>` : (g ? head + (mine.length ? block(m, mine) : '<p class="hint">Nothing found in this group.</p>') + (rest.length ? lbl('In the other groups') + block(m, rest) : '') : hit.length ? by(m, hit) : '<p class="hint">Nothing found in this section.</p>') + far(m, o);
   }
   function filterHTML(m, v) { const all = rows(m, v), g = GR[v], one = (k, n, c) => `<button type="button" class="mnfo" data-g="${esc(k)}" aria-pressed="${g === k}"><b>${esc(n)}</b><span>${c}</span></button>`; return one('', 'All', all.length) + groups(all).map(x => one(x, x, all.filter(y => y.g === x).length)).join(''); }
-  function topHTML(m) {      // the last update, and above it what stops the app itself, only while it is so
-    const l = [], u = news(), t = usDay(m.ends), d = t ? Math.ceil((t - Date.now()) / DAYMS) : 99, w = VF.lastWork(), s = u && ST ? !ST.ok && ST.bad ? ['Put back', 'ai'] : ST.v === u.v ? ['Passed', 'ok'] : Date.now() - (u.at || 0) < 3 * 36e5 ? ['Being checked', 'you'] : null : null;
+  function topHTML(m) {      // what stops the app itself, only while it is so
+    const l = [], t = usDay(m.ends), d = t ? Math.ceil((t - Date.now()) / DAYMS) : 99, w = VF.lastWork();
     if (COPY && Date.now() - COPY > DAYMS) l.push(['serv:onedrive', 'Project folder copy', when(COPY), 'Turn the Mac on and open the Claude app.']);
     if (d <= 30) l.push(['serv:github', 'App updates', `Key ends ${m.ends}`, 'After that day a change no longer reaches your phone.']);
     if (w.error) l.push(['serv:builder', 'Cloud builder', 'Stopped', `It says: ${w.error}`]);
-    return (l.length ? acts(l.map(x => line(`data-go="${x[0]}"`, x[1], '', x[2], x[3])).join('')) : '') + (u ? `<button type="button" class="mnlu" data-news="1"><span>Last update</span><b>${when(u.l[0][0])}</b>${s ? `<em class="mnwho mnw-${s[1]}">${s[0]}</em>` : ''}${GO}</button>` : '');
+    return l.length ? acts(l.map(x => line(`data-go="${x[0]}"`, x[1], '', x[2], x[3])).join('')) : '';
   }
   const put = (id, h) => { const e = $(id); if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; } };      // drawn again only when something changed
   function draw() {
     const m = M(), v = V(); for (const b of $('mnsw').children) b.setAttribute('aria-pressed', String(b.dataset.mnv === v)); $('mnsr').hidden = !m; $('mnfl').hidden = !m || !FP;
     if (!m) { put('mntop', ''); return put('mnlist', '<p class="hint">Opens with the project\'s data.</p>'); }
     const q = $('mnq'), f = $('mnfb'), n = SEC.find(x => x[0] === v)[2]; if (q.placeholder !== n) { q.placeholder = n; q.setAttribute('aria-label', n); } if (q.value !== Q) q.value = Q;
-    f.classList.toggle('on', !!GR[v]); f.classList.toggle('op', FP); f.setAttribute('aria-expanded', String(FP)); f.setAttribute('aria-label', GR[v] ? `Filter: ${GR[v]}` : 'Filter'); put('mntop', topHTML(m)); if (FP) put('mnfl', filterHTML(m, v)); put('mnlist', listHTML(m, v)); askCopy(); askState();
+    f.classList.toggle('on', !!GR[v]); f.classList.toggle('op', FP); f.setAttribute('aria-expanded', String(FP)); f.setAttribute('aria-label', GR[v] ? `Filter: ${GR[v]}` : 'Filter'); put('mntop', topHTML(m)); if (FP) put('mnfl', filterHTML(m, v)); put('mnlist', listHTML(m, v)); askCopy();
   }
   const again = () => { if (document.body.dataset.tab === 'monitor' && $('page').hidden) draw(); };
   const show = () => { const e = $('mnlist').querySelector('.mnit.op'); if (!e) return; const r = e.getBoundingClientRect(); scrollBy(0, r.top - 64); const b = e.querySelector('.mnrw'); b && b.focus({preventScroll: true}); };
@@ -110,10 +110,6 @@ const VMON = (() => {
     if (Date.now() - ASKED < 60000 || typeof MATCH_URL !== 'string' || !MATCH_URL || typeof APPCODE === 'undefined' || !APPCODE || navigator.onLine === false) return; ASKED = Date.now();
     try { const r = await fetch(MATCH_URL.replace(/\/+$/, '') + '/status', {headers: {'X-VC-Code': APPCODE}, cache: 'no-store'}); if (!r.ok) return; const j = await r.json(), t = Date.parse(j.copied || ''); if (t && t !== COPY) { COPY = t; again(); } } catch (e) {}
   }
-  async function askState() {      // what the full checks said of the newest version: state.json beside the app (app/site_state.py), {v: the version, ok: 1 passed or 0 put back, bad: the one taken back, at}
-    if (Date.now() - STAT < 60000 || typeof MATCH_URL !== 'string' || !MATCH_URL || navigator.onLine === false) return; STAT = Date.now();
-    try { const r = await fetch('state.json', {cache: 'no-store'}); if (!r.ok) return; const j = await r.json(); if (j && j.v && JSON.stringify(j) !== JSON.stringify(ST)) { ST = j; again(); } } catch (e) {}
-  }
 
   // ---- every drawing on one page ----
   const tab = () => { if (document.body.dataset.tab === 'monitor') draw(); };
@@ -128,7 +124,7 @@ const VMON = (() => {
     $('mnsw').addEventListener('click', e => { const b = e.target.closest('[data-mnv]'); if (!b) return; PREF.set('mon', b.dataset.mnv); Q = ''; FP = false; WAY = []; FO.clear(); PN = 0; draw(); scrollTo(0, 0); });
     $('mnq').addEventListener('input', () => { Q = $('mnq').value; draw(); }); $('mnfb').addEventListener('click', () => { FP = !FP; draw(); });
     $('mnfl').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; GR[V()] = b.dataset.g; FP = false; draw(); $('mnfb').focus({preventScroll: true}); });
-    $('mntop').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) return go(b.dataset.go); WAY = []; go('feat:support.publish', 1); FO.add('news'); draw(); show(); });
+    $('mntop').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
     $('mnlist').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const D = b.dataset, v = V(), m = M(); if (!m) return;
       if (D.one) return still(b, `[data-one="${D.one}"]`, () => { ONE[v] = ONE[v] === D.one ? '' : D.one; WAY = []; FO.clear(); PN = 0; draw(); });
@@ -138,5 +134,5 @@ const VMON = (() => {
     setInterval(() => { if (!document.hidden) again(); }, 30000); if (document.body.dataset.tab === 'monitor') draw();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
-  return {draw, again, go, rows: v => rows(M(), v), open: (k, ...r) => { if (!$('page').hidden) { VF.page('', '', null); VF.closePage(); } if (document.body.dataset.tab !== 'monitor') location.hash = 'monitor'; WAY = []; const f = () => { go(k.includes(':') ? k : 'feat:' + k, 1); r.forEach(x => FO.add(x)); if (r.length) { draw(); show(); } }; f(); setTimeout(() => { if (ONE[V()] && $('mnlist').querySelector('.mnit.op')) show(); }, 60); }, state: () => ({COPY, ST, WAY, FO: [...FO], ONE}), setCopy: t => { COPY = t; again(); }, setState: s => { ST = s; STAT = Date.now(); again(); }};
+  return {draw, again, go, rows: v => rows(M(), v), open: (k, ...r) => { if (!$('page').hidden) { VF.page('', '', null); VF.closePage(); } if (document.body.dataset.tab !== 'monitor') location.hash = 'monitor'; WAY = []; const f = () => { go(k.includes(':') ? k : 'feat:' + k, 1); r.forEach(x => FO.add(x)); if (r.length) { draw(); show(); } }; f(); setTimeout(() => { if (ONE[V()] && $('mnlist').querySelector('.mnit.op')) show(); }, 60); }, state: () => ({COPY, WAY, FO: [...FO], ONE}), setCopy: t => { COPY = t; again(); }};
 })();
